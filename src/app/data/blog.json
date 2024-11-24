@@ -1,0 +1,58 @@
+[
+    {
+        "id":1,
+        "image":"assets/images/property/1.jpg",
+        "tag":"Residential",
+        "date":"13th Sep 2023",
+        "title":"Skills That You Can Learn In The Real Estate Market"
+    },
+    {
+        "id":2,
+        "image":"assets/images/property/2.jpg",
+        "tag":"Land",
+        "date":"29th Nov 2023",
+        "title":"Learn The Truth About Real Estate Industry"
+    },
+    {
+        "id":3,
+        "image":"assets/images/property/3.jpg",
+        "tag":"Commercial",
+        "date":"29th Dec 2023",
+        "title":"10 Quick Tips About Business Development"
+    },
+    {
+        "id":4,
+        "image":"assets/images/property/4.jpg",
+        "tag":"Industrial",
+        "date":"13th March 2023",
+        "title":"14 Common Misconceptions About Business Development"
+    },
+    {
+        "id":5,
+        "image":"assets/images/property/5.jpg",
+        "tag":"Investment",
+        "date":"5th May 2023",
+        "title":"10 Things Your Competitors Can Teach You About Real Estate"
+    },
+    {
+        "id":6,
+        "image":"assets/images/property/6.jpg",
+        "tag":"Residential",
+        "date":"19th June 2023",
+        "title":"Why We Love Real Estate"
+    },
+    {
+        "id":7,
+        "image":"assets/images/property/7.jpg",
+        "tag":"Land",
+        "date":"20th June 2023",
+        "title":"110 Quick Tips About Real Estate"
+    },
+    {
+        "id":8,
+        "image":"assets/images/property/8.jpg",
+        "tag":"Commercial",
+        "date":"31st Aug 2023",
+        "title":"15 Best Blogs To Follow About Real Estate"
+    }
+]

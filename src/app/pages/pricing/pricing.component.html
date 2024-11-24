@@ -1,0 +1,62 @@
+<div class="page-wrapper toggled" [ngClass]="{ 'toggled': activeSidebar }">
+    <!-- sidebar-wrapper -->
+    <app-sidebar/>
+    <!-- sidebar-wrapper  -->
+
+    <!-- Start Page Content -->
+    <main class="page-content bg-gray-50 dark:bg-slate-800">
+        <!-- Top Header -->
+        <app-topbar (toggleClass)="toggleClass()"/>
+        <!-- Top Header -->
+
+        <div class="container-fluid relative px-3">
+            <div class="layout-specing">
+                <!-- Start Content -->
+                <div class="md:flex justify-between items-center">
+                    <h5 class="text-lg font-semibold">Pricing</h5>
+
+                    <ul class="tracking-[0.5px] inline-block sm:mt-0 mt-3">
+                        <li class="inline-block capitalize text-[16px] font-medium duration-500 dark:text-white/70 hover:text-green-600 dark:hover:text-white"><a routerLink="/">Hously</a></li>
+                        <li class="inline-block text-base text-slate-950 dark:text-white/70 mx-0.5 ltr:rotate-0 rtl:rotate-180"><i class="mdi mdi-chevron-right align-middle"></i></li>
+                        <li class="inline-block capitalize text-[16px] font-medium text-green-600 dark:text-white" aria-current="page">Pricing</li>
+                    </ul>
+                </div>
+
+                <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-6 mt-6">
+                    <!-- Content -->
+                    <div *ngFor="let item of pricingData" class="rounded-md bg-white dark:bg-slate-900 shadow dark:shadow-gray-700 hover:shadow-md dark:hover:shadow-gray-700 duration-500 ease-in-out">
+                        <div class="border-b dark:border-gray-800 p-6 text-center">
+                            <div class="size-24 bg-green-600/5 text-green-600 flex items-center justify-center text-3xl rounded-full mx-auto">
+                                <i class={{item.icon}}></i>
+                            </div>
+
+                            <h3 class="text-2xl text-green-600 font-medium mt-4">{{item.title}}</h3>
+                        
+                            <div class="flex justify-center mt-4">
+                                <span class="text-xl">$</span>
+                                <span class="text-3xl font-semibold">{{item.price}}</span>
+                                <span class="text-xl self-end">/month</span>
+                            </div>
+                        </div>
+
+                        <div class="p-6">
+                            <h5>Pricing Features:</h5>
+
+                            <ul class="list-none">
+                                <li *ngFor="let el of item.feature" class="text-slate-400 mt-2"><span class="text-green-600 text-lg me-2"><i class="mdi mdi-check-circle-outline align-middle"></i></span>{{el}}</li>
+                            </ul>
+                            
+                            <a href="#" (click)="$event.preventDefault()" class="btn bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white rounded-md w-full mt-4">Get Started</a>
+                        </div>
+                    </div>
+                    <!-- Content -->
+                </div><!--end grid-->
+                <!-- End Content -->
+            </div>
+        </div><!--end container-->
+
+        <app-footer/>
+        <!-- End -->
+    </main>
+    <!--End page-content" -->
+</div>

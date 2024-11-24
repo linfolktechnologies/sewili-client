@@ -1,0 +1,76 @@
+{
+  "hash": "210d24b3",
+  "configHash": "9a617daa",
+  "lockfileHash": "28f9176c",
+  "browserHash": "972776db",
+  "optimized": {
+    "@angular/common": {
+      "src": "../../../../../node_modules/@angular/common/fesm2022/common.mjs",
+      "file": "@angular_common.js",
+      "fileHash": "4a9b6273",
+      "needsInterop": false
+    },
+    "@angular/core": {
+      "src": "../../../../../node_modules/@angular/core/fesm2022/core.mjs",
+      "file": "@angular_core.js",
+      "fileHash": "42d12b15",
+      "needsInterop": false
+    },
+    "@angular/platform-browser": {
+      "src": "../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
+      "file": "@angular_platform-browser.js",
+      "fileHash": "3ad50e8d",
+      "needsInterop": false
+    },
+    "@angular/router": {
+      "src": "../../../../../node_modules/@angular/router/fesm2022/router.mjs",
+      "file": "@angular_router.js",
+      "fileHash": "8b683acb",
+      "needsInterop": false
+    },
+    "feather-icons": {
+      "src": "../../../../../node_modules/feather-icons/dist/feather.js",
+      "file": "feather-icons.js",
+      "fileHash": "8c0e821b",
+      "needsInterop": true
+    },
+    "ng-apexcharts": {
+      "src": "../../../../../node_modules/ng-apexcharts/fesm2022/ng-apexcharts.mjs",
+      "file": "ng-apexcharts.js",
+      "fileHash": "f2169237",
+      "needsInterop": false
+    },
+    "ng-click-outside2": {
+      "src": "../../../../../node_modules/ng-click-outside2/fesm2022/ng-click-outside2.mjs",
+      "file": "ng-click-outside2.js",
+      "fileHash": "a643f8ae",
+      "needsInterop": false
+    },
+    "ngx-countup": {
+      "src": "../../../../../node_modules/ngx-countup/fesm2020/ngx-countup.mjs",
+      "file": "ngx-countup.js",
+      "fileHash": "82d997cb",
+      "needsInterop": false
+    },
+    "simplebar": {
+      "src": "../../../../../node_modules/simplebar/dist/index.mjs",
+      "file": "simplebar.js",
+      "fileHash": "6812b913",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-UFCJMPMK": {
+      "file": "chunk-UFCJMPMK.js"
+    },
+    "chunk-Q7EZGT6C": {
+      "file": "chunk-Q7EZGT6C.js"
+    },
+    "chunk-WPAH77NE": {
+      "file": "chunk-WPAH77NE.js"
+    },
+    "chunk-TXDUYLVM": {
+      "file": "chunk-TXDUYLVM.js"
+    }
+  }
+}
