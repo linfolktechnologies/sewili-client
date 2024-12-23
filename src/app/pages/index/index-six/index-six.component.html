@@ -1,0 +1,118 @@
+<app-navbar [childMessage]="'true'" [navLight]="true"/>
+
+<section class="relative table w-full py-36 md:py-44 lg:py-56 bg-[url('/assets/images/bg/6.jpg')] bg-no-repeat bg-center bg-cover">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="container relative z-3">
+        <div class="grid md:grid-cols-12 mt-10">
+            <div class="lg:col-span-8 md:col-span-6">
+                <ngx-typed-js [strings]="['home', 'villa', 'office']" [shuffle]="true" [typeSpeed]="100" [loop]="true" [showCursor]="false" >
+                    <h1 class="font-semibold text-white lg:leading-normal leading-normal text-4xl lg:text-6xl mb-6">Find the perfect <br> <span class="typing"></span> for you</h1> 
+                  </ngx-typed-js>
+
+               
+                <p class="text-white/70 text-xl max-w-xl">A great plateform to buy, sell and rent your properties without any agent or commisions.</p>
+
+                <div class="mt-4">
+                    <a href="" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md mt-3">Learn More </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container relative -mt-16 z-1">
+    <div class="grid grid-cols-1">
+        <form class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-700">
+            <div class="registration-form text-dark text-start">
+                <div class="grid lg:grid-cols-5 md:grid-cols-2 grid-cols-1 lg:gap-0 gap-6">
+                    <div>
+                        <label class="form-label font-medium text-slate-900 dark:text-white">Search : <span class="text-red-600">*</span></label>
+                        <div class="filter-search-form relative filter-border mt-2">
+                            <i class="uil uil-search icons me-2"></i>
+                            <input name="name" type="text" id="job-keyword" class="form-input filter-input-box bg-gray-50 h-[60px] dark:bg-slate-800 border-0 ps-10" placeholder="Search your keaywords">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="buy-properties" class="form-label font-medium text-slate-900 dark:text-white">Select Categories:</label>
+                        <div class="filter-search-form relative filter-border mt-2">
+                            <i class="uil uil-estate icons me-1"></i>
+                            <ng-select class="form-input w-full filter-input-box bg-gray-50 h-[60px] dark:bg-slate-800 border-0 focus:ring-0 ps-10" [items]="property" bindLabel="name" bindValue="id" placeholder="House">
+                            </ng-select>
+                        </div>
+                    </div>
+                
+                    <div>
+                        <label for="buy-min-price" class="form-label font-medium text-slate-900 dark:text-white">Min Price :</label>
+                        <div class="filter-search-form relative filter-border mt-2">
+                            <i class="uil uil-usd-circle icons"></i>
+                            <ng-select class="form-input w-full filter-input-box bg-gray-50 h-[60px] dark:bg-slate-800 border-0 focus:ring-0 ps-10" [items]="minPrice" bindLabel="name" bindValue="id" placeholder="500">
+                            </ng-select>
+                        </div>
+                    </div>
+                
+                    <div>
+                        <label for="buy-max-price" class="form-label font-medium text-slate-900 dark:text-white">Max Price :</label>
+                        <div class="filter-search-form relative mt-2">
+                            <i class="uil uil-usd-circle icons"></i>
+                            <ng-select class="form-input w-full filter-input-box bg-gray-50 h-[60px] dark:bg-slate-800 border-0 focus:ring-0 ps-10" [items]="maxPrice" bindLabel="name" bindValue="id" placeholder="6000">
+                            </ng-select>
+                        </div>
+                    </div>
+
+                    <div class="lg:mt-6">
+                        <input type="submit" id="search-buy" name="search" class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white searchbtn submit-btn w-full !h-[60px] lg:rounded-none rounded mt-2" value="Search">
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<section class="relative md:py-24 py-16">
+    <div class="container relative">
+        <div class="grid md:grid-cols-12 grid-cols-1 items-center gap-[30px]">
+            <div class="md:col-span-5">
+                <div class="relative">
+                    <div class="p-5 shadow dark:shadow-gray-700 rounded-t-full bg-white dark:bg-slate-900">
+                        <img src="assets/images/hero.jpg" class="shadow-md rounded-t-full rounded-md" alt="">
+                    </div>
+                    <div class="absolute bottom-2/4 translate-y-2/4 start-0 end-0 text-center">
+                        <a href="javascript:void(0)" onclick="my_modal_6.showModal()"  class="lightbox size-20 rounded-full shadow-md dark:shadow-gray-800 inline-flex items-center justify-center bg-white dark:bg-slate-900 text-green-600">
+                            <i class="mdi mdi-play inline-flex items-center justify-center text-2xl"></i>
+                        </a>
+                    </div>
+                    <dialog id="my_modal_6" class="modal modal-bottom sm:modal-middle">
+                        <iframe width="500" height="300" width="750" height="400"
+                        src="https://www.youtube.com/embed/yba7hPeTSjk?playlist=yba7hPeTSjk&loop=1">
+                        </iframe>
+                        <div class="modal-action absolute end-0 top-0 bg-white size-7 flex justify-center items-center rounded-full">
+                            <form method="dialog" class="!leading-[0]">
+                              <!-- if there is a button, it will close the modal -->
+                              <button ><i class="uil uil-multiply"></i></button>
+                            </form>
+                          </div>
+                    </dialog>
+                </div>
+            </div><!--end col-->
+
+            <div class="md:col-span-7">
+                <div class="lg:ms-4">
+                    <h4 class="mb-6 md:text-3xl text-2xl lg:leading-normal leading-normal font-semibold">Efficiency. Transparency. <br> Control.</h4>
+                    <p class="text-slate-400 max-w-xl">Hously developed a platform for the Real Estate marketplace that allows buyers and sellers to easily execute a transaction on their own. The platform drives efficiency, cost transparency and control into the hands of the consumers. Hously is Real Estate Redefined.</p>
+                    
+                    <div class="mt-4">
+                        <a href="" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md mt-3">Learn More </a>
+                    </div>
+                </div>
+            </div><!--end col-->
+        </div><!--end grid-->
+    </div><!--end container-->
+
+    <app-properties-two/>
+
+    <app-categories/>
+
+    <app-clients/>
+</section>
+<app-footer/>

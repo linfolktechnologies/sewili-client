@@ -1,8 +1,56 @@
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import {
+  ApplicationConfig,
+  NO_ERRORS_SCHEMA,
+  Provider,
+  provideZoneChangeDetection,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 
-import { routes } from './app.routes';
+import { appRoutes } from './app.routes';
+import {
+  provideClientHydration,
+  withEventReplay,
+} from '@angular/platform-browser';
+import { provideHttpClient, withFetch } from '@angular/common/http';
+import { CommonService } from './shared/common/common.service';
+import { GlobalService } from './shared/common/global.service';
+import { EncryptionService } from './shared/common/encryption.service';
+import { UserService } from './features/user-profile/user.service';
+import { provideGoogleLoginProvider } from './shared/common/provider.auth.config';
+import {
+  GoogleLoginProvider,
+  SocialAuthService,
+  SocialAuthServiceConfig,
+} from '@abacritt/angularx-social-login';
+import { provideToastr, ToastrModule } from 'ngx-toastr';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideZoneChangeDetection({ eventCoalescing: true }), provideRouter(routes)]
+  providers: [
+    provideHttpClient(withFetch()),
+    provideToastr(),
+    provideRouter(appRoutes),
+    {
+      provide: ['SocialAuthServiceConfig', 'GET_PRERENDER_PARAMS'],
+      useValue: {
+        autoLogin: false,
+        providers: [
+          {
+            id: GoogleLoginProvider.PROVIDER_ID,
+            provider: new GoogleLoginProvider(
+              '286802370442-9mb7223chsh0hb3rt6jkp533kv9f7erh.apps.googleusercontent.com',
+              {
+                oneTapEnabled: false,
+              }
+            ),
+          },
+        ],
+      } as SocialAuthServiceConfig,
+    },
+    // Include all other services you use
+    CommonService,
+    GlobalService,
+    EncryptionService,
+    UserService,
+    SocialAuthService,
+  ],
 };

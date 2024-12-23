@@ -1,14 +1,17 @@
-import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-switcher',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './switcher.component.html',
   styleUrl: './switcher.component.scss'
 })
 export class SwitcherComponent {
+  topFunction(){
+
+  }
+ 
   toggleMode() {
     const switcherRtl = document.getElementById("switchRtl") as any;
     if (switcherRtl.innerText === "LTR") {

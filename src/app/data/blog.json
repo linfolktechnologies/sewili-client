@@ -2,57 +2,64 @@
     {
         "id":1,
         "image":"assets/images/property/1.jpg",
-        "tag":"Residential",
+        "title":"Skills That You Can Learn In The Real Estate Market",
         "date":"13th Sep 2023",
-        "title":"Skills That You Can Learn In The Real Estate Market"
+        "tag":"Residential"
     },
     {
         "id":2,
         "image":"assets/images/property/2.jpg",
-        "tag":"Land",
+        "title":"Learn The Truth About Real Estate Industry",
         "date":"29th Nov 2023",
-        "title":"Learn The Truth About Real Estate Industry"
+        "tag":"Land"
     },
     {
         "id":3,
         "image":"assets/images/property/3.jpg",
-        "tag":"Commercial",
+        "title":"10 Quick Tips About Business Development",
         "date":"29th Dec 2023",
-        "title":"10 Quick Tips About Business Development"
+        "tag":"Commercial"
     },
     {
         "id":4,
         "image":"assets/images/property/4.jpg",
-        "tag":"Industrial",
+        "title":"14 Common Misconceptions About Business Development",
         "date":"13th March 2023",
-        "title":"14 Common Misconceptions About Business Development"
+        "tag":"Industrial"
     },
     {
         "id":5,
         "image":"assets/images/property/5.jpg",
-        "tag":"Investment",
+        "title":"10 Things Your Competitors Can Teach You About Real Estate",
         "date":"5th May 2023",
-        "title":"10 Things Your Competitors Can Teach You About Real Estate"
+        "tag":"Investment"
     },
     {
         "id":6,
         "image":"assets/images/property/6.jpg",
-        "tag":"Residential",
+        "title":"Why We Love Real Estate",
         "date":"19th June 2023",
-        "title":"Why We Love Real Estate"
+        "tag":"Residential"
     },
     {
         "id":7,
         "image":"assets/images/property/7.jpg",
-        "tag":"Land",
+        "title":"110 Quick Tips About Real Estate",
         "date":"20th June 2023",
-        "title":"110 Quick Tips About Real Estate"
+        "tag":"Land"
     },
     {
         "id":8,
         "image":"assets/images/property/8.jpg",
-        "tag":"Commercial",
+        "title":"15 Best Blogs To Follow About Real Estate",
         "date":"31st Aug 2023",
-        "title":"15 Best Blogs To Follow About Real Estate"
+        "tag":"Commercial"
+    },
+    {
+        "id":9,
+        "image":"assets/images/property/9.jpg",
+        "title":"Using Banner Stands To Increase Trade Show Traffic",
+        "date":"1st Sep 2023",
+        "tag":"Industrial"
     }
 ]

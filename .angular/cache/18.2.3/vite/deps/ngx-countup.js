@@ -1,6 +1,6 @@
 import {
   isPlatformBrowser
-} from "./chunk-Q7EZGT6C.js";
+} from "./chunk-MF7BZW4K.js";
 import {
   Directive,
   ElementRef,
@@ -19,8 +19,9 @@ import {
   ɵɵdefineNgModule,
   ɵɵdirectiveInject,
   ɵɵlistener
-} from "./chunk-WPAH77NE.js";
-import "./chunk-TXDUYLVM.js";
+} from "./chunk-Q7TJEEPP.js";
+import "./chunk-2VGVVPIJ.js";
+import "./chunk-KBUIKKCC.js";
 
 // node_modules/countup.js/dist/countUp.min.js
 var t = function() {

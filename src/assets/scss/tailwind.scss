@@ -3,13 +3,10 @@
    Email: support@shreethemes.in
    Website: https://shreethemes.in
    Version: 2.2.0
-   Created: May 2022
+   Created: June 2022
    File: Main Css File
 */
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 
 // FONTS
 @import "custom/fonts";
@@ -17,20 +14,18 @@
 // general
 @import "custom/general";
 
+// components
+@import "components/buttons";
+
 // structure
 @import "custom/structure/topnav";
 @import "custom/structure/footer";
 
-// components
-@import "components/buttons";
-
 // pages
 @import "custom/pages/helper";
+@import "custom/pages/hero";
+@import "custom/pages/testi";
+@import "custom/pages/choices";
 @import "custom/pages/countdown";
-@import "custom/pages/portfolio";
-
-// Plugins
-@import "custom/plugins/testi";
-@import "custom/plugins/calendar";
-@import "custom/plugins/ckeditor";
-@import "custom/plugins/apexchart";
+@import "custom/pages/swiper-slider";
+@import "custom/pages/contact";

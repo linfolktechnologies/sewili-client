@@ -1,16 +1,17 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  NO_ERRORS_SCHEMA,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { SwitcherComponent } from './components/switcher/switcher.component';
-
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [RouterOutlet,CommonModule,SwitcherComponent],
+  imports: [RouterOutlet],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  styleUrl: './app.component.css',
+  schemas: [NO_ERRORS_SCHEMA, CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AppComponent {
-  title = 'admin';
+  title = 'sewili-front-client';
 }
