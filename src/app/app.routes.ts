@@ -9,7 +9,7 @@ export const appRoutes: Routes = [
   //{ path: 'login', component: LoginComponent },
   //{ path: 'register', component: RegisterComponent },
   {
-    path: '', // Example for an authenticated route
+    path: 'auth', // Example for an authenticated route
     loadChildren: () =>
       import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
@@ -23,9 +23,5 @@ export const appRoutes: Routes = [
       import('./features/property/property.routes').then(
         (m) => m.PROPERTY_ROUTES
       ),
-  },
-  {
-    path: '**', // Example for an authenticated route
-    component: HomeComponent,
   },
 ];

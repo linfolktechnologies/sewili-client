@@ -30,7 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideToastr(),
     provideRouter(appRoutes),
     {
-      provide: ['SocialAuthServiceConfig', 'GET_PRERENDER_PARAMS'],
+      provide: 'SocialAuthServiceConfig',
       useValue: {
         autoLogin: false,
         providers: [
