@@ -1,0 +1,16 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\src",
+    "\\src\\app",
+    "\\src\\app\\components",
+    "\\src\\app\\components\\analytics",
+    "\\src\\app\\pages",
+    "\\src\\app\\pages\\add-property",
+    "\\src\\app\\pages\\explore-property",
+    "\\src\\app\\pages\\property-detail",
+    "\\src\\app\\pages\\starter"
+  ],
+  "SelectedNode": "\\public\\favicon.ico",
+  "PreviewInSolutionExplorer": false
+}
