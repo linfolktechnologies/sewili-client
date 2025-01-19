@@ -8,6 +8,7 @@ import {
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
 import { SHARED_IMPORTS } from '../../imports/shared-standalone-imports';
+import { AuthLoginService } from '../../../features/auth/auth.service';
 
 @Component({
   selector: 'app-navbar',
@@ -18,15 +19,18 @@ import { SHARED_IMPORTS } from '../../imports/shared-standalone-imports';
   encapsulation: ViewEncapsulation.None,
 })
 export class NavbarComponent implements OnInit, AfterViewInit {
-  constructor(private router: Router) {}
+  constructor(private router: Router, private authService: AuthLoginService) {}
   formTab: any;
+  isLoggedIn: any;
   ngOnInit(): void {
     console.log(this.router.url);
     //window.scrollTo(0, 0);
+    this.isLoggedIn = this.authService.loggedIn();
   }
   ngAfterViewInit() {
     feather.replace();
     this.activateMenu();
+    this.isLoggedIn = this.authService.loggedIn();
   }
 
   status: boolean = false;

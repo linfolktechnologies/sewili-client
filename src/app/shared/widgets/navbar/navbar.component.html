@@ -19,6 +19,7 @@
           src="../../../../assets/images/logo-light.png"
           class="l-light"
           height="24"
+          `
           alt=""
         />
       </span>
@@ -67,7 +68,7 @@
           ><i data-feather="user" class="size-4 stroke-[3]"></i
         ></a>
       </li>
-      <li class="sm:inline ps-1 mb-0 hidden">
+      <li class="sm:inline ps-1 mb-0 hidden" *ngIf="!isLoggedIn">
         <a
           routerLink="auth-signup"
           class="btn bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white rounded-full"
@@ -89,175 +90,9 @@
             : 'navigation-menu justify-end'
         "
       >
-        <li class="has-submenu parent-parent-menu-item">
-          <a routerLink="javascript:void(0)" (click)="subManu('index-item')"
-            >Home</a
-          ><span class="menu-arrow"></span>
-          <ul
-            class="submenu megamenu"
-            [ngClass]="
-              [
-                'index-item',
-                '/index-two',
-                '/index-three',
-                '/index-four',
-                '/index-five',
-                '/index-six',
-                '/index-seven',
-                '/index-eighr',
-                '/index-nine'
-              ].includes(manuOpen)
-                ? 'open'
-                : ''
-            "
-          >
-            <li>
-              <ul>
-                <li>
-                  <a routerLink="/" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-one.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero One</span>
-                    </div>
-                  </a>
-                </li>
-                <li>
-                  <a routerLink="/index-two" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-two.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero Two</span>
-                    </div>
-                  </a>
-                </li>
-              </ul>
-            </li>
-            <li>
-              <ul>
-                <li>
-                  <a routerLink="/index-three" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-three.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero Three</span>
-                    </div>
-                  </a>
-                </li>
-                <li>
-                  <a routerLink="/index-four" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-four.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero Four</span>
-                    </div>
-                  </a>
-                </li>
-              </ul>
-            </li>
-            <li>
-              <ul>
-                <li>
-                  <a routerLink="/index-five" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-five.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero Five</span>
-                    </div>
-                  </a>
-                </li>
-                <li>
-                  <a routerLink="/index-six" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-six.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero Six</span>
-                    </div>
-                  </a>
-                </li>
-              </ul>
-            </li>
-            <li>
-              <ul>
-                <li>
-                  <a routerLink="/index-seven" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-seven.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero Seven</span>
-                    </div>
-                  </a>
-                </li>
-                <li>
-                  <a routerLink="/index-eight" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-eight.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 block">Hero Eight</span>
-                    </div>
-                  </a>
-                </li>
-              </ul>
-            </li>
-            <li>
-              <ul>
-                <li>
-                  <a routerLink="/index-nine" class="sub-menu-item">
-                    <div class="lg:text-center">
-                      <span class="none lg:block"
-                        ><img
-                          src="../../../../assets/images/demo/hero-nine.png"
-                          class="img-fluid rounded shadow-md"
-                          alt=""
-                      /></span>
-                      <span class="lg:mt-2 inline-block">Hero Nine</span
-                      ><span
-                        class="bg-yellow-500 inline-block text-white text-[10px] font-bold px-2.5 py-0.5 rounded h-5 ms-1"
-                        >New</span
-                      >
-                    </div>
-                  </a>
-                </li>
-              </ul>
-            </li>
-          </ul>
-        </li>
+        <li><a routerLink="/buy" class="sub-menu-item">Properties</a></li>
 
-        <li><a routerLink="/buy" class="sub-menu-item">Buy</a></li>
-
-        <li><a routerLink="/sell" class="sub-menu-item">Sell</a></li>
+        <li><a routerLink="/sell" class="sub-menu-item">Agents</a></li>
 
         <li class="has-submenu parent-parent-menu-item">
           <a routerLink="javascript:void(0)" (click)="subManu('listing-item')"
@@ -286,7 +121,7 @@
           >
             <li class="has-submenu parent-menu-item">
               <a routerLink="javascript:void(0)" (click)="subManu('grid-item')">
-                Grid View </a
+                For Rent </a
               ><span class="submenu-arrow"></span>
               <ul
                 class="submenu"
@@ -299,23 +134,21 @@
                 "
               >
                 <li>
-                  <a routerLink="/grid" class="sub-menu-item">Grid Listing</a>
+                  <a routerLink="/grid" class="sub-menu-item">Houses</a>
                 </li>
                 <li>
                   <a routerLink="/grid-sidebar" class="sub-menu-item"
-                    >Grid Sidebar
+                    >Apartments
                   </a>
                 </li>
                 <li>
-                  <a routerLink="/grid-map" class="sub-menu-item"
-                    >Grid With Map</a
-                  >
+                  <a routerLink="/grid-map" class="sub-menu-item">Commercial</a>
                 </li>
               </ul>
             </li>
             <li class="has-submenu parent-menu-item">
               <a routerLink="javascript:void(0)" (click)="subManu('list-item')">
-                List View </a
+                For Sale </a
               ><span class="submenu-arrow"></span>
               <ul
                 class="submenu"
@@ -328,17 +161,15 @@
                 "
               >
                 <li>
-                  <a routerLink="/list" class="sub-menu-item">List Listing</a>
+                  <a routerLink="/list" class="sub-menu-item">Houses</a>
                 </li>
                 <li>
                   <a routerLink="/list-sidebar" class="sub-menu-item"
-                    >List Sidebar
+                    >Apartments
                   </a>
                 </li>
                 <li>
-                  <a routerLink="/list-map" class="sub-menu-item"
-                    >List With Map</a
-                  >
+                  <a routerLink="/list-map" class="sub-menu-item">Commercial</a>
                 </li>
               </ul>
             </li>
@@ -347,11 +178,7 @@
                 routerLink="javascript:void(0)"
                 (click)="subManu('property-item')"
               >
-                Property Detail
-                <span
-                  class="bg-yellow-500 inline-block text-white text-[10px] font-bold px-2.5 py-0.5 rounded h-5 ms-1"
-                  >New</span
-                > </a
+                Locations </a
               ><span class="submenu-arrow"></span>
               <ul
                 class="submenu"
@@ -368,16 +195,12 @@
               >
                 <li>
                   <a routerLink="/property-detail" class="sub-menu-item"
-                    >Property Detail</a
+                    >Colombo</a
                   >
                 </li>
                 <li>
                   <a routerLink="/property-detail-two" class="sub-menu-item"
-                    >Property Detail Two
-                    <span
-                      class="bg-yellow-500 inline-block text-white text-[10px] font-bold px-2.5 py-0.5 rounded h-5 ms-1"
-                      >New</span
-                    ></a
+                    >Kandy</a
                   >
                 </li>
               </ul>
