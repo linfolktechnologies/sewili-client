@@ -4,10 +4,13 @@ import { RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { SidebarComponent } from '../../../shared/widgets/sidebar/sidebar.component';
 import { TopbarComponent } from '../../../shared/widgets/topbar/topbar.component';
+import { NavbarComponent } from '../../../shared/widgets/navbar/navbar.component';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [...SHARED_IMPORTS, SidebarComponent, TopbarComponent],
+  imports: [CommonModule, NavbarComponent, NgSelectModule, FooterComponent],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })

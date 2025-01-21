@@ -16,7 +16,7 @@
           alt=""
         />
         <img
-          src="../../../../assets/images/logo-light.png"
+          src="../../../../assets/images/logo-dark.png"
           class="l-light"
           height="24"
           `
@@ -38,7 +38,7 @@
         alt=""
       />
       <img
-        src="../../../../assets/images/logo-light.png"
+        src="../../../../assets/images/logo-dark.png"
         class="hidden dark:inline-block"
         alt=""
       />
@@ -90,7 +90,14 @@
             : 'navigation-menu justify-end'
         "
       >
-        <li><a routerLink="/buy" class="sub-menu-item">Properties</a></li>
+        <li>
+          <a routerLink="/property/add" class="sub-menu-item btn"
+            >Add Property</a
+          >
+        </li>
+        <li>
+          <a routerLink="/property/explore" class="sub-menu-item">Properties</a>
+        </li>
 
         <li><a routerLink="/sell" class="sub-menu-item">Agents</a></li>
 
