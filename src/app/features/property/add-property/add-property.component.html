@@ -81,12 +81,22 @@
                 />
               </div>
 
+              <div class="col-span-12">
+                <label for="name" class="font-medium">Address:</label>
+                <div class="form-icon relative mt-2">
+                  <input
+                    name="address"
+                    id="address"
+                    type="text"
+                    class="form-input ps-11"
+                    placeholder="Address :"
+                  />
+                </div>
+              </div>
+
               <div class="md:col-span-4 col-span-12">
                 <label for="name" class="font-medium">Square ft:</label>
                 <div class="form-icon relative mt-2">
-                  <i
-                    class="mdi mdi-arrow-expand-all absolute top-2 start-4 text-green-600"
-                  ></i>
                   <input
                     name="number"
                     id="sqf"
@@ -100,9 +110,6 @@
               <div class="md:col-span-4 col-span-12">
                 <label for="name" class="font-medium">Beds:</label>
                 <div class="form-icon relative mt-2">
-                  <i
-                    class="mdi mdi-bed absolute top-2 start-4 text-green-600"
-                  ></i>
                   <input
                     name="number"
                     id="beds"
@@ -116,9 +123,9 @@
               <div class="md:col-span-4 col-span-12">
                 <label for="name" class="font-medium">Baths:</label>
                 <div class="form-icon relative mt-2">
-                  <i
+                  <!-- <i
                     class="mdi mdi-shower absolute top-2 start-4 text-green-600"
-                  ></i>
+                  ></i> -->
                   <input
                     name="number"
                     id="baths"
@@ -128,16 +135,61 @@
                   />
                 </div>
               </div>
+              <!-- new fields start -->
+              <div class="md:col-span-4 col-span-12">
+                <label for="name" class="font-medium">AC:</label>
+                <div class="form-icon relative mt-2">
+                  <!-- <i
+                    class="mdi mdi-arrow-expand-all absolute top-2 start-4 text-green-600"
+                  ></i> -->
+                  <input
+                    name="ac"
+                    id="ac"
+                    type="checkbox"
+                    class="form-input ps-11"
+                  />
+                </div>
+              </div>
 
+              <div class="md:col-span-4 col-span-12">
+                <label for="name" class="font-medium">Heater:</label>
+                <div class="form-icon relative mt-2">
+                  <!-- <i
+                    class="mdi mdi-arrow-expand-all absolute top-2 start-4 text-green-600"
+                  ></i> -->
+                  <input
+                    name="heater"
+                    id="heater"
+                    type="checkbox"
+                    class="form-input ps-11"
+                  />
+                </div>
+              </div>
+              
+              <div class="md:col-span-4 col-span-12">
+                <label for="name" class="font-medium">Solar:</label>
+                <div class="form-icon relative mt-2">
+                  <!-- <i
+                    class="mdi mdi-arrow-expand-all absolute top-2 start-4 text-green-600"
+                  ></i> -->
+                  <input
+                    name="solar"
+                    id="solar"
+                    type="checkbox"
+                    class="form-input ps-11"
+                  />
+                </div>
+              </div>
+              <!-- new fields ends -->
               <div class="col-span-12">
                 <label for="name" class="font-medium">Price:</label>
                 <div class="form-icon relative mt-2">
-                  <i
+                  <!-- <i
                     class="mdi mdi-currency-usd absolute top-2 start-4 text-green-600"
-                  ></i>
+                  ></i> -->
                   <input
-                    name="number"
-                    id="price"
+                    name="value"
+                    id="value"
                     type="number"
                     class="form-input ps-11"
                     placeholder="Price :"

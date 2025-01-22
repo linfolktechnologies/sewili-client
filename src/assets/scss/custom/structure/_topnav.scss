@@ -306,7 +306,7 @@
 @media (min-width: 992px) {
   #topnav {
     .navigation-menu {
-      @apply flex flex-wrap justify-center;
+      // @apply flex flex-wrap justify-center;
       > li {
         .submenu {
           transition: all 0.2s ease;
