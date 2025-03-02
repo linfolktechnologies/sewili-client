@@ -1,16 +1,26 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment.docker';
+import { ResponseModel } from '../../shared/models/response.mode';
 
 @Injectable({
   providedIn: 'root',
 })
 export class PropertyService {
-  private apiUrl = 'https://api.example.com/properties';
+  private advertUrl = environment.baseUrl+"advert/";
+  private apiUrl = environment.baseUrl+"property/"
 
   constructor(private http: HttpClient) {}
 
   getProperties(): Observable<any[]> {
     return this.http.get<any[]>(this.apiUrl);
+  }
+
+  addAdvert(requestForm: any): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(
+      this.advertUrl + "add",
+      requestForm
+    );
   }
 }

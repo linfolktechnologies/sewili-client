@@ -23,9 +23,11 @@ import {
   SocialAuthServiceConfig,
 } from '@abacritt/angularx-social-login';
 import { provideToastr, ToastrModule } from 'ngx-toastr';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    ReactiveFormsModule,
     provideHttpClient(withFetch()),
     provideToastr(),
     provideRouter(appRoutes),

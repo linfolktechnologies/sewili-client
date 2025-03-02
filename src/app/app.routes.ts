@@ -5,7 +5,7 @@ import { LoggedInAuthGuard } from './shared/guards/loggedin.guard';
 import { NotLoggedInAuthGuard } from './shared/guards/not-loggedin.guard';
 
 export const appRoutes: Routes = [
-  //{ path: '', redirectTo: 'auth', pathMatch: 'full' }, // Default route
+  { path: '', redirectTo: 'home', pathMatch: 'full' }, // Default route
   //{ path: 'login', component: LoginComponent },
   //{ path: 'register', component: RegisterComponent },
   {

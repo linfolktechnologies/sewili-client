@@ -1,5 +1,5 @@
-<app-navbar [childMessage]="'true'" [navLight]="true" />
-
+<app-navbar></app-navbar>
+<section class="relative mt-20">
 <div class="container-fluid relative px-3">
   <div class="layout-specing">
     <!-- Start Content -->
@@ -68,145 +68,60 @@
         <div
           class="rounded-md shadow dark:shadow-gray-700 p-6 bg-white dark:bg-slate-900 h-fit"
         >
-          <form class="">
-            <div class="grid grid-cols-12 gap-5">
-              <div class="col-span-12">
-                <label for="name" class="font-medium">Title:</label>
-                <input
-                  name="name"
-                  id="name"
-                  type="text"
-                  class="form-input mt-2"
-                  placeholder="Property Title :"
-                />
-              </div>
-
-              <div class="col-span-12">
-                <label for="name" class="font-medium">Address:</label>
-                <div class="form-icon relative mt-2">
-                  <input
-                    name="address"
-                    id="address"
-                    type="text"
-                    class="form-input ps-11"
-                    placeholder="Address :"
-                  />
-                </div>
-              </div>
-
-              <div class="md:col-span-4 col-span-12">
-                <label for="name" class="font-medium">Square ft:</label>
-                <div class="form-icon relative mt-2">
-                  <input
-                    name="number"
-                    id="sqf"
-                    type="number"
-                    class="form-input ps-11"
-                    placeholder="Size (sqf) :"
-                  />
-                </div>
-              </div>
-
-              <div class="md:col-span-4 col-span-12">
-                <label for="name" class="font-medium">Beds:</label>
-                <div class="form-icon relative mt-2">
-                  <input
-                    name="number"
-                    id="beds"
-                    type="number"
-                    class="form-input ps-11"
-                    placeholder="Total Beds :"
-                  />
-                </div>
-              </div>
-
-              <div class="md:col-span-4 col-span-12">
-                <label for="name" class="font-medium">Baths:</label>
-                <div class="form-icon relative mt-2">
-                  <!-- <i
-                    class="mdi mdi-shower absolute top-2 start-4 text-green-600"
-                  ></i> -->
-                  <input
-                    name="number"
-                    id="baths"
-                    type="number"
-                    class="form-input ps-11"
-                    placeholder="Baths :"
-                  />
-                </div>
-              </div>
-              <!-- new fields start -->
-              <div class="md:col-span-4 col-span-12">
-                <label for="name" class="font-medium">AC:</label>
-                <div class="form-icon relative mt-2">
-                  <!-- <i
-                    class="mdi mdi-arrow-expand-all absolute top-2 start-4 text-green-600"
-                  ></i> -->
-                  <input
-                    name="ac"
-                    id="ac"
-                    type="checkbox"
-                    class="form-input ps-11"
-                  />
-                </div>
-              </div>
-
-              <div class="md:col-span-4 col-span-12">
-                <label for="name" class="font-medium">Heater:</label>
-                <div class="form-icon relative mt-2">
-                  <!-- <i
-                    class="mdi mdi-arrow-expand-all absolute top-2 start-4 text-green-600"
-                  ></i> -->
-                  <input
-                    name="heater"
-                    id="heater"
-                    type="checkbox"
-                    class="form-input ps-11"
-                  />
-                </div>
-              </div>
-              
-              <div class="md:col-span-4 col-span-12">
-                <label for="name" class="font-medium">Solar:</label>
-                <div class="form-icon relative mt-2">
-                  <!-- <i
-                    class="mdi mdi-arrow-expand-all absolute top-2 start-4 text-green-600"
-                  ></i> -->
-                  <input
-                    name="solar"
-                    id="solar"
-                    type="checkbox"
-                    class="form-input ps-11"
-                  />
-                </div>
-              </div>
-              <!-- new fields ends -->
-              <div class="col-span-12">
-                <label for="name" class="font-medium">Price:</label>
-                <div class="form-icon relative mt-2">
-                  <!-- <i
-                    class="mdi mdi-currency-usd absolute top-2 start-4 text-green-600"
-                  ></i> -->
-                  <input
-                    name="value"
-                    id="value"
-                    type="number"
-                    class="form-input ps-11"
-                    placeholder="Price :"
-                  />
-                </div>
-              </div>
+        <form [formGroup]="propertyForm" (ngSubmit)="onSubmit()">
+          <div class="grid grid-cols-12 gap-5">
+            <div class="col-span-12">
+              <label class="font-medium">Title:</label>
+              <input formControlName="title" type="text" class="form-input mt-2" placeholder="Property Title :" />
             </div>
-
-            <button
-              type="submit"
-              id="submit"
-              name="send"
-              class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md mt-5"
-            >
-              Add Property
-            </button>
-          </form>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Description:</label>
+              <textarea formControlName="description" class="form-input mt-2" placeholder="Property Description :"></textarea>
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Address:</label>
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Unit/House No:</label>
+              <input formControlName="unitNo" type="text" class="form-input ps-11" placeholder="Unit/House No:" />
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Street:</label>
+              <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street :" />
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">City:</label>
+              <input formControlName="city" type="text" class="form-input ps-11" placeholder="City :" />
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Province:</label>
+              <input formControlName="stateOrProvince" type="text" class="form-input ps-11" placeholder="Province:" />
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Postal Code:</label>
+              <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Min Price:</label>
+              <input formControlName="minimumValue" type="number" class="form-input ps-11" placeholder="Min Price :" />
+            </div>
+        
+            <div class="col-span-12">
+              <label class="font-medium">Max Price:</label>
+              <input formControlName="maximumValue" type="number" class="form-input ps-11" placeholder="Max Price :" />
+            </div>
+        
+            <button type="submit" class="btn bg-green-600 text-white rounded-md mt-5">Add Property</button>
+          </div>
+        </form>
         </div>
       </div>
     </div>
@@ -214,6 +129,6 @@
   </div>
 </div>
 <!--end container-->
-
+</section>
 <!-- Footer Start -->
 <app-footer />
