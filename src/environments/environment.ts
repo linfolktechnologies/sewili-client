@@ -4,7 +4,7 @@
 
 export const environment = {
   production: false,
-  baseUrl: 'https://localhost:44381/api/auth/',
+  baseUrl: 'https://localhost:7166/api/auth/',
   hubUrl: 'https://localhost:5001/hubs/',
   dockerUrl: 'https://localhost:8081/api/',
   dockerHubUrl: 'https://localhost:8081/hubs/',

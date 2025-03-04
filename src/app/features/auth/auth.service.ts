@@ -36,65 +36,70 @@ export class AuthLoginService {
     let deviceInfo = {} as DeviceInfo;
     deviceInfo.iPAddress = this.ipService.getIPAddress();
     model.device = deviceInfo;
-    return this.http.post(this.baseUrl + 'login', model).pipe(
-      map((response: any) => {
-        if (response) {
-          const user = response.user;
-          if (response.isLoggedIn == true) {
-            //window.isLoggedIn = true;
-            if (isPlatformBrowser(this.platformId)) {
-              sessionStorage.setItem('isLoggedIn', 'true');
-            }
-            if (user) {
-              //localStorage.setItem("token", response.token);
-              // this.decodedToken = this.jwtHelperService.decodeToken(
-              //   response.token
-              // );
-              //sessionStorage.setItem("id", this.decodedToken.nameid);
-              //localStorage.setItem("nameid", this.decodedToken.nameid);
-              this.setRoles(user.roles);
+    return this.http
+      .post(this.baseUrl + 'login', model, { withCredentials: true })
+      .pipe(
+        map((response: any) => {
+          if (response) {
+            const user = response.user;
+            if (response.isLoggedIn == true) {
+              //window.isLoggedIn = true;
               if (isPlatformBrowser(this.platformId)) {
-                localStorage.setItem('documentId', user.documentId);
-                localStorage.setItem('userName', user.userName);
-                localStorage.setItem('userImage', user.given_name);
-                localStorage.setItem('fullName', user.firstName);
-                localStorage.setItem('isFirstTimeLogin', user.isFirstTimeLogin);
+                sessionStorage.setItem('isLoggedIn', 'true');
               }
+              if (user) {
+                //localStorage.setItem("token", response.token);
+                // this.decodedToken = this.jwtHelperService.decodeToken(
+                //   response.token
+                // );
+                //sessionStorage.setItem("id", this.decodedToken.nameid);
+                //localStorage.setItem("nameid", this.decodedToken.nameid);
+                this.setRoles(user.roles);
+                if (isPlatformBrowser(this.platformId)) {
+                  localStorage.setItem('documentId', user.documentId);
+                  localStorage.setItem('userName', user.userName);
+                  localStorage.setItem('userImage', user.given_name);
+                  localStorage.setItem('fullName', user.firstName);
+                  localStorage.setItem(
+                    'isFirstTimeLogin',
+                    user.isFirstTimeLogin
+                  );
+                }
 
-              //localStorage.setItem('Languages', user.Languages);
-              // localStorage.setItem(
-              //   'preferredLanguage',
-              //   this.commonService.GetLanguageString(
-              //     parseInt(user.preferredLanguage)
-              //   )
-              // ),
-              //   localStorage.setItem(
-              //     'UserLanguages',
-              //     user.userLanguages
-              //       .map((language: { languageId: any }) => language.languageId)
-              //       .join(', ')
-              //   );
-              //localStorage.setItem('userData', response.cart.id);
-              // localStorage.setItem(
-              //   'cartCount',
-              //   response.cart.cartItems == null
-              //     ? 0
-              //     : response.cart.cartItems.length
-              // );
-              //this.signalRService.createHubConnection(response.token);
+                //localStorage.setItem('Languages', user.Languages);
+                // localStorage.setItem(
+                //   'preferredLanguage',
+                //   this.commonService.GetLanguageString(
+                //     parseInt(user.preferredLanguage)
+                //   )
+                // ),
+                //   localStorage.setItem(
+                //     'UserLanguages',
+                //     user.userLanguages
+                //       .map((language: { languageId: any }) => language.languageId)
+                //       .join(', ')
+                //   );
+                //localStorage.setItem('userData', response.cart.id);
+                // localStorage.setItem(
+                //   'cartCount',
+                //   response.cart.cartItems == null
+                //     ? 0
+                //     : response.cart.cartItems.length
+                // );
+                //this.signalRService.createHubConnection(response.token);
+              }
+              (<any>this.router).navigate(['/home']);
+            } else if (model.token != null) {
+              if (isPlatformBrowser(this.platformId)) {
+                localStorage.setItem('RegisterInfo', JSON.stringify(model));
+              }
+              (<any>this.router).navigate(['/userinfo']);
             }
-            (<any>this.router).navigate(['/home']);
-          } else if (model.token != null) {
-            if (isPlatformBrowser(this.platformId)) {
-              localStorage.setItem('RegisterInfo', JSON.stringify(model));
-            }
-            (<any>this.router).navigate(['/userinfo']);
+
+            //this.emitCartInfo();
           }
-
-          //this.emitCartInfo();
-        }
-      })
-    );
+        })
+      );
   }
 
   register(model: any) {
