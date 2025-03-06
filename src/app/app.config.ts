@@ -11,7 +11,11 @@ import {
   provideClientHydration,
   withEventReplay,
 } from '@angular/platform-browser';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import {
+  provideHttpClient,
+  withFetch,
+  withInterceptors,
+} from '@angular/common/http';
 import { CommonService } from './shared/common/common.service';
 import { GlobalService } from './shared/common/global.service';
 import { EncryptionService } from './shared/common/encryption.service';
@@ -24,11 +28,12 @@ import {
 } from '@abacritt/angularx-social-login';
 import { provideToastr, ToastrModule } from 'ngx-toastr';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { httpAuthInterceptor } from './core/interceptors/http.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
-    provideHttpClient(withFetch()),
+    provideHttpClient(withInterceptors([httpAuthInterceptor])),
     provideToastr(),
     provideRouter(appRoutes),
     {
