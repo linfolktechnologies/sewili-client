@@ -14,6 +14,6 @@ export const AUTH_ROUTES: Routes = [
     component: RegisterComponent,
     canActivate: [LoggedInAuthGuard],
   },
-  //{ path: 'register', component: RegisterComponent },
+  //{ path: 'logout', component: LoginComponent },
   //{ path: 'forgot-password', component: ForgotPasswordComponent },
 ];
