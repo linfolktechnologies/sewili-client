@@ -29,12 +29,14 @@ import {
 import { provideToastr, ToastrModule } from 'ngx-toastr';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { httpAuthInterceptor } from './core/interceptors/http.interceptor';
+import { provideAnimations } from '@angular/platform-browser/animations';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
     provideHttpClient(withInterceptors([httpAuthInterceptor])),
     provideToastr(),
+    provideAnimations(), 
     provideRouter(appRoutes),
     {
       provide: 'SocialAuthServiceConfig',
