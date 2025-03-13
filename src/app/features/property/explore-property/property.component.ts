@@ -1,6 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { PropertyService } from '../property.service';
+import { ResponseModel } from '../../../shared/models/response.mode';
+import { PropertySearchRequest } from '../extensions/property.search.request';
+import { RequestModel } from '../../../shared/models/request.model';
 
 @Component({
   selector: 'app-property',
@@ -15,12 +18,35 @@ import { PropertyService } from '../property.service';
   standalone: true,
   imports: [...SHARED_IMPORTS],
 })
-export class PropertyComponent {
-  properties: any[] = [];
+export class PropertyComponent implements OnInit{
+  properties: any;
 
   constructor(private propertyService: PropertyService) {
-    this.propertyService.getProperties().subscribe((data) => {
-      this.properties = data;
+    
+  }
+  ngOnInit(): void {
+    let queryFilter: any;
+    this.getPropertiesList(queryFilter);
+  }
+
+  getPropertiesList(search: PropertySearchRequest){
+    const searchQuery: RequestModel = {
+      Filters: {
+        
+      },
+      Paging: {
+        PageNo: 1,
+        PageSize: 10,
+      },
+      Sorting: [
+        {
+          ColumnName: "CreatedOn",
+          SortOrder: "DESC",
+        },
+      ],
+    };
+    this.propertyService.getProperties(searchQuery).subscribe((data) => {
+      this.properties =  data.responseBody.content.entities;
     });
   }
 }

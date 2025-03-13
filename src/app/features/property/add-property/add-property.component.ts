@@ -10,6 +10,7 @@ import { FooterComponent } from '../../../shared/widgets/footer/footer.component
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { PropertyService } from '../property.service';
+import { ToastrService } from 'ngx-toastr';
 @Component({
   selector: 'app-add-property',
   standalone: true,
@@ -20,7 +21,7 @@ import { PropertyService } from '../property.service';
 export class AddPropertyComponent {
   propertyForm!: FormGroup;
   setFile: any;
-  constructor(private fb: FormBuilder, private propertyService : PropertyService) {}
+  constructor(private fb: FormBuilder, private propertyService : PropertyService, private toastr : ToastrService) {}
 
   ngOnInit(): void {
     this.propertyForm = this.fb.group({
@@ -49,11 +50,11 @@ export class AddPropertyComponent {
     this.propertyService.addAdvert(formData).subscribe({
       next: (response: any) => {
         console.log('Property added successfully', response);
-        alert('Property added successfully!');
+        this.toastr.success('Property added successfully!');
       },
       error: (error: any) => {
         console.error('Error adding property', error);
-        alert('Failed to add property.');
+        this.toastr.error('Failed to add property.');
       },
     });
   }
