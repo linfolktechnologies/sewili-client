@@ -7,6 +7,7 @@ import propertyData from '../../../../app/shared/data/dummy.data.json';
 import { PropertyService } from '../property.service';
 import { PropertySearchRequest } from '../extensions/property.search.request';
 import { RequestModel } from '../../../shared/models/request.model';
+import { Adverts } from '../../../shared/models/user.model';
 interface Property {
   id: number;
   image: string;
@@ -25,7 +26,7 @@ interface Property {
   styleUrl: './explore-property.component.scss',
 })
 export class ExplorePropertyComponent implements OnInit {
-   properties: any;
+   properties!: any[];
    maxPrice: any;
    minPrice:any;
    property:any;
@@ -37,7 +38,7 @@ export class ExplorePropertyComponent implements OnInit {
       let queryFilter: any;
       this.getPropertiesList(queryFilter);
     }
-  
+
     getPropertiesList(search: PropertySearchRequest){
       const searchQuery: RequestModel = {
         Filters: {
@@ -54,8 +55,15 @@ export class ExplorePropertyComponent implements OnInit {
           },
         ],
       };
-      this.propertyService.getProperties(searchQuery).subscribe((data) => {
-        this.properties =  data.responseBody.content.entities;
+      this.propertyService.getProperties(searchQuery).subscribe({
+        next: (data) => {
+          this.properties = data?.responseBody?.content?.entities?.$values || [];
+          console.log(JSON.stringify(this.properties));
+        },
+        error: (err) => {
+          console.error("Error fetching properties:", err);
+          alert("An error occurred while fetching properties. Please try again.");
+        },
       });
     }
   // property = [

@@ -15,4 +15,5 @@ import { RouterLink } from '@angular/router';
 export class AboutComponent {
   @Input() childMessage?: string;
   
+  isOpen:boolean = false
 }

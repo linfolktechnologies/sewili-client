@@ -28,15 +28,15 @@
 
         <ul class="buy-button list-none mb-0">
             <li class="inline mb-0">
-                <a [routerLink]="'/auth-login'" class="btn btn-icon bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
+                <a [routerLink]="'/auth-login'" class="btn btn-icon bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
             </li>
             <li class="sm:inline ps-1 mb-0 hidden">
-                <a [routerLink]="'/auth-signup'" class="btn bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white rounded-full">Signup</a>
+                <a [routerLink]="'/auth-signup'" class="btn bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white !rounded-full">Signup</a>
             </li>
         </ul>
 
         <div id="navigation" [style]="status  ? 'display: block;' : 'display: none;'">
-            <ul [class]="childMessage === 'true' ? 'navigation-menu justify-end nav-light' : 'navigation-menu justify-end'">
+            <ul [class]="childMessage === 'true' ? 'navigation-menu !justify-end nav-light' : 'navigation-menu !justify-end'">
                 <li class="has-submenu parent-parent-menu-item">
                     <a [routerLink]="[]" (click)="subManu('index-item')">Home</a><span class="menu-arrow"></span>
                     <ul class="submenu megamenu" [ngClass]="['index-item','/index-two', '/index-three','/index-four','/index-five','/index-six','/index-seven','/index-eighr','/index-nine','/index-ten'].includes(manuOpen) ? 'open' : ''">
@@ -138,7 +138,7 @@
                                     <a [routerLink]="'/index-ten'" class="sub-menu-item">
                                         <div class="lg:text-center">
                                             <span class="none lg:block"><img [src]="'/assets/images/demo/hero-ten.png'" class="img-fluid rounded shadow-md" alt=""></span>
-                                            <span class="lg:mt-2 inline-block">Hero Ten</span><span class="bg-yellow-500 inline-block text-white text-[10px] font-bold px-2.5 py-0.5 rounded h-5 ms-1">New</span>
+                                            <span class="lg:mt-2 inline-block">Hero Ten</span>
                                         </div>
                                     </a>
                                 </li>

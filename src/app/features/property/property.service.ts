@@ -23,10 +23,9 @@ export class PropertyService {
   }
 
   getProperties(requestForm: any): Observable<ResponseModel> {
-
     console.log(JSON.stringify(requestForm))
     return this.http.post<ResponseModel>(
-      this.advertUrl + "Properties",
+      this.apiUrl + "Properties",
       requestForm
     );
   }

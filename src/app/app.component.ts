@@ -1,17 +1,27 @@
-import {
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  NO_ERRORS_SCHEMA,
-} from '@angular/core';
+import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
+import { SwitcherComponent } from './components/switcher/switcher.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  standalone: true,
+  imports: [
+    CommonModule, 
+    RouterOutlet, 
+    SwitcherComponent
+  ],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.css',
-  schemas: [NO_ERRORS_SCHEMA, CUSTOM_ELEMENTS_SCHEMA],
+  styleUrl: './app.component.scss'
 })
-export class AppComponent {
-  title = 'sewili-front-client';
+
+export class AppComponent implements
+  OnInit {
+
+
+  constructor() { }
+
+  ngOnInit(): void {
+  }
+
 }

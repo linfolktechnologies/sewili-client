@@ -7,12 +7,12 @@
     <div class="grid grid-cols-1 mt-8 relative">
         <div class="tiny-home-slide-three">
             <div *ngFor="let item of propertylist" class="tiny-slide">
-                <div class="group rounded-xl bg-white dark:bg-slate-900 shadow hover:shadow-md dark:hover:shadow-md dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 m-3">
+                <div class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-md dark:hover:shadow-md shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 m-3">
                     <div class="relative">
                         <img [src]="item.image" alt="">
 
                         <div class="absolute top-4 end-4">
-                            <a [routerLink]="[]" class="btn btn-icon bg-white dark:bg-slate-900 shadow dark:shadow-gray-700 rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i class="mdi mdi-heart text-[20px]"></i></a>
+                            <a [routerLink]="[]" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i class="mdi mdi-heart text-[20px]"></i></a>
                         </div>
                     </div>
 
@@ -47,11 +47,11 @@
                             <li>
                                 <span class="text-slate-400">Rating</span>
                                 <ul class="text-lg font-medium text-amber-400 list-none">
-                                    <li class="inline"><i class="mdi mdi-star"></i></li>
-                                    <li class="inline"><i class="mdi mdi-star"></i></li>
-                                    <li class="inline"><i class="mdi mdi-star"></i></li>
-                                    <li class="inline"><i class="mdi mdi-star"></i></li>
-                                    <li class="inline"><i class="mdi mdi-star"></i></li>
+                                    <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
+                                    <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
+                                    <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
+                                    <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
+                                    <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
                                     <li class="inline text-black dark:text-white">5.0(30)</li>
                                 </ul>
                             </li>
