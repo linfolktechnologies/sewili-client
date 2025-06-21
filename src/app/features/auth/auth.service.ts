@@ -17,7 +17,7 @@ import { IpServiceService } from '../../shared/common/ip-service';
   providedIn: 'root',
 })
 export class AuthLoginService {
-  baseUrl = environment.baseUrl + 'Auth/';
+  baseUrl = environment.authUrl + 'auth/';
   public decodedToken: any;
   socialModel!: SocialLoginModel;
   constructor(
@@ -34,7 +34,7 @@ export class AuthLoginService {
 
   login(model: any) {
     let deviceInfo = {} as DeviceInfo;
-    deviceInfo.iPAddress = this.ipService.getIPAddress();
+    //deviceInfo.iPAddress = this.ipService.getIPAddress();
     model.device = deviceInfo;
     return this.http
       .post(this.baseUrl + 'login', model, { withCredentials: true })

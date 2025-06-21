@@ -5,7 +5,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { ReactiveFormsModule } from '@angular/forms';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { httpAuthInterceptor } from './core/interceptors/http.interceptor';
-import { provideToastr } from 'ngx-toastr';
+import { provideToastr, ToastrService } from 'ngx-toastr';
 import {
   GoogleLoginProvider,
   SocialAuthService,
@@ -15,10 +15,12 @@ import { CommonService } from './shared/common/common.service';
 import { GlobalService } from './shared/common/global.service';
 import { EncryptionService } from './shared/common/encryption.service';
 import { UserService } from './features/user-profile/user.service';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
     provideHttpClient(withInterceptors([httpAuthInterceptor])),
+    provideHttpClient(withInterceptors([errorInterceptor])),
     provideToastr(),
     provideAnimations(), 
     provideRouter(routes),
@@ -45,5 +47,6 @@ export const appConfig: ApplicationConfig = {
     EncryptionService,
     UserService,
     SocialAuthService,
+    ToastrService
   ],
 };
