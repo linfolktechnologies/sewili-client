@@ -6,16 +6,16 @@
             <div class="max-w-[400px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
                 <a [routerLink]="'/'"><img [src]="'assets/images/logo-icon-64.png'" class="mx-auto" alt=""></a>
                 <h5 class="my-6 text-xl font-semibold">Login</h5>
-                <form class="text-start">
+                <form class="text-start"  [formGroup]="loginForm" name="loginForm">
                     <div class="grid grid-cols-1">
                         <div class="mb-4">
                             <label class="font-medium" for="LoginEmail">Email Address:</label>
-                            <input id="LoginEmail" type="email" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="name@example.com">
+                            <input id="LoginEmail" type="email" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="name@example.com" formControlName="username">
                         </div>
 
                         <div class="mb-4">
                             <label class="font-medium" for="LoginPassword">Password:</label>
-                            <input id="LoginPassword" type="password" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Password:">
+                            <input id="LoginPassword" type="password" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Password:" formControlName="password">
                         </div>
 
                         <div class="flex justify-between mb-4">
@@ -27,7 +27,7 @@
                         </div>
 
                         <div class="mb-4">
-                            <a [routerLink]="[]" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md w-full">Login / Sign in</a>
+                            <a  (click)="login($event)" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md w-full">Login / Sign in</a>
                         </div>
 
                         <div class="text-center">
