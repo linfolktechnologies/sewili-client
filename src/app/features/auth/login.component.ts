@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { LoginModel, SocialLoginModel } from '../../shared/models/login.model';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { User } from '../../shared/models/user.model';
 import { catchError, Subscription, tap, throwError } from 'rxjs';
 import { AuthLoginService } from './auth.service';
@@ -8,8 +8,8 @@ import { UserService } from '../user-profile/user.service';
 import { GlobalService } from '../../shared/common/global.service';
 import { SHARED_IMPORTS } from '../../shared/imports/shared-standalone-imports';
 import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import { Router } from '@angular/router';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import {
   FacebookLoginProvider,
   GoogleLoginProvider,
@@ -20,8 +20,11 @@ import { ToastrService } from 'ngx-toastr';
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
+  imports: [
+    CommonModule,ReactiveFormsModule,
+    RouterLink
+  ],
   styleUrls: ['./login.component.css'],
-  imports: [...SHARED_IMPORTS],
 })
 export class LoginComponent implements OnInit {
   model!: LoginModel;

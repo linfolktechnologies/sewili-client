@@ -8,7 +8,7 @@ import { ResponseModel } from '../../shared/models/response.mode';
   providedIn: 'root',
 })
 export class PropertyService {
-  private advertUrl = environment.baseUrl+"advert/";
+  private advertUrl = environment.advertUrl+"adverts/";
   private apiUrl = environment.baseUrl+"property/"
 
   constructor(private http: HttpClient) {}

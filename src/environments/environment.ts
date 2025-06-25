@@ -6,6 +6,7 @@ export const environment = {
   production: false,
   baseUrl: 'http://127.0.0.1:7001/api/',
   authUrl: 'http://127.0.0.1:7001/api/',
+  advertUrl: 'http://127.0.0.1:7003/api/',
   addressUrl: 'http://127.0.0.1:7002/api/',
   hubUrl: 'https://localhost:5001/hubs/',
   dockerUrl: 'https://localhost:8081/api/',
