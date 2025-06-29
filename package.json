@@ -4,7 +4,7 @@
   "description": "Hously - Angular 19 Real Estate Website Landing Page Template",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve --port 4300",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
