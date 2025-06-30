@@ -42,21 +42,6 @@ export class ExplorePropertyComponent implements OnInit {
     getPropertiesList(search: PropertySearchRequest){
     const searchQuery: RequestModel = {
                               Filters: {
-                                City: "Melbourne",
-                                WithinArea: 10.5,
-                                Title: "Luxury Villa",
-                                PropertyType: "House",
-                                NoOfRooms: 4,
-                                RoomsNoOrMore: true,
-                                NoOfStories: 2,
-                                StoriesNoOrMore: false,
-                                IsAirConditioned: true,
-                                IsGarage: true,
-                                CarSpaces: 2,
-                                LandAreaMin: 300.0,
-                                LandAreaMax: 600.0,
-                                NoOfRoomsMin: 3,
-                                NoOfRoomsMax: 5
                               },
                               Paging: {
                                 PageNo: 1,
