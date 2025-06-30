@@ -9,7 +9,7 @@ import { ResponseModel } from '../../shared/models/response.mode';
 })
 export class PropertyService {
   private advertUrl = environment.advertUrl+"adverts/";
-  private apiUrl = environment.baseUrl+"property/"
+  private apiUrl = environment.propertyUrl+"properties/"
 
   constructor(private http: HttpClient) {}
 
@@ -25,7 +25,7 @@ export class PropertyService {
   getProperties(requestForm: any): Observable<ResponseModel> {
     console.log(JSON.stringify(requestForm))
     return this.http.post<ResponseModel>(
-      this.apiUrl + "Properties",
+      this.apiUrl + "search",
       requestForm
     );
   }

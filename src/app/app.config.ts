@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { ReactiveFormsModule } from '@angular/forms';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { httpAuthInterceptor } from './core/interceptors/http.interceptor';
 import { provideToastr, ToastrService } from 'ngx-toastr';
 import {
@@ -16,6 +16,7 @@ import { GlobalService } from './shared/common/global.service';
 import { EncryptionService } from './shared/common/encryption.service';
 import { UserService } from './features/user-profile/user.service';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { TokenInterceptor } from './shared/interceptors/token.interceptor';
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
@@ -37,7 +38,12 @@ export const appConfig: ApplicationConfig = {
                 oneTapEnabled: false,
               }
             ),
-          },
+          },provideHttpClient(),
+          {
+            provide: HTTP_INTERCEPTORS,
+            useClass: TokenInterceptor,
+            multi: true
+          }
         ],
       } as SocialAuthServiceConfig,
     },

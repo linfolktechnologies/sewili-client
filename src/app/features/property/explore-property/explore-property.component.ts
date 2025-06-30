@@ -40,21 +40,36 @@ export class ExplorePropertyComponent implements OnInit {
     }
 
     getPropertiesList(search: PropertySearchRequest){
-      const searchQuery: RequestModel = {
-        Filters: {
-          
-        },
-        Paging: {
-          PageNo: 1,
-          PageSize: 10,
-        },
-        Sorting: [
-          {
-            ColumnName: "CreatedOn",
-            SortOrder: "DESC",
-          },
-        ],
-      };
+    const searchQuery: RequestModel = {
+                              Filters: {
+                                City: "Melbourne",
+                                WithinArea: 10.5,
+                                Title: "Luxury Villa",
+                                PropertyType: "House",
+                                NoOfRooms: 4,
+                                RoomsNoOrMore: true,
+                                NoOfStories: 2,
+                                StoriesNoOrMore: false,
+                                IsAirConditioned: true,
+                                IsGarage: true,
+                                CarSpaces: 2,
+                                LandAreaMin: 300.0,
+                                LandAreaMax: 600.0,
+                                NoOfRoomsMin: 3,
+                                NoOfRoomsMax: 5
+                              },
+                              Paging: {
+                                PageNo: 1,
+                                PageSize: 20
+                              },
+                              Sorting: [
+                                {
+                                  ColumnName: "price",
+                                  SortOrder: "asc"
+                                }
+                              ]
+                            };
+
       this.propertyService.getProperties(searchQuery).subscribe({
         next: (data) => {
           this.properties = data?.responseBody?.content?.entities?.$values || [];
