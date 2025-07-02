@@ -20,7 +20,7 @@ export class NavbarComponent implements
   constructor(private router : Router) { }
 
   ngOnInit(): void {
-      console.log(this.router.url);
+    
       window.scrollTo(0, 0);
   }
   ngAfterViewInit() {

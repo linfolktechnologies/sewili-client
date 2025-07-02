@@ -8,6 +8,8 @@ import { PropertyService } from '../property.service';
 import { PropertySearchRequest } from '../extensions/property.search.request';
 import { RequestModel } from '../../../shared/models/request.model';
 import { Adverts } from '../../../shared/models/user.model';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
+import { RouterLink } from '@angular/router';
 interface Property {
   id: number;
   image: string;
@@ -21,7 +23,10 @@ interface Property {
 @Component({
   selector: 'app-grid',
   standalone: true,
-  imports: [CommonModule, NavbarComponent, NgSelectModule, FooterComponent],
+  imports: [CommonModule, NgSelectModule, FooterComponent,RouterLink,
+    CommonModule, 
+    NavbarFullComponent,
+    FooterComponent],
   templateUrl: './explore-property.component.html',
   styleUrl: './explore-property.component.scss',
 })
@@ -57,7 +62,7 @@ export class ExplorePropertyComponent implements OnInit {
 
       this.propertyService.getProperties(searchQuery).subscribe({
         next: (data) => {
-          this.properties = data?.responseBody?.content?.entities?.$values || [];
+          this.properties = data?.responseBody?.content?.entities || [];
           console.log(JSON.stringify(this.properties));
         },
         error: (err) => {
@@ -66,6 +71,38 @@ export class ExplorePropertyComponent implements OnInit {
         },
       });
     }
+      featureData = [
+      {
+        icon:'mdi mdi-cards-heart',
+        title:'Comfortable',
+        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+      },
+      {
+        icon:'mdi mdi-shield-sun',
+        title:'Extra Security',
+        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+      },
+      {
+        icon:'mdi mdi-star',
+        title:'Luxury',
+        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+      },
+      {
+        icon:'mdi mdi-currency-usd',
+        title:'Best Price',
+        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+      },
+      {
+        icon:'mdi mdi-map-marker',
+        title:'Stratagic Location',
+        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+      },
+      {
+        icon:'mdi mdi-chart-arc',
+        title:'Efficient',
+        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+      },
+    ]
   // property = [
   //   { id: 1, name: 'Houses' },
   //   { id: 2, name: 'Apartment' },

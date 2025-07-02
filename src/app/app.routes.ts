@@ -1,11 +1,4 @@
 import { Routes } from '@angular/router';
-import { IndexComponent } from './pages/index/index/index.component';
-import { IndexTwoComponent } from './pages/index/index-two/index-two.component';
-import { IndexThreeComponent } from './pages/index/index-three/index-three.component';
-import { IndexFourComponent } from './pages/index/index-four/index-four.component';
-import { IndexFiveComponent } from './pages/index/index-five/index-five.component';
-import { IndexSixComponent } from './pages/index/index-six/index-six.component';
-import { IndexSevenComponent } from './pages/index/index-seven/index-seven.component';
 import { BuyComponent } from './pages/buy/buy.component';
 import { SellComponent } from './pages/sell/sell.component';
 import { GridComponent } from './pages/listing/grid-view/grid/grid.component';
@@ -37,21 +30,12 @@ import { AgentsComponent } from './pages/agents/agents/agents.component';
 import { AgentProfileComponent } from './pages/agents/agent-profile/agent-profile.component';
 import { AgenciesComponent } from './pages/agencies/agencies/agencies.component';
 import { AgencyProfileComponent } from './pages/agencies/agency-profile/agency-profile.component';
-import { IndexNineComponent } from './pages/index/index-nine/index-nine.component';
-import { IndexTenComponent } from './pages/index/index-ten/index-ten.component';
 import { HomeComponent } from './features/home/home.component';
 
 export const routes: Routes = [
-    {'path':'', component:IndexComponent},
-    {'path':'index-two', component:IndexTwoComponent},
-    {'path':'index-three', component:IndexThreeComponent},
-    {'path':'index-four', component:IndexFourComponent},
-    {'path':'index-five', component:IndexFiveComponent},
-    {'path':'index-six', component:IndexSixComponent},
-    {'path':'index-seven', component:IndexSevenComponent},
+    {'path':'', component:IndexEightComponent},
+    {'path':'home', component:IndexEightComponent},
     {'path':'index-eight', component:IndexEightComponent},
-    {'path':'index-nine', component:IndexNineComponent},
-    {'path':'index-ten', component:IndexTenComponent},
     {'path':'buy', component:BuyComponent},
     {'path':'sell', component:SellComponent},
     {'path':'grid', component:GridComponent},

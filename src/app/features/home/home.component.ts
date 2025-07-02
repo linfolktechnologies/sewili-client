@@ -1,59 +1,71 @@
-import { SHARED_IMPORTS } from '../../shared/imports/shared-standalone-imports';
-import { AboutComponent } from '../../shared/widgets/about/about.component';
-import { FeaturesComponent } from '../../shared/widgets/features/features.component';
-import { GetInTouchComponent } from '../../shared/widgets/get-in-tuch/get-in-touch.component';
-import { PropertiesComponent } from '../../shared/widgets/properties/properties.component';
-import { SwitcherComponent } from '../../shared/widgets/switcher/switcher.component';
-
-import { NgSelectModule } from '@ng-select/ng-select';
-import { YouTubePlayerModule } from '@angular/youtube-player';
+import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { NavbarComponent } from '../../shared/widgets/navbar/navbar.component';
+import { RouterLink } from '@angular/router';
+import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { CategoriesTwoComponent } from '../../components/categories-two/categories-two.component';
+import { PropertiesComponent } from '../../components/properties/properties.component';
+import { CountUpModule } from 'ngx-countup';
+import { ClientsComponent } from '../../components/clients/clients.component';
+import { TeamComponent } from '../../components/team/team.component';
+import { GetInTouchComponent } from '../../components/get-in-tuch/get-in-touch.component';
+import { FooterComponent } from '../../components/footer/footer.component';
+
 @Component({
-  selector: 'app-index',
+  selector: 'app-index-eight',
   standalone: true,
   imports: [
-    ...SHARED_IMPORTS,
+    RouterLink,
+    CommonModule,
     NavbarComponent,
-    NgSelectModule,
-    YouTubePlayerModule,
-    AboutComponent,
-    FeaturesComponent,
+    CategoriesTwoComponent,
     PropertiesComponent,
+    CountUpModule,
+    ClientsComponent,
+    TeamComponent,
     GetInTouchComponent,
-    SwitcherComponent,
-    SwitcherComponent,
+    FooterComponent
   ],
   templateUrl: './home.component.html',
-  styleUrl: './home.component.scss',
+  styleUrl: './home.component.scss'
 })
 export class HomeComponent {
-  property = [
-    { id: 1, name: 'Houses' },
-    { id: 2, name: 'Apartment' },
-    { id: 3, name: 'Offices' },
-    { id: 4, name: 'Townhome' },
-  ];
-
-  minPrice = [
-    { id: 1, name: '500' },
-    { id: 2, name: '1000' },
-    { id: 3, name: '2000' },
-    { id: 4, name: '3000' },
-    { id: 5, name: '4000' },
-  ];
-
-  maxPrice = [
-    { id: 1, name: '500' },
-    { id: 2, name: '1000' },
-    { id: 3, name: '2000' },
-    { id: 4, name: '3000' },
-    { id: 5, name: '4000' },
-  ];
-
-  activeindex: number = 1;
-
-  formTab(index: number) {
-    this.activeindex = index;
-  }
+  about =[
+    {
+      image:'assets/images/rent.png',
+      title:'Rent a House',
+      desc:"If the distribution of letters and 'words' is random, the reader will not be distracted from making."
+    },
+    {
+      image:'assets/images/buy.png',
+      title:'Buy a House',
+      desc:"If the distribution of letters and 'words' is random, the reader will not be distracted from making."
+    },
+    {
+      image:'assets/images/sell.png',
+      title:'Sell a House',
+      desc:"If the distribution of letters and 'words' is random, the reader will not be distracted from making."
+    },
+  ]
+  counterData = [
+    {
+      target:1548,
+      name:'Properties Sell'
+    },
+    {
+      target:25,
+      name:'Award Gained'
+    },
+    {
+      target:9,
+      name:'Years Experience'
+    },
+]
+logoImage = [
+  '/assets/images/client/amazon.svg',
+  '/assets/images/client/google.svg',
+  '/assets/images/client/lenovo.svg',
+  '/assets/images/client/paypal.svg',
+  '/assets/images/client/shopify.svg',
+  '/assets/images/client/spotify.svg',
+]
 }
