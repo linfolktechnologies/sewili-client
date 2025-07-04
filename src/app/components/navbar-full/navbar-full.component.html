@@ -29,19 +29,7 @@
         <div id="navigation" [style]="status  ? 'display: block;' : 'display: none;'">
             <ul class="navigation-menu justify-center">
                 <li class="has-submenu parent-menu-item">
-                    <a [routerLink]="[]" (click)="subManu('index-item')">Home</a><span class="menu-arrow"></span>
-                    <ul class="submenu" [ngClass]="['index-item','/index-two', '/index-three','/index-four','/index-five','/index-six','/index-seven'].includes(manuOpen) ? 'open' : ''">
-                        <li><a [routerLink]="'/'" class="sub-menu-item">Hero One</a></li>
-                        <li><a [routerLink]="'/index-two'" class="sub-menu-item">Hero Two</a></li>
-                        <li><a [routerLink]="'/index-three'" class="sub-menu-item">Hero Three</a></li>
-                        <li><a [routerLink]="'/index-four'" class="sub-menu-item">Hero Four</a></li>
-                        <li><a [routerLink]="'/index-five'" class="sub-menu-item">Hero Five</a></li>
-                        <li><a [routerLink]="'/index-six'" class="sub-menu-item">Hero Six</a></li>
-                        <li><a [routerLink]="'/index-seven'" class="sub-menu-item">Hero Seven</a></li>
-                        <li><a [routerLink]="'/index-eight'" class="sub-menu-item">Hero Eight</a></li>
-                        <li><a [routerLink]="'/index-nine'" class="sub-menu-item">Hero Nine</a></li>
-                        <li><a [routerLink]="'/index-ten'" class="sub-menu-item">Hero Ten</a></li>
-                    </ul>
+                    <a [routerLink]="'/index-eight'" class="sub-menu-item">Home</a>
                 </li>
         
                 <li><a [routerLink]="'/buy'" class="sub-menu-item">Buy</a></li>
@@ -49,28 +37,7 @@
                 <li><a [routerLink]="'/sell'" class="sub-menu-item">Sell</a></li>
 
                 <li class="has-submenu parent-parent-menu-item">
-                    <a [routerLink]="[]" (click)="subManu('listing-item')">Listing</a><span class="menu-arrow"></span>
-                    <ul class="submenu" [ngClass]="['/grid','/grid-sidebar', '/grid-map','/list','/list-sidebar','/list-map','/property-detail','grid-item','list-item', 'property-item','listing-item'].includes(manuOpen) ? 'open' : ''">
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('grid-item')"> Grid View </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['grid-item','/grid','/grid-sidebar','/grid-map'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/grid'" class="sub-menu-item">Grid Listing</a></li>
-                                <li><a [routerLink]="'/grid-sidebar'" class="sub-menu-item">Grid Sidebar </a></li>
-                                <li><a [routerLink]="'/grid-map'" class="sub-menu-item">Grid With Map</a></li>
-                            </ul> 
-                        </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('list-item')"> List View </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['list-item','/list','/list-sidebar','/list-map'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/list'" class="sub-menu-item">List Listing</a></li>
-                                <li><a [routerLink]="'/list-sidebar'" class="sub-menu-item">List Sidebar </a></li>
-                                <li><a [routerLink]="'/list-map'" class="sub-menu-item">List With Map</a></li>
-                            </ul>  
-                        </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('property-item')"> Property Detail </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['list-item','/property-detail','property-item'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/property-detail'" class="sub-menu-item">Property Detail</a></li>
-                            </ul>  
-                        </li>
-                    </ul>
+                    <a [routerLink]="['/property', 'explore']" >Properties</a>
                 </li>
 
                 <li class="has-submenu parent-parent-menu-item">

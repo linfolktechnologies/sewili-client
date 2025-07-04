@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { tns } from 'tiny-slider/src/tiny-slider';
 import { NavbarComponent } from '../../../shared/widgets/navbar/navbar.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 @Component({
   selector: 'app-property-detail',
   standalone: true,
-  imports: [...SHARED_IMPORTS, NavbarComponent, CommonModule, RouterLink],
+  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink],
   templateUrl: './property-detail.component.html',
   styleUrl: './property-detail.component.scss',
 })

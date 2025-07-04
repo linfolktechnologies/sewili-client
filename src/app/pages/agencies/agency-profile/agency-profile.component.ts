@@ -4,13 +4,14 @@ import { NavbarComponent } from '../../../components/navbar/navbar.component';
 import { RouterLink } from '@angular/router';
 import PropertyData from '../../../data/property.json'
 import { FooterComponent } from '../../../components/footer/footer.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 
 @Component({
   selector: 'app-agency-profile',
   standalone: true,
   imports: [
     CommonModule, 
-    NavbarComponent,
+    NavbarFullComponent,
     RouterLink, 
     FooterComponent
   ],

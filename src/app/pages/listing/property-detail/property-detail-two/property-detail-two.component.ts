@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { NavbarComponent } from '../../../../components/navbar/navbar.component';
 import { tns } from 'tiny-slider/src/tiny-slider';
 import { FooterComponent } from '../../../../components/footer/footer.component';
+import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-full.component';
 
 @Component({
   selector: 'app-property-detail-two',
@@ -11,7 +12,7 @@ import { FooterComponent } from '../../../../components/footer/footer.component'
   imports: [
     CommonModule,
     RouterLink,
-    NavbarComponent,
+    NavbarFullComponent,
     FooterComponent
   ],
   templateUrl: './property-detail-two.component.html',

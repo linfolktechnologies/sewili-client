@@ -6,6 +6,7 @@ import { FooterComponent } from '../../../../components/footer/footer.component'
 import { LightgalleryModule } from 'lightgallery/angular';
 import { BeforeSlideDetail } from 'lightgallery/lg-events';
 import { RouterLink } from '@angular/router';
+import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-full.component';
 
 
 @Component({
@@ -14,7 +15,7 @@ import { RouterLink } from '@angular/router';
   imports: [
     RouterLink,
     CommonModule, 
-    NavbarComponent, 
+    NavbarFullComponent, 
     FooterComponent, 
     LightgalleryModule],
   templateUrl: './property-detail.component.html',

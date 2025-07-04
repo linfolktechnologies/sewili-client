@@ -9,6 +9,7 @@ import { TeamComponent } from '../../../components/team/team.component';
 import { GetInTouchComponent } from '../../../components/get-in-tuch/get-in-touch.component';
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 
 @Component({
   selector: 'app-index-eight',
@@ -16,7 +17,7 @@ import { RouterLink } from '@angular/router';
   imports: [
     RouterLink,
     CommonModule,
-    NavbarComponent,
+    NavbarFullComponent,
     CategoriesTwoComponent,
     PropertiesComponent,
     CountUpModule,

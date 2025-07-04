@@ -4,6 +4,7 @@ import { NavbarComponent } from '../../../components/navbar/navbar.component';
 import PropertyData from '../../../data/property.json'
 import { RouterLink } from '@angular/router';
 import { FooterComponent } from '../../../components/footer/footer.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 interface Property {
   id:number
   image:string
@@ -18,7 +19,7 @@ interface Property {
   standalone: true,
   imports: [
     CommonModule,
-    NavbarComponent,
+    NavbarFullComponent,
     RouterLink,
     FooterComponent
   ],

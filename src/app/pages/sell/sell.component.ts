@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { FooterComponent } from '../../components/footer/footer.component';
+import { NavbarFullComponent } from '../../components/navbar-full/navbar-full.component';
 
 @Component({
   selector: 'app-sell',
   standalone: true,
-  imports: [CommonModule, NavbarComponent, FooterComponent],
+  imports: [CommonModule, NavbarFullComponent, FooterComponent],
   templateUrl: './sell.component.html',
   styleUrl: './sell.component.scss'
 })

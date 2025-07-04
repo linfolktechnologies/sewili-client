@@ -4,13 +4,14 @@ import { NavbarComponent } from '../../components/navbar/navbar.component';
 import { PropertiesComponent } from '../../components/properties/properties.component';
 import { GetInTouchComponent } from '../../components/get-in-tuch/get-in-touch.component';
 import { FooterComponent } from '../../components/footer/footer.component';
+import { NavbarFullComponent } from '../../components/navbar-full/navbar-full.component';
 
 @Component({
   selector: 'app-buy',
   standalone: true,
   imports: [
     CommonModule, 
-    NavbarComponent,
+    NavbarFullComponent,
     PropertiesComponent,
     GetInTouchComponent, 
     FooterComponent
