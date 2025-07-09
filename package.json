@@ -30,6 +30,7 @@
     "feather-icons": "^4.29.2",
     "lightgallery": "^2.8.3",
     "ng-click-outside2": "^17.0.0",
+    "ngx-awesome-uploader": "^19.0.1",
     "ngx-countup": "^13.2.0",
     "ngx-toastr": "^19.0.0",
     "ngx-typed-js": "^2.1.1",
