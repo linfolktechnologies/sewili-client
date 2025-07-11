@@ -26,6 +26,7 @@
     "@tailwindcss/postcss": "^4.0.17",
     "@types/feather-icons": "^4.29.4",
     "angularx-social-login": "^4.1.0",
+    "cropperjs": "^2.0.0",
     "crypto-js": "^4.2.0",
     "feather-icons": "^4.29.2",
     "lightgallery": "^2.8.3",

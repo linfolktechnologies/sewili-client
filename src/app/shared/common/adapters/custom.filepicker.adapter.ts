@@ -1,10 +1,13 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Input } from '@angular/core';
 import { HttpClient, HttpRequest, HttpEvent, HttpEventType, HttpResponse } from '@angular/common/http';
 import { catchError, filter, map, Observable, of } from 'rxjs';
 import { FilePickerAdapter, FilePreviewModel, UploadResponse, UploadStatus } from 'ngx-awesome-uploader';
+import { FileUpload } from '../../models/file.upload';
 
 @Injectable()
 export class CustomFilePickerAdapter extends FilePickerAdapter {
+  
+  @Input() uploadRequest = {} as FileUpload;
   constructor(private http: HttpClient) {
     super();
   }
@@ -13,8 +16,9 @@ export class CustomFilePickerAdapter extends FilePickerAdapter {
   ): Observable<UploadResponse | undefined> {
     const form = new FormData();
     form.append('file', fileItem.file);
-    const api = 'https://ngx-awesome-uploader-2.free.beeceptor.com/upload';
-    const req = new HttpRequest('POST', api, form, { reportProgress: true });
+    this.uploadRequest.file = fileItem.file;
+    const api = 'http://localhost:7005/api/Images/UploadImageCropped';
+    const req = new HttpRequest('POST', api, this.uploadRequest, { reportProgress: true });
     return this.http.request(req).pipe(
       map((res: HttpEvent<any>) => {
         if (res.type === HttpEventType.Response) {

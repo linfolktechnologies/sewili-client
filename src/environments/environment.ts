@@ -8,6 +8,7 @@ export const environment = {
   authUrl: 'http://127.0.0.1:7001/api/',
   advertUrl: 'http://127.0.0.1:7003/api/',
   addressUrl: 'http://127.0.0.1:7002/api/',
+  mediaUrl: 'http://127.0.0.1:7005/api/',
   hubUrl: 'https://localhost:5001/hubs/',
   dockerUrl: 'https://localhost:8081/api/',
   dockerHubUrl: 'https://localhost:8081/hubs/',

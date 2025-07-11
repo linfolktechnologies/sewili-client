@@ -34,29 +34,16 @@
               Upload your property image here, Please click "Upload Image"
               Button.
             </p>
-            <ng-container *ngIf="setFile; else elseTemplate">
-              <div
-                class="preview-box flex justify-center rounded-md shadow dark:shadow-gray-800 overflow-hidden bg-gray-50 dark:bg-slate-800 text-slate-400 p-2 text-center small w-auto max-h-60"
-              >
-                <img [src]="setFile" alt="" />
-              </div>
-            </ng-container>
-            <ng-template #elseTemplate>
-              <div
-                class="preview-box flex justify-center rounded-md shadow dark:shadow-gray-800 overflow-hidden bg-gray-50 dark:bg-slate-800 text-slate-400 p-2 text-center small w-auto max-h-60"
-              >
-                Supports JPG, PNG and MP4 videos. Max file size : 10MB.
-              </div>
-            </ng-template>
-
-            <input
-              type="file"
-              id="input-file"
-              name="input-file"
-              accept="image/*"
-              (change)="handleChange($event)"
-              hidden
-            />
+            <div class="uploader-wrapper">
+  <ngx-awesome-uploader
+    [adapter]="adapter"
+    [enableCropper]="false"
+    [fileMaxSize]="200"
+    (uploadSuccess)="uploadSuccess($event)"
+    (validationError)="onValidationError($event)"
+  >
+  </ngx-awesome-uploader>
+</div>
             <label
               class="btn-upload btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md mt-6 cursor-pointer"
               for="input-file"

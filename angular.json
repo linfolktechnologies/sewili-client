@@ -35,9 +35,10 @@
             ],
             "styles": [
               "src/assets/css/tailwind.css",
-              "src/styles.scss"
+              "src/styles.scss",
+              "src/assets/css/cropper.css"
             ],
-            "scripts": []
+            "scripts": ["src/assets/js/cropper.min.js"]
           },
           "configurations": {
             "production": {
