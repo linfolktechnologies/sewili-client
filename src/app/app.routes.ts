@@ -82,4 +82,11 @@ export const routes: Routes = [
             (m) => m.PROPERTY_ROUTES
           ),
       },
+      {
+        path: 'advert',
+        loadChildren: () =>
+          import('./features/advert/advert.routes').then(
+            (m) => m.PROPERTY_ROUTES
+          ),
+      },
 ];

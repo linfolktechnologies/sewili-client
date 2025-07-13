@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
 import { CommonModule } from '@angular/common';
+import { AuthLoginService } from '../../features/auth/auth.service';
 
 @Component({
   selector: 'app-navbar-full',
@@ -14,11 +15,13 @@ import { CommonModule } from '@angular/common';
   styleUrl: './navbar-full.component.scss'
 })
 export class NavbarFullComponent {
-  constructor(private router : Router) { }
+  isLoggedIn : boolean = false;
+  constructor(private router : Router, private loginService: AuthLoginService) { }
 
   ngOnInit(): void {
       console.log(this.router.url);
       window.scrollTo(0, 0);
+      this.isLoggedIn = this.loginService.loggedIn();
   }
   ngAfterViewInit() {
     feather.replace();

@@ -10,7 +10,7 @@ export class LoggedInAuthGuard implements CanActivate {
 
   canActivate(): boolean {
     if (this.authService.loggedIn()) {
-      this.router.navigate(['/index-five']);
+      this.router.navigate(['/home']);
       return false;
     } else {
       return true;

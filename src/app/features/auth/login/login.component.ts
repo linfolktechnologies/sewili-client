@@ -1,12 +1,12 @@
 import { Component, OnInit } from '@angular/core';
-import { LoginModel, SocialLoginModel } from '../../shared/models/login.model';
+import { LoginModel, SocialLoginModel } from '../../../shared/models/login.model';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { User } from '../../shared/models/user.model';
+import { User } from '../../../shared/models/user.model';
 import { catchError, Subscription, tap, throwError } from 'rxjs';
-import { AuthLoginService } from './auth.service';
-import { UserService } from '../user-profile/user.service';
-import { GlobalService } from '../../shared/common/global.service';
-import { SHARED_IMPORTS } from '../../shared/imports/shared-standalone-imports';
+import { AuthLoginService } from '../auth.service';
+import { UserService } from '../../user-profile/user.service';
+import { GlobalService } from '../../../shared/common/global.service';
+import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
