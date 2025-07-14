@@ -23,7 +23,7 @@ export class AdvertService {
   }
 
   getAdverts(requestForm: any): Observable<ResponseModel> {
-    console.log(JSON.stringify(requestForm))
+    
     return this.http.post<ResponseModel>(
       this.advertUrl + "search",
       requestForm
