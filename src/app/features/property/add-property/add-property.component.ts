@@ -24,6 +24,8 @@ import { FileUpload } from '../../../shared/models/file.upload';
 })
 export class AddPropertyComponent {
   propertyForm!: FormGroup;
+  propertyFormControls: any;
+  submitted!: boolean;
   setFile: any;
   response: any;
   uploadRequest = {} as FileUpload;
@@ -49,11 +51,12 @@ export class AddPropertyComponent {
       minimumValue: ['', [Validators.required, Validators.min(0)]],
       propertyType: [1, Validators.required],
     });
+    this.propertyFormControls = this.propertyForm.controls;
   }
    public uploadSuccess(event:any): void {
     console.log(event);
   }
-
+  
   public onValidationError(error: ValidationError): void {
     alert(`Validation Error ${error.error} in ${error.file?.name}`);
   }
@@ -73,6 +76,7 @@ onFileAdded(event:any){
   }
 
   onSubmit(): void {
+    this.submitted = true;
     if (this.propertyForm.invalid) {
       alert('Please fill all required fields correctly.');
       return;

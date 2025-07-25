@@ -60,11 +60,29 @@
             <div class="col-span-12">
               <label class="font-medium">Title:</label>
               <input formControlName="title" type="text" class="form-input mt-2" placeholder="Property Title :" />
+                <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.title.touched || submitted) &&
+                    propertyFormControls.title.errors?.required
+                  "
+                >
+                  Title is required
+                </span>
             </div>
         
             <div class="col-span-12">
               <label class="font-medium">Description:</label>
               <textarea formControlName="description" class="form-input mt-2" placeholder="Property Description :"></textarea>
+                <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.description.touched || submitted) &&
+                    propertyFormControls.description.errors?.required
+                  "
+                >
+                  Description is required
+                </span>
             </div>
         
             <div class="col-span-12">
@@ -74,31 +92,85 @@
             <div class="col-span-12">
               <label class="font-medium">Unit/House No:</label>
               <input formControlName="unitNo" type="text" class="form-input ps-11" placeholder="Unit/House No:" />
+               <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.unitNo.touched || submitted) &&
+                    propertyFormControls.unitNo.errors?.required
+                  "
+                >
+                  Unit No is required
+                </span>
             </div>
         
             <div class="col-span-12">
               <label class="font-medium">Street:</label>
               <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street :" />
+              <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.street.touched || submitted) &&
+                    propertyFormControls.street.errors?.required
+                  "
+                >
+                  Street is required
+                </span>
             </div>
         
             <div class="col-span-12">
               <label class="font-medium">City:</label>
               <input formControlName="city" type="text" class="form-input ps-11" placeholder="City :" />
+               <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.city.touched || submitted) &&
+                    propertyFormControls.city.errors?.required
+                  "
+                >
+                  City is required
+                </span>
             </div>
         
             <div class="col-span-12">
               <label class="font-medium">Province:</label>
               <input formControlName="stateOrProvince" type="text" class="form-input ps-11" placeholder="Province:" />
+               <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.stateOrProvince.touched || submitted) &&
+                    propertyFormControls.stateOrProvince.errors?.required
+                  "
+                >
+                  State or Province is required
+                </span>
             </div>
         
             <div class="col-span-12">
               <label class="font-medium">Postal Code:</label>
               <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
+              <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.postalCode.touched || submitted) &&
+                    propertyFormControls.postalCode.errors?.required
+                  "
+                >
+                  Postal Code is required
+                </span>
             </div>
         
             <div class="col-span-12">
               <label class="font-medium">Min Price:</label>
               <input formControlName="minimumValue" type="number" class="form-input ps-11" placeholder="Min Price :" />
+                <span
+                  class="text-danger margin-sm-top"
+                  *ngIf="
+                    (propertyFormControls.minimumValue.touched || submitted) &&
+                    propertyFormControls.minimumValue.errors?.required
+                  "
+                >
+                  Minimum Price is required
+                </span>
             </div>
         
             <div class="col-span-12">
