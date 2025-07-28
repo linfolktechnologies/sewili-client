@@ -49,7 +49,7 @@ export class ExplorePropertyComponent implements OnInit {
                               Filters: {
                               },
                               Paging: {
-                                PageNo: 1,
+                                PageNo: 3,
                                 PageSize: 20
                               },
                               Sorting: [
