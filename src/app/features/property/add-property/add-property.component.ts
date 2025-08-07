@@ -15,6 +15,8 @@ import { FilePickerComponent, FilePickerModule, ValidationError } from 'ngx-awes
 import { CustomFilePickerAdapter } from '../../../shared/common/adapters/custom.filepicker.adapter';
 import { UploadService } from '../../../shared/common/services/upload.service';
 import { FileUpload } from '../../../shared/models/file.upload';
+import { Subject, of } from 'rxjs';
+import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 @Component({
   selector: 'app-add-property',
   standalone: true,
@@ -32,8 +34,21 @@ export class AddPropertyComponent {
    @ViewChild('uploader', { static: false }) uploader: FilePickerComponent | undefined;
    
   public adapter!: CustomFilePickerAdapter;
-  constructor(private fb: FormBuilder, private propertyService : PropertyService, private toastr : ToastrService,private http: HttpClient,private uploadService:UploadService) {
-    this.adapter = new CustomFilePickerAdapter(this.http)
+  provinceList: any[] = [];
+  provinceLoading = false;
+  provinceInput$ = new Subject<string>();
+  districtList: any[] = [];
+  districtLoading = false;
+  districtInput$ = new Subject<string>();
+
+  constructor(
+    private fb: FormBuilder,
+    private propertyService: PropertyService,
+    private toastr: ToastrService,
+    private http: HttpClient,
+    private uploadService: UploadService
+  ) {
+    this.adapter = new CustomFilePickerAdapter(this.http);
   }
 
   ngOnInit(): void {
@@ -50,10 +65,49 @@ export class AddPropertyComponent {
       maximumValue: ['', [Validators.required, Validators.min(0)]],
       minimumValue: ['', [Validators.required, Validators.min(0)]],
       propertyType: [1, Validators.required],
+      district: ['', Validators.required],
     });
     this.propertyFormControls = this.propertyForm.controls;
-  }
-   public uploadSuccess(event:any): void {
+
+    this.provinceInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.provinceLoading = true)),
+        switchMap((term: string) => this.fetchProvinces(term)),
+        tap(() => (this.provinceLoading = false)),
+        catchError(() => {
+          this.provinceLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe((provinces: any[]) => (this.provinceList = provinces));
+
+  // Watch for province changes to load districts
+  this.propertyForm.get('stateOrProvince')?.valueChanges.subscribe(provinceName => {
+    if (provinceName) {
+      this.loadDistricts(provinceName);
+    } else {
+      this.districtList = [];
+      this.propertyForm.get('district')?.setValue('');
+    }
+  });
+
+  // District search (optional, for typeahead)
+  this.districtInput$
+    .pipe(
+      debounceTime(300),
+      tap(() => (this.districtLoading = true)),
+      switchMap((term: string) => this.fetchDistricts(this.propertyForm.get('stateOrProvince')?.value, term)),
+      tap(() => (this.districtLoading = false)),
+      catchError(() => {
+        this.districtLoading = false;
+        return of([]);
+      })
+    )
+    .subscribe((districts: any[]) => (this.districtList = districts));
+}
+
+  public uploadSuccess(event:any): void {
     console.log(event);
   }
   
@@ -96,5 +150,59 @@ onFileAdded(event:any){
   }
   handleChange(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
+  }
+
+  onProvinceFocus() {
+    // Load all provinces when input is focused
+    this.provinceInput$.next('');
+  }
+
+  onProvinceSearch(event: any) {
+    const term = event.term || '';
+    this.provinceInput$.next(term);
+  }
+
+  fetchProvinces(term: string) {
+    return this.http.get<any>('http://localhost:7002/api/MasterLocation/GetProvinces').pipe(
+      // Extract the entities array from the API response
+      switchMap(res => {
+        const entities = res?.responseBody?.content?.entities || [];
+        // If there's a search term, filter by name (case-insensitive)
+        const filtered = term
+          ? entities.filter((p: any) => p.name.toLowerCase().includes(term.toLowerCase()))
+          : entities;
+        return of(filtered);
+      })
+    );
+  }
+  loadDistricts(provinceName: string) {
+    this.districtLoading = true;
+    this.fetchDistricts(provinceName, '').subscribe(districts => {
+      this.districtList = districts;
+      this.districtLoading = false;
+      this.propertyForm.get('district')?.setValue('');
+    });
+  }
+
+  fetchDistricts(provinceName: string, term: string) {
+    if (!provinceName) return of([]);
+    return this.http
+      .get<any>(`http://localhost:7002/api/MasterLocation/SearchDistricts?provinceName=${encodeURIComponent(provinceName)}`)
+      .pipe(
+        switchMap(res => {
+          let entities = res?.responseBody?.content?.entities || [];
+          // Remove nulls and filter by name if searching
+          entities = entities.filter((d: any) => d && d.name);
+          if (term) {
+            entities = entities.filter((d: any) => d.name.toLowerCase().includes(term.toLowerCase()));
+          }
+          return of(entities);
+        })
+      );
+  }
+
+  onDistrictSearch(event: any) {
+    const term = event.term || '';
+    this.districtInput$.next(term);
   }
 }
