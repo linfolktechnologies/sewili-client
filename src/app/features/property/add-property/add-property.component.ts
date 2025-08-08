@@ -20,7 +20,7 @@ import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [CommonModule, NavbarComponent, NgSelectModule, FooterComponent,CommonModule, ReactiveFormsModule,FilePickerModule],
+  imports: [CommonModule, NavbarComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FilePickerModule],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })
@@ -31,8 +31,8 @@ export class AddPropertyComponent {
   setFile: any;
   response: any;
   uploadRequest = {} as FileUpload;
-   @ViewChild('uploader', { static: false }) uploader: FilePickerComponent | undefined;
-   
+  @ViewChild('uploader', { static: false }) uploader: FilePickerComponent | undefined;
+
   public adapter!: CustomFilePickerAdapter;
   provinceList: any[] = [];
   provinceLoading = false;
@@ -40,6 +40,9 @@ export class AddPropertyComponent {
   districtList: any[] = [];
   districtLoading = false;
   districtInput$ = new Subject<string>();
+  cityList: any[] = [];
+  cityLoading = false;
+  cityInput$ = new Subject<string>();
 
   constructor(
     private fb: FormBuilder,
@@ -82,55 +85,75 @@ export class AddPropertyComponent {
       )
       .subscribe((provinces: any[]) => (this.provinceList = provinces));
 
-  // Watch for province changes to load districts
-  this.propertyForm.get('stateOrProvince')?.valueChanges.subscribe(provinceName => {
-    if (provinceName) {
-      this.loadDistricts(provinceName);
-    } else {
-      this.districtList = [];
-      this.propertyForm.get('district')?.setValue('');
-    }
-  });
+    // Watch for province changes to load districts
+    this.propertyForm.get('stateOrProvince')?.valueChanges.subscribe(provinceName => {
+      if (provinceName) {
+        this.loadDistricts(provinceName);
+      } else {
+        this.districtList = [];
+        this.propertyForm.get('district')?.setValue('');
+      }
+    });
 
-  // District search (optional, for typeahead)
-  this.districtInput$
-    .pipe(
-      debounceTime(300),
-      tap(() => (this.districtLoading = true)),
-      switchMap((term: string) => this.fetchDistricts(this.propertyForm.get('stateOrProvince')?.value, term)),
-      tap(() => (this.districtLoading = false)),
-      catchError(() => {
-        this.districtLoading = false;
-        return of([]);
-      })
-    )
-    .subscribe((districts: any[]) => (this.districtList = districts));
-}
+    // District search (optional, for typeahead)
+    this.districtInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.districtLoading = true)),
+        switchMap((term: string) => this.fetchDistricts(this.propertyForm.get('stateOrProvince')?.value, term)),
+        tap(() => (this.districtLoading = false)),
+        catchError(() => {
+          this.districtLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe((districts: any[]) => (this.districtList = districts));
 
-  public uploadSuccess(event:any): void {
+    // City search (optional, for typeahead)
+    this.cityInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.cityLoading = true)),
+        switchMap((term: string) =>
+          this.fetchCities(
+            this.propertyForm.get('stateOrProvince')?.value,
+            this.propertyForm.get('district')?.value,
+            term
+          )
+        ),
+        tap(() => (this.cityLoading = false)),
+        catchError(() => {
+          this.cityLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe((cities: any[]) => (this.cityList = cities));
+  }
+
+  public uploadSuccess(event: any): void {
     console.log(event);
   }
-  
+
   public onValidationError(error: ValidationError): void {
     // Log for debugging: see what error.error is
-  console.log('ValidationError:', error);
+    console.log('ValidationError:', error);
 
-  // Check for all possible error codes for max file count
-  if (
-    error.error === 'maxFileCount' ||
-    error.error === 'maxFileCountExceeded' ||
-    error.error?.toLowerCase().includes('max')
-  ) {
-    this.toastr.error('You can only upload up to 5 images.');
-  } else {
-    this.toastr.error(`Validation Error: ${error.error} in ${error.file?.name}`);
+    // Check for all possible error codes for max file count
+    if (
+      error.error === 'maxFileCount' ||
+      error.error === 'maxFileCountExceeded' ||
+      error.error?.toLowerCase().includes('max')
+    ) {
+      this.toastr.error('You can only upload up to 5 images.');
+    } else {
+      this.toastr.error(`Validation Error: ${error.error} in ${error.file?.name}`);
+    }
   }
-  }
-onFileAdded(event:any){
+  onFileAdded(event: any) {
 
-}
-  finishCrop(){
-       this.uploadService.uploadFile(this.uploadRequest).subscribe(
+  }
+  finishCrop() {
+    this.uploadService.uploadFile(this.uploadRequest).subscribe(
       (response: any) => {
         this.response = response.responseBody.content;
         console.log(this.response);
@@ -213,8 +236,56 @@ onFileAdded(event:any){
       );
   }
 
+  fetchCities(provinceName: string, districtName: string, term: string) {
+    if (!provinceName || !districtName) return of([]);
+    const body = {
+      Filters: {
+        Province: provinceName,
+        District: districtName
+      },
+      Paging: {
+        PageNo: 1,
+        PageSize: 50
+      },
+      Sorting: [
+        {
+          ColumnName: "Name",
+          SortOrder: "asc"
+        }
+      ]
+    };
+    return this.http.post<any>('http://localhost:7002/api/MasterLocation/SearchCity', body).pipe(
+      switchMap(res => {
+        let entities = res?.responseBody?.content?.entities || [];
+        // Remove nulls and filter by name if searching
+        entities = entities.filter((c: any) => c && c.name);
+        if (term) {
+          entities = entities.filter((c: any) => c.name.toLowerCase().includes(term.toLowerCase()));
+        }
+        return of(entities);
+      })
+    );
+  }
+
   onDistrictSearch(event: any) {
     const term = event.term || '';
     this.districtInput$.next(term);
+  }
+  onCitySearch(event: any) {
+    const term = event.term || '';
+    this.cityInput$.next(term);
+  }
+
+  // Load cities for city dropdown when focused, using selected province and district
+  onCityFocus() {
+    const province = this.propertyForm.get('stateOrProvince')?.value;
+    const district = this.propertyForm.get('district')?.value;
+    if (province && district) {
+      this.cityLoading = true;
+      this.fetchCities(province, district, '').subscribe(cities => {
+        this.cityList = cities;
+        this.cityLoading = false;
+      });
+    }
   }
 }
