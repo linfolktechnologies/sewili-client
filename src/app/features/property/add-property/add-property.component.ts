@@ -112,7 +112,19 @@ export class AddPropertyComponent {
   }
   
   public onValidationError(error: ValidationError): void {
-    alert(`Validation Error ${error.error} in ${error.file?.name}`);
+    // Log for debugging: see what error.error is
+  console.log('ValidationError:', error);
+
+  // Check for all possible error codes for max file count
+  if (
+    error.error === 'maxFileCount' ||
+    error.error === 'maxFileCountExceeded' ||
+    error.error?.toLowerCase().includes('max')
+  ) {
+    this.toastr.error('You can only upload up to 5 images.');
+  } else {
+    this.toastr.error(`Validation Error: ${error.error} in ${error.file?.name}`);
+  }
   }
 onFileAdded(event:any){
 

@@ -29,7 +29,7 @@
                 Button.
               </p>
               <div class="uploader-wrapper">
-                <ngx-awesome-uploader [adapter]="adapter" [enableCropper]="false" [fileMaxSize]="200"
+                <ngx-awesome-uploader [adapter]="adapter" [enableCropper]="false" [fileMaxSize]="200" [fileMaxCount]="5"
                   (uploadSuccess)="uploadSuccess($event)" (validationError)="onValidationError($event)">
                 </ngx-awesome-uploader>
               </div>
@@ -82,18 +82,9 @@
 
                 <div class="col-span-12">
                   <label class="font-medium">Province:</label>
-                  <ng-select
-                    class="form-input"
-                    [items]="provinceList"
-                    bindLabel="name"
-                    bindValue="name"
-                    formControlName="stateOrProvince"
-                    [typeahead]="provinceInput$"
-                    [loading]="provinceLoading"
-                    [searchable]="true"
-                    placeholder="Province :"
-                    [clearable]="true"
-                    (focus)="onProvinceFocus()"
+                  <ng-select class="form-input" [items]="provinceList" bindLabel="name" bindValue="name"
+                    formControlName="stateOrProvince" [typeahead]="provinceInput$" [loading]="provinceLoading"
+                    [searchable]="true" placeholder="Province :" [clearable]="true" (focus)="onProvinceFocus()"
                     (search)="onProvinceSearch($event)">
                   </ng-select>
                   <span class="text-danger margin-sm-top" *ngIf="
@@ -106,18 +97,9 @@
 
                 <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value">
                   <label class="font-medium">District:</label>
-                  <ng-select
-                    class="form-input"
-                    [items]="districtList"
-                    bindLabel="name"
-                    bindValue="name"
-                    formControlName="district"
-                    [typeahead]="districtInput$"
-                    [loading]="districtLoading"
-                    [searchable]="true"
-                    placeholder="District :"
-                    [clearable]="true"
-                    (search)="onDistrictSearch($event)">
+                  <ng-select class="form-input" [items]="districtList" bindLabel="name" bindValue="name"
+                    formControlName="district" [typeahead]="districtInput$" [loading]="districtLoading"
+                    [searchable]="true" placeholder="District :" [clearable]="true" (search)="onDistrictSearch($event)">
                   </ng-select>
                   <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.district.touched || submitted) &&
