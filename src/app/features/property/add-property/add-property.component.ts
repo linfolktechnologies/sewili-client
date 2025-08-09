@@ -44,6 +44,8 @@ export class AddPropertyComponent {
   cityLoading = false;
   cityInput$ = new Subject<string>();
 
+  addAddressManually: boolean = false;
+
   constructor(
     private fb: FormBuilder,
     private propertyService: PropertyService,
@@ -69,6 +71,8 @@ export class AddPropertyComponent {
       minimumValue: ['', [Validators.required, Validators.min(0)]],
       propertyType: [1, Validators.required],
       district: ['', Validators.required],
+      addAddressManually: [false],
+      searchAddress: ['', Validators.required],
     });
     this.propertyFormControls = this.propertyForm.controls;
 

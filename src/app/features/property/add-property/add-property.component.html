@@ -65,11 +65,23 @@
                   </span>
                 </div>
 
-                <div class="col-span-12">
-                  <label class="font-medium">Address:</label>
+                <div class="col-span-12" *ngIf="!propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">Search Address:</label>
+                  <input formControlName="searchAddress" type="text" class="form-input ps-11" placeholder="search Address:" />
+                  <span class="text-danger margin-sm-top" *ngIf="
+                    (propertyFormControls.searchAddress.touched || submitted) &&
+                    propertyFormControls.searchAddress.errors?.required
+                  ">
+                    Address is required
+                  </span>
                 </div>
 
-                <div class="col-span-12">
+                <div class="col-span-12 flex items-center mb-2">
+                  <input type="checkbox" id="addAddressManually" formControlName="addAddressManually" class="mr-2" />
+                  <label for="addAddressManually" class="font-medium cursor-pointer">Add address manually</label>
+                </div>
+
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">Unit/House No:</label>
                   <input formControlName="unitNo" type="text" class="form-input ps-11" placeholder="Unit/House No:" />
                   <span class="text-danger margin-sm-top" *ngIf="
@@ -80,7 +92,7 @@
                   </span>
                 </div>
 
-                <div class="col-span-12">
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">Province:</label>
                   <ng-select class="form-input" [items]="provinceList" bindLabel="name" bindValue="name"
                     formControlName="stateOrProvince" [typeahead]="provinceInput$" [loading]="provinceLoading"
@@ -111,19 +123,9 @@
 
                 <div class="col-span-12" *ngIf="propertyForm.get('district')?.value">
                   <label class="font-medium">City:</label>
-                  <ng-select
-                    class="form-input"
-                    [items]="cityList"
-                    bindLabel="name"
-                    bindValue="name"
-                    formControlName="city"
-                    [typeahead]="cityInput$"
-                    [loading]="cityLoading"
-                    [searchable]="true"
-                    placeholder="City :"
-                    [clearable]="true"
-                    (focus)="onCityFocus()"
-                    (search)="onCitySearch($event)">
+                  <ng-select class="form-input" [items]="cityList" bindLabel="name" bindValue="name"
+                    formControlName="city" [typeahead]="cityInput$" [loading]="cityLoading" [searchable]="true"
+                    placeholder="City :" [clearable]="true" (focus)="onCityFocus()" (search)="onCitySearch($event)">
                   </ng-select>
                   <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.city?.touched || submitted) &&
@@ -133,7 +135,7 @@
                   </span>
                 </div>
 
-                <div class="col-span-12">
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">Street:</label>
                   <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street :" />
                   <span class="text-danger margin-sm-top" *ngIf="
@@ -148,7 +150,7 @@
 
 
 
-                <div class="col-span-12">
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">Postal Code:</label>
                   <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
                   <span class="text-danger margin-sm-top" *ngIf="
