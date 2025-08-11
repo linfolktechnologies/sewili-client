@@ -43,6 +43,9 @@ export class AddPropertyComponent {
   cityList: any[] = [];
   cityLoading = false;
   cityInput$ = new Subject<string>();
+  addressResults: any[] = [];
+  addressLoading = false;
+  searchAddressInput$ = new Subject<string>();
 
   addAddressManually: boolean = false;
 
@@ -132,6 +135,24 @@ export class AddPropertyComponent {
         })
       )
       .subscribe((cities: any[]) => (this.cityList = cities));
+
+   this.searchAddressInput$
+    .pipe(
+      debounceTime(300),
+      tap(() => this.addressLoading = true),
+      switchMap(term => this.fetchAddressResults(term)),
+      tap(() => this.addressLoading = false),
+      catchError(() => {
+        this.addressLoading = false;
+        return of([]);
+      })
+    )
+    .subscribe(results => {
+      this.addressResults = results.map((addr: { unit: any; street: any; city: any; stateOrProvince: any; postalCode: any; }) => ({
+        ...addr,
+        fullAddress: `${addr.unit} ${addr.street}, ${addr.city}, ${addr.stateOrProvince} ${addr.postalCode}`
+      }));
+    });
   }
 
   public uploadSuccess(event: any): void {
@@ -223,6 +244,27 @@ export class AddPropertyComponent {
     });
   }
 
+
+
+onSearchAddress(event: { term: string; items: any[] }) {
+  this.searchAddressInput$.next(event.term);
+}
+
+fetchAddressResults(address: string) {
+  if (!address) return of([]);
+  const body = { Address: address };
+  return this.http.post<any>('http://localhost:7002/api/AddressSearch/SearchAddress', body).pipe(
+    switchMap(res => {
+      const content = res?.responseBody?.content || [];
+      return of(content.filter((item: null) => item != null));
+    })
+  );
+}
+
+  onSelectAddress(selectedAddress: any) {
+    // Handler for selection change - add your code here if needed
+  }
+
   fetchDistricts(provinceName: string, term: string) {
     if (!provinceName) return of([]);
     return this.http
@@ -240,6 +282,7 @@ export class AddPropertyComponent {
       );
   }
 
+ 
   fetchCities(provinceName: string, districtName: string, term: string) {
     if (!provinceName || !districtName) return of([]);
     const body = {
@@ -270,6 +313,8 @@ export class AddPropertyComponent {
       })
     );
   }
+
+
 
   onDistrictSearch(event: any) {
     const term = event.term || '';

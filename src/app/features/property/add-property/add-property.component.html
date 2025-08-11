@@ -67,11 +67,15 @@
 
                 <div class="col-span-12" *ngIf="!propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">Search Address:</label>
-                  <input formControlName="searchAddress" type="text" class="form-input ps-11" placeholder="search Address:" />
+                  <ng-select class="form-input" [items]="addressResults" bindLabel="fullAddress" bindValue="fullAddress"
+                    formControlName="searchAddress" [typeahead]="searchAddressInput$" [loading]="addressLoading"
+                    [searchable]="true" placeholder="Search Address:" (search)="onSearchAddress($event)"
+                    (change)="onSelectAddress($event)">
+                  </ng-select>
                   <span class="text-danger margin-sm-top" *ngIf="
-                    (propertyFormControls.searchAddress.touched || submitted) &&
-                    propertyFormControls.searchAddress.errors?.required
-                  ">
+    (propertyFormControls.searchAddress.touched || submitted) &&
+    propertyFormControls.searchAddress.errors?.required
+  ">
                     Address is required
                   </span>
                 </div>
