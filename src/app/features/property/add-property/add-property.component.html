@@ -25,17 +25,81 @@
           <div class="rounded-md shadow dark:shadow-gray-700 p-6 bg-white dark:bg-slate-900 h-fit">
             <div>
               <p class="font-medium mb-4">
-                Upload your property image here, Please click "Upload Image"
-                Button.
+                Upload your property images here
               </p>
-              <div class="uploader-wrapper">
-                <ngx-awesome-uploader [adapter]="adapter" [enableCropper]="false" [fileMaxSize]="200" [fileMaxCount]="5"
-                  (uploadSuccess)="uploadSuccess($event)" (validationError)="onValidationError($event)">
-                </ngx-awesome-uploader>
+              
+              <!-- File Upload Area -->
+              <div 
+                class="upload-area border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-green-500 transition-colors duration-200"
+                [class.drag-over]="isDragOver">
+                <div class="mb-4">
+                  <i class="mdi mdi-cloud-upload text-4xl text-gray-400 upload-icon"></i>
+                </div>
+                <h4 class="text-lg font-medium text-gray-700 mb-2">Drop files here or click to upload</h4>
+                <p class="text-sm text-gray-500 mb-4">Maximum 5 images, 200MB each</p>
+                
+                <input 
+                  type="file" 
+                  multiple 
+                  accept="image/*" 
+                  class="hidden" 
+                  (change)="onFileInputChange($event)"
+                  #fileInput
+                  id="fileInput"
+                />
+                <label 
+                  for="fileInput" 
+                  class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 cursor-pointer transition-colors duration-200">
+                  <i class="mdi mdi-plus mr-2"></i>
+                  Choose Files
+                </label>
               </div>
-              <label
-                class="btn-upload btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md mt-6 cursor-pointer"
-                for="input-file">Upload Image</label>
+
+              <!-- Selected Files Display -->
+              <div class="mt-6" *ngIf="imagesBase64.length > 0">
+                <h5 class="font-medium text-gray-700 mb-3">Selected Images ({{ imagesBase64.length }}/5)</h5>
+                <div class="space-y-3">
+                  <div 
+                    *ngFor="let image of imagesBase64; let i = index" 
+                    class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border file-item">
+                    <div class="flex items-center">
+                      <div class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center mr-3 overflow-hidden image-preview">
+                        <img 
+                          *ngIf="image.preview" 
+                          [src]="image.preview" 
+                          [alt]="'Image ' + (i + 1)"
+                          class="w-full h-full object-cover"
+                          (error)="onImageError($event)"
+                        />
+                        <i 
+                          *ngIf="!image.preview" 
+                          class="mdi mdi-image text-gray-400 text-xl">
+                        </i>
+                      </div>
+                      <div>
+                        <p class="font-medium text-gray-700">{{ image.originalFile?.name || 'Image ' + (i + 1) }}</p>
+                        <p class="text-sm text-gray-500">{{ (image.originalFile?.size || 0) | fileSize }}</p>
+                        <p class="text-xs text-green-600">Ready for upload</p>
+                      </div>
+                    </div>
+                    <button 
+                      type="button" 
+                      class="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-50 transition-colors duration-200 remove-btn"
+                      (click)="removeImage(i)"
+                      title="Remove image">
+                      <i class="mdi mdi-close text-lg"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Upload Progress/Status -->
+              <div class="mt-4" *ngIf="imagesBase64.length > 0">
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-gray-600">Total files: {{ imagesBase64.length }}</span>
+                  <span class="text-green-600 font-medium">Ready to upload</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -73,10 +137,10 @@
                     (change)="onSelectAddress($event)">
                   </ng-select>
                   <span class="text-danger margin-sm-top" *ngIf="
-    (propertyFormControls.searchAddress.touched || submitted) &&
-    propertyFormControls.searchAddress.errors?.required
-  ">
-                    Address is required
+                    (propertyFormControls.searchAddress.touched || submitted) &&
+                    !selectedAddress && !propertyForm.get('addAddressManually')?.value
+                  ">
+                    Please select an address from the search results
                   </span>
                 </div>
 
@@ -111,7 +175,7 @@
                   </span>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value">
+                <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value && propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">District:</label>
                   <ng-select class="form-input" [items]="districtList" bindLabel="name" bindValue="name"
                     formControlName="district" [typeahead]="districtInput$" [loading]="districtLoading"
@@ -125,7 +189,7 @@
                   </span>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('district')?.value">
+                <div class="col-span-12" *ngIf="propertyForm.get('district')?.value && propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">City:</label>
                   <ng-select class="form-input" [items]="cityList" bindLabel="name" bindValue="name"
                     formControlName="city" [typeahead]="cityInput$" [loading]="cityLoading" [searchable]="true"
@@ -150,10 +214,6 @@
                   </span>
                 </div>
 
-
-
-
-
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">Postal Code:</label>
                   <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
@@ -162,6 +222,17 @@
                     propertyFormControls.postalCode.errors?.required
                   ">
                     Postal Code is required
+                  </span>
+                </div>
+
+                <div class="col-span-12">
+                  <label class="font-medium">Phone:</label>
+                  <input formControlName="phone" type="text" class="form-input ps-11" placeholder="Phone Number:" />
+                  <span class="text-danger margin-sm-top" *ngIf="
+                    (propertyFormControls.phone.touched || submitted) &&
+                    propertyFormControls.phone.errors?.required
+                  ">
+                    Phone is required
                   </span>
                 </div>
 
