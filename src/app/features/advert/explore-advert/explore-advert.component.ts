@@ -50,8 +50,8 @@ export class AdvertComponent implements OnInit {
                               Filters: {
                               },
                               Paging: {
-                                PageNo: 1,
-                                PageSize: 20
+                                PageNo: 5,
+                                PageSize: 10
                               },
                               Sorting: [
                                 {
