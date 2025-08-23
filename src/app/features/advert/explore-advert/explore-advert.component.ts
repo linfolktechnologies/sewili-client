@@ -58,7 +58,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.setLoadingState(true);
-    this.restorePaginationState();
+    this.restorePreviousPage();
     this.getAdvertsList();
   }
 
@@ -101,7 +101,6 @@ export class AdvertComponent implements OnInit, OnDestroy {
     
     this.updatePaginationData(data);
     this.generatePageNumbers();
-    this.savePaginationState();
     this.preCacheImages(entities);
     
     this.cdr.markForCheck();
@@ -157,7 +156,6 @@ export class AdvertComponent implements OnInit, OnDestroy {
   goToPage(page: number): void {
     if (page >= 1 && page <= this.totalPages && page !== this.currentPage) {
       this.currentPage = page;
-      this.savePaginationState();
       this.getAdvertsList();
     }
   }
@@ -251,44 +249,25 @@ export class AdvertComponent implements OnInit, OnDestroy {
   
   trackByPageNumber: TrackByFunction<number> = (index: number, page: number) => page;
 
-  // Save pagination state to localStorage
-  savePaginationState(): void {
-    const state = {
-      currentPage: this.currentPage,
-      pageSize: this.pageSize,
-      totalItems: this.totalItems,
-      totalPages: this.totalPages
-    };
-    localStorage.setItem('advertPaginationState', JSON.stringify(state));
+  // Save current page before navigating to details
+  saveCurrentPageBeforeNavigation(): void {
+    localStorage.setItem('advertPreviousPage', this.currentPage.toString());
   }
 
-  // Restore pagination state from localStorage
-  restorePaginationState(): void {
-    const savedState = localStorage.getItem('advertPaginationState');
-    if (savedState) {
-      try {
-        const state = JSON.parse(savedState);
-        this.currentPage = state.currentPage || 1;
-        this.pageSize = state.pageSize || 10;
-        this.totalItems = state.totalItems || 0;
-        this.totalPages = state.totalPages || 0;
-        console.log('Restored pagination state:', state);
-      } catch (error) {
-        console.error('Error restoring pagination state:', error);
+  // Restore previous page from localStorage
+  restorePreviousPage(): void {
+    const savedPage = localStorage.getItem('advertPreviousPage');
+    if (savedPage) {
+      const pageNumber = parseInt(savedPage, 10);
+      if (pageNumber > 0) {
+        this.currentPage = pageNumber;
+        // Clear the saved page after restoring
+        localStorage.removeItem('advertPreviousPage');
       }
+    } else {
+      // If no saved page, start at page 1
+      this.currentPage = 1;
     }
-  }
-
-  // Clear pagination state from localStorage
-  clearPaginationState(): void {
-    localStorage.removeItem('advertPaginationState');
-  }
-
-  // Reset to page 1 and clear saved state
-  resetToFirstPage(): void {
-    this.currentPage = 1;
-    this.clearPaginationState();
-    this.getAdvertsList();
   }
 
   // Cleanup on component destroy
