@@ -14,10 +14,10 @@ export class PropertyService {
   constructor(private http: HttpClient) {}
 
   addAdvert(requestForm: any): Observable<ResponseModel> {
-
-    console.log(JSON.stringify(requestForm))
+    console.log('Sending request to:', this.advertUrl + "Add");
+    console.log('Request data:', JSON.stringify(requestForm, null, 2));
     return this.http.post<ResponseModel>(
-      this.advertUrl + "add",
+      this.advertUrl + "Add",
       requestForm
     );
   }

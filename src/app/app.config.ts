@@ -26,7 +26,12 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([httpAuthInterceptor])),
     provideHttpClient(withInterceptors([errorInterceptor])),
     provideHttpClient(withInterceptorsFromDi()),
-    provideToastr(),
+    provideToastr({
+      positionClass: 'toast-bottom-right',
+      timeOut: 3000,
+      closeButton: true,
+      progressBar: true,
+    }),
     provideAnimations(), 
     provideRouter(routes),
     {

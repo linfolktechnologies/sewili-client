@@ -1,193 +1,269 @@
 <app-navbar></app-navbar>
 <section class="relative mt-20">
-<div class="container-fluid relative px-3">
-  <div class="layout-specing">
-    <!-- Start Content -->
-    <div class="md:flex justify-between items-center">
-      <h5 class="text-lg font-semibold">Add Property</h5>
+  <div class="container-fluid relative px-3">
+    <div class="layout-specing">
+      <!-- Start Content -->
+      <div class="md:flex justify-between items-center">
+        <h5 class="text-lg font-semibold">Add Property</h5>
 
-      <ul class="tracking-[0.5px] inline-block sm:mt-0 mt-3">
-        <li
-          class="inline-block capitalize text-[16px] font-medium duration-500 dark:text-white/70 hover:text-green-600 dark:hover:text-white"
-        ></li>
-        <li
-          class="inline-block text-base text-slate-950 dark:text-white/70 mx-0.5 ltr:rotate-0 rtl:rotate-180"
-        >
-          <i class="mdi mdi-chevron-right align-middle"></i>
-        </li>
-        <li
-          class="inline-block capitalize text-[16px] font-medium text-green-600 dark:text-white"
-          aria-current="page"
-        >
-          Add Property
-        </li>
-      </ul>
-    </div>
+        <ul class="tracking-[0.5px] inline-block sm:mt-0 mt-3">
+          <li
+            class="inline-block capitalize text-[16px] font-medium duration-500 dark:text-white/70 hover:text-green-600 dark:hover:text-white">
+          </li>
+          <li class="inline-block text-base text-slate-950 dark:text-white/70 mx-0.5 ltr:rotate-0 rtl:rotate-180">
+            <i class="mdi mdi-chevron-right align-middle"></i>
+          </li>
+          <li class="inline-block capitalize text-[16px] font-medium text-green-600 dark:text-white"
+            aria-current="page">
+            Add Property
+          </li>
+        </ul>
+      </div>
 
-    <div class="container relative">
-      <div class="grid md:grid-cols-2 grid-cols-1 gap-6 mt-6">
-        <div
-          class="rounded-md shadow dark:shadow-gray-700 p-6 bg-white dark:bg-slate-900 h-fit"
-        >
-          <div>
-            <p class="font-medium mb-4">
-              Upload your property image here, Please click "Upload Image"
-              Button.
-            </p>
-            <div class="uploader-wrapper">
-  <ngx-awesome-uploader
-    [adapter]="adapter"
-    [enableCropper]="false"
-    [fileMaxSize]="200"
-    (uploadSuccess)="uploadSuccess($event)"
-    (validationError)="onValidationError($event)"
-  >
-  </ngx-awesome-uploader>
-</div>
-            <label
-              class="btn-upload btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md mt-6 cursor-pointer"
-              for="input-file"
-              >Upload Image</label
-            >
+      <div class="container relative">
+        <div class="grid md:grid-cols-2 grid-cols-1 gap-6 mt-6">
+          <div class="rounded-md shadow dark:shadow-gray-700 p-6 bg-white dark:bg-slate-900 h-fit">
+            <div>
+              <p class="font-medium mb-4">
+                Upload your property images here
+              </p>
+              
+              <!-- File Upload Area -->
+              <div 
+                class="upload-area border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-green-500 transition-colors duration-200"
+                [class.drag-over]="isDragOver">
+                <div class="mb-4">
+                  <i class="mdi mdi-cloud-upload text-4xl text-gray-400 upload-icon"></i>
+                </div>
+                <h4 class="text-lg font-medium text-gray-700 mb-2">Drop files here or click to upload</h4>
+                <p class="text-sm text-gray-500 mb-4">Maximum 5 images, 200MB each</p>
+                
+                <input 
+                  type="file" 
+                  multiple 
+                  accept="image/*" 
+                  class="hidden" 
+                  (change)="onFileInputChange($event)"
+                  #fileInput
+                  id="fileInput"
+                />
+                <label 
+                  for="fileInput" 
+                  class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 cursor-pointer transition-colors duration-200">
+                  <i class="mdi mdi-plus mr-2"></i>
+                  Choose Files
+                </label>
+              </div>
+
+              <!-- Selected Files Display -->
+              <div class="mt-6" *ngIf="imagesBase64.length > 0">
+                <h5 class="font-medium text-gray-700 mb-3">Selected Images ({{ imagesBase64.length }}/5)</h5>
+                <div class="space-y-3">
+                  <div 
+                    *ngFor="let image of imagesBase64; let i = index" 
+                    class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border file-item">
+                    <div class="flex items-center">
+                      <div class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center mr-3 overflow-hidden image-preview">
+                        <img 
+                          *ngIf="image.preview" 
+                          [src]="image.preview" 
+                          [alt]="'Image ' + (i + 1)"
+                          class="w-full h-full object-cover"
+                          (error)="onImageError($event)"
+                        />
+                        <i 
+                          *ngIf="!image.preview" 
+                          class="mdi mdi-image text-gray-400 text-xl">
+                        </i>
+                      </div>
+                      <div>
+                        <p class="font-medium text-gray-700">{{ image.originalFile?.name || 'Image ' + (i + 1) }}</p>
+                        <p class="text-sm text-gray-500">{{ (image.originalFile?.size || 0) | fileSize }}</p>
+                        <p class="text-xs text-green-600">Ready for upload</p>
+                      </div>
+                    </div>
+                    <button 
+                      type="button" 
+                      class="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-50 transition-colors duration-200 remove-btn"
+                      (click)="removeImage(i)"
+                      title="Remove image">
+                      <i class="mdi mdi-close text-lg"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Upload Progress/Status -->
+              <div class="mt-4" *ngIf="imagesBase64.length > 0">
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-gray-600">Total files: {{ imagesBase64.length }}</span>
+                  <span class="text-green-600 font-medium">Ready to upload</span>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div
-          class="rounded-md shadow dark:shadow-gray-700 p-6 bg-white dark:bg-slate-900 h-fit"
-        >
-        <form [formGroup]="propertyForm" (ngSubmit)="onSubmit()">
-          <div class="grid grid-cols-12 gap-5">
-            <div class="col-span-12">
-              <label class="font-medium">Title:</label>
-              <input formControlName="title" type="text" class="form-input mt-2" placeholder="Property Title :" />
-                <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
+          <div class="rounded-md shadow dark:shadow-gray-700 p-6 bg-white dark:bg-slate-900 h-fit">
+            <form [formGroup]="propertyForm" (ngSubmit)="onSubmit()">
+              <div class="grid grid-cols-12 gap-5">
+                <div class="col-span-12">
+                  <label class="font-medium">Title:</label>
+                  <input formControlName="title" type="text" class="form-input mt-2" placeholder="Property Title :" />
+                  <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.title.touched || submitted) &&
                     propertyFormControls.title.errors?.required
-                  "
-                >
-                  Title is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Description:</label>
-              <textarea formControlName="description" class="form-input mt-2" placeholder="Property Description :"></textarea>
-                <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
+                  ">
+                    Title is required
+                  </span>
+                </div>
+
+                <div class="col-span-12">
+                  <label class="font-medium">Description:</label>
+                  <textarea formControlName="description" class="form-input mt-2"
+                    placeholder="Property Description :"></textarea>
+                  <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.description.touched || submitted) &&
                     propertyFormControls.description.errors?.required
-                  "
-                >
-                  Description is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Address:</label>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Unit/House No:</label>
-              <input formControlName="unitNo" type="text" class="form-input ps-11" placeholder="Unit/House No:" />
-               <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
+                  ">
+                    Description is required
+                  </span>
+                </div>
+
+                <div class="col-span-12" *ngIf="!propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">Search Address:</label>
+                  <ng-select class="form-input" [items]="addressResults" bindLabel="fullAddress" bindValue="fullAddress"
+                    formControlName="searchAddress" [typeahead]="searchAddressInput$" [loading]="addressLoading"
+                    [searchable]="true" placeholder="Search Address:" (search)="onSearchAddress($event)"
+                    (change)="onSelectAddress($event)">
+                  </ng-select>
+                  <span class="text-danger margin-sm-top" *ngIf="
+                    (propertyFormControls.searchAddress.touched || submitted) &&
+                    !selectedAddress && !propertyForm.get('addAddressManually')?.value
+                  ">
+                    Please select an address from the search results
+                  </span>
+                </div>
+
+                <div class="col-span-12 flex items-center mb-2">
+                  <input type="checkbox" id="addAddressManually" formControlName="addAddressManually" class="mr-2" />
+                  <label for="addAddressManually" class="font-medium cursor-pointer">Add address manually</label>
+                </div>
+
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">Unit/House No:</label>
+                  <input formControlName="unitNo" type="text" class="form-input ps-11" placeholder="Unit/House No:" />
+                  <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.unitNo.touched || submitted) &&
                     propertyFormControls.unitNo.errors?.required
-                  "
-                >
-                  Unit No is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Street:</label>
-              <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street :" />
-              <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
-                    (propertyFormControls.street.touched || submitted) &&
-                    propertyFormControls.street.errors?.required
-                  "
-                >
-                  Street is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">City:</label>
-              <input formControlName="city" type="text" class="form-input ps-11" placeholder="City :" />
-               <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
-                    (propertyFormControls.city.touched || submitted) &&
-                    propertyFormControls.city.errors?.required
-                  "
-                >
-                  City is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Province:</label>
-              <input formControlName="stateOrProvince" type="text" class="form-input ps-11" placeholder="Province:" />
-               <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
+                  ">
+                    Unit No is required
+                  </span>
+                </div>
+
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">Province:</label>
+                  <ng-select class="form-input" [items]="provinceList" bindLabel="name" bindValue="name"
+                    formControlName="stateOrProvince" [typeahead]="provinceInput$" [loading]="provinceLoading"
+                    [searchable]="true" placeholder="Province :" [clearable]="true" (focus)="onProvinceFocus()"
+                    (search)="onProvinceSearch($event)">
+                  </ng-select>
+                  <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.stateOrProvince.touched || submitted) &&
                     propertyFormControls.stateOrProvince.errors?.required
-                  "
-                >
-                  State or Province is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Postal Code:</label>
-              <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
-              <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
+                  ">
+                    State or Province is required
+                  </span>
+                </div>
+
+                <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value && propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">District:</label>
+                  <ng-select class="form-input" [items]="districtList" bindLabel="name" bindValue="name"
+                    formControlName="district" [typeahead]="districtInput$" [loading]="districtLoading"
+                    [searchable]="true" placeholder="District :" [clearable]="true" (search)="onDistrictSearch($event)">
+                  </ng-select>
+                  <span class="text-danger margin-sm-top" *ngIf="
+                    (propertyFormControls.district.touched || submitted) &&
+                    propertyFormControls.district.errors?.required
+                  ">
+                    District is required
+                  </span>
+                </div>
+
+                <div class="col-span-12" *ngIf="propertyForm.get('district')?.value && propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">City:</label>
+                  <ng-select class="form-input" [items]="cityList" bindLabel="name" bindValue="name"
+                    formControlName="city" [typeahead]="cityInput$" [loading]="cityLoading" [searchable]="true"
+                    placeholder="City :" [clearable]="true" (focus)="onCityFocus()" (search)="onCitySearch($event)">
+                  </ng-select>
+                  <span class="text-danger margin-sm-top" *ngIf="
+                    (propertyFormControls.city?.touched || submitted) &&
+                    propertyFormControls.city?.errors?.required
+                  ">
+                    City is required
+                  </span>
+                </div>
+
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">Street:</label>
+                  <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street :" />
+                  <span class="text-danger margin-sm-top" *ngIf="
+                    (propertyFormControls.street.touched || submitted) &&
+                    propertyFormControls.street.errors?.required
+                  ">
+                    Street is required
+                  </span>
+                </div>
+
+                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                  <label class="font-medium">Postal Code:</label>
+                  <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
+                  <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.postalCode.touched || submitted) &&
                     propertyFormControls.postalCode.errors?.required
-                  "
-                >
-                  Postal Code is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Min Price:</label>
-              <input formControlName="minimumValue" type="number" class="form-input ps-11" placeholder="Min Price :" />
-                <span
-                  class="text-danger margin-sm-top"
-                  *ngIf="
+                  ">
+                    Postal Code is required
+                  </span>
+                </div>
+
+                <div class="col-span-12">
+                  <label class="font-medium">Phone:</label>
+                  <input formControlName="phone" type="text" class="form-input ps-11" placeholder="Phone Number:" />
+                  <span class="text-danger margin-sm-top" *ngIf="
+                    (propertyFormControls.phone.touched || submitted) &&
+                    propertyFormControls.phone.errors?.required
+                  ">
+                    Phone is required
+                  </span>
+                </div>
+
+                <div class="col-span-12">
+                  <label class="font-medium">Min Price:</label>
+                  <input formControlName="minimumValue" type="number" class="form-input ps-11"
+                    placeholder="Min Price :" />
+                  <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.minimumValue.touched || submitted) &&
                     propertyFormControls.minimumValue.errors?.required
-                  "
-                >
-                  Minimum Price is required
-                </span>
-            </div>
-        
-            <div class="col-span-12">
-              <label class="font-medium">Max Price:</label>
-              <input formControlName="maximumValue" type="number" class="form-input ps-11" placeholder="Max Price :" />
-            </div>
-        
-            <button type="submit" class="btn bg-green-600 text-white rounded-md mt-5">Add Property</button>
+                  ">
+                    Minimum Price is required
+                  </span>
+                </div>
+
+                <div class="col-span-12">
+                  <label class="font-medium">Max Price:</label>
+                  <input formControlName="maximumValue" type="number" class="form-input ps-11"
+                    placeholder="Max Price :" />
+                </div>
+
+                <button type="submit" class="btn bg-green-600 text-white rounded-md mt-5">Add Property</button>
+              </div>
+            </form>
           </div>
-        </form>
         </div>
       </div>
+      <!-- End Content -->
     </div>
-    <!-- End Content -->
   </div>
-</div>
-<!--end container-->
+  <!--end container-->
 </section>
 <!-- Footer Start -->
 <app-footer />
