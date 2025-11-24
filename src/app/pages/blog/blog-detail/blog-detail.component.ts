@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { NavbarComponent } from '../../../components/navbar/navbar.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
 
@@ -8,8 +8,8 @@ import { RouterLink } from '@angular/router';
   selector: 'app-blog-detail',
   standalone: true,
   imports: [
-    CommonModule, 
-    NavbarComponent, 
+    CommonModule,
+    NavbarFullComponent,
     FooterComponent,
     RouterLink
   ],

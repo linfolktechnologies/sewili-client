@@ -1,17 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { NavbarComponent } from '../../../components/navbar/navbar.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 
 import blog from '../../../data/blog.json'
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
 
-interface Blog{
-  id:number
-  image:string
-  title:string
-  date:string
-  tag:string
+interface Blog {
+  id: number
+  image: string
+  title: string
+  date: string
+  tag: string
 }
 
 @Component({
@@ -19,8 +19,8 @@ interface Blog{
   standalone: true,
   imports: [
     RouterLink,
-    CommonModule, 
-    NavbarComponent, 
+    CommonModule,
+    NavbarFullComponent,
     FooterComponent
   ],
   templateUrl: './blogs.component.html',
@@ -28,6 +28,6 @@ interface Blog{
 })
 export class BlogsComponent {
 
-  blogData: Blog[] = blog;  
+  blogData: Blog[] = blog;
 
 }

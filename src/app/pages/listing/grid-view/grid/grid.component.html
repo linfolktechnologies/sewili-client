@@ -1,11 +1,13 @@
-<app-navbar [childMessage]="'true'" [navLight]="true"/>
+<app-navbar-full />
 
 
-<section class="relative table w-full py-32 lg:py-36 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover">
+<section
+    class="relative table w-full py-32 lg:py-36 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover">
     <div class="absolute inset-0 bg-slate-900/80"></div>
     <div class="container relative">
         <div class="grid grid-cols-1 text-center mt-10">
-            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">Grid View Layout</h3>
+            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">Grid View Layout
+            </h3>
         </div>
     </div>
 </section>
@@ -24,43 +26,57 @@
             <div class="registration-form text-dark text-start">
                 <div class="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 lg:gap-0 gap-6">
                     <div>
-                        <label class="form-label font-medium text-slate-900 dark:text-white">Search : <span class="text-red-600">*</span></label>
+                        <label class="form-label font-medium text-slate-900 dark:text-white">Search : <span
+                                class="text-red-600">*</span></label>
                         <div class="filter-search-form relative filter-border mt-2">
                             <i class="uil uil-search icons"></i>
-                            <input name="name" type="text" id="job-keyword" class="form-input filter-input-box !bg-gray-50 dark:!bg-slate-800 border-0" placeholder="Search your keaywords">
+                            <input name="name" type="text" id="job-keyword"
+                                class="form-input filter-input-box !bg-gray-50 dark:!bg-slate-800 border-0"
+                                placeholder="Search your keaywords">
                         </div>
                     </div>
-                    
+
 
                     <div>
-                        <label for="buy-properties" class="form-label font-medium text-slate-900 dark:text-white">Select Categories:</label>
+                        <label for="buy-properties" class="form-label font-medium text-slate-900 dark:text-white">Select
+                            Categories:</label>
                         <div class="filter-search-form relative filter-border mt-2">
                             <i class="uil uil-estate icons"></i>
-                            <ng-select class="form-input w-full filter-input-box !bg-gray-50 h-[60px] dark:!bg-slate-800 border-0 focus:ring-0 ps-10" [items]="property" bindLabel="name" bindValue="id" placeholder="House">
+                            <ng-select
+                                class="form-input w-full filter-input-box !bg-gray-50 h-[60px] dark:!bg-slate-800 border-0 focus:ring-0 ps-10"
+                                [items]="property" bindLabel="name" bindValue="id" placeholder="House">
                             </ng-select>
                         </div>
                     </div>
-                
+
                     <div>
-                        <label for="buy-min-price" class="form-label font-medium text-slate-900 dark:text-white">Min Price :</label>
+                        <label for="buy-min-price" class="form-label font-medium text-slate-900 dark:text-white">Min
+                            Price :</label>
                         <div class="filter-search-form relative filter-border mt-2">
                             <i class="uil uil-usd-circle icons"></i>
-                            <ng-select class="form-input w-full filter-input-box !bg-gray-50 h-[60px] dark:!bg-slate-800 border-0 focus:ring-0 ps-10" [items]="minPrice" bindLabel="name" bindValue="id" placeholder="500">
+                            <ng-select
+                                class="form-input w-full filter-input-box !bg-gray-50 h-[60px] dark:!bg-slate-800 border-0 focus:ring-0 ps-10"
+                                [items]="minPrice" bindLabel="name" bindValue="id" placeholder="500">
                             </ng-select>
                         </div>
                     </div>
-                
+
                     <div>
-                        <label for="buy-max-price" class="form-label font-medium text-slate-900 dark:text-white">Max Price :</label>
+                        <label for="buy-max-price" class="form-label font-medium text-slate-900 dark:text-white">Max
+                            Price :</label>
                         <div class="filter-search-form relative mt-2">
                             <i class="uil uil-usd-circle icons"></i>
-                            <ng-select class="form-input w-full filter-input-box !bg-gray-50 h-[60px] dark:!bg-slate-800 border-0 focus:ring-0 ps-10" [items]="maxPrice" bindLabel="name" bindValue="id" placeholder="6000">
+                            <ng-select
+                                class="form-input w-full filter-input-box !bg-gray-50 h-[60px] dark:!bg-slate-800 border-0 focus:ring-0 ps-10"
+                                [items]="maxPrice" bindLabel="name" bindValue="id" placeholder="6000">
                             </ng-select>
                         </div>
                     </div>
 
                     <div class="lg:mt-6">
-                        <input type="submit" id="search-buy" name="search" class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white searchbtn submit-btn w-full !h-12 rounded" value="Search">
+                        <input type="submit" id="search-buy" name="search"
+                            class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white searchbtn submit-btn w-full !h-12 rounded"
+                            value="Search">
                     </div>
                 </div>
             </div>
@@ -71,18 +87,22 @@
 <section class="relative lg:py-24 py-16">
     <div class="container relative">
         <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-[30px]">
-            <div *ngFor="let item of propertylist" class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500">
+            <div *ngFor="let item of propertylist"
+                class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500">
                 <div class="relative">
                     <img [src]="item.image" alt="">
 
                     <div class="absolute top-4 end-4">
-                        <a [routerLink]="[]" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i class="mdi mdi-heart text-[20px]"></i></a>
+                        <a [routerLink]="[]"
+                            class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i
+                                class="mdi mdi-heart text-[20px]"></i></a>
                     </div>
                 </div>
 
                 <div class="p-6">
                     <div class="pb-6">
-                        <a [routerLink]="'/property-detail'" class="text-lg hover:text-green-600 font-medium ease-in-out duration-500">{{item.name}}</a>
+                        <a [routerLink]="'/property-detail'"
+                            class="text-lg hover:text-green-600 font-medium ease-in-out duration-500">{{item.name}}</a>
                     </div>
 
                     <ul class="py-6 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
@@ -129,24 +149,30 @@
                 <nav>
                     <ul class="inline-flex items-center -space-x-px">
                         <li>
-                            <a [routerLink]="[]" class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 bg-white dark:bg-slate-900 hover:text-white shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">
+                            <a [routerLink]="[]"
+                                class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 bg-white dark:bg-slate-900 hover:text-white shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">
                                 <i class="uil uil-angle-left text-[20px]"></i>
                             </a>
                         </li>
                         <li>
-                            <a [routerLink]="[]" class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">1</a>
+                            <a [routerLink]="[]"
+                                class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">1</a>
                         </li>
                         <li>
-                            <a [routerLink]="[]" class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">2</a>
+                            <a [routerLink]="[]"
+                                class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">2</a>
                         </li>
                         <li>
-                            <a [routerLink]="[]" aria-current="page" class="z-10 size-10 inline-flex justify-center items-center mx-1 !rounded-full text-white bg-green-600 shadow-xs shadow-gyay-200 dark:shadow-gray-700">3</a>
+                            <a [routerLink]="[]" aria-current="page"
+                                class="z-10 size-10 inline-flex justify-center items-center mx-1 !rounded-full text-white bg-green-600 shadow-xs shadow-gyay-200 dark:shadow-gray-700">3</a>
                         </li>
                         <li>
-                            <a [routerLink]="[]" class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">4</a>
+                            <a [routerLink]="[]"
+                                class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">4</a>
                         </li>
                         <li>
-                            <a [routerLink]="[]" class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 bg-white dark:bg-slate-900 hover:text-white shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">
+                            <a [routerLink]="[]"
+                                class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 bg-white dark:bg-slate-900 hover:text-white shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600">
                                 <i class="uil uil-angle-right text-[20px]"></i>
                             </a>
                         </li>
@@ -156,5 +182,4 @@
         </div>
     </div>
 </section>
-<app-footer/>
-
+<app-footer />

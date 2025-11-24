@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { NavbarComponent } from '../../../components/navbar/navbar.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
 
@@ -9,8 +9,8 @@ import { RouterLink } from '@angular/router';
   standalone: true,
   imports: [
     RouterLink,
-    CommonModule, 
-    NavbarComponent, 
+    CommonModule,
+    NavbarFullComponent,
     FooterComponent
   ],
   templateUrl: './privacy.component.html',

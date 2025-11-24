@@ -1,24 +1,24 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { NavbarComponent } from '../../../components/navbar/navbar.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import blog from '../../../data/blog.json'
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
 
-interface Blog{
-  id:number
-  image:string
-  title:string
-  date:string
-  tag:string
+interface Blog {
+  id: number
+  image: string
+  title: string
+  date: string
+  tag: string
 }
 
 @Component({
   selector: 'app-blog-sidebar',
   standalone: true,
   imports: [
-    CommonModule, 
-    NavbarComponent, 
+    CommonModule,
+    NavbarFullComponent,
     FooterComponent,
     RouterLink
   ],
@@ -26,5 +26,5 @@ interface Blog{
   styleUrl: './blog-sidebar.component.scss'
 })
 export class BlogSidebarComponent {
-  blogData: Blog[] = blog; 
+  blogData: Blog[] = blog;
 }

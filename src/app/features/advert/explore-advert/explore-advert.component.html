@@ -1,10 +1,12 @@
-<app-navbar-full/>
+<app-navbar-full />
 
-<section class="relative table w-full py-32 lg:py-36 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover">
+<section
+    class="relative table w-full py-32 lg:py-36 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover">
     <div class="absolute inset-0 bg-slate-900/80"></div>
     <div class="container relative">
         <div class="grid grid-cols-1 text-center mt-10">
-            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">List View Layout</h3>
+            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">List View Layout
+            </h3>
         </div>
     </div>
 </section>
@@ -20,74 +22,162 @@
     <div class="container relative">
         <div class="grid md:grid-cols-12 grid-cols-1 gap-[30px]">
             <div class="lg:col-span-4 md:col-span-6">
-                <div class="shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
-                    <form>
+                <div
+                    class="shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
+                    <form (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
                             <div>
                                 <label for="searchname" class="font-medium">Search Properties</label>
                                 <div class="relative mt-2">
                                     <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
-                                    <input name="search" id="searchname" type="text" class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10" placeholder="Search">
+                                    <input name="search" id="searchname" type="text" [(ngModel)]="filters.Title"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
+                                        placeholder="Search">
                                 </div>
                             </div>
-                            
+
                             <div>
                                 <label class="font-medium">Categories</label>
-                                <select class="form-select form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
-                                    <option value="re">Residential</option>
-                                    <option value="la">Land</option>
-                                    <option value="co">Commercial</option>
-                                    <option value="ind">Industrial</option>
-                                    <option value="inv">Investment</option>
+                                <select name="propertyType" [(ngModel)]="filters.PropertyType"
+                                    class="form-select form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
+                                    <option [ngValue]="undefined">Select Category</option>
+                                    <option [ngValue]="1">Residential</option>
+                                    <option [ngValue]="2">Land</option>
+                                    <option [ngValue]="3">Commercial</option>
+                                    <option [ngValue]="4">Industrial</option>
+                                    <option [ngValue]="5">Investment</option>
                                 </select>
                             </div>
 
                             <div>
-                                <label class="font-medium">Location</label>
-                                <select class="form-select form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
-                                    <option value="NY">New York</option>
-                                    <option value="MC">North Carolina</option>
-                                    <option value="SC">South Carolina</option>
-                                </select>
+                                <label class="font-medium">City</label>
+                                <div class="relative mt-2">
+                                    <i class="uil uil-location-point text-lg absolute top-[8px] start-3"></i>
+                                    <input name="city" type="text" [(ngModel)]="filters.City"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
+                                        placeholder="City">
+                                </div>
                             </div>
 
                             <div>
-                                <input type="submit" class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md w-full" value="Apply Filter">
+                                <label class="font-medium">Within Area (km)</label>
+                                <input name="withinArea" type="number" [(ngModel)]="filters.WithinArea"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    placeholder="Area Range">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="font-medium">Min Rooms</label>
+                                    <input name="noOfRoomsMin" type="number" [(ngModel)]="filters.NoOfRoomsMin"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        placeholder="Min">
+                                </div>
+                                <div>
+                                    <label class="font-medium">Max Rooms</label>
+                                    <input name="noOfRoomsMax" type="number" [(ngModel)]="filters.NoOfRoomsMax"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        placeholder="Max">
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 mt-1">
+                                <input type="checkbox" name="roomsNoOrMore" [(ngModel)]="filters.RoomsNoOrMore"
+                                    id="roomsNoOrMore"
+                                    class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-green-600 focus:border-green-300 focus:ring focus:ring-offset-0 focus:ring-green-200 focus:ring-opacity-50 me-2">
+                                <label for="roomsNoOrMore" class="form-check-label text-slate-400">Exact Rooms or
+                                    More</label>
+                            </div>
+
+                            <div>
+                                <label class="font-medium">No of Stories</label>
+                                <input name="noOfStories" type="number" [(ngModel)]="filters.NoOfStories"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    placeholder="Stories">
+                                <div class="flex items-center gap-2 mt-1">
+                                    <input type="checkbox" name="storiesNoOrMore" [(ngModel)]="filters.StoriesNoOrMore"
+                                        id="storiesNoOrMore"
+                                        class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-green-600 focus:border-green-300 focus:ring focus:ring-offset-0 focus:ring-green-200 focus:ring-opacity-50 me-2">
+                                    <label for="storiesNoOrMore" class="form-check-label text-slate-400">Or More</label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="font-medium">Car Spaces</label>
+                                <input name="carSpaces" type="number" [(ngModel)]="filters.CarSpaces"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    placeholder="Car Spaces">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="font-medium">Min Land Area</label>
+                                    <input name="landAreaMin" type="number" [(ngModel)]="filters.LandAreaMin"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        placeholder="Min">
+                                </div>
+                                <div>
+                                    <label class="font-medium">Max Land Area</label>
+                                    <input name="landAreaMax" type="number" [(ngModel)]="filters.LandAreaMax"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        placeholder="Max">
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" name="isAirConditioned" [(ngModel)]="filters.IsAirConditioned"
+                                    id="isAirConditioned"
+                                    class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-green-600 focus:border-green-300 focus:ring focus:ring-offset-0 focus:ring-green-200 focus:ring-opacity-50 me-2">
+                                <label for="isAirConditioned" class="form-check-label text-slate-400">Air
+                                    Conditioned</label>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" name="isGarage" [(ngModel)]="filters.IsGarage" id="isGarage"
+                                    class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-green-600 focus:border-green-300 focus:ring focus:ring-offset-0 focus:ring-green-200 focus:ring-opacity-50 me-2">
+                                <label for="isGarage" class="form-check-label text-slate-400">Garage</label>
+                            </div>
+
+                            <div>
+                                <input type="submit"
+                                    class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md w-full"
+                                    value="Apply Filter">
                             </div>
                         </div>
                     </form>
                 </div>
             </div>
 
-                         <div class="lg:col-span-8 md:col-span-6 relative">
-                 <!-- Content (always visible) -->
-                 <div class="grid grid-cols-1 gap-[30px]">
-                     
-                     <!-- Loading Overlay -->
-                     <div *ngIf="isLoading" class="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-xl">
-                         <div class="text-center">
-                             <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-green-600 mb-4"></div>
-                             <p class="text-lg font-medium text-gray-600 dark:text-gray-400">Loading properties...</p>
-                             <p class="text-sm text-gray-500 dark:text-gray-500 mt-2">Please wait while we fetch the latest listings</p>
-                         </div>
-                     </div>
-                     
-                     <!-- Property Cards -->
-                     <div *ngFor="let item of adverts; trackBy: trackByItemId" 
-                          class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl  shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto cursor-pointer"
-                          [routerLink]="['/property', 'details', item.id]"
-                          (click)="saveCurrentPageBeforeNavigation()">
+            <div class="lg:col-span-8 md:col-span-6 relative">
+                <!-- Content (always visible) -->
+                <div class="grid grid-cols-1 gap-[30px]">
+
+                    <!-- Loading Overlay -->
+                    <div *ngIf="isLoading"
+                        class="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-xl">
+                        <div class="text-center">
+                            <div
+                                class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-green-600 mb-4">
+                            </div>
+                            <p class="text-lg font-medium text-gray-600 dark:text-gray-400">Loading properties...</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-500 mt-2">Please wait while we fetch the
+                                latest listings</p>
+                        </div>
+                    </div>
+
+                    <!-- Property Cards -->
+                    <div *ngFor="let item of adverts; trackBy: trackByItemId"
+                        class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl  shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto cursor-pointer"
+                        [routerLink]="['/advert', 'details', item.id]" (click)="saveCurrentPageBeforeNavigation()">
                         <div class="lg:flex">
                             <div class="relative md:shrink-0">
-                                <img class="h-full w-full object-cover lg:w-64" 
-                                     [src]="getPropertyImage(item)" 
-                                     [alt]="item.title || item.name || 'Property Image'"
-                                     (error)="onImageError($event)"
-                                     loading="lazy">
-                                
+                                <img class="h-full w-full object-cover lg:w-64" [src]="getPropertyImage(item)"
+                                    [alt]="item.title || item.name || 'Property Image'" (error)="onImageError($event)"
+                                    loading="lazy">
+
                                 <div class="absolute top-4 end-4">
                                     <a class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"
-                                       (click)="$event.stopPropagation()">
+                                        (click)="$event.stopPropagation()">
                                         <i class="mdi mdi-heart text-[20px]"></i>
                                     </a>
                                 </div>
@@ -98,24 +188,28 @@
                                         {{item.title || item.name || item.address || 'Property Address'}}
                                     </span>
                                 </div>
-    
-                                <ul class="md:py-4 py-6 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
+
+                                <ul
+                                    class="md:py-4 py-6 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
                                     <li class="flex items-center me-4">
                                         <i class="uil uil-compress-arrows text-2xl me-2 text-green-600"></i>
-                                        <span>{{item.area || item.squareFootage || item.sqf || 'N/A'}} {{item.areaUnit || 'sq ft'}}</span>
+                                        <span>{{item.area || item.squareFootage || item.sqf || 'N/A'}} {{item.areaUnit
+                                            || 'sq ft'}}</span>
                                     </li>
-    
+
                                     <li class="flex items-center me-4">
                                         <i class="uil uil-bed-double text-2xl me-2 text-green-600"></i>
-                                        <span>{{item.bedrooms || item.beds || 'N/A'}} {{item.bedrooms ? 'Beds' : ''}}</span>
+                                        <span>{{item.bedrooms || item.beds || 'N/A'}} {{item.bedrooms ? 'Beds' :
+                                            ''}}</span>
                                     </li>
-    
+
                                     <li class="flex items-center">
                                         <i class="uil uil-bath text-2xl me-2 text-green-600"></i>
-                                        <span>{{item.bathrooms || item.baths || 'N/A'}} {{item.bathrooms ? 'Baths' : ''}}</span>
+                                        <span>{{item.bathrooms || item.baths || 'N/A'}} {{item.bathrooms ? 'Baths' :
+                                            ''}}</span>
                                     </li>
                                 </ul>
-    
+
                                 <ul class="md:pt-4 pt-6 flex justify-between items-center list-none">
                                     <li>
                                         <span class="text-slate-400">Price</span>
@@ -123,12 +217,13 @@
                                             {{item.price ? '$' + item.price : item.priceRange || 'Contact for Price'}}
                                         </p>
                                     </li>
-    
+
                                     <li>
                                         <span class="text-slate-400">Rating</span>
                                         <ul class="text-lg font-medium text-amber-400 list-none">
                                             <li class="inline mx-0.5" *ngFor="let star of [1,2,3,4,5]">
-                                                <i class="mdi" [class]="star <= (item.rating || 5) ? 'mdi-star' : 'mdi-star-outline'"></i>
+                                                <i class="mdi"
+                                                    [class]="star <= (item.rating || 5) ? 'mdi-star' : 'mdi-star-outline'"></i>
                                             </li>
                                             <li class="inline text-black dark:text-white">
                                                 {{item.rating || 5.0}}({{item.reviewCount || 30}})
@@ -141,59 +236,56 @@
                     </div>
                 </div>
 
-                                 <div class="grid md:grid-cols-12 grid-cols-1 mt-8">
-                     <div class="md:col-span-12 text-center">
+                <div class="grid md:grid-cols-12 grid-cols-1 mt-8">
+                    <div class="md:col-span-12 text-center">
                         <!-- Pagination Controls -->
                         <nav>
                             <ul class="inline-flex items-center -space-x-px">
-                                                                                                  <!-- Previous Button -->
-                                 <li>
-                                     <button type="button" 
-                                             (click)="!isLoading && previousPage()" 
-                                             [disabled]="isPreviousDisabled() || isLoading"
-                                             [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + 
+                                <!-- Previous Button -->
+                                <li>
+                                    <button type="button" (click)="!isLoading && previousPage()"
+                                        [disabled]="isPreviousDisabled() || isLoading"
+                                        [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + 
                                                      (isPreviousDisabled() || isLoading ? 'text-slate-300 bg-gray-100 dark:bg-slate-800 cursor-not-allowed' : 'text-slate-400 bg-white dark:bg-slate-900 hover:text-white hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600 cursor-pointer')">
-                                         <i class="uil uil-angle-left text-[20px]"></i>
-                                     </button>
-                                 </li>
-                                 
-                                 <!-- Page Numbers -->
-                                 <li *ngFor="let page of pages; trackBy: trackByPageNumber">
-                                     <button type="button"
-                                             (click)="!isLoading && goToPage(page)" 
-                                             [disabled]="isLoading"
-                                             [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + 
+                                        <i class="uil uil-angle-left text-[20px]"></i>
+                                    </button>
+                                </li>
+
+                                <!-- Page Numbers -->
+                                <li *ngFor="let page of pages; trackBy: trackByPageNumber">
+                                    <button type="button" (click)="!isLoading && goToPage(page)" [disabled]="isLoading"
+                                        [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + 
                                                      (isCurrentPage(page) ? 'text-white bg-green-600' : 
                                                       isLoading ? 'text-slate-300 bg-gray-100 dark:bg-slate-800 cursor-not-allowed' : 
                                                       'text-slate-400 hover:text-white bg-white dark:bg-slate-900 hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600 cursor-pointer')">
-                                         {{page}}
-                                     </button>
-                                 </li>
-                                 
-                                 <!-- Next Button -->
-                                 <li>
-                                     <button type="button"
-                                             (click)="!isLoading && nextPage()" 
-                                             [disabled]="isNextDisabled() || isLoading"
-                                             [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + 
+                                        {{page}}
+                                    </button>
+                                </li>
+
+                                <!-- Next Button -->
+                                <li>
+                                    <button type="button" (click)="!isLoading && nextPage()"
+                                        [disabled]="isNextDisabled() || isLoading"
+                                        [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + 
                                                      (isNextDisabled() || isLoading ? 'text-slate-300 bg-gray-100 dark:bg-slate-800 cursor-not-allowed' : 'text-slate-400 bg-white dark:bg-slate-900 hover:text-white hover:border-green-600 dark:hover:border-green-600 hover:bg-green-600 dark:hover:bg-green-600 cursor-pointer')">
-                                         <i class="uil uil-angle-right text-[20px]"></i>
-                                     </button>
-                                 </li>
+                                        <i class="uil uil-angle-right text-[20px]"></i>
+                                    </button>
+                                </li>
                             </ul>
                         </nav>
-                        
+
                         <!-- Page Information -->
                         <div class="mt-4 text-sm text-slate-500">
-                            <span *ngIf="totalPages > 1">Page {{currentPage}} of {{totalPages}} ({{totalItems}} total items)</span>
+                            <span *ngIf="totalPages > 1">Page {{currentPage}} of {{totalPages}} ({{totalItems}} total
+                                items)</span>
                             <span *ngIf="totalPages <= 1">Showing {{totalItems}} items</span>
                         </div>
-                        
-                        
+
+
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
-<app-footer/>
+<app-footer />

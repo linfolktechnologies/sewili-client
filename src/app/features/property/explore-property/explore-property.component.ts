@@ -23,86 +23,86 @@ interface Property {
 @Component({
   selector: 'app-grid',
   standalone: true,
-  imports: [CommonModule, NgSelectModule, FooterComponent,RouterLink,
-    CommonModule, 
+  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink,
+    CommonModule,
     NavbarFullComponent,
     FooterComponent],
   templateUrl: './explore-property.component.html',
   styleUrl: './explore-property.component.scss',
 })
 export class ExplorePropertyComponent implements OnInit {
-   properties!: any[];
-   maxPrice: any;
-   minPrice:any;
-   property:any;
-  
-    constructor(private propertyService: PropertyService) {
-      
-    }
-    ngOnInit(): void {
-      let queryFilter: any;
-      this.getPropertiesList(queryFilter);
-    }
+  properties!: any[];
+  maxPrice: any;
+  minPrice: any;
+  property: any;
 
-    getPropertiesList(search: PropertySearchRequest){
+  constructor(private propertyService: PropertyService) {
+
+  }
+  ngOnInit(): void {
+    let queryFilter: any;
+    this.getPropertiesList(queryFilter);
+  }
+
+  getPropertiesList(search: PropertySearchRequest) {
     const searchQuery: RequestModel = {
-                              Filters: {
-                              },
-                              Paging: {
-                                PageNo: 3,
-                                PageSize: 20
-                              },
-                              Sorting: [
-                                {
-                                  ColumnName: "price",
-                                  SortOrder: "asc"
-                                }
-                              ]
-                            };
+      Filters: {
+      },
+      Paging: {
+        PageNo: 3,
+        PageSize: 20
+      },
+      Sorting: [
+        {
+          ColumnName: "price",
+          SortOrder: "asc"
+        }
+      ]
+    };
 
-      this.propertyService.getProperties(searchQuery).subscribe({
-        next: (data) => {
-          this.properties = data?.responseBody?.content?.entities || [];
-          console.log(JSON.stringify(this.properties));
-        },
-        error: (err) => {
-          console.error("Error fetching properties:", err);
-          alert("An error occurred while fetching properties. Please try again.");
-        },
-      });
-    }
-      featureData = [
-      {
-        icon:'mdi mdi-cards-heart',
-        title:'Comfortable',
-        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+    this.propertyService.getProperties(searchQuery).subscribe({
+      next: (data) => {
+        this.properties = data?.responseBody?.content?.entities || [];
+        console.log(JSON.stringify(this.properties));
       },
-      {
-        icon:'mdi mdi-shield-sun',
-        title:'Extra Security',
-        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
+      error: (err) => {
+        console.error("Error fetching properties:", err);
+        alert("An error occurred while fetching properties. Please try again.");
       },
-      {
-        icon:'mdi mdi-star',
-        title:'Luxury',
-        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
-      },
-      {
-        icon:'mdi mdi-currency-usd',
-        title:'Best Price',
-        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
-      },
-      {
-        icon:'mdi mdi-map-marker',
-        title:'Stratagic Location',
-        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
-      },
-      {
-        icon:'mdi mdi-chart-arc',
-        title:'Efficient',
-        desc:'If the distribution of letters and words is random, the reader will not be distracted from making.'
-      },
-    ]
+    });
+  }
+  featureData = [
+    {
+      icon: 'mdi mdi-cards-heart',
+      title: 'Comfortable',
+      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
+    },
+    {
+      icon: 'mdi mdi-shield-sun',
+      title: 'Extra Security',
+      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
+    },
+    {
+      icon: 'mdi mdi-star',
+      title: 'Luxury',
+      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
+    },
+    {
+      icon: 'mdi mdi-currency-usd',
+      title: 'Best Price',
+      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
+    },
+    {
+      icon: 'mdi mdi-map-marker',
+      title: 'Stratagic Location',
+      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
+    },
+    {
+      icon: 'mdi mdi-chart-arc',
+      title: 'Efficient',
+      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
+    },
+  ]
   // property = [
   //   { id: 1, name: 'Houses' },
   //   { id: 2, name: 'Apartment' },

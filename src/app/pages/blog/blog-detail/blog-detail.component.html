@@ -1,14 +1,19 @@
-<app-navbar [childMessage]="'true'" [navLight]="true"/>
+<app-navbar-full />
 
-<section class="relative table w-full py-32 lg:py-36 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover">
+<section
+    class="relative table w-full py-32 lg:py-36 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover">
     <div class="absolute inset-0 bg-slate-900/80"></div>
     <div class="container relative">
         <div class="grid grid-cols-1 text-center mt-10">
-            <h3 class="md:text-3xl text-2xl md:leading-snug tracking-wide leading-snug font-medium text-white mb-3">Skills That You Can Learn In The Real Estate Market</h3>
+            <h3 class="md:text-3xl text-2xl md:leading-snug tracking-wide leading-snug font-medium text-white mb-3">
+                Skills That You Can Learn In The Real Estate Market</h3>
             <ul class="list-none mt-6">
-                <li class="inline-block text-white/50 mx-5"> <span class="text-white block">Author :</span> <span class="block">Calvin Carlo</span></li>
-                <li class="inline-block text-white/50 mx-5"> <span class="text-white block">Date :</span> <span class="block">3rd March, 2023</span></li>
-                <li class="inline-block text-white/50 mx-5"> <span class="text-white block">Time :</span> <span class="block">8 Min Read</span></li>
+                <li class="inline-block text-white/50 mx-5"> <span class="text-white block">Author :</span> <span
+                        class="block">Calvin Carlo</span></li>
+                <li class="inline-block text-white/50 mx-5"> <span class="text-white block">Date :</span> <span
+                        class="block">3rd March, 2023</span></li>
+                <li class="inline-block text-white/50 mx-5"> <span class="text-white block">Time :</span> <span
+                        class="block">8 Min Read</span></li>
             </ul>
         </div>
     </div>
@@ -30,9 +35,19 @@
                     <img [src]="'/assets/images/property/9.jpg'" alt="">
 
                     <div class="p-6">
-                        <p class="text-slate-400">The most well-known dummy text is the 'Lorem Ipsum', which is said to have originated in the 16th century. Lorem Ipsum is composed in a pseudo-Latin language which more or less corresponds to 'proper' Latin. It contains a series of real Latin words. This ancient dummy text is also incomprehensible, but it imitates the rhythm of most European languages in Latin script.</p>
-                        <p class="text-slate-400 italic border-x-4 border-green-600 rounded-ss-xl rounded-ee-xl mt-3 p-3">" There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humour, or randomised words which don't look even slightly believable. "</p>
-                        <p class="text-slate-400 mt-3">The advantage of its Latin origin and the relative meaninglessness of Lorum Ipsum is that the text does not attract attention to itself or distract the viewer's attention from the layout.</p>
+                        <p class="text-slate-400">The most well-known dummy text is the 'Lorem Ipsum', which is said to
+                            have originated in the 16th century. Lorem Ipsum is composed in a pseudo-Latin language
+                            which more or less corresponds to 'proper' Latin. It contains a series of real Latin words.
+                            This ancient dummy text is also incomprehensible, but it imitates the rhythm of most
+                            European languages in Latin script.</p>
+                        <p
+                            class="text-slate-400 italic border-x-4 border-green-600 rounded-ss-xl rounded-ee-xl mt-3 p-3">
+                            " There are many variations of passages of Lorem Ipsum available, but the majority have
+                            suffered alteration in some form, by injected humour, or randomised words which don't look
+                            even slightly believable. "</p>
+                        <p class="text-slate-400 mt-3">The advantage of its Latin origin and the relative
+                            meaninglessness of Lorum Ipsum is that the text does not attract attention to itself or
+                            distract the viewer's attention from the layout.</p>
                     </div>
                 </div>
 
@@ -46,7 +61,9 @@
                                     <label for="name" class="font-semibold">Your Name:</label>
                                     <div class="form-icon relative mt-2">
                                         <i data-feather="user" class="size-4 absolute top-3 start-4"></i>
-                                        <input name="name" id="name" type="text" class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11" placeholder="Name :">
+                                        <input name="name" id="name" type="text"
+                                            class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11"
+                                            placeholder="Name :">
                                     </div>
                                 </div>
                             </div>
@@ -56,7 +73,9 @@
                                     <label for="email" class="font-semibold">Your Email:</label>
                                     <div class="form-icon relative mt-2">
                                         <i data-feather="mail" class="size-4 absolute top-3 start-4"></i>
-                                        <input name="email" id="email" type="email" class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11" placeholder="Email :">
+                                        <input name="email" id="email" type="email"
+                                            class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11"
+                                            placeholder="Email :">
                                     </div>
                                 </div>
                             </div>
@@ -68,12 +87,16 @@
                                     <label for="comments" class="font-semibold">Your Comment:</label>
                                     <div class="form-icon relative mt-2">
                                         <i data-feather="message-circle" class="size-4 absolute top-3 start-4"></i>
-                                        <textarea name="comments" id="comments" class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11 !h-28" placeholder="Message :"></textarea>
+                                        <textarea name="comments" id="comments"
+                                            class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11 !h-28"
+                                            placeholder="Message :"></textarea>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <button type="submit" id="submit" name="send" class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md w-full">Send Message</button>
+                        <button type="submit" id="submit" name="send"
+                            class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md w-full">Send
+                            Message</button>
                     </form>
                 </div>
             </div>
@@ -85,52 +108,72 @@
                             <label for="searchname" class="font-medium text-lg">Search Properties</label>
                             <div class="relative mt-2">
                                 <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
-                                <input name="search" id="searchname" type="text" class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10" placeholder="Search">
+                                <input name="search" id="searchname" type="text"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
+                                    placeholder="Search">
                             </div>
                         </div>
                     </form>
 
                     <h5 class="font-medium text-lg mt-[30px]">Recent post</h5>
                     <div class="flex items-center mt-4">
-                        <img [src]="'/assets/images/property/6.jpg'" class="h-16 rounded-md shadow-sm dark:shadow-gray-800" alt="">
+                        <img [src]="'/assets/images/property/6.jpg'"
+                            class="h-16 rounded-md shadow-sm dark:shadow-gray-800" alt="">
 
                         <div class="ms-3">
                             <a href="" class="font-medium hover:text-green-600">10 Things You About Real Estate</a>
                             <p class="text-sm text-slate-400">2nd March 2023</p>
                         </div>
                     </div>
-                    
+
                     <div class="flex items-center mt-4">
-                        <img [src]="'/assets/images/property/7.jpg'" class="h-16 rounded-md shadow-sm dark:shadow-gray-800" alt="">
+                        <img [src]="'/assets/images/property/7.jpg'"
+                            class="h-16 rounded-md shadow-sm dark:shadow-gray-800" alt="">
 
                         <div class="ms-3">
                             <a [routerLink]="[]" class="font-medium hover:text-green-600">Why We Love Real Estate</a>
                             <p class="text-sm text-slate-400">2nd March 2023</p>
                         </div>
                     </div>
-                    
+
                     <div class="flex items-center mt-4">
-                        <img [src]="'/assets/images/property/8.jpg'" class="h-16 rounded-md shadow-sm dark:shadow-gray-800" alt="">
+                        <img [src]="'/assets/images/property/8.jpg'"
+                            class="h-16 rounded-md shadow-sm dark:shadow-gray-800" alt="">
 
                         <div class="ms-3">
-                            <a [routerLink]="[]" class="font-medium hover:text-green-600">110 Quick Tips About Real Estate</a>
+                            <a [routerLink]="[]" class="font-medium hover:text-green-600">110 Quick Tips About Real
+                                Estate</a>
                             <p class="text-sm text-slate-400">2nd March 2023</p>
                         </div>
                     </div>
 
                     <h5 class="font-medium text-lg mt-[30px]">Social sites</h5>
                     <ul class="list-none mt-4">
-                        <li class="inline mx-0.5"><a [routerLink]="[]" class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i data-feather="facebook" class="size-4"></i></a></li>
-                        <li class="inline mx-0.5"><a [routerLink]="[]" class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i data-feather="instagram" class="size-4"></i></a></li>
-                        <li class="inline mx-0.5"><a [routerLink]="[]" class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i data-feather="twitter" class="size-4"></i></a></li>
-                        <li class="inline mx-0.5"><a [routerLink]="[]" class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i data-feather="linkedin" class="size-4"></i></a></li>
-                        <li class="inline mx-0.5"><a [routerLink]="[]" class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i data-feather="github" class="size-4"></i></a></li>
-                        <li class="inline mx-0.5"><a [routerLink]="[]" class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i data-feather="youtube" class="size-4"></i></a></li>
-                        <li class="inline mx-0.5"><a [routerLink]="[]" class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i data-feather="gitlab" class="size-4"></i></a></li>
+                        <li class="inline mx-0.5"><a [routerLink]="[]"
+                                class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i
+                                    data-feather="facebook" class="size-4"></i></a></li>
+                        <li class="inline mx-0.5"><a [routerLink]="[]"
+                                class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i
+                                    data-feather="instagram" class="size-4"></i></a></li>
+                        <li class="inline mx-0.5"><a [routerLink]="[]"
+                                class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i
+                                    data-feather="twitter" class="size-4"></i></a></li>
+                        <li class="inline mx-0.5"><a [routerLink]="[]"
+                                class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i
+                                    data-feather="linkedin" class="size-4"></i></a></li>
+                        <li class="inline mx-0.5"><a [routerLink]="[]"
+                                class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i
+                                    data-feather="github" class="size-4"></i></a></li>
+                        <li class="inline mx-0.5"><a [routerLink]="[]"
+                                class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i
+                                    data-feather="youtube" class="size-4"></i></a></li>
+                        <li class="inline mx-0.5"><a [routerLink]="[]"
+                                class="btn btn-icon btn-sm border border-gray-100 dark:border-gray-800 rounded-md text-slate-400 hover:border-green-600 hover:text-white hover:bg-green-600"><i
+                                    data-feather="gitlab" class="size-4"></i></a></li>
                     </ul>
                 </div>
             </div>
         </div>
     </div>
 </section>
-<app-footer/>
+<app-footer />

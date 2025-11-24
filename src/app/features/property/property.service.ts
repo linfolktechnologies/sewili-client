@@ -8,10 +8,10 @@ import { ResponseModel } from '../../shared/models/response.mode';
   providedIn: 'root',
 })
 export class PropertyService {
-  private advertUrl = environment.advertUrl+"adverts/";
-  private apiUrl = environment.propertyUrl+"properties/"
+  private advertUrl = environment.advertUrl + "adverts/";
+  private apiUrl = environment.propertyUrl + "properties/"
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   addAdvert(requestForm: any): Observable<ResponseModel> {
     console.log('Sending request to:', this.advertUrl + "Add");
@@ -28,5 +28,9 @@ export class PropertyService {
       this.apiUrl + "search",
       requestForm
     );
+  }
+
+  getPropertyById(id: string): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.apiUrl + id);
   }
 }

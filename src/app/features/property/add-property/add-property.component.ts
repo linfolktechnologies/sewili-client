@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { SidebarComponent } from '../../../shared/widgets/sidebar/sidebar.component';
 import { TopbarComponent } from '../../../shared/widgets/topbar/topbar.component';
-import { NavbarComponent } from '../../../shared/widgets/navbar/navbar.component';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,11 +21,11 @@ import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 export class FileSizePipe implements PipeTransform {
   transform(bytes: number): string {
     if (bytes === 0) return '0 Bytes';
-    
+
     const k = 1024;
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    
+
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 }
@@ -33,7 +33,7 @@ export class FileSizePipe implements PipeTransform {
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [CommonModule, NavbarComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe],
+  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })
@@ -67,7 +67,7 @@ export class AddPropertyComponent {
     private propertyService: PropertyService,
     private toastr: ToastrService,
     private http: HttpClient
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.propertyForm = this.fb.group({
@@ -184,23 +184,23 @@ export class AddPropertyComponent {
       )
       .subscribe((cities: any[]) => (this.cityList = cities));
 
-   this.searchAddressInput$
-    .pipe(
-      debounceTime(300),
-      tap(() => this.addressLoading = true),
-      switchMap(term => this.fetchAddressResults(term)),
-      tap(() => this.addressLoading = false),
-      catchError(() => {
-        this.addressLoading = false;
-        return of([]);
-      })
-    )
-    .subscribe(results => {
-      this.addressResults = results.map((addr: any) => ({
-        ...addr,
-        fullAddress: `${addr.unit} ${addr.street}, ${addr.city}, ${addr.stateOrProvince} ${addr.postalCode}`
-      }));
-    });
+    this.searchAddressInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => this.addressLoading = true),
+        switchMap(term => this.fetchAddressResults(term)),
+        tap(() => this.addressLoading = false),
+        catchError(() => {
+          this.addressLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe(results => {
+        this.addressResults = results.map((addr: any) => ({
+          ...addr,
+          fullAddress: `${addr.unit} ${addr.street}, ${addr.city}, ${addr.stateOrProvince} ${addr.postalCode}`
+        }));
+      });
   }
 
   // Drag and Drop Event Handlers
@@ -223,7 +223,7 @@ export class AddPropertyComponent {
     event.preventDefault();
     event.stopPropagation();
     this.isDragOver = false;
-    
+
     const files = event.dataTransfer?.files;
     if (files) {
       this.processFiles(Array.from(files));
@@ -233,9 +233,9 @@ export class AddPropertyComponent {
   onFileInputChange(event: any): void {
     const files = event.target.files;
     if (!files || files.length === 0) return;
-    
+
     this.processFiles(Array.from(files));
-    
+
     // Clear the input
     if (this.fileInput) {
       this.fileInput.nativeElement.value = '';
@@ -252,7 +252,7 @@ export class AddPropertyComponent {
     // Process each file
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      
+
       // Check file size (200MB = 200 * 1024 * 1024 bytes)
       if (file.size > 200 * 1024 * 1024) {
         this.toastr.error(`File ${file.name} is too large. Maximum size is 200MB.`);
@@ -275,10 +275,10 @@ export class AddPropertyComponent {
       const result = e.target.result as string;
       // Remove the data URL prefix (e.g., "data:image/jpeg;base64,")
       const base64String = result.split(',')[1];
-      
+
       // Create preview URL for the image
       const previewUrl = URL.createObjectURL(file);
-      
+
       this.imagesBase64.push({
         id: this.imageIdCounter++, // Use positive numbers for IDs
         file: base64String,
@@ -287,9 +287,9 @@ export class AddPropertyComponent {
         preview: previewUrl,
         originalFile: file
       });
-      
+
       this.resourceIdCounter++; // Increment ResourceId counter
-      
+
       console.log('File converted to base64 and added:', file.name);
       console.log('Current imagesBase64 array length:', this.imagesBase64.length);
     };
@@ -318,7 +318,7 @@ export class AddPropertyComponent {
 
   onSubmit(): void {
     this.submitted = true;
-    
+
     // Check if form is valid
     if (this.propertyForm.invalid) {
       this.toastr.error('Please fill all required fields correctly.');

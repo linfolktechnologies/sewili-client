@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { tns } from 'tiny-slider/src/tiny-slider';
 import { NavbarComponent } from '../../../shared/widgets/navbar/navbar.component';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
+import { PropertyService } from '../property.service';
+
 @Component({
   selector: 'app-property-detail',
   standalone: true,
@@ -14,10 +16,43 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 })
 export class PropertyDetailComponent {
   slider: any;
+  property: any;
 
-  ngAfterViewInit() {
+  constructor(
+    private route: ActivatedRoute,
+    private propertyService: PropertyService
+  ) { }
+
+  ngOnInit() {
+    this.route.params.subscribe((params) => {
+      this.property = null; // Clear previous data
+      const id = params['id'];
+      if (id) {
+        this.getProperty(id);
+      }
+    });
+  }
+
+  getProperty(id: string) {
+    this.propertyService.getPropertyById(id).subscribe({
+      next: (data) => {
+        this.property = data.responseBody.content;
+        setTimeout(() => {
+          this.initSlider();
+        }, 0);
+      },
+      error: (err) => {
+        console.error('Error fetching property:', err);
+      },
+    });
+  }
+
+  initSlider() {
     const sliderContainer = document.querySelector('.tiny-one-item');
-    if (sliderContainer) {
+    if (sliderContainer && sliderContainer.children.length > 0) {
+      if (this.slider) {
+        this.slider.destroy();
+      }
       this.slider = tns({
         container: '.tiny-one-item',
         items: 1,
@@ -38,6 +73,10 @@ export class PropertyDetailComponent {
         gutter: 0,
       });
     }
+  }
+
+  ngAfterViewInit() {
+    // Slider initialization moved to getProperty to ensure data is loaded
   }
   images = [
     '../../../../assets/images/property/single/1.jpg',

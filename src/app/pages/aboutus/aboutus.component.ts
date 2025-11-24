@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { NavbarComponent } from '../../components/navbar/navbar.component';
+import { NavbarFullComponent } from '../../components/navbar-full/navbar-full.component';
 import { AboutComponent } from '../../components/about/about.component';
 import { FeaturesComponent } from '../../components/features/features.component';
 import { CountUpModule } from 'ngx-countup';
@@ -13,14 +13,14 @@ import { FooterComponent } from '../../components/footer/footer.component';
   selector: 'app-aboutus',
   standalone: true,
   imports: [
-    CommonModule, 
-    NavbarComponent, 
-    AboutComponent, 
-    FeaturesComponent, 
-    CountUpModule, 
-    TeamComponent, 
-    ClientTwoComponent, 
-    GetInTouchComponent, 
+    CommonModule,
+    NavbarFullComponent,
+    AboutComponent,
+    FeaturesComponent,
+    CountUpModule,
+    TeamComponent,
+    ClientTwoComponent,
+    GetInTouchComponent,
     FooterComponent
   ],
   templateUrl: './aboutus.component.html',
@@ -30,17 +30,17 @@ export class AboutusComponent {
 
   counterData = [
     {
-      target:1548,
-      name:'Properties Sell'
+      target: 1548,
+      name: 'Properties Sell'
     },
     {
-      target:25,
-      name:'Award Gained'
+      target: 25,
+      name: 'Award Gained'
     },
     {
-      target:9,
-      name:'Years Experience'
+      target: 9,
+      name: 'Years Experience'
     },
-]
+  ]
 
 }

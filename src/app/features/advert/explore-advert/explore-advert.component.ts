@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, TrackByFunction } from '@angular/core';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
@@ -19,10 +20,28 @@ interface Property {
   price: string;
 }
 
+export interface Filters {
+  City?: string;
+  WithinArea?: number;
+  Title?: string;
+  PropertyType?: number;
+  NoOfRooms?: number;
+  RoomsNoOrMore?: boolean;
+  NoOfStories?: number;
+  StoriesNoOrMore?: boolean;
+  IsAirConditioned?: boolean;
+  IsGarage?: boolean;
+  CarSpaces?: number;
+  LandAreaMin?: number;
+  LandAreaMax?: number;
+  NoOfRoomsMin?: number;
+  NoOfRoomsMax?: number;
+}
+
 @Component({
   selector: 'app-grid',
   standalone: true,
-  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink, NavbarFullComponent],
+  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink, NavbarFullComponent, FormsModule],
   templateUrl: './explore-advert.component.html',
   styleUrl: './explore-advert.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -32,29 +51,31 @@ export class AdvertComponent implements OnInit, OnDestroy {
   maxPrice: any;
   minPrice: any;
   property: any;
-  
+
+  filters: Filters = {};
+
   // Pagination properties
   currentPage = 1;
   pageSize = 10;
   totalItems = 0;
   totalPages = 0;
   pages: number[] = [];
-  
+
   // Store pagination flags from API
   paginationFlags: any = {};
-  
+
   // Performance optimization properties
   private readonly destroy$ = new Subject<void>();
   private readonly imageCache = new Map<string, string>();
   private readonly fallbackImages = Array.from({ length: 12 }, (_, i) => `/assets/images/property/${i + 1}.jpg`);
-  
+
   // Loading state
   isLoading = false;
 
   constructor(
     private advertService: AdvertService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.setLoadingState(true);
@@ -64,9 +85,9 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   getAdvertsList(search?: PropertySearchRequest): void {
     this.setLoadingState(true);
-    
+
     const searchQuery: RequestModel = {
-      Filters: {},
+      Filters: this.filters,
       Paging: {
         PageNo: this.currentPage,
         PageSize: this.pageSize
@@ -90,6 +111,11 @@ export class AdvertComponent implements OnInit, OnDestroy {
       });
   }
 
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.getAdvertsList();
+  }
+
   private setLoadingState(loading: boolean): void {
     this.isLoading = loading;
     this.cdr.markForCheck();
@@ -98,11 +124,11 @@ export class AdvertComponent implements OnInit, OnDestroy {
   private handleApiResponse(data: any): void {
     const entities = data?.responseBody?.content?.entities || [];
     this.adverts = entities;
-    
+
     this.updatePaginationData(data);
     this.generatePageNumbers();
     this.preCacheImages(entities);
-    
+
     this.cdr.markForCheck();
   }
 
@@ -113,7 +139,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   private updatePaginationData(data: any): void {
     const pagination = data?.responseBody?.content?.pagination;
-    
+
     if (pagination) {
       this.currentPage = pagination.pageNo || 1;
       this.totalPages = Math.max(1, pagination.pageCount || 0);
@@ -142,11 +168,11 @@ export class AdvertComponent implements OnInit, OnDestroy {
     const maxVisiblePages = 5;
     let startPage = Math.max(1, this.currentPage - Math.floor(maxVisiblePages / 2));
     let endPage = Math.min(this.totalPages, startPage + maxVisiblePages - 1);
-    
+
     if (endPage - startPage + 1 < maxVisiblePages) {
       startPage = Math.max(1, endPage - maxVisiblePages + 1);
     }
-    
+
     for (let i = startPage; i <= endPage; i++) {
       this.pages.push(i);
     }
@@ -197,12 +223,12 @@ export class AdvertComponent implements OnInit, OnDestroy {
   // Get property image with fallback (optimized with caching)
   getPropertyImage(item: any): string {
     const itemId = item.id?.toString() || 'unknown';
-    
+
     // Check cache first
     if (this.imageCache.has(itemId)) {
       return this.imageCache.get(itemId)!;
     }
-    
+
     const imageUrl = this.findImageUrl(item);
     this.imageCache.set(itemId, imageUrl);
     return imageUrl;
@@ -216,23 +242,23 @@ export class AdvertComponent implements OnInit, OnDestroy {
         return firstFile.absolutePath;
       }
     }
-    
+
     // Check other image fields
     const imageFields = [
-      'image', 'imageUrl', 'thumbnail', 'photo', 'photoUrl', 
+      'image', 'imageUrl', 'thumbnail', 'photo', 'photoUrl',
       'mainImage', 'coverImage', 'propertyImage', 'imagePath',
       'imageSrc', 'imageLink', 'imageUri',
       'mainPhoto', 'coverPhoto', 'propertyPhoto',
       'imageBase64', 'imageData', 'imageContent'
     ];
-    
+
     for (const field of imageFields) {
       const value = item[field];
       if (value?.trim()) {
         return value;
       }
     }
-    
+
     // Return random fallback image
     return this.fallbackImages[Math.floor(Math.random() * this.fallbackImages.length)];
   }
@@ -246,7 +272,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   // TrackBy functions for better ngFor performance
   trackByItemId: TrackByFunction<any> = (index: number, item: any) => item.id || index;
-  
+
   trackByPageNumber: TrackByFunction<number> = (index: number, page: number) => page;
 
   // Save current page before navigating to details

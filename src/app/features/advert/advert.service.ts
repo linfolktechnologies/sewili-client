@@ -8,10 +8,10 @@ import { ResponseModel } from '../../shared/models/response.mode';
   providedIn: 'root',
 })
 export class AdvertService {
-  private advertUrl = environment.advertUrl+"adverts/";
-  private apiUrl = environment.propertyUrl+"properties/"
+  private advertUrl = environment.advertUrl + "Adverts/";
+  private apiUrl = environment.propertyUrl + "properties/"
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   addAdvert(requestForm: any): Observable<ResponseModel> {
 
@@ -23,10 +23,14 @@ export class AdvertService {
   }
 
   getAdverts(requestForm: any): Observable<ResponseModel> {
-    
+
     return this.http.post<ResponseModel>(
       this.advertUrl + "search",
       requestForm
     );
+  }
+
+  getAdvertById(id: string): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.advertUrl + "getAdvert?advertId=" + id);
   }
 }
