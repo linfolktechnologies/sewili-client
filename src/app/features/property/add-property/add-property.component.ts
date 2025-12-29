@@ -87,6 +87,18 @@ export class AddPropertyComponent {
       addAddressManually: [false],
       searchAddress: [''],
       phone: ['', Validators.required],
+      
+      // Amenities
+      bathRooms: [''],
+      ac: [false],
+      heater: [false],
+      solar: [false],
+      heatedWater: [false],
+      dishwasher: [false],
+      acType: [''],
+      acInstallationType: [''],
+      petsAllowed: [false],
+      flooringType: ['']
     });
     this.propertyFormControls = this.propertyForm.controls;
 
@@ -341,9 +353,28 @@ export class AddPropertyComponent {
     let requestData: any = {
       title: formData.title,
       description: formData.description,
-      maximumValue: formData.maximumValue,
-      minimumValue: formData.minimumValue,
-      propertyType: formData.propertyType,
+      lat: formData.lat,
+      long: formData.long,
+      unitNo: formData.unitNo,
+      street: formData.street,
+      city: formData.city,
+      phone: formData.phone,
+      stateOrProvince: formData.stateOrProvince,
+      postalCode: formData.postalCode,
+      maximumValue: Number(formData.maximumValue),
+      minimumValue: Number(formData.minimumValue),
+      propertyType: Number(formData.propertyType),
+      // Amenities data with proper data types
+      bathRooms: Number(formData.bathRooms),
+      ac: Boolean(formData.ac),
+      heater: Boolean(formData.heater),
+      solar: Boolean(formData.solar),
+      heatedWater: Boolean(formData.heatedWater),
+      dishwasher: Boolean(formData.dishwasher),
+      acType: Number(formData.acType),
+      acInstallationType: Number(formData.acInstallationType),
+      petsAllowed: Boolean(formData.petsAllowed),
+      flooringType: Number(formData.flooringType),
       images: this.imagesBase64.map((img, index) => ({
         id: img.id,
         description: img.description || `Image ${index + 1}`,
@@ -356,33 +387,16 @@ export class AddPropertyComponent {
       }))
     };
 
-    // Handle address data based on input method
-    if (this.addAddressManually) {
-      // Use manually entered address data
-      requestData = {
-        ...requestData,
-        lat: formData.lat,
-        long: formData.long,
-        unitNo: formData.unitNo,
-        street: formData.street,
-        city: formData.city,
-        stateOrProvince: formData.stateOrProvince,
-        postalCode: formData.postalCode,
-        phone: formData.phone
-      };
-    } else {
-      // Use selected address from search
-      requestData = {
-        ...requestData,
-        lat: this.selectedAddress.lat,
-        long: this.selectedAddress.long,
-        unitNo: this.selectedAddress.unit,
-        street: this.selectedAddress.street,
-        city: this.selectedAddress.city,
-        stateOrProvince: this.selectedAddress.stateOrProvince,
-        postalCode: this.selectedAddress.postalCode,
-        phone: this.selectedAddress.phone
-      };
+    // If using search address, override with selected address data
+    if (!this.addAddressManually && this.selectedAddress) {
+      requestData.lat = this.selectedAddress.lat;
+      requestData.long = this.selectedAddress.long;
+      requestData.unitNo = this.selectedAddress.unit;
+      requestData.street = this.selectedAddress.street;
+      requestData.city = this.selectedAddress.city;
+      requestData.stateOrProvince = this.selectedAddress.stateOrProvince;
+      requestData.postalCode = this.selectedAddress.postalCode;
+      requestData.phone = this.selectedAddress.phone;
     }
 
     console.log('Request Data:', requestData);

@@ -239,7 +239,112 @@
                     placeholder="Max Price :" />
                 </div>
 
-                <button type="submit" class="btn bg-green-600 text-white rounded-md mt-5">Add Property</button>
+                <!-- Property Amenities -->
+                <div class="col-span-12">
+                  <h6 class="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700 pb-2">Property Amenities</h6>
+                  <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Select the amenities available in your property</p>
+                </div>
+
+                <!-- Bathrooms -->
+                <div class="col-span-6">
+                  <label class="font-medium">Number of Bathrooms:</label>
+                  <select formControlName="bathRooms" class="form-input mt-2">
+                    <option value="">Select bathrooms</option>
+                    <option value="1">1 Bathroom</option>
+                    <option value="2">2 Bathrooms</option>
+                    <option value="3">3 Bathrooms</option>
+                    <option value="4">4+ Bathrooms</option>
+                  </select>
+                </div>
+
+                <!-- AC Type -->
+                <div class="col-span-6">
+                  <label class="font-medium">AC Type:</label>
+                  <select formControlName="acType" class="form-input mt-2">
+                    <option value="">Select AC type</option>
+                    <option value="1">Split AC</option>
+                    <option value="2">Window AC</option>
+                    <option value="3">Central AC</option>
+                    <option value="4">Portable AC</option>
+                  </select>
+                </div>
+
+                <!-- AC Installation Type -->
+                <div class="col-span-6">
+                  <label class="font-medium">AC Installation Type:</label>
+                  <select formControlName="acInstallationType" class="form-input mt-2">
+                    <option value="">Select installation type</option>
+                    <option value="1">Wall Mounted</option>
+                    <option value="2">Ceiling Mounted</option>
+                    <option value="3">Floor Standing</option>
+                    <option value="4">Window Mounted</option>
+                  </select>
+                </div>
+
+                <!-- Flooring Type -->
+                <div class="col-span-6">
+                  <label class="font-medium">Flooring Type:</label>
+                  <select formControlName="flooringType" class="form-input mt-2">
+                    <option value="">Select flooring type</option>
+                    <option value="1">Hardwood</option>
+                    <option value="2">Laminate</option>
+                    <option value="3">Tile</option>
+                    <option value="4">Carpet</option>
+                    <option value="5">Vinyl</option>
+                    <option value="6">Concrete</option>
+                  </select>
+                </div>
+
+                <!-- Amenities Grid -->
+                <div class="col-span-12">
+                  <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4">
+                    <!-- AC -->
+                    <div class="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-slate-800 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 hover:shadow-md">
+                      <input type="checkbox" formControlName="ac" id="ac" class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 focus:ring-2">
+                      <i class="mdi mdi-air-conditioner text-xl text-blue-500"></i>
+                      <label for="ac" class="text-sm font-medium text-gray-700 dark:text-gray-300">Air Conditioning</label>
+                    </div>
+
+                    <!-- Heater -->
+                    <div class="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-slate-800 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 hover:shadow-md">
+                      <input type="checkbox" formControlName="heater" id="heater" class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 focus:ring-2">
+                      <i class="mdi mdi-fire text-xl text-orange-500"></i>
+                      <label for="heater" class="text-sm font-medium text-gray-700 dark:text-gray-300">Heater</label>
+                    </div>
+
+                    <!-- Solar -->
+                    <div class="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-slate-800 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 hover:shadow-md">
+                      <input type="checkbox" formControlName="solar" id="solar" class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 focus:ring-2">
+                      <i class="mdi mdi-solar-power text-xl text-yellow-500"></i>
+                      <label for="solar" class="text-sm font-medium text-gray-700 dark:text-gray-300">Solar Panels</label>
+                    </div>
+
+                    <!-- Heated Water -->
+                    <div class="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-slate-800 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 hover:shadow-md">
+                      <input type="checkbox" formControlName="heatedWater" id="heatedWater" class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 focus:ring-2">
+                      <i class="mdi mdi-water text-xl text-cyan-500"></i>
+                      <label for="heatedWater" class="text-sm font-medium text-gray-700 dark:text-gray-300">Heated Water</label>
+                    </div>
+
+                    <!-- Dishwasher -->
+                    <div class="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-slate-800 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 hover:shadow-md">
+                      <input type="checkbox" formControlName="dishwasher" id="dishwasher" class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 focus:ring-2">
+                      <i class="mdi mdi-dishwasher text-xl text-indigo-500"></i>
+                      <label for="dishwasher" class="text-sm font-medium text-gray-700 dark:text-gray-300">Dishwasher</label>
+                    </div>
+
+                    <!-- Pets Allowed -->
+                    <div class="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-slate-800 rounded-lg transition-all duration-200 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 hover:shadow-md">
+                      <input type="checkbox" formControlName="petsAllowed" id="petsAllowed" class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded focus:ring-green-500 focus:ring-2">
+                      <i class="mdi mdi-paw text-xl text-purple-500"></i>
+                      <label for="petsAllowed" class="text-sm font-medium text-gray-700 dark:text-gray-300">Pets Allowed</label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-span-12 flex justify-center mt-5">
+                  <button type="submit" class="btn bg-green-600 text-white rounded-md px-8 py-3">Add Property</button>
+                </div>
               </div>
             </form>
           </div>
