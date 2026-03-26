@@ -1,1 +1,31 @@
-<p>add-advert works!</p>
+<div class="p-6">
+    <h3 class="text-xl font-medium mb-4">Location Validation</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+            <label class="font-medium block mb-2">Province</label>
+            <ng-select [items]="provinceList" bindLabel="name" bindValue="name" placeholder="Select Province"
+                [(ngModel)]="selectedProvince" name="province" [loading]="provinceLoading" [typeahead]="provinceInput$"
+                [minTermLength]="0" (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
+                (change)="onProvinceChange()">
+            </ng-select>
+        </div>
+
+        <div>
+            <label class="font-medium block mb-2">District</label>
+            <ng-select [items]="districtList" bindLabel="name" bindValue="name" placeholder="Select District"
+                [(ngModel)]="selectedDistrict" name="district" [loading]="districtLoading" [typeahead]="districtInput$"
+                [minTermLength]="0" [disabled]="!selectedProvince" (search)="onDistrictSearch($event)"
+                (change)="onDistrictChange()">
+            </ng-select>
+        </div>
+
+        <div>
+            <label class="font-medium block mb-2">City</label>
+            <ng-select [items]="cityList" bindLabel="name" bindValue="name" placeholder="Select City"
+                [(ngModel)]="selectedCity" name="city" [loading]="cityLoading" [typeahead]="cityInput$"
+                [minTermLength]="0" [disabled]="!selectedProvince || !selectedDistrict" (focus)="onCityFocus()"
+                (search)="onCitySearch($event)">
+            </ng-select>
+        </div>
+    </div>
+</div>

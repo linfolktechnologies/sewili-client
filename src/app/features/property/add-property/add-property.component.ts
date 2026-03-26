@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, ViewChild, ElementRef, HostListener, Pipe, PipeTransform } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { SidebarComponent } from '../../../shared/widgets/sidebar/sidebar.component';
 import { TopbarComponent } from '../../../shared/widgets/topbar/topbar.component';
@@ -13,6 +13,7 @@ import { PropertyService } from '../property.service';
 import { ToastrService } from 'ngx-toastr';
 import { Subject, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
+import { MasterLocationService } from '../../../shared/services/master-location.service';
 
 @Pipe({
   name: 'fileSize',
@@ -58,6 +59,8 @@ export class AddPropertyComponent {
   imagesBase64: Array<{ file: string, id: number, description?: string, title?: string, preview?: string, originalFile?: File }> = [];
   addAddressManually: boolean = false;
   selectedAddress: any = null;
+  selectedCityId: number | null = null;
+  isSubmitting = false;
   isDragOver = false;
   private imageIdCounter: number = 1; // Start with positive numbers
   private resourceIdCounter: number = 1; // Counter for ResourceId strings
@@ -66,7 +69,9 @@ export class AddPropertyComponent {
     private fb: FormBuilder,
     private propertyService: PropertyService,
     private toastr: ToastrService,
-    private http: HttpClient
+    private http: HttpClient,
+    private masterLocationService: MasterLocationService,
+    private router: Router
   ) { }
 
   ngOnInit(): void {
@@ -358,6 +363,7 @@ export class AddPropertyComponent {
       unitNo: formData.unitNo,
       street: formData.street,
       city: formData.city,
+      cityId: this.selectedCityId,
       phone: formData.phone,
       stateOrProvince: formData.stateOrProvince,
       postalCode: formData.postalCode,
@@ -394,6 +400,9 @@ export class AddPropertyComponent {
       requestData.unitNo = this.selectedAddress.unit;
       requestData.street = this.selectedAddress.street;
       requestData.city = this.selectedAddress.city;
+      if (this.selectedAddress.cityId) {
+        requestData.cityId = this.selectedAddress.cityId;
+      }
       requestData.stateOrProvince = this.selectedAddress.stateOrProvince;
       requestData.postalCode = this.selectedAddress.postalCode;
       requestData.phone = this.selectedAddress.phone;
@@ -401,8 +410,11 @@ export class AddPropertyComponent {
 
     console.log('Request Data:', requestData);
 
+    this.isSubmitting = true;
+
     this.propertyService.addAdvert(requestData).subscribe({
       next: (response: any) => {
+        this.isSubmitting = false;
         console.log('Property added successfully', response);
         this.toastr.success('Property added successfully!');
         // Clean up preview URLs before resetting
@@ -415,11 +427,21 @@ export class AddPropertyComponent {
         this.propertyForm.reset();
         this.imagesBase64 = [];
         this.selectedAddress = null;
+        this.selectedCityId = null;
         this.submitted = false;
         this.imageIdCounter = 1; // Reset the image ID counter
         this.resourceIdCounter = 1; // Reset the ResourceId counter
+        
+        // Extract ID and redirect
+        const newId = response?.responseBody?.content?.id || response?.responseBody?.content || response?.id || response?.advertId;
+        if (newId) {
+          this.router.navigate(['/advert/details', newId]);
+        } else {
+          this.router.navigate(['/explore-advert']);
+        }
       },
       error: (error: any) => {
+        this.isSubmitting = false;
         console.error('Error adding property', error);
         this.toastr.error('Failed to add property.');
       },
@@ -439,16 +461,12 @@ export class AddPropertyComponent {
     this.provinceInput$.next(term);
   }
 
+  onCitySelectionChange(event: any): void {
+    this.selectedCityId = event ? event.cityId : null;
+  }
+
   fetchProvinces(term: string) {
-    return this.http.get<any>('http://localhost:7002/api/MasterLocation/GetProvinces').pipe(
-      switchMap(res => {
-        const entities = res?.responseBody?.content?.entities || [];
-        const filtered = term
-          ? entities.filter((p: any) => p.name.toLowerCase().includes(term.toLowerCase()))
-          : entities;
-        return of(filtered);
-      })
-    );
+    return this.masterLocationService.getProvinces(term);
   }
 
   loadDistricts(provinceName: string) {
@@ -481,49 +499,11 @@ export class AddPropertyComponent {
   }
 
   fetchDistricts(provinceName: string, term: string) {
-    if (!provinceName) return of([]);
-    return this.http
-      .get<any>(`http://localhost:7002/api/MasterLocation/SearchDistricts?provinceName=${encodeURIComponent(provinceName)}`)
-      .pipe(
-        switchMap(res => {
-          let entities = res?.responseBody?.content?.entities || [];
-          entities = entities.filter((d: any) => d && d.name);
-          if (term) {
-            entities = entities.filter((d: any) => d.name.toLowerCase().includes(term.toLowerCase()));
-          }
-          return of(entities);
-        })
-      );
+    return this.masterLocationService.searchDistricts(provinceName, term);
   }
 
   fetchCities(provinceName: string, districtName: string, term: string) {
-    if (!provinceName || !districtName) return of([]);
-    const body = {
-      Filters: {
-        Province: provinceName,
-        District: districtName
-      },
-      Paging: {
-        PageNo: 1,
-        PageSize: 50
-      },
-      Sorting: [
-        {
-          ColumnName: "Name",
-          SortOrder: "asc"
-        }
-      ]
-    };
-    return this.http.post<any>('http://localhost:7002/api/MasterLocation/SearchCity', body).pipe(
-      switchMap(res => {
-        let entities = res?.responseBody?.content?.entities || [];
-        entities = entities.filter((c: any) => c && c.name);
-        if (term) {
-          entities = entities.filter((c: any) => c.name.toLowerCase().includes(term.toLowerCase()));
-        }
-        return of(entities);
-      })
-    );
+    return this.masterLocationService.searchCities(provinceName, districtName, term);
   }
 
   onDistrictSearch(event: any) {

@@ -89,4 +89,11 @@ export const routes: Routes = [
             (m) => m.PROPERTY_ROUTES
           ),
       },
+      {
+        path: 'user-profile',
+        loadChildren: () =>
+          import('./features/user-profile/user-profile.routes').then(
+            (m) => m.USER_PROFILE_ROUTES
+          ),
+      },
 ];

@@ -50,13 +50,34 @@
                             </div>
 
                             <div>
+                                <label class="font-medium">Province</label>
+                                <ng-select [items]="provinceList" bindLabel="name" bindValue="name"
+                                    placeholder="Select Province" [(ngModel)]="filters.Province" name="province"
+                                    [loading]="provinceLoading" [typeahead]="provinceInput$" [minTermLength]="0"
+                                    (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
+                                    (change)="onProvinceChange()" class="mt-2">
+                                </ng-select>
+                            </div>
+
+                            <div>
+                                <label class="font-medium">District</label>
+                                <ng-select [items]="districtList" bindLabel="name" bindValue="name"
+                                    placeholder="Select District" [(ngModel)]="filters.District" name="district"
+                                    [loading]="districtLoading" [typeahead]="districtInput$" [minTermLength]="0"
+                                    [disabled]="!filters.Province"
+                                    (search)="onDistrictSearch($event)"
+                                    (change)="onDistrictChange()" class="mt-2">
+                                </ng-select>
+                            </div>
+
+                            <div>
                                 <label class="font-medium">City</label>
-                                <div class="relative mt-2">
-                                    <i class="uil uil-location-point text-lg absolute top-[8px] start-3"></i>
-                                    <input name="city" type="text" [(ngModel)]="filters.City"
-                                        class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
-                                        placeholder="City">
-                                </div>
+                                <ng-select [items]="cityList" bindLabel="name" bindValue="name"
+                                    placeholder="Select City" [(ngModel)]="filters.City" name="city"
+                                    [loading]="cityLoading" [typeahead]="cityInput$" [minTermLength]="0"
+                                    [disabled]="!filters.Province || !filters.District"
+                                    (focus)="onCityFocus()" (search)="onCitySearch($event)" class="mt-2">
+                                </ng-select>
                             </div>
 
                             <div>

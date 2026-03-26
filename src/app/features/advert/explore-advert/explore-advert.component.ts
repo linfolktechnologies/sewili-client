@@ -8,7 +8,9 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 import { RouterLink } from '@angular/router';
 import { PropertySearchRequest } from '../../property/extensions/property.search.request';
 import { AdvertService } from '../advert.service';
-import { Subject, takeUntil, finalize } from 'rxjs';
+import { Subject, takeUntil, finalize, of } from 'rxjs';
+import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
+import { MasterLocationService } from '../../../shared/services/master-location.service';
 
 interface Property {
   id: number;
@@ -21,6 +23,8 @@ interface Property {
 }
 
 export interface Filters {
+  Province?: string;
+  District?: string;
   City?: string;
   WithinArea?: number;
   Title?: string;
@@ -72,8 +76,22 @@ export class AdvertComponent implements OnInit, OnDestroy {
   // Loading state
   isLoading = false;
 
+  // Location states
+  provinceList: any[] = [];
+  provinceLoading = false;
+  provinceInput$ = new Subject<string>();
+
+  districtList: any[] = [];
+  districtLoading = false;
+  districtInput$ = new Subject<string>();
+
+  cityList: any[] = [];
+  cityLoading = false;
+  cityInput$ = new Subject<string>();
+
   constructor(
     private advertService: AdvertService,
+    private masterLocationService: MasterLocationService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -81,6 +99,121 @@ export class AdvertComponent implements OnInit, OnDestroy {
     this.setLoadingState(true);
     this.restorePreviousPage();
     this.getAdvertsList();
+
+    this.initLocationStreams();
+  }
+
+  initLocationStreams(): void {
+    this.provinceInput$
+      .pipe(
+        takeUntil(this.destroy$),
+        debounceTime(300),
+        tap(() => { this.provinceLoading = true; this.cdr.markForCheck(); }),
+        switchMap((term: string) => this.masterLocationService.getProvinces(term)),
+        tap(() => { this.provinceLoading = false; this.cdr.markForCheck(); }),
+        catchError(() => {
+          this.provinceLoading = false;
+          this.cdr.markForCheck();
+          return of([]);
+        })
+      )
+      .subscribe((provinces: any[]) => {
+        this.provinceList = provinces;
+        this.cdr.markForCheck();
+      });
+
+    this.districtInput$
+      .pipe(
+        takeUntil(this.destroy$),
+        debounceTime(300),
+        tap(() => { this.districtLoading = true; this.cdr.markForCheck(); }),
+        switchMap((term: string) => this.masterLocationService.searchDistricts(this.filters.Province || '', term)),
+        tap(() => { this.districtLoading = false; this.cdr.markForCheck(); }),
+        catchError(() => {
+          this.districtLoading = false;
+          this.cdr.markForCheck();
+          return of([]);
+        })
+      )
+      .subscribe((districts: any[]) => {
+        this.districtList = districts;
+        this.cdr.markForCheck();
+      });
+
+    this.cityInput$
+      .pipe(
+        takeUntil(this.destroy$),
+        debounceTime(300),
+        tap(() => { this.cityLoading = true; this.cdr.markForCheck(); }),
+        switchMap((term: string) =>
+          this.masterLocationService.searchCities(this.filters.Province || '', this.filters.District || '', term)
+        ),
+        tap(() => { this.cityLoading = false; this.cdr.markForCheck(); }),
+        catchError(() => {
+          this.cityLoading = false;
+          this.cdr.markForCheck();
+          return of([]);
+        })
+      )
+      .subscribe((cities: any[]) => {
+        this.cityList = cities;
+        this.cdr.markForCheck();
+      });
+  }
+
+  // Location Handlers
+  onProvinceChange(): void {
+    this.filters.District = undefined;
+    this.filters.City = undefined;
+    this.districtList = [];
+    this.cityList = [];
+    if (this.filters.Province) {
+      this.loadDistricts(this.filters.Province);
+    }
+  }
+
+  onDistrictChange(): void {
+    this.filters.City = undefined;
+    this.cityList = [];
+  }
+
+  loadDistricts(provinceName: string): void {
+    this.districtLoading = true;
+    this.masterLocationService.searchDistricts(provinceName, '').subscribe(districts => {
+      this.districtList = districts;
+      this.districtLoading = false;
+      this.cdr.markForCheck();
+    });
+  }
+
+  onProvinceSearch(event: any): void {
+    const term = event.term || '';
+    this.provinceInput$.next(term);
+  }
+
+  onProvinceFocus(): void {
+    this.provinceInput$.next('');
+  }
+
+  onDistrictSearch(event: any): void {
+    const term = event.term || '';
+    this.districtInput$.next(term);
+  }
+
+  onCitySearch(event: any): void {
+    const term = event.term || '';
+    this.cityInput$.next(term);
+  }
+
+  onCityFocus(): void {
+    if (this.filters.Province && this.filters.District) {
+      this.cityLoading = true;
+      this.masterLocationService.searchCities(this.filters.Province, this.filters.District, '').subscribe(cities => {
+        this.cityList = cities;
+        this.cityLoading = false;
+        this.cdr.markForCheck();
+      });
+    }
   }
 
   getAdvertsList(search?: PropertySearchRequest): void {

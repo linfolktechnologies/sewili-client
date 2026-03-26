@@ -21,8 +21,20 @@
             <li *ngIf="!isLoggedIn" class="inline mb-0">
                 <a [routerLink]="'/auth/login'" class="btn btn-icon bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
             </li>
-             <li *ngIf="isLoggedIn" class="inline mb-0">
-                <a [routerLink]="'/auth/logout'" class="btn-logout btn btn-icon bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white !rounded-full">Logout</a>
+            <li *ngIf="isLoggedIn" class="inline mb-0 relative group">
+                <button class="btn btn-icon bg-transparent border-none p-0 relative focus:outline-none">
+                    <img [src]="'assets/images/client/01.jpg'" class="h-10 w-10 rounded-full border border-gray-200 dark:border-gray-700 object-cover" alt="User Profile" onerror="this.src='assets/images/default-avatar.png'">
+                </button>
+                <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden">
+                    <ul class="py-2 text-sm text-gray-700 dark:text-gray-200">
+                        <li>
+                            <a [routerLink]="'/user-profile'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition">Dashboard</a>
+                        </li>
+                        <li>
+                            <a [routerLink]="'/auth/logout'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition text-red-600">Logout</a>
+                        </li>
+                    </ul>
+                </div>
             </li>
             <li *ngIf="!isLoggedIn"  class="sm:inline ps-1 mb-0 hidden">
                 <a [routerLink]="'/auth/signup'" class="btn bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white !rounded-full">Signup</a>

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, Input, OnInit  } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
+import { AuthLoginService } from '../../features/auth/auth.service';
 
 @Component({
   selector: 'app-navbar',
@@ -17,15 +18,18 @@ import * as feather from 'feather-icons';
 export class NavbarComponent implements
   OnInit, AfterViewInit {
     
-  constructor(private router : Router) { }
+  isLoggedIn: boolean = false;
+
+  constructor(private router : Router, private authService: AuthLoginService) { }
 
   ngOnInit(): void {
-    
       window.scrollTo(0, 0);
+      this.isLoggedIn = this.authService.loggedIn();
   }
   ngAfterViewInit() {
     feather.replace();
     this.activateMenu();
+    this.isLoggedIn = this.authService.loggedIn();
   }
 
   status: boolean = false;

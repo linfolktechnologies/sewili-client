@@ -178,7 +178,8 @@
                   <label class="font-medium">City:</label>
                   <ng-select class="form-input" [items]="cityList" bindLabel="name" bindValue="name"
                     formControlName="city" [typeahead]="cityInput$" [loading]="cityLoading" [searchable]="true"
-                    placeholder="City :" [clearable]="true" (focus)="onCityFocus()" (search)="onCitySearch($event)">
+                    placeholder="City :" [clearable]="true" (focus)="onCityFocus()" (search)="onCitySearch($event)"
+                    (change)="onCitySelectionChange($event)">
                   </ng-select>
                   <span class="text-danger margin-sm-top" *ngIf="
                     (propertyFormControls.city?.touched || submitted) &&
@@ -351,6 +352,17 @@
         </div>
       </div>
       <!-- End Content -->
+
+      <!-- Loading Overlay -->
+      <div *ngIf="isSubmitting"
+          class="fixed inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div class="text-center p-8 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
+              <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-green-600 mb-4"></div>
+              <h3 class="text-xl font-medium text-gray-800 dark:text-gray-200">Processing Your Request...</h3>
+              <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Please wait while we add your property to the listings.</p>
+          </div>
+      </div>
+
     </div>
   </div>
   <!--end container-->
