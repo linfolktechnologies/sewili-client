@@ -1,23 +1,107 @@
-ng-select.form-input .ng-select-container {
-  border: 1px solid #d1d5db; /* gray-300 */
-  border-radius: 0.375rem;    /* rounded-md */
-  min-height: 2.5rem;
-  transition: border-color 0.2s;
+.wizard-progress {
+  display: flex;
+  align-items: center;
 }
 
-ng-select.form-input.ng-select-focused .ng-select-container {
-  border-color: #16a34a !important; /* green-600 */
-  box-shadow: 0 0 0 2px #16a34a33;
+.wizard-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 90px;
+
+  span {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #e2e8f0;
+    color: #334155;
+    font-weight: 600;
+    transition: all 0.25s ease;
+  }
+
+  p {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #64748b;
+    text-align: center;
+  }
+
+  &.active span,
+  &.done span {
+    background: #16a34a;
+    color: #fff;
+  }
+
+  &.active p,
+  &.done p {
+    color: #16a34a;
+  }
 }
 
-ng-select.form-input .ng-select-container .ng-placeholder {
-  color: #9ca3af; /* Tailwind gray-400 */
-  font-style: italic;
-  opacity: 1;
+.wizard-line {
+  flex: 1;
+  height: 2px;
+  background: #e2e8f0;
+  margin: 0 10px;
+  transition: background 0.25s ease;
+
+  &.done {
+    background: #16a34a;
+  }
 }
 
-::ng-deep .ng-select {
-  -ms-accelerator: "Province :";
+.wizard-panel,
+.transition-panel {
+  animation: fadeSlideIn 0.25s ease;
+}
+
+.wizard-card {
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #fff;
+  min-height: 110px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  color: #0f172a;
+
+  &:hover {
+    border-color: #16a34a;
+    transform: translateY(-1px);
+  }
+
+  &.selected {
+    border-color: #16a34a;
+    background: #f0fdf4;
+    box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.35);
+  }
+
+  i {
+    color: #16a34a;
+  }
+
+  span {
+    font-weight: 600;
+  }
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .upload-area {

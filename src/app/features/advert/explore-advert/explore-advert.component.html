@@ -55,7 +55,7 @@
                                     placeholder="Select Province" [(ngModel)]="filters.Province" name="province"
                                     [loading]="provinceLoading" [typeahead]="provinceInput$" [minTermLength]="0"
                                     (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
-                                    (change)="onProvinceChange()" class="mt-2">
+                                    (change)="onProvinceChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
                                 </ng-select>
                             </div>
 
@@ -66,7 +66,7 @@
                                     [loading]="districtLoading" [typeahead]="districtInput$" [minTermLength]="0"
                                     [disabled]="!filters.Province"
                                     (search)="onDistrictSearch($event)"
-                                    (change)="onDistrictChange()" class="mt-2">
+                                    (change)="onDistrictChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
                                 </ng-select>
                             </div>
 
@@ -76,7 +76,7 @@
                                     placeholder="Select City" [(ngModel)]="filters.City" name="city"
                                     [loading]="cityLoading" [typeahead]="cityInput$" [minTermLength]="0"
                                     [disabled]="!filters.Province || !filters.District"
-                                    (focus)="onCityFocus()" (search)="onCitySearch($event)" class="mt-2">
+                                    (focus)="onCityFocus()" (search)="onCitySearch($event)" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
                                 </ng-select>
                             </div>
 

@@ -6,7 +6,7 @@
             <ng-select [items]="provinceList" bindLabel="name" bindValue="name" placeholder="Select Province"
                 [(ngModel)]="selectedProvince" name="province" [loading]="provinceLoading" [typeahead]="provinceInput$"
                 [minTermLength]="0" (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
-                (change)="onProvinceChange()">
+                (change)="onProvinceChange()" class="form-input block w-full focus:ring-0 border !border-gray-200 dark:!border-gray-800">
             </ng-select>
         </div>
 
@@ -15,7 +15,7 @@
             <ng-select [items]="districtList" bindLabel="name" bindValue="name" placeholder="Select District"
                 [(ngModel)]="selectedDistrict" name="district" [loading]="districtLoading" [typeahead]="districtInput$"
                 [minTermLength]="0" [disabled]="!selectedProvince" (search)="onDistrictSearch($event)"
-                (change)="onDistrictChange()">
+                (change)="onDistrictChange()" class="form-input block w-full focus:ring-0 border !border-gray-200 dark:!border-gray-800">
             </ng-select>
         </div>
 
@@ -24,7 +24,7 @@
             <ng-select [items]="cityList" bindLabel="name" bindValue="name" placeholder="Select City"
                 [(ngModel)]="selectedCity" name="city" [loading]="cityLoading" [typeahead]="cityInput$"
                 [minTermLength]="0" [disabled]="!selectedProvince || !selectedDistrict" (focus)="onCityFocus()"
-                (search)="onCitySearch($event)">
+                (search)="onCitySearch($event)" class="form-input block w-full focus:ring-0 border !border-gray-200 dark:!border-gray-800">
             </ng-select>
         </div>
     </div>

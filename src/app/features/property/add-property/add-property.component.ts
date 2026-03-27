@@ -39,6 +39,39 @@ export class FileSizePipe implements PipeTransform {
   styleUrl: './add-property.component.scss',
 })
 export class AddPropertyComponent {
+  currentStep = 1;
+  isPhotoStep = false;
+
+  advertTypes = [
+    { label: 'Rental', value: 1 },
+    { label: 'Sell Auction', value: 2 },
+    { label: 'Sell Private', value: 3 },
+    { label: 'Rental Auction', value: 4 }
+  ];
+
+  propertyTypes = [
+    { label: 'None', value: 0 },
+    { label: 'House', value: 1 },
+    { label: 'Apartment', value: 2 },
+    { label: 'Apartment Unit', value: 3 },
+    { label: 'Commercial', value: 4 },
+    { label: 'Office Complex', value: 5 },
+    { label: 'Land', value: 6 },
+    { label: 'Commercial Land', value: 7 },
+    { label: 'Villa', value: 8 },
+    { label: 'Bunglow', value: 9 },
+    { label: 'Room', value: 10 },
+    { label: 'Studio Apartment', value: 11 }
+  ];
+
+  rentalDurationOptions = [
+    { label: '6 months', value: '0.5' },
+    { label: '1 year', value: '1' },
+    { label: '1.5 years', value: '1.5' },
+    { label: '2 years', value: '2' },
+    { label: '2+ years', value: 'custom' }
+  ];
+
   propertyForm!: FormGroup;
   propertyFormControls: any;
   submitted!: boolean;
@@ -76,6 +109,7 @@ export class AddPropertyComponent {
 
   ngOnInit(): void {
     this.propertyForm = this.fb.group({
+      advertType: [0, [Validators.required, Validators.min(1)]],
       title: ['', Validators.required],
       description: ['', Validators.required],
       unitNo: [''],
@@ -87,7 +121,7 @@ export class AddPropertyComponent {
       long: ['0.4527'],
       maximumValue: ['', [Validators.required, Validators.min(0)]],
       minimumValue: ['', [Validators.required, Validators.min(0)]],
-      propertyType: [1, Validators.required],
+      propertyType: [0, Validators.required],
       district: [''],
       addAddressManually: [false],
       searchAddress: [''],
@@ -95,6 +129,10 @@ export class AddPropertyComponent {
       
       // Amenities
       bathRooms: [''],
+      bedRooms: [''],
+      minRentalDuration: [null],
+      minRentalDurationOption: [''],
+      minRentalDurationCustom: [null],
       ac: [false],
       heater: [false],
       solar: [false],
@@ -106,6 +144,16 @@ export class AddPropertyComponent {
       flooringType: ['']
     });
     this.propertyFormControls = this.propertyForm.controls;
+
+    this.propertyForm.get('advertType')?.valueChanges.subscribe(value => {
+      this.configureFormByAdvertType(Number(value || 0));
+    });
+
+    this.propertyForm.get('minRentalDurationOption')?.valueChanges.subscribe(value => {
+      this.onMinRentalDurationOptionChange(value);
+    });
+
+    this.configureFormByAdvertType(Number(this.propertyForm.get('advertType')?.value || 0));
 
     // Watch for addAddressManually changes
     this.propertyForm.get('addAddressManually')?.valueChanges.subscribe(value => {
@@ -223,6 +271,9 @@ export class AddPropertyComponent {
   // Drag and Drop Event Handlers
   @HostListener('dragover', ['$event'])
   onDragOver(event: DragEvent) {
+    if (this.isFormLocked) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     this.isDragOver = true;
@@ -237,6 +288,9 @@ export class AddPropertyComponent {
 
   @HostListener('drop', ['$event'])
   onDrop(event: DragEvent) {
+    if (this.isFormLocked) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     this.isDragOver = false;
@@ -248,6 +302,11 @@ export class AddPropertyComponent {
   }
 
   onFileInputChange(event: any): void {
+    if (this.isFormLocked) {
+      this.toastr.error('Please select an advert type first.');
+      return;
+    }
+
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
@@ -260,6 +319,10 @@ export class AddPropertyComponent {
   }
 
   private processFiles(files: File[]): void {
+    if (this.isFormLocked) {
+      return;
+    }
+
     // Check if we're already at the limit
     if (this.imagesBase64.length + files.length > 5) {
       this.toastr.error('You can only upload up to 5 images.');
@@ -318,6 +381,10 @@ export class AddPropertyComponent {
   }
 
   removeImage(index: number): void {
+    if (this.isFormLocked) {
+      return;
+    }
+
     // Revoke the object URL to free memory
     if (this.imagesBase64[index].preview) {
       URL.revokeObjectURL(this.imagesBase64[index].preview!);
@@ -335,6 +402,11 @@ export class AddPropertyComponent {
 
   onSubmit(): void {
     this.submitted = true;
+
+    if (!this.isAdvertTypeSelected()) {
+      this.toastr.error('Please select an advert type first.');
+      return;
+    }
 
     // Check if form is valid
     if (this.propertyForm.invalid) {
@@ -354,12 +426,13 @@ export class AddPropertyComponent {
       return;
     }
 
-    const formData = this.propertyForm.value;
+    const formData = this.propertyForm.getRawValue();
     let requestData: any = {
       title: formData.title,
       description: formData.description,
       lat: formData.lat,
       long: formData.long,
+      advertType: Number(formData.advertType),
       unitNo: formData.unitNo,
       street: formData.street,
       city: formData.city,
@@ -367,20 +440,22 @@ export class AddPropertyComponent {
       phone: formData.phone,
       stateOrProvince: formData.stateOrProvince,
       postalCode: formData.postalCode,
-      maximumValue: Number(formData.maximumValue),
-      minimumValue: Number(formData.minimumValue),
-      propertyType: Number(formData.propertyType),
+      maximumValue: this.toNullableNumber(formData.maximumValue),
+      minimumValue: this.toNullableNumber(formData.minimumValue),
+      propertyType: this.toNullableInteger(formData.propertyType),
       // Amenities data with proper data types
-      bathRooms: Number(formData.bathRooms),
+      bathRooms: this.toNullableInteger(formData.bathRooms),
+      bedRooms: this.toNullableInteger(formData.bedRooms),
+      minRentalDuration: this.toNullableFloat(formData.minRentalDuration),
       ac: Boolean(formData.ac),
       heater: Boolean(formData.heater),
       solar: Boolean(formData.solar),
       heatedWater: Boolean(formData.heatedWater),
       dishwasher: Boolean(formData.dishwasher),
-      acType: Number(formData.acType),
-      acInstallationType: Number(formData.acInstallationType),
+      acType: this.toNullableInteger(formData.acType),
+      acInstallationType: this.toNullableInteger(formData.acInstallationType),
       petsAllowed: Boolean(formData.petsAllowed),
-      flooringType: Number(formData.flooringType),
+      flooringType: this.toNullableInteger(formData.flooringType),
       images: this.imagesBase64.map((img, index) => ({
         id: img.id,
         description: img.description || `Image ${index + 1}`,
@@ -392,6 +467,14 @@ export class AddPropertyComponent {
         ResourceId: this.resourceIdCounter.toString() // Use the counter for ResourceId
       }))
     };
+
+    if (!this.isRentalType()) {
+      requestData.minRentalDuration = null;
+    }
+
+    if (this.isRentalOnly()) {
+      requestData.maximumValue = null;
+    }
 
     // If using search address, override with selected address data
     if (!this.addAddressManually && this.selectedAddress) {
@@ -424,21 +507,55 @@ export class AddPropertyComponent {
           }
         });
         // Reset form after successful submission
-        this.propertyForm.reset();
+        this.propertyForm.reset({
+          advertType: 0,
+          title: '',
+          description: '',
+          unitNo: '',
+          street: '',
+          city: '',
+          stateOrProvince: '',
+          postalCode: '',
+          lat: '51.3896',
+          long: '0.4527',
+          maximumValue: '',
+          minimumValue: '',
+          propertyType: 1,
+          district: '',
+          addAddressManually: false,
+          searchAddress: '',
+          phone: '',
+          bathRooms: '',
+          bedRooms: '',
+          minRentalDuration: null,
+          minRentalDurationOption: '',
+          minRentalDurationCustom: null,
+          ac: false,
+          heater: false,
+          solar: false,
+          heatedWater: false,
+          dishwasher: false,
+          acType: '',
+          acInstallationType: '',
+          petsAllowed: false,
+          flooringType: ''
+        });
         this.imagesBase64 = [];
         this.selectedAddress = null;
         this.selectedCityId = null;
         this.submitted = false;
         this.imageIdCounter = 1; // Reset the image ID counter
         this.resourceIdCounter = 1; // Reset the ResourceId counter
+        this.configureFormByAdvertType(0);
         
-        // Extract ID and redirect
-        const newId = response?.responseBody?.content?.id || response?.responseBody?.content || response?.id || response?.advertId;
-        if (newId) {
+        // Extract created advert id and redirect to details page.
+        const newId = this.extractCreatedAdvertId(response);
+        if (newId !== null) {
           this.router.navigate(['/advert/details', newId]);
-        } else {
-          this.router.navigate(['/explore-advert']);
+          return;
         }
+
+        this.toastr.error('Advert was created but redirect failed because no advert id was returned.');
       },
       error: (error: any) => {
         this.isSubmitting = false;
@@ -526,5 +643,344 @@ export class AddPropertyComponent {
         this.cityLoading = false;
       });
     }
+  }
+
+  get isFormLocked(): boolean {
+    return !this.isAdvertTypeSelected();
+  }
+
+  isAdvertTypeSelected(): boolean {
+    return Number(this.propertyForm?.get('advertType')?.value || 0) > 0;
+  }
+
+  isRentalOnly(): boolean {
+    return Number(this.propertyForm?.get('advertType')?.value || 0) === 1;
+  }
+
+  isRentalType(): boolean {
+    const advertType = Number(this.propertyForm?.get('advertType')?.value || 0);
+    return advertType === 1 || advertType === 4;
+  }
+
+  shouldShowMaxPrice(): boolean {
+    return !this.isRentalOnly();
+  }
+
+  get filteredPropertyTypes() {
+    if (this.isRentalOnly()) {
+      return this.propertyTypes.filter(type => type.value !== 6 && type.value !== 7);
+    }
+    return this.propertyTypes;
+  }
+
+  get selectablePropertyTypes() {
+    return this.filteredPropertyTypes.filter(type => type.value !== 0);
+  }
+
+  getAdvertTypeIcon(value: number): string {
+    switch (value) {
+      case 1:
+        return 'mdi-key-variant';
+      case 2:
+        return 'mdi-gavel';
+      case 3:
+        return 'mdi-home-city';
+      case 4:
+        return 'mdi-gavel';
+      default:
+        return 'mdi-tag-outline';
+    }
+  }
+
+  getPropertyTypeIcon(value: number): string {
+    switch (value) {
+      case 1:
+        return 'mdi-home';
+      case 2:
+        return 'mdi-office-building';
+      case 3:
+        return 'mdi-door';
+      case 4:
+        return 'mdi-store';
+      case 5:
+        return 'mdi-domain';
+      case 6:
+        return 'mdi-forest';
+      case 7:
+        return 'mdi-map';
+      case 8:
+        return 'mdi-home-modern';
+      case 9:
+        return 'mdi-home-floor-1';
+      case 10:
+        return 'mdi-bed';
+      case 11:
+        return 'mdi-sofa';
+      default:
+        return 'mdi-home-outline';
+    }
+  }
+
+  selectAdvertType(value: number): void {
+    this.propertyForm.get('advertType')?.setValue(value);
+    this.propertyForm.get('advertType')?.markAsTouched();
+  }
+
+  selectPropertyType(value: number): void {
+    this.propertyForm.get('propertyType')?.setValue(value);
+    this.propertyForm.get('propertyType')?.markAsTouched();
+  }
+
+  goToStep2(): void {
+    this.submitted = true;
+    if (!this.isAdvertTypeSelected()) {
+      return;
+    }
+    this.currentStep = 2;
+    this.submitted = false;
+  }
+
+  goBackToStep1(): void {
+    this.currentStep = 1;
+  }
+
+  goToStep3(): void {
+    this.submitted = true;
+    if (!this.isAdvertTypeSelected()) {
+      this.currentStep = 1;
+      return;
+    }
+
+    const propertyType = Number(this.propertyForm.get('propertyType')?.value || 0);
+    if (propertyType <= 0) {
+      return;
+    }
+
+    this.currentStep = 3;
+    this.isPhotoStep = false;
+    this.submitted = false;
+  }
+
+  goBackToStep2(): void {
+    this.currentStep = 2;
+    this.isPhotoStep = false;
+  }
+
+  goToPhotoStep(): void {
+    this.submitted = true;
+    if (!this.isDetailsStepValid()) {
+      return;
+    }
+    this.isPhotoStep = true;
+    this.submitted = false;
+  }
+
+  goBackToDetailsStep(): void {
+    this.isPhotoStep = false;
+  }
+
+  private onMinRentalDurationOptionChange(value: string): void {
+    const minRentalDurationControl = this.propertyForm.get('minRentalDuration');
+    const customControl = this.propertyForm.get('minRentalDurationCustom');
+
+    if (!minRentalDurationControl || !customControl) {
+      return;
+    }
+
+    if (value === 'custom') {
+      minRentalDurationControl.setValue(customControl.value);
+      customControl.setValidators([Validators.required, Validators.min(2)]);
+      customControl.enable({ emitEvent: false });
+    } else {
+      customControl.setValue(null, { emitEvent: false });
+      customControl.clearValidators();
+      customControl.disable({ emitEvent: false });
+      minRentalDurationControl.setValue(value ? Number(value) : null, { emitEvent: false });
+    }
+
+    customControl.updateValueAndValidity({ emitEvent: false });
+    minRentalDurationControl.updateValueAndValidity({ emitEvent: false });
+  }
+
+  onCustomRentalDurationInput(): void {
+    const customValue = this.propertyForm.get('minRentalDurationCustom')?.value;
+    this.propertyForm.get('minRentalDuration')?.setValue(
+      customValue === '' || customValue === null || customValue === undefined ? null : Number(customValue),
+      { emitEvent: false }
+    );
+    this.propertyForm.get('minRentalDuration')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private configureFormByAdvertType(advertType: number): void {
+    if (!this.propertyForm) {
+      return;
+    }
+
+    const controlNames = Object.keys(this.propertyForm.controls).filter(name => name !== 'advertType');
+
+    if (advertType < 1) {
+      controlNames.forEach(name => {
+        this.propertyForm.get(name)?.disable({ emitEvent: false });
+      });
+      return;
+    }
+
+    controlNames.forEach(name => {
+      this.propertyForm.get(name)?.enable({ emitEvent: false });
+    });
+
+    const propertyTypeControl = this.propertyForm.get('propertyType');
+    const selectedPropertyType = Number(propertyTypeControl?.value ?? 0);
+    if (advertType === 1 && this.isLandPropertyType(selectedPropertyType)) {
+      propertyTypeControl?.setValue(0, { emitEvent: false });
+    }
+
+    const minimumValueControl = this.propertyForm.get('minimumValue');
+    const maximumValueControl = this.propertyForm.get('maximumValue');
+    const minRentalDurationControl = this.propertyForm.get('minRentalDuration');
+    const minRentalDurationOptionControl = this.propertyForm.get('minRentalDurationOption');
+    const minRentalDurationCustomControl = this.propertyForm.get('minRentalDurationCustom');
+
+    minimumValueControl?.setValidators([Validators.required, Validators.min(0)]);
+
+    if (advertType === 1) {
+      maximumValueControl?.setValue('', { emitEvent: false });
+      maximumValueControl?.clearValidators();
+      maximumValueControl?.disable({ emitEvent: false });
+    } else {
+      maximumValueControl?.enable({ emitEvent: false });
+      maximumValueControl?.clearValidators();
+    }
+
+    if (advertType === 1 || advertType === 4) {
+      minRentalDurationOptionControl?.setValidators([Validators.required]);
+      minRentalDurationControl?.setValidators([Validators.required, Validators.min(0.5)]);
+      minRentalDurationOptionControl?.enable({ emitEvent: false });
+      minRentalDurationControl?.enable({ emitEvent: false });
+      this.onMinRentalDurationOptionChange(String(minRentalDurationOptionControl?.value || ''));
+    } else {
+      minRentalDurationOptionControl?.setValue('', { emitEvent: false });
+      minRentalDurationOptionControl?.clearValidators();
+      minRentalDurationOptionControl?.disable({ emitEvent: false });
+      minRentalDurationControl?.setValue(null, { emitEvent: false });
+      minRentalDurationControl?.clearValidators();
+      minRentalDurationControl?.disable({ emitEvent: false });
+      minRentalDurationCustomControl?.setValue(null, { emitEvent: false });
+      minRentalDurationCustomControl?.clearValidators();
+      minRentalDurationCustomControl?.disable({ emitEvent: false });
+    }
+
+    minimumValueControl?.updateValueAndValidity({ emitEvent: false });
+    maximumValueControl?.updateValueAndValidity({ emitEvent: false });
+    minRentalDurationControl?.updateValueAndValidity({ emitEvent: false });
+    minRentalDurationOptionControl?.updateValueAndValidity({ emitEvent: false });
+    minRentalDurationCustomControl?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private isDetailsStepValid(): boolean {
+    if (this.propertyForm.invalid) {
+      this.toastr.error('Please fill all required fields correctly.');
+      return false;
+    }
+
+    if (!this.addAddressManually && !this.selectedAddress) {
+      this.toastr.error('Please select an address from the search results.');
+      return false;
+    }
+
+    return true;
+  }
+
+  private toNullableNumber(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private toNullableInteger(value: unknown): number | null {
+    const parsed = this.toNullableNumber(value);
+    return parsed === null ? null : Math.trunc(parsed);
+  }
+
+  private toNullableFloat(value: unknown): number | null {
+    return this.toNullableNumber(value);
+  }
+
+  private extractCreatedAdvertId(response: any): number | string | null {
+    const directCandidates = [
+      response?.responseBody?.content?.id,
+      response?.responseBody?.content?.advertId,
+      response?.responseBody?.content?.Id,
+      response?.responseBody?.content?.AdvertId,
+      response?.id,
+      response?.advertId,
+      response?.Id,
+      response?.AdvertId
+    ];
+
+    for (const candidate of directCandidates) {
+      const normalized = this.normalizeAdvertId(candidate);
+      if (normalized !== null) {
+        return normalized;
+      }
+    }
+
+    const deepMatch = this.deepFindAdvertId(response);
+    return this.normalizeAdvertId(deepMatch);
+  }
+
+  private deepFindAdvertId(value: any): any {
+    if (!value || typeof value !== 'object') {
+      return null;
+    }
+
+    const keys = ['id', 'advertId', 'Id', 'AdvertId'];
+    for (const key of keys) {
+      if (value[key] !== undefined && value[key] !== null) {
+        return value[key];
+      }
+    }
+
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = this.deepFindAdvertId(item);
+        if (found !== null && found !== undefined) {
+          return found;
+        }
+      }
+      return null;
+    }
+
+    for (const nested of Object.values(value)) {
+      const found = this.deepFindAdvertId(nested);
+      if (found !== null && found !== undefined) {
+        return found;
+      }
+    }
+
+    return null;
+  }
+
+  private normalizeAdvertId(value: any): number | string | null {
+    if (value === null || value === undefined) {
+      return null;
+    }
+
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return value;
+    }
+
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    }
+
+    return null;
+  }
+
+  private isLandPropertyType(value: number): boolean {
+    return value === 6 || value === 7;
   }
 }
