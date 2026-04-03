@@ -1,0 +1,77 @@
+<div class="renter-wrap bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8">
+  <div class="mb-8">
+    <h4 class="text-3xl font-semibold tracking-tight">Renter Profile</h4>
+    <p class="text-slate-500 dark:text-slate-400 mt-2">Create your renter profile once and reuse it for all your rental applications.</p>
+  </div>
+
+  <div class="grid xl:grid-cols-12 gap-8">
+    <div class="xl:col-span-7 space-y-8">
+      <section>
+        <div class="mb-4">
+          <h5 class="text-2xl font-semibold">Personal</h5>
+          <p class="text-slate-500 dark:text-slate-400 mt-2 max-w-2xl">Details to help property managers validate who you are and assess your identity, employment and income.</p>
+        </div>
+
+        <div class="space-y-3">
+          <a class="profile-row profile-link" *ngFor="let item of personalSections" [routerLink]="['/user-profile', 'renter-profile', item.key]">
+            <div>
+              <h6 class="row-title">{{ item.title }}</h6>
+              <p class="row-desc" *ngIf="item.description">{{ item.description }}</p>
+            </div>
+            <span class="row-status" [ngClass]="isComplete(item.key) ? 'complete' : 'incomplete'">
+              <i class="mdi" [ngClass]="isComplete(item.key) ? 'mdi-check-circle' : 'mdi-close-circle'"></i>
+            </span>
+          </a>
+        </div>
+      </section>
+
+      <section>
+        <div class="mb-4">
+          <h5 class="text-2xl font-semibold">Household</h5>
+          <p class="text-slate-500 dark:text-slate-400 mt-2 max-w-2xl">Details of who you will live with, pets and utility preferences so you can easily reuse this information for future applications.</p>
+        </div>
+
+        <div class="space-y-3">
+          <a class="profile-row profile-link" *ngFor="let item of householdSections" [routerLink]="['/user-profile', 'renter-profile', item.key]">
+            <div>
+              <h6 class="row-title">{{ item.title }}</h6>
+            </div>
+            <span class="row-status" [ngClass]="isComplete(item.key) ? 'complete' : 'incomplete'">
+              <i class="mdi" [ngClass]="isComplete(item.key) ? 'mdi-check-circle' : 'mdi-close-circle'"></i>
+            </span>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <aside class="xl:col-span-5 space-y-4">
+      <div class="info-panel">
+        <h6>Manage applications</h6>
+        <p><a class="text-green-600 font-semibold" [routerLink]="['/user-profile', 'applications']">Manage and view rental applications</a> you've already started.</p>
+      </div>
+
+      <div class="info-panel">
+        <h6>How long we keep your data</h6>
+        <p>To keep your renter profile data more secure, some details can be deleted after a retention period depending on policy and application activity.</p>
+      </div>
+
+      <div class="info-panel">
+        <h6>Need help?</h6>
+        <p>Search and find answers in our help centre, or reach out through your messages for listing-specific support.</p>
+      </div>
+
+      <div class="completion-card">
+        <div class="completion-head">
+          <i class="mdi mdi-account-check-outline"></i>
+          <div>
+            <h6>Profile Completion</h6>
+            <p>{{ completedCount }} of {{ sections.length }} sections completed</p>
+          </div>
+        </div>
+        <div class="progress-track mt-4">
+          <div class="progress-fill" [style.width.%]="completionPercent"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

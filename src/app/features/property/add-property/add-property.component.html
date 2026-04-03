@@ -6,8 +6,12 @@
       <div class="container relative">
         <div class="max-w-5xl mx-auto rounded-xl shadow dark:shadow-gray-700 p-6 md:p-8 bg-white dark:bg-slate-900">
           <div class="mb-6">
-            <h5 class="text-xl font-semibold">Create Property Advert</h5>
-            <p class="text-sm text-slate-500 mt-1">Finish all steps to publish your advert.</p>
+            <h5 class="text-xl font-semibold">{{ isEditMode ? 'Edit Property Advert' : 'Create Property Advert' }}</h5>
+            <p class="text-sm text-slate-500 mt-1">{{ isEditMode ? 'You are updating an existing listing using the same form.' : 'Finish all steps to publish your advert.' }}</p>
+            <div class="mt-3 rounded-md border border-green-200 bg-green-50 text-green-700 px-3 py-2 text-sm" *ngIf="isEditMode">
+              <i class="mdi mdi-pencil-outline me-1"></i>
+              Edit mode active for advert #{{ editingAdvertId }}
+            </div>
           </div>
 
           <div class="wizard-progress mb-8">
@@ -68,20 +72,31 @@
             </div>
           </div>
 
-          <form class="wizard-panel" *ngIf="currentStep === 3" [formGroup]="propertyForm" (ngSubmit)="onSubmit()">
+          <form class="wizard-panel" *ngIf="currentStep === 3" [formGroup]="propertyForm" (ngSubmit)="onSubmit()" [class.form-submitted]="submitted">
             <div class="transition-panel" *ngIf="!isPhotoStep">
               <h6 class="text-lg font-semibold mb-2">Property Details</h6>
               <p class="text-sm text-slate-500 mb-6">Fill details first, then continue to photo upload.</p>
 
               <div class="grid grid-cols-12 gap-5">
+
+                <!-- Title -->
                 <div class="col-span-12">
-                  <label class="font-medium">Title:</label>
-                  <input formControlName="title" type="text" class="form-input mt-2" placeholder="Property Title :" />
+                  <label class="font-medium required-label">Title:</label>
+                  <input formControlName="title" type="text" class="form-input mt-2" placeholder="Property Title:" />
+                  <span class="field-error" *ngIf="shouldShowRequiredError('title')">Title required</span>
                 </div>
 
+                <!-- Description -->
                 <div class="col-span-12">
-                  <label class="font-medium">Description:</label>
-                  <textarea formControlName="description" class="form-input mt-2" placeholder="Property Description :"></textarea>
+                  <label class="font-medium required-label">Description:</label>
+                  <textarea formControlName="description" class="form-input mt-2" placeholder="Property Description:"></textarea>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('description')">Description required</span>
+                </div>
+
+                <!-- ─── Location ─── -->
+                <div class="col-span-12 flex items-center gap-3 mt-2">
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Location</span>
+                  <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                 </div>
 
                 <div class="col-span-12" *ngIf="!propertyForm.get('addAddressManually')?.value">
@@ -90,6 +105,7 @@
                     formControlName="searchAddress" [typeahead]="searchAddressInput$" [loading]="addressLoading"
                     [searchable]="true" placeholder="Search Address:" (search)="onSearchAddress($event)" (change)="onSelectAddress($event)">
                   </ng-select>
+                  <span class="field-error" *ngIf="submitted && !propertyForm.get('addAddressManually')?.value && !selectedAddress">Search Address required</span>
                 </div>
 
                 <div class="col-span-12 flex items-center mb-2">
@@ -98,74 +114,117 @@
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium">Unit/House No:</label>
+                  <label class="font-medium required-label">Unit/House No:</label>
                   <input formControlName="unitNo" type="text" class="form-input ps-11" placeholder="Unit/House No:" />
+                  <span class="field-error" *ngIf="shouldShowRequiredError('unitNo')">Unit/House No required</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium">Province:</label>
+                  <label class="font-medium required-label">Province:</label>
                   <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="provinceList" bindLabel="name" bindValue="name"
                     formControlName="stateOrProvince" [typeahead]="provinceInput$" [loading]="provinceLoading"
-                    [searchable]="true" placeholder="Province :" [clearable]="true" (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)">
+                    [searchable]="true" placeholder="Province:" [clearable]="true" (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)">
                   </ng-select>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('stateOrProvince')">Province required</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value && propertyForm.get('addAddressManually')?.value">
                   <label class="font-medium">District:</label>
                   <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="districtList" bindLabel="name" bindValue="name"
                     formControlName="district" [typeahead]="districtInput$" [loading]="districtLoading"
-                    [searchable]="true" placeholder="District :" [clearable]="true" (search)="onDistrictSearch($event)">
+                    [searchable]="true" placeholder="District:" [clearable]="true" (search)="onDistrictSearch($event)">
                   </ng-select>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('district')?.value && propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium">City:</label>
+                  <label class="font-medium required-label">City:</label>
                   <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="cityList" bindLabel="name" bindValue="name"
                     formControlName="city" [typeahead]="cityInput$" [loading]="cityLoading" [searchable]="true"
-                    placeholder="City :" [clearable]="true" (focus)="onCityFocus()" (search)="onCitySearch($event)" (change)="onCitySelectionChange($event)">
+                    placeholder="City:" [clearable]="true" (focus)="onCityFocus()" (search)="onCitySearch($event)" (change)="onCitySelectionChange($event)">
                   </ng-select>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('city')">City required</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium">Street:</label>
-                  <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street :" />
+                  <label class="font-medium required-label">Street:</label>
+                  <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street:" />
+                  <span class="field-error" *ngIf="shouldShowRequiredError('street')">Street required</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium">Postal Code:</label>
+                  <label class="font-medium required-label">Postal Code:</label>
                   <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
+                  <span class="field-error" *ngIf="shouldShowRequiredError('postalCode')">Postal Code required</span>
                 </div>
 
                 <div class="col-span-12">
-                  <label class="font-medium">Phone:</label>
+                  <label class="font-medium required-label">Phone:</label>
                   <input formControlName="phone" type="text" class="form-input ps-11" placeholder="Phone Number:" />
+                  <span class="field-error" *ngIf="shouldShowRequiredError('phone')">Phone required</span>
+                </div>
+
+                <!-- ─── Pricing ─── -->
+                <div class="col-span-12 flex items-center gap-3 mt-2">
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Pricing</span>
+                  <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                 </div>
 
                 <div class="col-span-12">
-                  <label class="font-medium">{{ isRentalOnly() ? 'Price:' : 'Min Price:' }}</label>
-                  <input formControlName="minimumValue" type="number" class="form-input ps-11" [placeholder]="isRentalOnly() ? 'Price :' : 'Min Price :'" />
+                  <label class="font-medium required-label">{{ isRentalOnly() ? 'Rent Price:' : 'Min Price:' }}</label>
+                  <input formControlName="minimumValue" type="number" class="form-input ps-11" [placeholder]="isRentalOnly() ? 'Rent Price:' : 'Min Price:'" />
+                  <span class="field-error" *ngIf="shouldShowRequiredError('minimumValue')">{{ isRentalOnly() ? 'Rent Price required' : 'Min Price required' }}</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="shouldShowMaxPrice()">
                   <label class="font-medium">Max Price:</label>
-                  <input formControlName="maximumValue" type="number" class="form-input ps-11" placeholder="Max Price :" />
+                  <input formControlName="maximumValue" type="number" class="form-input ps-11" placeholder="Max Price:" />
+                </div>
+
+                <div class="col-span-12">
+                  <label class="font-medium">Listing Price:</label>
+                  <input formControlName="price" type="number" class="form-input ps-11" placeholder="Asking / Listing Price:" />
+                </div>
+
+                <div class="col-span-12" *ngIf="showCorporateFees()">
+                  <label class="font-medium">Corporate / Strata Fees:</label>
+                  <input formControlName="corporateFees" type="number" class="form-input ps-11" placeholder="Body Corporate Fees:" />
                 </div>
 
                 <div class="col-span-12" *ngIf="isRentalType()">
-                  <label class="font-medium">Minimum Rental Duration:</label>
+                  <label class="font-medium required-label">Minimum Rental Duration:</label>
                   <select formControlName="minRentalDurationOption" class="form-input mt-2">
                     <option value="">Select duration</option>
                     <option *ngFor="let duration of rentalDurationOptions" [value]="duration.value">{{ duration.label }}</option>
                   </select>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('minRentalDurationOption')">Minimum Rental Duration required</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="isRentalType() && propertyForm.get('minRentalDurationOption')?.value === 'custom'">
-                  <label class="font-medium">Minimum Rental Duration (Years):</label>
+                  <label class="font-medium required-label">Minimum Rental Duration (Years):</label>
                   <input formControlName="minRentalDurationCustom" type="number" step="0.1" min="2"
                     class="form-input ps-11" placeholder="Enter years (e.g. 2.5)" (input)="onCustomRentalDurationInput()" />
+                  <span class="field-error" *ngIf="shouldShowRequiredError('minRentalDurationCustom')">Minimum Rental Duration (Years) required</span>
                 </div>
 
-                <div class="col-span-6">
+                <!-- ─── Property Stats ─── -->
+                <div class="col-span-12 flex items-center gap-3 mt-2">
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Property Stats</span>
+                  <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+                </div>
+
+                <div class="col-span-6" *ngIf="showBedBathRooms()">
+                  <label class="font-medium">Bedrooms:</label>
+                  <select formControlName="bedRooms" class="form-input mt-2">
+                    <option value="">Select bedrooms</option>
+                    <option value="1">1 Bedroom</option>
+                    <option value="2">2 Bedrooms</option>
+                    <option value="3">3 Bedrooms</option>
+                    <option value="4">4 Bedrooms</option>
+                    <option value="5">5+ Bedrooms</option>
+                  </select>
+                </div>
+
+                <div class="col-span-6" *ngIf="showBedBathRooms()">
                   <label class="font-medium">Bathrooms:</label>
                   <select formControlName="bathRooms" class="form-input mt-2">
                     <option value="">Select bathrooms</option>
@@ -176,16 +235,204 @@
                   </select>
                 </div>
 
-                <div class="col-span-6">
-                  <label class="font-medium">Bedrooms:</label>
-                  <select formControlName="bedRooms" class="form-input mt-2">
-                    <option value="">Select bedrooms</option>
-                    <option value="1">1 Bedroom</option>
-                    <option value="2">2 Bedrooms</option>
-                    <option value="3">3 Bedrooms</option>
-                    <option value="4">4+ Bedrooms</option>
+                <div class="col-span-6" *ngIf="showSizeFields()">
+                  <label class="font-medium">Square Feet:</label>
+                  <input formControlName="squareFeet" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 1200" />
+                </div>
+
+                <div class="col-span-6" *ngIf="showSizeFields()">
+                  <label class="font-medium">Square Meter:</label>
+                  <input formControlName="squareMeter" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 111" />
+                </div>
+
+                <div class="col-span-6" *ngIf="showYearBuilt()">
+                  <label class="font-medium">Year Built:</label>
+                  <input formControlName="yearBuilt" type="number" class="form-input mt-2" placeholder="e.g. 2005" />
+                </div>
+
+                <div class="col-span-6" *ngIf="showNoOfStories()">
+                  <label class="font-medium">No. of Stories:</label>
+                  <input formControlName="noOfStories" type="number" min="1" class="form-input mt-2" placeholder="e.g. 2" />
+                </div>
+
+                <div class="col-span-6" *ngIf="showFloorLevel()">
+                  <label class="font-medium">Floor Level:</label>
+                  <input formControlName="floorLevel" type="number" min="0" class="form-input mt-2" placeholder="e.g. 3" />
+                </div>
+
+                <!-- ─── Land Details ─── -->
+                <ng-container *ngIf="showLandSize() || showLandOnlyFields()">
+                  <div class="col-span-12 flex items-center gap-3 mt-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Land Details</span>
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+                  </div>
+
+                  <div class="col-span-12" *ngIf="showLandSize()">
+                    <label class="font-medium">Land Size (m²):</label>
+                    <input formControlName="landSize" type="number" step="0.1" class="form-input mt-2" placeholder="Land area in square metres:" />
+                  </div>
+
+                  <div class="col-span-6" *ngIf="showLandOnlyFields()">
+                    <label class="font-medium">Land Shape:</label>
+                    <select formControlName="landShape" class="form-input mt-2">
+                      <option value="">Select shape</option>
+                      <option *ngFor="let opt of landShapeOptions" [value]="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+
+                  <div class="col-span-6" *ngIf="showLandOnlyFields()">
+                    <label class="font-medium">Zoning Type:</label>
+                    <select formControlName="zoningType" class="form-input mt-2">
+                      <option value="">Select zoning</option>
+                      <option *ngFor="let opt of zoningTypeOptions" [value]="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+                </ng-container>
+
+                <!-- ─── Building Specifics ─── -->
+                <div class="col-span-6" *ngIf="showCeilingHeight()">
+                  <label class="font-medium">Ceiling Height (m):</label>
+                  <input formControlName="ceilingHeight" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 3.0" />
+                </div>
+
+                <div class="col-span-6" *ngIf="showBalconySize()">
+                  <label class="font-medium">Balcony Size (m²):</label>
+                  <input formControlName="balconySize" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 12" />
+                </div>
+
+                <!-- ─── Features ─── -->
+                <ng-container *ngIf="showFeaturesSection()">
+                  <div class="col-span-12 flex items-center gap-3 mt-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Features</span>
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+                  </div>
+                  <div class="col-span-12">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div class="feature-toggle" *ngIf="showHasGarage()" [class.active]="propertyForm.get('hasGarage')?.value" (click)="toggleCheckbox('hasGarage')">
+                        <i class="mdi mdi-garage text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Garage</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasGarage')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showHasStorageCage()" [class.active]="propertyForm.get('hasStorageCage')?.value" (click)="toggleCheckbox('hasStorageCage')">
+                        <i class="mdi mdi-archive-outline text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Storage Cage</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasStorageCage')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showHasElevator()" [class.active]="propertyForm.get('hasElevator')?.value" (click)="toggleCheckbox('hasElevator')">
+                        <i class="mdi mdi-elevator text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Elevator</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasElevator')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showLandOnlyFields()" [class.active]="propertyForm.get('isLandApproved')?.value" (click)="toggleCheckbox('isLandApproved')">
+                        <i class="mdi mdi-check-decagram text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Land Approved</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('isLandApproved')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- ─── Amenities ─── -->
+                <ng-container *ngIf="showAmenities()">
+                  <div class="col-span-12 flex items-center gap-3 mt-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Amenities</span>
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+                  </div>
+                  <div class="col-span-12">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div class="feature-toggle" [class.active]="propertyForm.get('ac')?.value" (click)="toggleCheckbox('ac')">
+                        <i class="mdi mdi-air-conditioner text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Air Conditioning</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('ac')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" [class.active]="propertyForm.get('heater')?.value" (click)="toggleCheckbox('heater')">
+                        <i class="mdi mdi-radiator text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Heater</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('heater')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showResidentialAmenities()" [class.active]="propertyForm.get('heatedWater')?.value" (click)="toggleCheckbox('heatedWater')">
+                        <i class="mdi mdi-water-boiler text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Heated Water</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('heatedWater')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showResidentialAmenities()" [class.active]="propertyForm.get('dishwasher')?.value" (click)="toggleCheckbox('dishwasher')">
+                        <i class="mdi mdi-dishwasher text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Dishwasher</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('dishwasher')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showResidentialAmenities() && isRentalType()" [class.active]="propertyForm.get('petsAllowed')?.value" (click)="toggleCheckbox('petsAllowed')">
+                        <i class="mdi mdi-paw text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Pets Allowed</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('petsAllowed')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- AC sub-fields -->
+                  <div class="col-span-6" *ngIf="showAcSubFields()">
+                    <label class="font-medium">AC Type:</label>
+                    <select formControlName="acType" class="form-input mt-2">
+                      <option value="">Select AC type</option>
+                      <option *ngFor="let opt of acTypeOptions" [value]="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+                  <div class="col-span-6" *ngIf="showAcSubFields()">
+                    <label class="font-medium">AC Installation:</label>
+                    <select formControlName="acInstallationType" class="form-input mt-2">
+                      <option value="">Select installation</option>
+                      <option *ngFor="let opt of acInstallationTypeOptions" [value]="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+                </ng-container>
+
+                <!-- ─── Energy & Utilities ─── -->
+                <ng-container *ngIf="showEnergySection()">
+                  <div class="col-span-12 flex items-center gap-3 mt-2">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Energy &amp; Utilities</span>
+                    <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+                  </div>
+                  <div class="col-span-12">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div class="feature-toggle" *ngIf="showAmenities()" [class.active]="propertyForm.get('solar')?.value" (click)="toggleCheckbox('solar')">
+                        <i class="mdi mdi-solar-panel text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Solar</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('solar')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showUtilityFields()" [class.active]="propertyForm.get('hasWater')?.value" (click)="toggleCheckbox('hasWater')">
+                        <i class="mdi mdi-water-pump text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Has Water</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasWater')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showUtilityFields()" [class.active]="propertyForm.get('hasOnGridElectricity')?.value" (click)="toggleCheckbox('hasOnGridElectricity')">
+                        <i class="mdi mdi-transmission-tower text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">On-Grid Electricity</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasOnGridElectricity')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showHasCoC()" [class.active]="propertyForm.get('hasCoC')?.value" (click)="toggleCheckbox('hasCoC')">
+                        <i class="mdi mdi-certificate-outline text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">Cert. of Compliance</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasCoC')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Solar type sub-field -->
+                  <div class="col-span-12" *ngIf="showSolarType()">
+                    <label class="font-medium">Solar Type:</label>
+                    <select formControlName="solarType" class="form-input mt-2">
+                      <option value="">Select solar type</option>
+                      <option *ngFor="let opt of solarTypeOptions" [value]="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </div>
+                </ng-container>
+
+                <!-- ─── Flooring ─── -->
+                <div class="col-span-12" *ngIf="showFlooringType()">
+                  <label class="font-medium">Flooring Type:</label>
+                  <select formControlName="flooringType" class="form-input mt-2">
+                    <option value="">Select flooring</option>
+                    <option *ngFor="let opt of flooringTypeOptions" [value]="opt.value">{{ opt.label }}</option>
                   </select>
                 </div>
+
               </div>
 
               <div class="flex justify-between mt-8">
@@ -237,7 +484,9 @@
 
               <div class="flex justify-between mt-8">
                 <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToDetailsStep()">Back</button>
-                <button type="submit" class="btn bg-green-600 text-white rounded-md px-8 py-3" [disabled]="isSubmitting">Submit Advert</button>
+                <button type="submit" class="btn bg-green-600 text-white rounded-md px-8 py-3" [disabled]="isSubmitting">
+                  {{ isEditMode ? 'Update Advert' : 'Submit Advert' }}
+                </button>
               </div>
             </div>
           </form>

@@ -22,7 +22,8 @@ export class UserListingsComponent {
       bathrooms: 4,
       rating: 5,
       reviewCount: 12,
-      image: 'assets/images/property/1.jpg'
+      image: 'assets/images/property/1.jpg',
+      status: 'approved'
     },
     {
       id: 2,
@@ -35,7 +36,10 @@ export class UserListingsComponent {
       bathrooms: 2,
       rating: 4.8,
       reviewCount: 34,
-      image: 'assets/images/property/2.jpg'
+      image: 'assets/images/property/2.jpg',
+      status: 'rejected',
+      rejectedOn: '2026-03-25',
+      rejectionSummary: 'Category mismatch and missing proof documents.'
     },
     {
       id: 3,
@@ -48,7 +52,22 @@ export class UserListingsComponent {
       bathrooms: 8,
       rating: 4.5,
       reviewCount: 8,
-      image: 'assets/images/property/3.jpg'
+      image: 'assets/images/property/3.jpg',
+      status: 'pending'
     }
   ];
+
+  getListingRoute(item: any): any[] {
+    if (item.status === 'rejected') {
+      return ['/user-profile', 'listings', 'rejection', item.id];
+    }
+    return ['/advert', 'details', item.id];
+  }
+
+  getStatusLabel(status: string): string {
+    if (status === 'rejected') return 'Rejected';
+    if (status === 'approved') return 'Approved';
+    if (status === 'pending') return 'Pending Review';
+    return 'Unknown';
+  }
 }

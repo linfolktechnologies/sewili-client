@@ -1,0 +1,55 @@
+.applications-wrap {
+  border: 1px solid #e2e8f0;
+}
+
+.application-card {
+  border: 1px solid transparent;
+}
+
+.application-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+
+  &.under-review {
+    background: rgba(245, 158, 11, 0.18);
+    color: #92400e;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+
+  &.shortlisted {
+    background: rgba(22, 163, 74, 0.18);
+    color: #166534;
+    border: 1px solid rgba(22, 163, 74, 0.3);
+  }
+
+  &.inspection-booked {
+    background: rgba(3, 105, 161, 0.16);
+    color: #075985;
+    border: 1px solid rgba(3, 105, 161, 0.3);
+  }
+}
+
+:host-context(.dark) {
+  .applications-wrap {
+    border-color: #334155;
+  }
+
+  .application-status {
+    &.under-review {
+      color: #fde68a;
+    }
+
+    &.shortlisted {
+      color: #86efac;
+    }
+
+    &.inspection-booked {
+      color: #7dd3fc;
+    }
+  }
+}

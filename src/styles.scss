@@ -14,3 +14,37 @@
   background-color: #dc2626 !important;
   color: #fff !important;
 }
+
+/* Global form validation behavior */
+.required-label::after {
+  content: ' *';
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.field-error {
+  margin-top: 6px;
+  color: #dc2626;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+form.ng-submitted .form-input.ng-invalid,
+form.ng-submitted textarea.form-input.ng-invalid,
+form.ng-submitted select.form-input.ng-invalid,
+.form-submitted .form-input.ng-invalid,
+.form-submitted textarea.form-input.ng-invalid,
+.form-submitted select.form-input.ng-invalid,
+.form-input.ng-invalid.ng-touched,
+textarea.form-input.ng-invalid.ng-touched,
+select.form-input.ng-invalid.ng-touched {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.12) !important;
+}
+
+form.ng-submitted ng-select.ng-invalid .ng-select-container,
+.form-submitted ng-select.ng-invalid .ng-select-container,
+ng-select.ng-invalid.ng-touched .ng-select-container {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.12) !important;
+}

@@ -1,19 +1,20 @@
 import { CommonModule } from '@angular/common';
 import { Component, ViewChild, ElementRef, HostListener, Pipe, PipeTransform } from '@angular/core';
-import { RouterLink, Router } from '@angular/router';
+import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { SidebarComponent } from '../../../shared/widgets/sidebar/sidebar.component';
 import { TopbarComponent } from '../../../shared/widgets/topbar/topbar.component';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { PropertyService } from '../property.service';
 import { ToastrService } from 'ngx-toastr';
 import { Subject, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
+import { AdvertService } from '../../advert/advert.service';
 
 @Pipe({
   name: 'fileSize',
@@ -41,6 +42,9 @@ export class FileSizePipe implements PipeTransform {
 export class AddPropertyComponent {
   currentStep = 1;
   isPhotoStep = false;
+  isEditMode = false;
+  editingAdvertId: number | null = null;
+  isEditLoading = false;
 
   advertTypes = [
     { label: 'Rental', value: 1 },
@@ -72,6 +76,54 @@ export class AddPropertyComponent {
     { label: '2+ years', value: 'custom' }
   ];
 
+  landShapeOptions = [
+    { label: 'Regular', value: 1 },
+    { label: 'Irregular', value: 2 },
+    { label: 'Corner', value: 3 },
+    { label: 'Cul-de-sac', value: 4 },
+  ];
+
+  zoningTypeOptions = [
+    { label: 'Residential', value: 1 },
+    { label: 'Commercial', value: 2 },
+    { label: 'Industrial', value: 3 },
+    { label: 'Mixed Use', value: 4 },
+    { label: 'Agricultural', value: 5 },
+  ];
+
+  acTypeOptions = [
+    { label: 'Ducted', value: 1 },
+    { label: 'Split System', value: 2 },
+    { label: 'Window Unit', value: 3 },
+    { label: 'Multi-Split', value: 4 },
+    { label: 'Portable', value: 5 },
+  ];
+
+  acInstallationTypeOptions = [
+    { label: 'Ceiling', value: 1 },
+    { label: 'Wall', value: 2 },
+    { label: 'Floor', value: 3 },
+    { label: 'Cassette', value: 4 },
+  ];
+
+  flooringTypeOptions = [
+    { label: 'Tiles', value: 1 },
+    { label: 'Hardwood', value: 2 },
+    { label: 'Carpet', value: 3 },
+    { label: 'Laminate', value: 4 },
+    { label: 'Vinyl', value: 5 },
+    { label: 'Concrete', value: 6 },
+    { label: 'Marble', value: 7 },
+    { label: 'Mixed', value: 8 },
+  ];
+
+  solarTypeOptions = [
+    { label: 'Standard', value: 1 },
+    { label: 'Battery Storage', value: 2 },
+    { label: 'Off-grid', value: 3 },
+    { label: 'Hybrid', value: 4 },
+  ];
+
   propertyForm!: FormGroup;
   propertyFormControls: any;
   submitted!: boolean;
@@ -101,10 +153,12 @@ export class AddPropertyComponent {
   constructor(
     private fb: FormBuilder,
     private propertyService: PropertyService,
+    private advertService: AdvertService,
     private toastr: ToastrService,
     private http: HttpClient,
     private masterLocationService: MasterLocationService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) { }
 
   ngOnInit(): void {
@@ -119,7 +173,7 @@ export class AddPropertyComponent {
       postalCode: [''],
       lat: ['51.3896'],
       long: ['0.4527'],
-      maximumValue: ['', [Validators.required, Validators.min(0)]],
+      maximumValue: ['', [Validators.min(0)]],
       minimumValue: ['', [Validators.required, Validators.min(0)]],
       propertyType: [0, Validators.required],
       district: [''],
@@ -141,7 +195,32 @@ export class AddPropertyComponent {
       acType: [''],
       acInstallationType: [''],
       petsAllowed: [false],
-      flooringType: ['']
+      flooringType: [''],
+      // Pricing extras
+      price: [''],
+      corporateFees: [''],
+      // Core Stats
+      squareFeet: [''],
+      squareMeter: [''],
+      yearBuilt: [''],
+      noOfStories: [''],
+      floorLevel: [''],
+      // Land & Business Specifics
+      landSize: [''],
+      landShape: [''],
+      isLandApproved: [false],
+      zoningType: [''],
+      ceilingHeight: [''],
+      balconySize: [''],
+      // Utilities & Energy
+      solarType: [''],
+      hasWater: [false],
+      hasOnGridElectricity: [false],
+      hasCoC: [false],
+      // Features
+      hasGarage: [false],
+      hasStorageCage: [false],
+      hasElevator: [false],
     });
     this.propertyFormControls = this.propertyForm.controls;
 
@@ -266,6 +345,147 @@ export class AddPropertyComponent {
           fullAddress: `${addr.unit} ${addr.street}, ${addr.city}, ${addr.stateOrProvince} ${addr.postalCode}`
         }));
       });
+
+    this.route.queryParamMap.subscribe(params => {
+      const mode = (params.get('mode') || '').toLowerCase();
+      const id = Number(params.get('id') || 0);
+      this.isEditMode = mode === 'edit' && id > 0;
+      this.editingAdvertId = this.isEditMode ? id : null;
+
+      if (this.isEditMode && this.editingAdvertId) {
+        this.loadAdvertForEdit(this.editingAdvertId);
+      }
+    });
+  }
+
+  private loadAdvertForEdit(advertId: number): void {
+    this.isEditLoading = true;
+    this.advertService.getAdvertById(String(advertId)).subscribe({
+      next: (res: any) => {
+        this.isEditLoading = false;
+        const advert = res?.responseBody?.content || {};
+        const property = advert?.property || advert;
+        const address = property?.address || {};
+
+        const advertType = this.parseAdvertTypeValue(advert?.advertType ?? property?.advertType);
+        const propertyType = this.parsePropertyTypeValue(property?.propertyType ?? advert?.propertyType);
+        const minRentalDurationValue = this.toNullableFloat(advert?.minRentalDuration ?? property?.minRentalDuration);
+
+        let minRentalDurationOption = '';
+        let minRentalDurationCustom: number | null = null;
+        if (minRentalDurationValue !== null) {
+          const asText = String(minRentalDurationValue);
+          if (['0.5', '1', '1.5', '2'].includes(asText)) {
+            minRentalDurationOption = asText;
+          } else {
+            minRentalDurationOption = 'custom';
+            minRentalDurationCustom = minRentalDurationValue;
+          }
+        }
+
+        this.propertyForm.patchValue({
+          advertType,
+          propertyType,
+          title: advert?.title ?? property?.title ?? '',
+          description: advert?.description ?? property?.description ?? '',
+          lat: advert?.lat ?? property?.lat ?? '51.3896',
+          long: advert?.long ?? property?.long ?? '0.4527',
+          unitNo: advert?.unitNo ?? address?.unit ?? address?.unitNo ?? '',
+          street: advert?.street ?? address?.street ?? '',
+          city: advert?.city ?? address?.city ?? address?.cityName ?? '',
+          stateOrProvince: advert?.stateOrProvince ?? address?.stateOrProvince ?? '',
+          postalCode: advert?.postalCode ?? address?.postalCode ?? '',
+          phone: advert?.phone ?? property?.phone ?? '',
+          minimumValue: advert?.minimumValue ?? property?.minimumValue ?? '',
+          maximumValue: advert?.maximumValue ?? property?.maximumValue ?? '',
+          price: advert?.price ?? property?.price ?? '',
+          corporateFees: advert?.corporateFees ?? property?.corporateFees ?? '',
+          minRentalDuration: minRentalDurationValue,
+          minRentalDurationOption,
+          minRentalDurationCustom,
+          bathRooms: advert?.bathRooms ?? property?.bathRooms ?? '',
+          bedRooms: advert?.bedRooms ?? property?.bedRooms ?? '',
+          squareFeet: advert?.squareFeet ?? property?.squareFeet ?? '',
+          squareMeter: advert?.squareMeter ?? property?.squareMeter ?? '',
+          yearBuilt: advert?.yearBuilt ?? property?.yearBuilt ?? '',
+          noOfStories: advert?.noOfStories ?? property?.noOfStories ?? '',
+          floorLevel: advert?.floorLevel ?? property?.floorLevel ?? '',
+          landSize: advert?.landSize ?? property?.landSize ?? '',
+          landShape: advert?.landShape ?? property?.landShape ?? '',
+          isLandApproved: Boolean(advert?.isLandApproved ?? property?.isLandApproved),
+          zoningType: advert?.zoningType ?? property?.zoningType ?? '',
+          ceilingHeight: advert?.ceilingHeight ?? property?.ceilingHeight ?? '',
+          balconySize: advert?.balconySize ?? property?.balconySize ?? '',
+          ac: Boolean(advert?.ac ?? property?.ac),
+          acType: advert?.acType ?? property?.acType ?? '',
+          acInstallationType: advert?.acInstallationType ?? property?.acInstallationType ?? '',
+          heater: Boolean(advert?.heater ?? property?.heater),
+          heatedWater: Boolean(advert?.heatedWater ?? property?.heatedWater),
+          dishwasher: Boolean(advert?.dishwasher ?? property?.dishwasher),
+          petsAllowed: Boolean(advert?.petsAllowed ?? property?.petsAllowed),
+          flooringType: advert?.flooringType ?? property?.flooringType ?? '',
+          solar: Boolean(advert?.solar ?? property?.solar),
+          solarType: advert?.solarType ?? property?.solarType ?? '',
+          hasWater: Boolean(advert?.hasWater ?? property?.hasWater),
+          hasOnGridElectricity: Boolean(advert?.hasOnGridElectricity ?? property?.hasOnGridElectricity),
+          hasCoC: Boolean(advert?.hasCoC ?? property?.hasCoC),
+          hasGarage: Boolean(advert?.hasGarage ?? property?.hasGarage),
+          hasStorageCage: Boolean(advert?.hasStorageCage ?? property?.hasStorageCage),
+          hasElevator: Boolean(advert?.hasElevator ?? property?.hasElevator),
+          addAddressManually: true,
+        }, { emitEvent: true });
+
+        this.currentStep = 3;
+        this.isPhotoStep = false;
+        this.submitted = false;
+        this.toastr.info('Edit mode enabled. Update values and submit to reshare the listing.');
+      },
+      error: () => {
+        this.isEditLoading = false;
+        this.toastr.error('Failed to load advert for editing.');
+      }
+    });
+  }
+
+  private parseAdvertTypeValue(value: any): number {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    const key = String(value || '').toLowerCase().replace(/[^a-z]/g, '');
+    const map: Record<string, number> = {
+      rental: 1,
+      sellauction: 2,
+      sellprivate: 3,
+      rentalauction: 4,
+    };
+    return map[key] || 1;
+  }
+
+  private parsePropertyTypeValue(value: any): number {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+
+    const key = String(value || '').toLowerCase().replace(/[^a-z]/g, '');
+    const map: Record<string, number> = {
+      house: 1,
+      apartment: 2,
+      apartmentunit: 3,
+      commercial: 4,
+      officecomplex: 5,
+      land: 6,
+      commercialland: 7,
+      villa: 8,
+      bunglow: 9,
+      bungalow: 9,
+      room: 10,
+      studioapartment: 11,
+      property: 1,
+    };
+    return map[key] || 1;
   }
 
   // Drag and Drop Event Handlers
@@ -402,6 +622,7 @@ export class AddPropertyComponent {
 
   onSubmit(): void {
     this.submitted = true;
+    this.propertyForm.markAllAsTouched();
 
     if (!this.isAdvertTypeSelected()) {
       this.toastr.error('Please select an advert type first.');
@@ -456,6 +677,27 @@ export class AddPropertyComponent {
       acInstallationType: this.toNullableInteger(formData.acInstallationType),
       petsAllowed: Boolean(formData.petsAllowed),
       flooringType: this.toNullableInteger(formData.flooringType),
+      // Additional DTO fields
+      price: this.toNullableNumber(formData.price),
+      corporateFees: this.toNullableNumber(formData.corporateFees),
+      squareFeet: this.toNullableFloat(formData.squareFeet),
+      squareMeter: this.toNullableFloat(formData.squareMeter),
+      yearBuilt: this.toNullableInteger(formData.yearBuilt),
+      noOfStories: this.toNullableInteger(formData.noOfStories),
+      floorLevel: this.toNullableInteger(formData.floorLevel),
+      landSize: this.toNullableFloat(formData.landSize),
+      landShape: this.toNullableInteger(formData.landShape),
+      isLandApproved: this.toNullableBool(formData.isLandApproved),
+      zoningType: this.toNullableInteger(formData.zoningType),
+      ceilingHeight: this.toNullableFloat(formData.ceilingHeight),
+      balconySize: this.toNullableFloat(formData.balconySize),
+      solarType: this.toNullableInteger(formData.solarType),
+      hasWater: this.toNullableBool(formData.hasWater),
+      hasOnGridElectricity: this.toNullableBool(formData.hasOnGridElectricity),
+      hasCoC: this.toNullableBool(formData.hasCoC),
+      hasGarage: this.toNullableBool(formData.hasGarage),
+      hasStorageCage: this.toNullableBool(formData.hasStorageCage),
+      hasElevator: this.toNullableBool(formData.hasElevator),
       images: this.imagesBase64.map((img, index) => ({
         id: img.id,
         description: img.description || `Image ${index + 1}`,
@@ -499,7 +741,7 @@ export class AddPropertyComponent {
       next: (response: any) => {
         this.isSubmitting = false;
         console.log('Property added successfully', response);
-        this.toastr.success('Property added successfully!');
+        this.toastr.success(this.isEditMode ? 'Property updated successfully!' : 'Property added successfully!');
         // Clean up preview URLs before resetting
         this.imagesBase64.forEach(img => {
           if (img.preview) {
@@ -538,7 +780,27 @@ export class AddPropertyComponent {
           acType: '',
           acInstallationType: '',
           petsAllowed: false,
-          flooringType: ''
+          flooringType: '',
+          price: '',
+          corporateFees: '',
+          squareFeet: '',
+          squareMeter: '',
+          yearBuilt: '',
+          noOfStories: '',
+          floorLevel: '',
+          landSize: '',
+          landShape: '',
+          isLandApproved: false,
+          zoningType: '',
+          ceilingHeight: '',
+          balconySize: '',
+          solarType: '',
+          hasWater: false,
+          hasOnGridElectricity: false,
+          hasCoC: false,
+          hasGarage: false,
+          hasStorageCage: false,
+          hasElevator: false,
         });
         this.imagesBase64 = [];
         this.selectedAddress = null;
@@ -768,6 +1030,7 @@ export class AddPropertyComponent {
 
   goToPhotoStep(): void {
     this.submitted = true;
+    this.propertyForm.markAllAsTouched();
     if (!this.isDetailsStepValid()) {
       return;
     }
@@ -878,6 +1141,8 @@ export class AddPropertyComponent {
   }
 
   private isDetailsStepValid(): boolean {
+    this.propertyForm.markAllAsTouched();
+
     if (this.propertyForm.invalid) {
       this.toastr.error('Please fill all required fields correctly.');
       return false;
@@ -982,5 +1247,123 @@ export class AddPropertyComponent {
 
   private isLandPropertyType(value: number): boolean {
     return value === 6 || value === 7;
+  }
+
+  getControl(controlName: string): AbstractControl | null {
+    return this.propertyForm?.get(controlName) || null;
+  }
+
+  shouldShowRequiredError(controlName: string): boolean {
+    const control = this.getControl(controlName);
+    return Boolean(control && control.hasError('required') && (control.touched || this.submitted));
+  }
+
+  private toNullableBool(value: unknown): boolean | null {
+    if (value === null || value === undefined || value === '') return null;
+    return Boolean(value);
+  }
+
+  toggleCheckbox(controlName: string): void {
+    if (this.isFormLocked) return;
+    const control = this.propertyForm.get(controlName);
+    if (control && !control.disabled) {
+      control.setValue(!control.value);
+    }
+  }
+
+  getSelectedPropertyType(): number {
+    return Number(this.propertyForm?.get('propertyType')?.value || 0);
+  }
+
+  showBedBathRooms(): boolean {
+    return [1, 2, 3, 8, 9, 10, 11].includes(this.getSelectedPropertyType());
+  }
+
+  showSizeFields(): boolean {
+    return this.getSelectedPropertyType() > 0;
+  }
+
+  showYearBuilt(): boolean {
+    const pt = this.getSelectedPropertyType();
+    return pt > 0 && ![6, 7].includes(pt);
+  }
+
+  showNoOfStories(): boolean {
+    return [1, 2, 3, 4, 5, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  showFloorLevel(): boolean {
+    return [2, 3, 5, 11].includes(this.getSelectedPropertyType());
+  }
+
+  showHasElevator(): boolean {
+    return this.showNoOfStories() && Number(this.propertyForm.get('noOfStories')?.value || 0) > 1;
+  }
+
+  showLandOnlyFields(): boolean {
+    return [6, 7].includes(this.getSelectedPropertyType());
+  }
+
+  showLandSize(): boolean {
+    return [1, 6, 7, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  showCeilingHeight(): boolean {
+    return [4, 5].includes(this.getSelectedPropertyType());
+  }
+
+  showBalconySize(): boolean {
+    return [1, 2, 3, 8, 11].includes(this.getSelectedPropertyType());
+  }
+
+  showCorporateFees(): boolean {
+    return [2, 3, 4, 11].includes(this.getSelectedPropertyType());
+  }
+
+  showHasGarage(): boolean {
+    return [1, 4, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  showHasStorageCage(): boolean {
+    return [2, 3, 4, 5, 11].includes(this.getSelectedPropertyType());
+  }
+
+  showAmenities(): boolean {
+    const pt = this.getSelectedPropertyType();
+    return pt > 0 && ![6, 7].includes(pt);
+  }
+
+  showResidentialAmenities(): boolean {
+    return [1, 2, 3, 8, 9, 10, 11].includes(this.getSelectedPropertyType());
+  }
+
+  showAcSubFields(): boolean {
+    return this.showAmenities() && this.propertyForm.get('ac')?.value === true;
+  }
+
+  showSolarType(): boolean {
+    return this.showAmenities() && this.propertyForm.get('solar')?.value === true;
+  }
+
+  showUtilityFields(): boolean {
+    return [1, 6, 7, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  showHasCoC(): boolean {
+    const pt = this.getSelectedPropertyType();
+    return pt > 0 && ![6, 7].includes(pt);
+  }
+
+  showFlooringType(): boolean {
+    const pt = this.getSelectedPropertyType();
+    return pt > 0 && ![6, 7].includes(pt);
+  }
+
+  showFeaturesSection(): boolean {
+    return this.showHasGarage() || this.showHasStorageCage() || this.showHasElevator() || this.showLandOnlyFields();
+  }
+
+  showEnergySection(): boolean {
+    return this.showAmenities() || this.showUtilityFields() || this.showHasCoC();
   }
 }

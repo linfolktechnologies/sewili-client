@@ -4,10 +4,25 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-[30px]">
         <!-- Property Cards -->
         <div *ngFor="let item of mockListings" 
-            [routerLink]="['/advert', 'details', item.id]"
+            [routerLink]="getListingRoute(item)"
             class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gray-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto cursor-pointer">
             <div class="relative">
                 <img class="h-64 w-full object-cover" [src]="item.image" [alt]="item.title">
+                <div class="absolute top-4 start-4">
+                    <span class="listing-status"
+                        [ngClass]="{
+                            'approved': item.status === 'approved',
+                            'pending': item.status === 'pending',
+                            'rejected': item.status === 'rejected'
+                        }">
+                        <i class="mdi" [ngClass]="{
+                            'mdi-check-decagram-outline': item.status === 'approved',
+                            'mdi-timer-sand': item.status === 'pending',
+                            'mdi-close-octagon-outline': item.status === 'rejected'
+                        }"></i>
+                        {{ getStatusLabel(item.status) }}
+                    </span>
+                </div>
                 <div class="absolute top-4 end-4">
                     <a class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600" (click)="$event.stopPropagation()">
                         <i class="mdi mdi-heart text-[20px]"></i>
@@ -49,6 +64,17 @@
                         </ul>
                     </li>
                 </ul>
+
+                <div class="rejection-hint mt-4" *ngIf="item.status === 'rejected'">
+                    <div class="rejection-hint-icon">
+                        <i class="mdi mdi-alert-circle-outline"></i>
+                    </div>
+                    <div>
+                        <p class="rejection-hint-title">Listing rejected by moderator</p>
+                        <p class="rejection-hint-text">{{ item.rejectionSummary }}</p>
+                        <p class="rejection-hint-link">Click to view full rejection details</p>
+                    </div>
+                </div>
             </div>
         </div>
         <!-- End Property Cards -->

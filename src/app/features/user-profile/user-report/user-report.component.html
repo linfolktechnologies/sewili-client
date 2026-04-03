@@ -1,1 +1,83 @@
-<p>user-report works!</p>
+<div class="space-y-6">
+	<div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
+		<h5 class="text-xl font-semibold">Reporting Dashboard</h5>
+		<p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Property market trends, personal sales growth, and advert performance analytics.</p>
+
+		<div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
+			<article class="kpi-card" *ngFor="let card of kpiCards">
+				<div class="kpi-top">
+					<span class="kpi-icon"><i class="mdi" [ngClass]="card.icon"></i></span>
+					<span class="kpi-change">{{ card.change }}</span>
+				</div>
+				<p class="kpi-label">{{ card.label }}</p>
+				<h6 class="kpi-value">{{ card.value }}</h6>
+			</article>
+		</div>
+	</div>
+
+	<div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+		<section class="panel p-6">
+			<div class="panel-head">
+				<h6>Property Market Graph</h6>
+				<span>12-month momentum</span>
+			</div>
+			<div class="line-chart-wrap mt-5">
+				<svg viewBox="0 0 100 100" class="line-chart" preserveAspectRatio="none" aria-label="Property market trend">
+					<polyline class="line-area" [attr.points]="'0,100 ' + getMarketPointPath() + ' 100,100'"></polyline>
+					<polyline class="line-path" [attr.points]="getMarketPointPath()"></polyline>
+				</svg>
+			</div>
+			<div class="month-labels mt-3">
+				<span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span><span>Nov</span>
+			</div>
+		</section>
+
+		<section class="panel p-6">
+			<div class="panel-head">
+				<h6>Personal Sales Graph</h6>
+				<span>Closed deals per month</span>
+			</div>
+			<div class="bar-chart mt-5">
+				<div class="bar-item" *ngFor="let item of personalSales">
+					<div class="bar-track">
+						<div class="bar-fill" [style.height.%]="getSalesBarHeight(item.value)"></div>
+					</div>
+					<p class="bar-value">{{ item.value }}</p>
+					<p class="bar-label">{{ item.month }}</p>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<section class="panel p-6">
+		<div class="panel-head">
+			<h6>Ad Performance</h6>
+			<span>Live campaign quality and engagement</span>
+		</div>
+
+		<div class="overflow-auto mt-5">
+			<table class="w-full min-w-[680px]">
+				<thead>
+					<tr>
+						<th>Listing</th>
+						<th>Impressions</th>
+						<th>Inquiries</th>
+						<th>CTR</th>
+						<th>Quality</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr *ngFor="let item of adPerformance">
+						<td class="title-cell">{{ item.title }}</td>
+						<td>{{ item.impressions | number }}</td>
+						<td>{{ item.inquiries }}</td>
+						<td>{{ item.ctr }}</td>
+						<td>
+							<span class="quality-chip" [class.medium]="item.quality === 'Medium'">{{ item.quality }}</span>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+</div>

@@ -1,1 +1,95 @@
-<p>user-settings works!</p>
+<div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
+	<div class="mb-6">
+		<h5 class="text-xl font-semibold">User Settings</h5>
+		<p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Customize your language, dimensions, visual theme, and privacy defaults.</p>
+	</div>
+
+	<form class="space-y-6" (ngSubmit)="saveSettings()">
+		<section class="setting-card">
+			<div class="setting-head">
+				<i class="mdi mdi-translate text-green-600"></i>
+				<div>
+					<h6>Language Settings</h6>
+					<p>Select the language of the site interface.</p>
+				</div>
+			</div>
+
+			<div class="mt-4">
+				<label class="font-medium text-sm">Interface Language</label>
+				<select [(ngModel)]="settings.language" name="language" class="form-input mt-2">
+					<option *ngFor="let item of languageOptions" [value]="item.value">{{ item.label }}</option>
+				</select>
+			</div>
+		</section>
+
+		<section class="setting-card">
+			<div class="setting-head">
+				<i class="mdi mdi-ruler-square-compass text-green-600"></i>
+				<div>
+					<h6>Dimensions</h6>
+					<p>Select your preferred unit for area and measurement values.</p>
+				</div>
+			</div>
+
+			<div class="grid md:grid-cols-2 gap-3 mt-4">
+				<button
+					type="button"
+					class="choice-chip"
+					*ngFor="let unit of dimensionOptions"
+					[class.active]="settings.dimension === unit.value"
+					(click)="settings.dimension = unit.value"
+				>
+					<i class="mdi mdi-ruler"></i>
+					{{ unit.label }}
+				</button>
+			</div>
+		</section>
+
+		<section class="setting-card">
+			<div class="setting-head">
+				<i class="mdi mdi-theme-light-dark text-green-600"></i>
+				<div>
+					<h6>Preferred Theme</h6>
+					<p>Choose how the application should look for your account.</p>
+				</div>
+			</div>
+
+			<div class="grid md:grid-cols-2 gap-3 mt-4">
+				<button
+					type="button"
+					class="theme-tile"
+					*ngFor="let theme of themeOptions"
+					[class.active]="settings.theme === theme.value"
+					(click)="previewTheme(theme.value)"
+				>
+					<i class="mdi" [ngClass]="theme.value === 'dark' ? 'mdi-weather-night' : 'mdi-white-balance-sunny'"></i>
+					<span>{{ theme.label }}</span>
+				</button>
+			</div>
+		</section>
+
+		<section class="setting-card">
+			<div class="setting-head">
+				<i class="mdi mdi-shield-lock-outline text-green-600"></i>
+				<div>
+					<h6>Privacy</h6>
+					<p>Control how your contact number appears to buyers initially.</p>
+				</div>
+			</div>
+
+			<div class="mt-4 space-y-3">
+				<label class="privacy-option" *ngFor="let opt of contactVisibilityOptions">
+					<input type="radio" [(ngModel)]="settings.contactVisibility" name="contactVisibility" [value]="opt.value" />
+					<span>{{ opt.label }}</span>
+				</label>
+			</div>
+		</section>
+
+		<div class="flex justify-end">
+			<button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md px-8" [disabled]="isSaving">
+				<i class="mdi mdi-content-save-outline me-1"></i>
+				{{ isSaving ? 'Saving...' : 'Save Preferences' }}
+			</button>
+		</div>
+	</form>
+</div>

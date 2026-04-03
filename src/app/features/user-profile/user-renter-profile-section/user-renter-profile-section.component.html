@@ -1,0 +1,196 @@
+<div class="mini-form-wrap bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8" *ngIf="section as currentSection">
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div>
+      <h4 class="text-2xl font-semibold">{{ currentSection.title }}</h4>
+      <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="currentSection.description">{{ currentSection.description }}</p>
+      <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="!currentSection.description">Complete this section to improve your renter profile and reuse it for applications.</p>
+    </div>
+    <a [routerLink]="['/user-profile', 'renter-profile']" class="btn border border-green-600 text-green-600 hover:bg-green-600 hover:text-white rounded-md">
+      <i class="mdi mdi-arrow-left me-1"></i>
+      Back to Renter Profile
+    </a>
+  </div>
+
+  <div class="address-history-list" *ngIf="isAddressHistorySection">
+    <div class="address-list-header">
+      <h5>Existing addresses</h5>
+      <span>{{ addressHistoryList.length }} saved</span>
+    </div>
+    <p class="proof-meta">Total proved years: {{ getTotalProvedYears() }} / 5 required</p>
+
+    <div class="address-grid" *ngIf="addressHistoryList.length > 0; else emptyAddressHistory">
+      <article class="address-card" [class.current-address-card]="item.isCurrentAddress" *ngFor="let item of orderedAddressHistoryList; let i = index">
+        <div class="address-card-head">
+          <strong>Address {{ i + 1 }}</strong>
+          <span class="current-badge" *ngIf="item.isCurrentAddress">Current</span>
+        </div>
+
+        <div class="address-card-body">
+          <p><span>Address:</span> {{ item.address }}</p>
+          <p><span>Address Type:</span> {{ getSelectedAddressTypeLabel(item.addressType) }}</p>
+          <p><span>Years:</span> {{ item.yearsAtAddress }}</p>
+          <p><span>Start:</span> {{ item.startDate }}</p>
+          <p><span>End:</span> {{ item.isCurrentAddress ? 'Present' : item.endDate }}</p>
+          <p><span>Applicant:</span> {{ item.applicantName }}</p>
+          <p><span>Proof Type:</span> {{ getProofTypeLabel(item.proofType) }}</p>
+          <p><span>Proof File:</span> {{ item.addressProofFileName || 'Missing proof document' }}</p>
+          <p *ngIf="item.addressType === 1"><span>Agent Email:</span> {{ item.agentEmailIfRented }}</p>
+          <p *ngIf="item.addressType === 1"><span>Agent Phone:</span> {{ item.agentPhoneIfRented }}</p>
+        </div>
+
+        <div class="address-actions">
+          <button type="button" class="btn btn-sm border border-slate-300 rounded-md" (click)="editAddress(item)">Edit</button>
+          <button type="button" class="btn btn-sm border border-red-300 text-red-600 rounded-md" (click)="removeAddress(item.id)">Remove</button>
+        </div>
+      </article>
+    </div>
+
+    <ng-template #emptyAddressHistory>
+      <div class="address-empty">No addresses added yet. Add your first address below.</div>
+    </ng-template>
+  </div>
+
+  <form class="space-y-5" (ngSubmit)="saveSection()">
+    <div class="field-block" *ngFor="let field of currentSection.fields" [hidden]="!shouldShowAddressHistoryField(field.name)">
+      <label class="field-label" [class.required-label]="field.required">{{ field.label }}</label>
+
+      <input *ngIf="field.type === 'text' || field.type === 'date' || field.type === 'number' || field.type === 'tel' || field.type === 'email'"
+        [(ngModel)]="formData[field.name]"
+        [name]="field.name"
+        [type]="field.type"
+        [placeholder]="field.placeholder || ''"
+        class="form-input mt-2"
+        [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
+      />
+
+      <textarea *ngIf="field.type === 'textarea'"
+        [(ngModel)]="formData[field.name]"
+        [name]="field.name"
+        [placeholder]="field.placeholder || ''"
+        class="form-input mt-2 min-h-[120px]"
+        [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
+      ></textarea>
+
+      <select *ngIf="field.type === 'select'"
+        [(ngModel)]="formData[field.name]"
+        [name]="field.name"
+        (ngModelChange)="field.name === 'addressType' ? onAddressTypeChange() : null"
+        class="form-input mt-2"
+        [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
+      >
+        <option value="">Select an option</option>
+        <option *ngFor="let option of field.options" [value]="option.value">{{ option.label }}</option>
+      </select>
+
+      <label *ngIf="field.type === 'checkbox'" class="checkbox-row mt-2" [class.invalid-box]="isFieldInvalid(field.name, field.required, field.type)">
+        <input type="checkbox" [(ngModel)]="formData[field.name]" [name]="field.name" (ngModelChange)="field.name === 'isCurrentAddress' ? onCurrentAddressChange() : null" />
+        <span>{{ field.label }}</span>
+      </label>
+
+      <span class="field-error" *ngIf="isFieldInvalid(field.name, field.required, field.type)">{{ field.label }} required</span>
+
+      <div class="field-block mt-4" *ngIf="isAddressHistorySection && field.name === 'addressType' && needsAgentInfo">
+        <h6 class="renting-title">Agent Details</h6>
+
+        <input type="hidden" [(ngModel)]="formData['realEstateAgentIdIfRented']" name="realEstateAgentIdIfRented" />
+
+        <label class="field-label required-label mt-2">Agent Email If Rented</label>
+        <input type="email" class="form-input mt-2" [(ngModel)]="formData['agentEmailIfRented']" name="agentEmailIfRented" placeholder="agent@example.com" />
+
+        <label class="field-label required-label mt-4">Agent Phone If Rented</label>
+        <input type="text" class="form-input mt-2" [(ngModel)]="formData['agentPhoneIfRented']" name="agentPhoneIfRented" placeholder="07X XXX XXXX" />
+
+        <label class="checkbox-row mt-4">
+          <input type="checkbox" [(ngModel)]="formData['ifRentedFromPrivateOwner']" name="ifRentedFromPrivateOwner" (ngModelChange)="onIfRentedFromPrivateOwnerChange()" />
+          <span>If Rented From Private Owner</span>
+        </label>
+
+        <div *ngIf="formData['ifRentedFromPrivateOwner'] === true">
+          <label class="field-label required-label mt-4">Real Estate Agent Name</label>
+          <input type="text" class="form-input mt-2" [(ngModel)]="formData['realEstateAgentName']" name="realEstateAgentName" placeholder="Enter name" />
+        </div>
+
+        <div *ngIf="formData['ifRentedFromPrivateOwner'] !== true" class="mt-4">
+          <button type="button" class="btn border border-slate-300 rounded-md" (click)="openAgentSearchModal()">Search Real Estate Agent</button>
+          <p class="proof-meta mt-2" *ngIf="selectedRealEstateAgent">Selected: {{ selectedRealEstateAgent.name }}</p>
+
+          <div *ngIf="agentNotFound" class="mt-3">
+            <label class="field-label required-label">Title</label>
+            <input type="text" class="form-input mt-2" [(ngModel)]="formData['title']" name="title" placeholder="Eg. Mr, Ms, Company" />
+
+            <label class="field-label required-label mt-4">Url</label>
+            <input type="url" class="form-input mt-2" [(ngModel)]="formData['url']" name="url" placeholder="https://example.com" />
+          </div>
+        </div>
+
+        <span class="field-error" *ngIf="isRentingInfoInvalid()">Complete all required renting/leasing agent fields.</span>
+      </div>
+    </div>
+
+    <div class="field-block" *ngIf="isAddressHistorySection">
+      <label class="field-label required-label">Proof Type</label>
+      <select class="form-input mt-2" [(ngModel)]="formData['proofType']" name="proofType">
+        <option value="">Select proof type</option>
+        <option *ngFor="let option of addressProofTypeOptions" [value]="option.value">{{ option.label }}</option>
+      </select>
+      <span class="field-error" *ngIf="isAddressProofTypeMissing()">Proof type required</span>
+
+      <label class="field-label required-label mt-4">Address Proof Document</label>
+      <input type="file" class="form-input mt-2" accept=".pdf,.jpg,.jpeg,.png" (change)="onAddressProofSelected($event)" />
+      <p class="proof-meta" *ngIf="formData['addressProofFileName'] as proofName">Selected: {{ proofName }}</p>
+      <span class="field-error" *ngIf="isAddressProofMissing()">Address proof document required</span>
+    </div>
+
+    <div class="flex justify-end gap-3" *ngIf="isAddressHistorySection">
+      <button type="button" class="btn border border-slate-300 rounded-md" *ngIf="editingAddressId" (click)="cancelAddressEdit()">Cancel Edit</button>
+      <button type="button" class="btn border border-green-600 text-green-700 rounded-md" (click)="addOrUpdateAddress()">
+        <i class="mdi" [ngClass]="editingAddressId ? 'mdi-pencil' : 'mdi-plus'"></i>
+        {{ editingAddressId ? 'Update Address' : 'Add Address' }}
+      </button>
+      <button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md px-8">
+        <i class="mdi mdi-content-save-outline me-1"></i>
+        Save Section
+      </button>
+    </div>
+
+    <div class="field-error" *ngIf="isAddressHistorySection && submitted && addressHistoryList.length === 0">
+      Add at least one address before saving this section.
+    </div>
+
+    <div class="field-error" *ngIf="isAddressHistorySection && submitted && addressHistoryList.length > 0 && hasIncompleteAddressEntries()">
+      Each address must include applicant name, a valid proof type, and a proof document.
+    </div>
+
+    <div class="field-error" *ngIf="isAddressHistorySection && submitted && addressHistoryList.length > 0 && !hasIncompleteAddressEntries() && !hasMinimumFiveProvedYears()">
+      At least 5 total proved years of address history are required.
+    </div>
+
+    <div class="flex justify-end" *ngIf="!isAddressHistorySection">
+      <button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md px-8">
+        <i class="mdi mdi-content-save-outline me-1"></i>
+        Save Section
+      </button>
+    </div>
+  </form>
+
+  <div class="agent-modal-backdrop" *ngIf="agentSearchModalOpen" (click)="closeAgentSearchModal()">
+    <div class="agent-modal" (click)="$event.stopPropagation()">
+      <div class="agent-modal-head">
+        <h6>Search Real Estate Agent</h6>
+        <button type="button" class="btn border border-slate-300 rounded-md" (click)="closeAgentSearchModal()">Close</button>
+      </div>
+
+      <input type="text" class="form-input mt-3" [(ngModel)]="agentSearchQuery" name="agentSearchQuery" placeholder="Search by name, email, phone" />
+
+      <div class="agent-list mt-3">
+        <button type="button" class="agent-item" *ngFor="let agent of filteredRealEstateAgents" (click)="selectRealEstateAgent(agent)">
+          <strong>{{ agent.name }}</strong>
+          <span>{{ agent.email }}</span>
+          <span>{{ agent.phone }}</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn border border-amber-300 text-amber-700 rounded-md mt-3" (click)="markAgentNotFound()">Agent Not Found</button>
+    </div>
+  </div>
+</div>

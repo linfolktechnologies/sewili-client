@@ -1,0 +1,72 @@
+<div class="messages-wrap bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 overflow-hidden">
+  <div class="messages-head px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+    <h5 class="text-xl font-semibold">Messages</h5>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Stay updated with buyer inquiries and moderator communications.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
+    <aside class="lg:col-span-4 border-r border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50">
+      <div class="p-4 space-y-2">
+        <button
+          type="button"
+          *ngFor="let convo of conversations"
+          (click)="selectConversation(convo.id)"
+          class="conversation-item w-full text-start"
+          [class.active]="convo.id === activeConversationId"
+        >
+          <div class="flex items-start gap-3">
+            <div class="relative">
+              <img [src]="convo.avatar" [alt]="convo.sender" class="h-11 w-11 rounded-full object-cover" />
+              <span class="online-dot" *ngIf="convo.online"></span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center gap-2">
+                <p class="sender">{{ convo.sender }}</p>
+                <span class="time">{{ convo.time }}</span>
+              </div>
+              <p class="topic">{{ convo.topic }}</p>
+              <p class="preview">{{ convo.lastMessage }}</p>
+            </div>
+            <span class="unread-pill" *ngIf="convo.unread > 0">{{ convo.unread }}</span>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <section class="lg:col-span-8 p-6" *ngIf="activeConversation as active">
+      <div class="chat-head">
+        <div>
+          <h6>{{ active.sender }}</h6>
+          <p>{{ active.topic }}</p>
+        </div>
+        <button type="button" class="btn border border-green-600 text-green-600 hover:bg-green-600 hover:text-white rounded-md">
+          <i class="mdi mdi-phone-outline me-1"></i>
+          Contact
+        </button>
+      </div>
+
+      <div class="chat-stream mt-6">
+        <div class="bubble incoming">
+          <p>Hello! I saw your listing and need more details before booking a visit.</p>
+          <span>09:45 AM</span>
+        </div>
+        <div class="bubble outgoing">
+          <p>Sure, happy to help. What would you like to know?</p>
+          <span>09:49 AM</span>
+        </div>
+        <div class="bubble incoming moderator" *ngIf="active.sender === 'Moderator Team'">
+          <p>Your listing requires category correction. Please review rejection summary and update before resubmitting.</p>
+          <span>Yesterday</span>
+        </div>
+      </div>
+
+      <div class="chat-compose mt-6">
+        <input type="text" class="form-input" placeholder="Type a message..." />
+        <button type="button" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md px-5">
+          <i class="mdi mdi-send-outline me-1"></i>
+          Send
+        </button>
+      </div>
+    </section>
+  </div>
+</div>

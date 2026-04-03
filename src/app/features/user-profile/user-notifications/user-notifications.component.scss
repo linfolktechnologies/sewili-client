@@ -1,0 +1,140 @@
+.notifications-page {
+  border: 1px solid #e2e8f0;
+}
+
+.summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  border: 1px solid #dcfce7;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+}
+
+.notification-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px;
+  text-decoration: none;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: #86efac;
+    background: #f0fdf4;
+  }
+
+  &.read {
+    opacity: 0.85;
+  }
+}
+
+.notification-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  i {
+    font-size: 18px;
+  }
+
+  &.rejection {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  &.message {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &.system {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+}
+
+.notification-title {
+  margin: 0;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.notification-time {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notification-text {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #16a34a;
+  margin-top: 8px;
+  flex-shrink: 0;
+}
+
+:host-context(.dark) {
+  .notifications-page,
+  .notification-row {
+    border-color: #334155;
+    background: #0f172a;
+  }
+
+  .notification-row:hover {
+    border-color: #16a34a;
+    background: rgba(22, 163, 74, 0.12);
+  }
+
+  .notification-title {
+    color: #e2e8f0;
+  }
+
+  .notification-time,
+  .notification-text {
+    color: #94a3b8;
+  }
+
+  .summary-pill {
+    border-color: rgba(22, 163, 74, 0.4);
+    background: rgba(22, 163, 74, 0.2);
+    color: #86efac;
+  }
+
+  .notification-icon {
+    &.rejection {
+      background: rgba(220, 38, 38, 0.2);
+      color: #fca5a5;
+    }
+
+    &.message {
+      background: rgba(22, 163, 74, 0.2);
+      color: #86efac;
+    }
+
+    &.system {
+      background: rgba(3, 105, 161, 0.25);
+      color: #7dd3fc;
+    }
+  }
+}

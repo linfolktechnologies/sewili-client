@@ -1,0 +1,111 @@
+<div class="bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8">
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div>
+      <h5 class="text-xl md:text-2xl font-semibold">Listing Rejection Summary</h5>
+      <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">Review moderator notes and resubmit your listing after corrections.</p>
+    </div>
+
+    <a [routerLink]="['/user-profile', 'listings']" class="btn border border-green-600 text-green-600 hover:bg-green-600 hover:text-white rounded-md">
+      <i class="mdi mdi-arrow-left me-1"></i>
+      Back to Listings
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-6" *ngIf="rejectionDetails as data">
+    <section class="submission-card">
+      <div class="submission-image-wrap">
+        <img [src]="data.listing.image" [alt]="data.listing.title" class="submission-image" />
+        <span class="status-pill rejected">
+          <i class="mdi mdi-close-octagon-outline"></i>
+          Rejected
+        </span>
+      </div>
+
+      <div class="submission-body">
+        <h6 class="text-lg font-semibold">{{ data.listing.title }}</h6>
+
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <i class="uil uil-map-marker me-1"></i>{{ data.listing.address }}
+        </p>
+
+        <div class="meta-grid mt-4">
+          <div class="meta-item">
+            <span>Submitted Category</span>
+            <strong>{{ data.listing.category }}</strong>
+          </div>
+          <div class="meta-item">
+            <span>Advert Type</span>
+            <strong>{{ data.listing.advertType }}</strong>
+          </div>
+          <div class="meta-item">
+            <span>Price</span>
+            <strong>{{ data.listing.price }}</strong>
+          </div>
+          <div class="meta-item">
+            <span>Area</span>
+            <strong>{{ data.listing.area }}</strong>
+          </div>
+          <div class="meta-item">
+            <span>Submitted On</span>
+            <strong>{{ data.listing.submittedOn }}</strong>
+          </div>
+          <div class="meta-item">
+            <span>Reviewed On</span>
+            <strong>{{ data.moderator.reviewedOn }}</strong>
+          </div>
+        </div>
+
+        <div class="description-box mt-4">
+          <p class="label">Your submitted description</p>
+          <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 mb-0">{{ data.listing.description }}</p>
+        </div>
+
+        <div class="mt-4">
+          <a
+            [routerLink]="['/advert', 'add']"
+            [queryParams]="{ mode: 'edit', id: data.listing.id, from: 'rejection' }"
+            class="btn bg-green-600 hover:bg-green-700 text-white rounded-md w-full"
+          >
+            <i class="mdi mdi-pencil-outline me-1"></i>
+            Edit Property
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="reasons-card">
+      <div class="reasons-header">
+        <div>
+          <h6 class="text-lg font-semibold">Moderator Rejection Reasons</h6>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Actionable notes to correct and resubmit.</p>
+        </div>
+        <span class="moderator-chip">
+          <i class="mdi mdi-shield-alert-outline"></i>
+          {{ data.moderator.name }}
+        </span>
+      </div>
+
+      <div class="reason-list mt-5">
+        <article class="reason-item" *ngFor="let reason of data.reasons; let i = index">
+          <div class="reason-index">{{ i + 1 }}</div>
+          <div class="reason-content">
+            <h6>{{ reason.title }}</h6>
+            <p>{{ reason.detail }}</p>
+            <div class="suggestion-box">
+              <span class="suggestion-label">Suggestion</span>
+              <p>{{ reason.suggestion }}</p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="resubmit-hint mt-6">
+        <i class="mdi mdi-lightbulb-on-outline"></i>
+        <div>
+          <p class="font-semibold mb-1">Next Step</p>
+          <p class="text-sm mb-0">Update the listing with these suggestions, then submit again from your Listings dashboard.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

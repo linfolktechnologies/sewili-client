@@ -16,6 +16,28 @@ import { AuthLoginService } from '../../features/auth/auth.service';
 })
 export class NavbarFullComponent {
   isLoggedIn : boolean = false;
+  notifications = [
+    {
+      id: 1,
+      type: 'rejection',
+      title: 'Listing Rejected by Moderator',
+      message: 'Modern Apartment in Nawala was rejected. Tap to review reasons.',
+      time: '2h ago',
+      read: false,
+      route: ['/user-profile', 'listings', 'rejection', 2],
+      icon: 'mdi-close-octagon-outline'
+    },
+    {
+      id: 2,
+      type: 'message',
+      title: 'Someone messaged you',
+      message: 'New inquiry about Luxury Villa in Colombo 7.',
+      time: '10m ago',
+      read: false,
+      route: ['/user-profile', 'messages'],
+      icon: 'mdi-message-text-outline'
+    }
+  ];
   constructor(private router : Router, private loginService: AuthLoginService) { }
 
   ngOnInit(): void {
@@ -26,6 +48,10 @@ export class NavbarFullComponent {
   ngAfterViewInit() {
     feather.replace();
     this.activateMenu();
+  }
+
+  get unreadNotificationsCount(): number {
+    return this.notifications.filter(item => !item.read).length;
   }
 
   status: boolean = false;

@@ -1,0 +1,274 @@
+.mini-form-wrap {
+  border: 1px solid #e2e8f0;
+}
+
+.field-block {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px;
+}
+
+.address-history-list {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 18px;
+}
+
+.address-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+
+  h5 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+}
+
+.address-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.address-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.address-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+
+  strong {
+    font-size: 13px;
+    color: #0f172a;
+  }
+}
+
+.current-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 3px 8px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.current-address-card {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.address-card-body {
+  p {
+    margin: 0 0 6px;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.4;
+
+    span {
+      color: #0f172a;
+      font-weight: 600;
+    }
+  }
+}
+
+.address-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.address-empty {
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  color: #64748b;
+  font-size: 13px;
+  background: #f8fafc;
+}
+
+.proof-meta {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #64748b;
+  word-break: break-word;
+}
+
+.renting-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.agent-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+  padding: 16px;
+}
+
+.agent-modal {
+  width: min(640px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+.agent-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  h6 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+}
+
+.agent-list {
+  display: grid;
+  gap: 8px;
+}
+
+.agent-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  text-align: left;
+  padding: 10px;
+  display: grid;
+  gap: 2px;
+
+  strong {
+    color: #0f172a;
+    font-size: 13px;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 12px;
+  }
+}
+
+.field-label {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.invalid-mini {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.12) !important;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  background: #f8fafc;
+
+  span {
+    font-size: 13px;
+    color: #334155;
+    font-weight: 600;
+  }
+}
+
+.invalid-box {
+  border-color: #dc2626;
+}
+
+:host-context(.dark) {
+  .mini-form-wrap,
+  .field-block,
+  .address-history-list,
+  .address-card,
+  .address-empty {
+    border-color: #334155;
+    background: #0f172a;
+  }
+
+  .field-label,
+  .checkbox-row span,
+  .address-list-header h5,
+  .address-card-head strong,
+  .address-card-body p span {
+    color: #e2e8f0;
+  }
+
+  .address-list-header span,
+  .address-card-body p,
+  .address-empty,
+  .proof-meta {
+    color: #94a3b8;
+  }
+
+  .renting-title,
+  .agent-modal-head h6,
+  .agent-item strong {
+    color: #e2e8f0;
+  }
+
+  .agent-item span {
+    color: #94a3b8;
+  }
+
+  .current-badge {
+    background: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+  }
+
+  .current-address-card {
+    border-color: #2563eb;
+    background: rgba(30, 64, 175, 0.22);
+  }
+
+  .checkbox-row {
+    border-color: #334155;
+    background: #1e293b;
+  }
+
+  .agent-modal {
+    border-color: #334155;
+    background: #0f172a;
+  }
+
+  .agent-item {
+    border-color: #334155;
+    background: #1e293b;
+  }
+}

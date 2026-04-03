@@ -1,0 +1,33 @@
+<div class="notifications-page bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div>
+      <h5 class="text-xl md:text-2xl font-semibold">Notifications</h5>
+      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Rejection alerts, message updates, and platform activity in one place.</p>
+    </div>
+    <span class="summary-pill">
+      <i class="mdi mdi-bell-ring-outline"></i>
+      {{ unreadCount }} unread
+    </span>
+  </div>
+
+  <div class="space-y-3">
+    <a
+      *ngFor="let item of notifications"
+      [routerLink]="item.route"
+      class="notification-row"
+      [class.read]="item.read"
+    >
+      <div class="notification-icon" [ngClass]="item.type">
+        <i class="mdi" [ngClass]="item.icon"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-3">
+          <h6 class="notification-title">{{ item.title }}</h6>
+          <span class="notification-time">{{ item.time }}</span>
+        </div>
+        <p class="notification-text">{{ item.message }}</p>
+      </div>
+      <span class="unread-dot" *ngIf="!item.read"></span>
+    </a>
+  </div>
+</div>
