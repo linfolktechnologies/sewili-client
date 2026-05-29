@@ -1,6 +1,6 @@
 [build]
   command = "npm run build"
-  publish = "dist/sewili-front-major"
+  publish = "dist/sewili-front-major/browser"
 
 [build.environment]
   NODE_VERSION = "22"
