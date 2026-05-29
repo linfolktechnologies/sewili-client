@@ -23,9 +23,10 @@ import { tokenInterceptor } from './core/interceptors/token.interceptor';
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
-    provideHttpClient(withInterceptors([httpAuthInterceptor])),
-    provideHttpClient(withInterceptors([errorInterceptor])),
-    provideHttpClient(withInterceptorsFromDi()),
+    provideHttpClient(
+      withInterceptors([httpAuthInterceptor, errorInterceptor]),
+      withInterceptorsFromDi()
+    ),
     provideToastr({
       positionClass: 'toast-bottom-right',
       timeOut: 3000,
@@ -51,7 +52,6 @@ export const appConfig: ApplicationConfig = {
         ],
       } as SocialAuthServiceConfig,
     },
-    provideHttpClient(),
     {
         provide: HTTP_INTERCEPTORS,
         useClass: TokenInterceptor,

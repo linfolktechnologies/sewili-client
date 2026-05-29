@@ -11,6 +11,7 @@ import { getStoredRenterProfileData, isSectionCompleted, RENTER_PROFILE_SECTIONS
   styleUrl: './user-renter-profile.component.scss'
 })
 export class UserRenterProfileComponent {
+  readonly personalDetailsKey = 'personal-details';
   sections: RenterProfileSection[] = RENTER_PROFILE_SECTIONS;
   completedKeys = new Set<string>();
 
@@ -34,8 +35,25 @@ export class UserRenterProfileComponent {
     return Math.round((this.completedCount / this.sections.length) * 100);
   }
 
+  get isPersonalDetailsComplete(): boolean {
+    return this.isComplete(this.personalDetailsKey);
+  }
+
   isComplete(sectionKey: string): boolean {
     return this.completedKeys.has(sectionKey);
+  }
+
+  isSectionLocked(section: RenterProfileSection): boolean {
+    return section.key !== this.personalDetailsKey && !this.isPersonalDetailsComplete;
+  }
+
+  onSectionClick(event: Event, section: RenterProfileSection): void {
+    if (!this.isSectionLocked(section)) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   private loadCompletionState(): void {

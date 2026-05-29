@@ -113,6 +113,28 @@
   word-break: break-word;
 }
 
+.salary-slip-list {
+  display: grid;
+  gap: 8px;
+}
+
+.salary-slip-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.salary-slip-name {
+  font-size: 13px;
+  color: #334155;
+  word-break: break-all;
+}
+
 .renting-title {
   margin: 0;
   font-size: 14px;
@@ -235,6 +257,15 @@
   .address-empty,
   .proof-meta {
     color: #94a3b8;
+  }
+
+  .salary-slip-item {
+    border-color: #334155;
+    background: #1e293b;
+  }
+
+  .salary-slip-name {
+    color: #e2e8f0;
   }
 
   .renting-title,

@@ -13,7 +13,13 @@
         </div>
 
         <div class="space-y-3">
-          <a class="profile-row profile-link" *ngFor="let item of personalSections" [routerLink]="['/user-profile', 'renter-profile', item.key]">
+          <a
+            class="profile-row profile-link"
+            *ngFor="let item of personalSections"
+            [class.disabled-link]="isSectionLocked(item)"
+            [attr.aria-disabled]="isSectionLocked(item)"
+            [routerLink]="isSectionLocked(item) ? null : ['/user-profile', 'renter-profile', item.key]"
+            (click)="onSectionClick($event, item)">
             <div>
               <h6 class="row-title">{{ item.title }}</h6>
               <p class="row-desc" *ngIf="item.description">{{ item.description }}</p>
@@ -29,10 +35,17 @@
         <div class="mb-4">
           <h5 class="text-2xl font-semibold">Household</h5>
           <p class="text-slate-500 dark:text-slate-400 mt-2 max-w-2xl">Details of who you will live with, pets and utility preferences so you can easily reuse this information for future applications.</p>
+          <p class="text-amber-700 mt-2 text-sm" *ngIf="!isPersonalDetailsComplete">Complete Personal details first to unlock all other sections.</p>
         </div>
 
         <div class="space-y-3">
-          <a class="profile-row profile-link" *ngFor="let item of householdSections" [routerLink]="['/user-profile', 'renter-profile', item.key]">
+          <a
+            class="profile-row profile-link"
+            *ngFor="let item of householdSections"
+            [class.disabled-link]="isSectionLocked(item)"
+            [attr.aria-disabled]="isSectionLocked(item)"
+            [routerLink]="isSectionLocked(item) ? null : ['/user-profile', 'renter-profile', item.key]"
+            (click)="onSectionClick($event, item)">
             <div>
               <h6 class="row-title">{{ item.title }}</h6>
             </div>

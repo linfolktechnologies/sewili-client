@@ -32,6 +32,11 @@ interface RealEstateAgentItem {
   phone: string;
 }
 
+interface SalarySlipItem {
+  fileName: string;
+  fileDataUrl: string;
+}
+
 @Component({
   selector: 'app-user-renter-profile-section',
   standalone: true,
@@ -82,6 +87,12 @@ export class UserRenterProfileSectionComponent {
     }
 
     const stored = getStoredRenterProfileData();
+
+    if (this.isSectionAccessLocked(this.section, stored)) {
+      this.router.navigate(['/user-profile', 'renter-profile']);
+      return;
+    }
+
     const sectionData = stored[this.section.key] as Record<string, unknown> | undefined;
 
     if (this.isAddressHistorySection) {
@@ -93,6 +104,22 @@ export class UserRenterProfileSectionComponent {
     this.formData = {
       ...sectionData
     };
+  }
+
+  private isSectionAccessLocked(
+    section: RenterProfileSection,
+    stored: Record<string, Record<string, unknown>>
+  ): boolean {
+    if (section.key === 'personal-details') {
+      return false;
+    }
+
+    const personalDetailsSection = RENTER_PROFILE_SECTIONS.find(item => item.key === 'personal-details');
+    if (!personalDetailsSection) {
+      return false;
+    }
+
+    return !isSectionCompleted(personalDetailsSection, stored[personalDetailsSection.key]);
   }
 
   saveSection(): void {
@@ -141,6 +168,29 @@ export class UserRenterProfileSectionComponent {
 
   get isAddressHistorySection(): boolean {
     return this.section?.key === 'address-history';
+  }
+
+  get isFinancesSection(): boolean {
+    return this.section?.key === 'finances';
+  }
+
+  get isIdentityDocumentsSection(): boolean {
+    return this.section?.key === 'identity-documents';
+  }
+
+  get salarySlips(): SalarySlipItem[] {
+    const raw = this.formData['salarySlips'];
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+
+    return raw
+      .map(item => {
+        const fileName = String((item as Record<string, unknown>)['fileName'] || '').trim();
+        const fileDataUrl = String((item as Record<string, unknown>)['fileDataUrl'] || '').trim();
+        return { fileName, fileDataUrl };
+      })
+      .filter(item => item.fileName !== '' && item.fileDataUrl !== '');
   }
 
   get orderedAddressHistoryList(): AddressHistoryEntry[] {
@@ -383,6 +433,82 @@ export class UserRenterProfileSectionComponent {
       this.formData['addressProofFileDataUrl'] = String(reader.result || '');
     };
     reader.readAsDataURL(file);
+  }
+
+  onSalarySlipsSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = input.files;
+
+    if (!files || files.length === 0) {
+      return;
+    }
+
+    const currentSlips = this.salarySlips;
+    const fileList = Array.from(files);
+
+    fileList.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const fileDataUrl = String(reader.result || '').trim();
+        if (fileDataUrl === '') {
+          return;
+        }
+
+        this.formData['salarySlips'] = [
+          ...this.salarySlips,
+          {
+            fileName: file.name,
+            fileDataUrl
+          }
+        ];
+      };
+      reader.readAsDataURL(file);
+    });
+
+    if (currentSlips.length === 0) {
+      this.formData['salarySlips'] = currentSlips;
+    }
+
+    input.value = '';
+  }
+
+  removeSalarySlip(index: number): void {
+    const updated = this.salarySlips.filter((_, itemIndex) => itemIndex !== index);
+    this.formData['salarySlips'] = updated;
+  }
+
+  onIdentityDocumentTypeChange(): void {
+    this.formData['identityDocumentFileName'] = '';
+    this.formData['identityDocumentFileDataUrl'] = '';
+    this.formData['identityDocumentFileType'] = String(this.formData['documentType'] || '').trim();
+  }
+
+  onIdentityDocumentSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const documentType = String(this.formData['documentType'] || '').trim();
+
+    if (!file || documentType === '') {
+      this.formData['identityDocumentFileName'] = '';
+      this.formData['identityDocumentFileDataUrl'] = '';
+      this.formData['identityDocumentFileType'] = '';
+      input.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.formData['identityDocumentFileName'] = file.name;
+      this.formData['identityDocumentFileDataUrl'] = String(reader.result || '');
+      this.formData['identityDocumentFileType'] = documentType;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  isIdentityDocumentMissing(): boolean {
+    return this.submitted
+      && this.isIdentityDocumentsSection
+      && String(this.formData['identityDocumentFileDataUrl'] || '').trim() === '';
   }
 
   isAddressProofMissing(): boolean {

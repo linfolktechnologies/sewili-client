@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { environment } from '../../../environments/environment.docker';
+import { environment } from '../../../environments/environment';
 import { DeviceInfo, SocialLoginModel } from '../../shared/models/login.model';
 import { HttpClient } from '@angular/common/http';
 import { CommonService } from '../../shared/common/common.service';
@@ -121,7 +121,7 @@ export class AuthLoginService {
       } else {
         // If not cached, make the API call and cache the result
         return new Promise((resolve, reject) => {
-          this.http.get<boolean>(this.baseUrl + '/auth/IsLoggedIn').subscribe(
+          this.http.get<boolean>(this.baseUrl + 'IsLoggedIn').subscribe(
             (currentData) => {
               sessionStorage.setItem('isLoggedIn', currentData.toString());
               resolve(currentData);
@@ -140,7 +140,7 @@ export class AuthLoginService {
   //   this.cartViewService.updateCount(true);
   // }
   logout() {
-    return this.http.post(this.baseUrl + '/auth/Logout', {});
+    return this.http.post(this.baseUrl + 'Logout', {});
   }
 
   //   tokenExpired(token: string) {

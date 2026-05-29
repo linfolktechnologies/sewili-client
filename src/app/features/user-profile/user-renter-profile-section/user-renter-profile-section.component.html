@@ -74,7 +74,7 @@
       <select *ngIf="field.type === 'select'"
         [(ngModel)]="formData[field.name]"
         [name]="field.name"
-        (ngModelChange)="field.name === 'addressType' ? onAddressTypeChange() : null"
+        (ngModelChange)="field.name === 'addressType' ? onAddressTypeChange() : field.name === 'documentType' ? onIdentityDocumentTypeChange() : null"
         class="form-input mt-2"
         [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
       >
@@ -139,6 +139,34 @@
       <input type="file" class="form-input mt-2" accept=".pdf,.jpg,.jpeg,.png" (change)="onAddressProofSelected($event)" />
       <p class="proof-meta" *ngIf="formData['addressProofFileName'] as proofName">Selected: {{ proofName }}</p>
       <span class="field-error" *ngIf="isAddressProofMissing()">Address proof document required</span>
+    </div>
+
+    <div class="field-block" *ngIf="isFinancesSection">
+      <label class="field-label">Salary Slips</label>
+      <p class="proof-meta mt-2">Upload one or more salary slips. You can add more files any time before saving.</p>
+      <input type="file" class="form-input mt-3" accept=".pdf,.jpg,.jpeg,.png" multiple (change)="onSalarySlipsSelected($event)" />
+
+      <div class="salary-slip-list mt-3" *ngIf="salarySlips.length > 0">
+        <div class="salary-slip-item" *ngFor="let slip of salarySlips; let i = index">
+          <span class="salary-slip-name">{{ slip.fileName }}</span>
+          <button type="button" class="btn btn-sm border border-red-300 text-red-600 rounded-md" (click)="removeSalarySlip(i)">
+            Remove
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-block" *ngIf="isIdentityDocumentsSection">
+      <label class="field-label required-label">Identity Document Upload</label>
+      <p class="proof-meta mt-2">Upload one file for the currently selected document category. Changing the category will clear the previous file.</p>
+      <input
+        type="file"
+        class="form-input mt-3"
+        accept=".pdf,.jpg,.jpeg,.png"
+        [disabled]="!formData['documentType']"
+        (change)="onIdentityDocumentSelected($event)" />
+      <p class="proof-meta" *ngIf="formData['identityDocumentFileName'] as identityFileName">Selected: {{ identityFileName }}</p>
+      <span class="field-error" *ngIf="isIdentityDocumentMissing()">Upload one file for the selected document category.</span>
     </div>
 
     <div class="flex justify-end gap-3" *ngIf="isAddressHistorySection">

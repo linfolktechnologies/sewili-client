@@ -25,6 +25,18 @@
   }
 }
 
+.profile-link.disabled-link {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: auto;
+
+  &:hover {
+    border-color: #e2e8f0;
+    background: #fff;
+    transform: none;
+  }
+}
+
 .row-title {
   margin: 0;
   font-size: 16px;
@@ -155,6 +167,11 @@
   .profile-link:hover {
     background: rgba(22, 163, 74, 0.12);
     border-color: #16a34a;
+  }
+
+  .profile-link.disabled-link:hover {
+    background: #0f172a;
+    border-color: #334155;
   }
 
   .completion-head i {

@@ -69,7 +69,10 @@ export const RENTER_PROFILE_SECTIONS: RenterProfileSection[] = [
         { label: 'Part Time', value: 'part-time' },
         { label: 'Contract', value: 'contract' },
         { label: 'Self Employed', value: 'self-employed' }
-      ] }
+      ] },
+      { name: 'ProfessionalReferenceName', label: 'Professional Reference Name', type: 'text', placeholder: 'Reference full name' },
+      { name: 'ProfessionalReferenceEmail', label: 'Professional Reference Email', type: 'email', placeholder: 'reference@example.com' },
+      { name: 'ProfessionalReferencePhone', label: 'Professional Reference Phone', type: 'tel', placeholder: '07X XXX XXXX' }
     ]
   },
   {
@@ -230,6 +233,20 @@ export function isSectionCompleted(section: RenterProfileSection, data: Record<s
     }, 0);
 
     return totalProvedYears >= 5;
+  }
+
+  if (section.key === 'identity-documents') {
+    const documentType = String(data['documentType'] || '').trim();
+    const documentNumber = String(data['documentNumber'] || '').trim();
+    const fileName = String(data['identityDocumentFileName'] || '').trim();
+    const fileDataUrl = String(data['identityDocumentFileDataUrl'] || '').trim();
+    const uploadedType = String(data['identityDocumentFileType'] || '').trim();
+
+    return documentType !== ''
+      && documentNumber !== ''
+      && fileName !== ''
+      && fileDataUrl !== ''
+      && uploadedType === documentType;
   }
 
   return section.fields
