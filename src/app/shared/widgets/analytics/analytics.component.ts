@@ -48,7 +48,7 @@ export class AnalyticsComponent {
         autoSelected: 'zoom',
       },
     },
-    colors: ['#94a3b8', '#16a34a'],
+    colors: ['#94a3b8', '#103e7b'],
     dataLabels: {
       enabled: false,
     },

@@ -31,13 +31,13 @@
 
   &.active span,
   &.done span {
-    background: #16a34a;
+    background: #103e7b;
     color: #fff;
   }
 
   &.active p,
   &.done p {
-    color: #16a34a;
+    color: #103e7b;
   }
 }
 
@@ -49,7 +49,7 @@
   transition: background 0.25s ease;
 
   &.done {
-    background: #16a34a;
+    background: #103e7b;
   }
 }
 
@@ -73,18 +73,18 @@
   color: #0f172a;
 
   &:hover {
-    border-color: #16a34a;
+    border-color: #103e7b;
     transform: translateY(-1px);
   }
 
   &.selected {
-    border-color: #16a34a;
-    background: #f0fdf4;
-    box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.35);
+    border-color: #103e7b;
+    background: #eef4ff;
+    box-shadow: 0 0 0 1px rgba(16, 62, 123, 0.35);
   }
 
   i {
-    color: #16a34a;
+    color: #103e7b;
   }
 
   span {
@@ -139,25 +139,25 @@
   }
 
   &:hover {
-    border-color: #86efac;
-    background: #f0fdf4;
+    border-color: #7ea6e8;
+    background: #eef4ff;
 
     > i:first-child {
-      color: #16a34a;
+      color: #103e7b;
     }
   }
 
   &.active {
-    border-color: #16a34a;
-    background: #f0fdf4;
-    box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.2);
+    border-color: #103e7b;
+    background: #eef4ff;
+    box-shadow: 0 0 0 1px rgba(16, 62, 123, 0.2);
 
     > i:first-child {
-      color: #16a34a;
+      color: #103e7b;
     }
 
     .toggle-check {
-      color: #16a34a;
+      color: #103e7b;
     }
   }
 }
@@ -167,13 +167,13 @@
   transition: all 0.3s ease;
   
   &.drag-over {
-    border-color: #10b981;
-    background-color: #f0fdf4;
+    border-color: #103e7b;
+    background-color: #eef4ff;
     transform: scale(1.02);
   }
   
   &:hover {
-    border-color: #10b981;
+    border-color: #103e7b;
     background-color: #f9fafb;
   }
 }
@@ -183,7 +183,7 @@
   
   &:hover {
     background-color: #f8fafc;
-    border-color: #10b981;
+    border-color: #103e7b;
   }
 }
 
@@ -251,3 +251,4 @@ input[type="file"] {
     background: -webkit-linear-gradient(top, #e3e3e3, #f9f9f9);
   }
 }
+

@@ -38,13 +38,13 @@ export class ClientsComponent {
         image:'assets/images/client/01.jpg',
         name:'Christa Smith',
         title:'Manager',
-        desc:'" Hously made the processes so easy. Hously instantly increased the amount of interest and ultimately saved us over $10,000. "'
+        desc:'"Exceptional service and seamless process. Increased visibility and saved significant costs."'
       },
       {
         image:'assets/images/client/02.jpg',
         name:'Christa Smith',
         title:'Manager',
-        desc:'" I highly recommend Hously as the new way to sell your home "by owner". My home sold in 24 hours for the asking price. Best $400 you could spend to sell your home. "'
+        desc:'"Outstanding platform for independent sellers. My property sold in record time at asking price."'
       },
       {
         image:'assets/images/client/03.jpg',
@@ -62,13 +62,13 @@ export class ClientsComponent {
         image:'assets/images/client/05.jpg',
         name:'Christa Smith',
         title:'Manager',
-        desc:'" Hously made selling my home easy and stress free. They went above and beyond what is expected. "'
+        desc:'"Transparent pricing and responsive support. Made selling stress-free and straightforward."'
       },
       {
         image:'assets/images/client/06.jpg',
         name:'Christa Smith',
         title:'Manager',
-        desc:'" Hously is fair priced, quick to respond, and easy to use. I highly recommend their services! "'
+        desc:'"Fair pricing, quick to respond, and user-friendly interface. Highly recommended!"'
       },
     ]
 }

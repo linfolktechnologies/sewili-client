@@ -1,7 +1,7 @@
 <app-navbar-full />
 
 <section
-    class="relative overflow-hidden md:h-screen pt-36 md:pb-48 pb-64 bg-green-600/10 dark:bg-green-600/20 bg-[url('/assets/images/bg/bg2.png')] bg-no-repeat bg-bottom bg-cover">
+    class="relative overflow-hidden md:h-screen pt-36 md:pb-48 pb-64 bg-blue-600/10 dark:bg-blue-600/20 bg-[url('/assets/images/bg/bg2.png')] bg-no-repeat bg-bottom bg-cover">
     <div class="container relative">
         <div class="grid grid-cols-1 items-center mt-10">
             <div class="text-center">
@@ -17,7 +17,7 @@
                         <input type="name" id="search_name" name="name"
                             class="rounded-full bg-white dark:bg-slate-900 shadow-sm dark:shadow-gray-700 !ps-12"
                             placeholder="City, Address, Zip :">
-                        <button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white !rounded-full">Find
+                        <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white !rounded-full">Find
                             Out</button>
                     </form>
                 </div>
@@ -31,7 +31,7 @@
                 class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500">
                 <img [src]="item.image" alt="">
                 <div class="p-4">
-                    <a [routerLink]="[]" class="text-xl font-medium hover:text-green-600">{{item.name}}</a>
+                    <a [routerLink]="[]" class="text-xl font-medium hover:text-blue-600">{{item.name}}</a>
                     <p class="text-slate-400 text-sm mt-1">{{item.title}}</p>
                 </div>
             </div>
@@ -51,18 +51,18 @@
             <div *ngFor="let item of about"
                 class="group relative lg:px-10 transition-all duration-500 ease-in-out rounded-xl bg-transparent overflow-hidden text-center">
                 <div class="relative overflow-hidden text-transparent -m-3">
-                    <i data-feather="hexagon" class="size-32 fill-green-600/5 mx-auto"></i>
+                    <i data-feather="hexagon" class="size-32 fill-blue-600/5 mx-auto"></i>
                     <div
-                        class="absolute top-2/4 -translate-y-2/4 start-0 end-0 mx-auto text-green-600 rounded-xl transition-all duration-500 ease-in-out text-4xl flex align-middle justify-center items-center">
+                        class="absolute top-2/4 -translate-y-2/4 start-0 end-0 mx-auto text-blue-600 rounded-xl transition-all duration-500 ease-in-out text-4xl flex align-middle justify-center items-center">
                         <img [src]="item.image" class="size-12" alt="">
                     </div>
                 </div>
                 <div class="mt-6">
-                    <a [routerLink]="item.link" class="text-xl font-medium hover:text-green-600">{{item.title}}</a>
+                    <a [routerLink]="item.link" class="text-xl font-medium hover:text-blue-600">{{item.title}}</a>
                     <p class="text-slate-400 mt-3">{{item.desc}}</p>
                     <div class="mt-4">
                         <a [routerLink]="item.link"
-                            class="btn btn-link text-green-600 hover:text-green-600 after:bg-green-600 transition duration-500">Read
+                            class="btn btn-link text-blue-600 hover:text-blue-600 after:bg-blue-600 transition duration-500">Read
                             More <i class="uil uil-arrow-right ms-1"></i></a>
                     </div>
                 </div>

@@ -37,34 +37,34 @@
                 <h1 class="text-2xl md:text-3xl font-semibold mt-4">{{ d.title }}</h1>
 
                 <p class="text-slate-500 dark:text-slate-400 mt-2 flex items-start">
-                    <i class="mdi mdi-map-marker-outline text-green-600 me-2 text-xl"></i>
+                    <i class="mdi mdi-map-marker-outline text-blue-600 me-2 text-xl"></i>
                     <span>{{ d.addressText }}</span>
                 </p>
 
                 <div class="stats-grid mt-6">
                     <div class="metric-card" *ngIf="showSizeFields()">
-                        <i class="mdi mdi-ruler-square-compass text-green-600"></i>
+                        <i class="mdi mdi-ruler-square-compass text-blue-600"></i>
                         <div>
                             <p class="label">Square Feet</p>
                             <p class="value">{{ d.squareFeet | number }}</p>
                         </div>
                     </div>
                     <div class="metric-card" *ngIf="showSizeFields()">
-                        <i class="mdi mdi-ruler text-green-600"></i>
+                        <i class="mdi mdi-ruler text-blue-600"></i>
                         <div>
                             <p class="label">Square Meter</p>
                             <p class="value">{{ d.squareMeter | number }}</p>
                         </div>
                     </div>
                     <div class="metric-card" *ngIf="showBedBathRooms()">
-                        <i class="mdi mdi-bed-king-outline text-green-600"></i>
+                        <i class="mdi mdi-bed-king-outline text-blue-600"></i>
                         <div>
                             <p class="label">Bedrooms</p>
                             <p class="value">{{ d.bedRooms }}</p>
                         </div>
                     </div>
                     <div class="metric-card" *ngIf="showBedBathRooms()">
-                        <i class="mdi mdi-shower text-green-600"></i>
+                        <i class="mdi mdi-shower text-blue-600"></i>
                         <div>
                             <p class="label">Bathrooms</p>
                             <p class="value">{{ d.bathRooms }}</p>
@@ -81,42 +81,42 @@
                     <h3 class="block-title">Property Details</h3>
                     <div class="feature-grid">
                         <div class="feature-item" *ngIf="showYearBuilt()">
-                            <i class="mdi mdi-calendar text-green-600"></i>
+                            <i class="mdi mdi-calendar text-blue-600"></i>
                             <span>Year Built</span>
                             <strong>{{ d.yearBuilt }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showNoOfStories()">
-                            <i class="mdi mdi-office-building-outline text-green-600"></i>
+                            <i class="mdi mdi-office-building-outline text-blue-600"></i>
                             <span>No. of Stories</span>
                             <strong>{{ d.noOfStories }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showFloorLevel()">
-                            <i class="mdi mdi-stairs text-green-600"></i>
+                            <i class="mdi mdi-stairs text-blue-600"></i>
                             <span>Floor Level</span>
                             <strong>{{ d.floorLevel }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showLandSize()">
-                            <i class="mdi mdi-texture-box text-green-600"></i>
+                            <i class="mdi mdi-texture-box text-blue-600"></i>
                             <span>Land Size (m²)</span>
                             <strong>{{ d.landSize }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showLandOnlyFields()">
-                            <i class="mdi mdi-vector-square text-green-600"></i>
+                            <i class="mdi mdi-vector-square text-blue-600"></i>
                             <span>Land Shape</span>
                             <strong>{{ getLandShapeLabel() }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showLandOnlyFields()">
-                            <i class="mdi mdi-map-legend text-green-600"></i>
+                            <i class="mdi mdi-map-legend text-blue-600"></i>
                             <span>Zoning</span>
                             <strong>{{ getZoningTypeLabel() }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showCeilingHeight()">
-                            <i class="mdi mdi-arrow-expand-vertical text-green-600"></i>
+                            <i class="mdi mdi-arrow-expand-vertical text-blue-600"></i>
                             <span>Ceiling Height</span>
                             <strong>{{ d.ceilingHeight }} m</strong>
                         </div>
                         <div class="feature-item" *ngIf="showBalconySize()">
-                            <i class="mdi mdi-balcony text-green-600"></i>
+                            <i class="mdi mdi-balcony text-blue-600"></i>
                             <span>Balcony Size</span>
                             <strong>{{ d.balconySize }} m²</strong>
                         </div>
@@ -166,17 +166,17 @@
 
                     <div class="feature-grid mt-4">
                         <div class="feature-item" *ngIf="d.ac">
-                            <i class="mdi mdi-fan text-green-600"></i>
+                            <i class="mdi mdi-fan text-blue-600"></i>
                             <span>AC Type</span>
                             <strong>{{ getAcTypeLabel() }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="d.ac">
-                            <i class="mdi mdi-wrench-cog-outline text-green-600"></i>
+                            <i class="mdi mdi-wrench-cog-outline text-blue-600"></i>
                             <span>AC Installation</span>
                             <strong>{{ getAcInstallationTypeLabel() }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showAmenities()">
-                            <i class="mdi mdi-floor-plan text-green-600"></i>
+                            <i class="mdi mdi-floor-plan text-blue-600"></i>
                             <span>Flooring</span>
                             <strong>{{ getFlooringTypeLabel() }}</strong>
                         </div>
@@ -205,7 +205,7 @@
                     </div>
                     <div class="feature-grid mt-4" *ngIf="d.solar">
                         <div class="feature-item">
-                            <i class="mdi mdi-sun-wireless-outline text-green-600"></i>
+                            <i class="mdi mdi-sun-wireless-outline text-blue-600"></i>
                             <span>Solar Type</span>
                             <strong>{{ getSolarTypeLabel() }}</strong>
                         </div>
@@ -223,7 +223,7 @@
                                 <p class="text-3xl font-bold text-slate-900 dark:text-white">$ {{ getPrimaryPrice() | number }}</p>
                                 <p class="text-xs text-slate-400 mt-1">Listing Price</p>
                             </div>
-                            <span class="bg-green-600/10 text-green-600 text-xs px-3 py-1 rounded-full">{{ getPriceBadge() }}</span>
+                            <span class="bg-blue-600/10 text-blue-600 text-xs px-3 py-1 rounded-full">{{ getPriceBadge() }}</span>
                         </div>
 
                         <ul class="list-none mt-5 space-y-2 text-sm">
@@ -266,17 +266,17 @@
                         </ul>
                     </div>
 
-                    <div class="rounded-xl border border-green-100 dark:border-slate-700 p-6 bg-white dark:bg-slate-900">
+                    <div class="rounded-xl border border-blue-100 dark:border-slate-700 p-6 bg-white dark:bg-slate-900">
                         <h6 class="text-lg font-semibold">Need More Info?</h6>
                         <p class="text-slate-500 dark:text-slate-400 text-sm mt-2">Ask questions, book a visit, or make an offer directly.</p>
 
                         <div class="mt-4 grid grid-cols-2 gap-2">
-                            <a [routerLink]="[]" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md w-full">Book Now</a>
-                            <a [routerLink]="[]" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md w-full">Offer Now</a>
+                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Book Now</a>
+                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Offer Now</a>
                         </div>
 
                         <div class="mt-4">
-                            <a [routerLink]="'/contact'" class="btn border border-green-600 text-green-600 hover:bg-green-600 hover:text-white rounded-md w-full">
+                            <a [routerLink]="'/contact'" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
                                 <i class="mdi mdi-phone-outline me-1"></i>
                                 Contact Us
                             </a>

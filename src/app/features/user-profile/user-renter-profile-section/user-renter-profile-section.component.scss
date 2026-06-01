@@ -66,15 +66,15 @@
   align-items: center;
   border-radius: 9999px;
   padding: 3px 8px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #dbe9ff;
+  color: #103e7b;
   font-size: 11px;
   font-weight: 700;
 }
 
 .current-address-card {
-  border-color: #93c5fd;
-  background: #eff6ff;
+  border-color: #bfd6ff;
+  background: #eef4ff;
 }
 
 .address-card-body {
@@ -279,13 +279,13 @@
   }
 
   .current-badge {
-    background: rgba(59, 130, 246, 0.2);
-    color: #93c5fd;
+    background: rgba(16, 62, 123, 0.2);
+    color: #bfd6ff;
   }
 
   .current-address-card {
-    border-color: #2563eb;
-    background: rgba(30, 64, 175, 0.22);
+    border-color: #103e7b;
+    background: rgba(10, 34, 64, 0.22);
   }
 
   .checkbox-row {
@@ -303,3 +303,4 @@
     background: #1e293b;
   }
 }
+

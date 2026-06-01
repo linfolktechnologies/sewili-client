@@ -28,15 +28,15 @@
                 <!-- Stats Pills -->
                 <div class="flex gap-4 pb-4">
                     <div class="text-center px-4 py-2 bg-white dark:bg-slate-900 rounded-xl shadow">
-                        <p class="text-xl font-bold text-green-600">{{agent.activeListings}}</p>
+                        <p class="text-xl font-bold text-blue-600">{{agent.activeListings}}</p>
                         <p class="text-xs text-slate-400">Listings</p>
                     </div>
                     <div class="text-center px-4 py-2 bg-white dark:bg-slate-900 rounded-xl shadow">
-                        <p class="text-xl font-bold text-green-600">{{agent.propertiesSold}}</p>
+                        <p class="text-xl font-bold text-blue-600">{{agent.propertiesSold}}</p>
                         <p class="text-xs text-slate-400">Sold</p>
                     </div>
                     <div class="text-center px-4 py-2 bg-white dark:bg-slate-900 rounded-xl shadow">
-                        <p class="text-xl font-bold text-green-600">{{agent.totalViews}}</p>
+                        <p class="text-xl font-bold text-blue-600">{{agent.totalViews}}</p>
                         <p class="text-xs text-slate-400">Views</p>
                     </div>
                 </div>
@@ -52,7 +52,7 @@
         <!-- Mobile Hamburger Toggle -->
         <div class="md:hidden flex justify-between items-center mb-4 bg-white dark:bg-slate-900 p-4 rounded-xl shadow">
             <h5 class="text-lg font-semibold">Menu</h5>
-            <button (click)="toggleSidebar()" class="text-gray-500 hover:text-green-600 focus:outline-none">
+            <button (click)="toggleSidebar()" class="text-gray-500 hover:text-blue-600 focus:outline-none">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                     xmlns="http://www.w3.org/2000/svg">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7">
@@ -72,57 +72,57 @@
                             alt="" onerror="this.src='assets/images/default-avatar.png'">
                         <h5 class="text-xl font-semibold mb-1">{{agent.name}}</h5>
                         <p class="text-slate-400 text-sm">{{agent.role}}</p>
-                        <p class="text-green-600 text-xs font-medium mt-1">{{agent.company.name}}</p>
-                        <p class="text-green-600 text-sm font-semibold mt-2">{{agent.activeListings}} Active Listings</p>
+                        <p class="text-blue-600 text-xs font-medium mt-1">{{agent.company.name}}</p>
+                        <p class="text-blue-600 text-sm font-semibold mt-2">{{agent.activeListings}} Active Listings</p>
                     </div>
 
                     <ul class="list-none sidebar-nav mb-0 flex-col flex p-4" id="navmenu-nav">
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/report"
-                                routerLinkActive="text-green-600 bg-gray-50 dark:bg-slate-800"
-                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-green-600 transition-all duration-300">
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
                                 <span class="me-2 text-[18px]"><i class="uil uil-dashboard"></i></span> Dashboard
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/listings"
-                                routerLinkActive="text-green-600 bg-gray-50 dark:bg-slate-800"
-                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-green-600 transition-all duration-300">
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
                                 <span class="me-2 text-[18px]"><i class="uil uil-estate"></i></span> Listings
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/renter-profile"
-                                routerLinkActive="text-green-600 bg-gray-50 dark:bg-slate-800"
-                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-green-600 transition-all duration-300">
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
                                 <span class="me-2 text-[18px]"><i class="uil uil-user-check"></i></span> Renter Profile
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/applications"
-                                routerLinkActive="text-green-600 bg-gray-50 dark:bg-slate-800"
-                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-green-600 transition-all duration-300">
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
                                 <span class="me-2 text-[18px]"><i class="uil uil-file-search-alt"></i></span> Applications
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/messages"
-                                routerLinkActive="text-green-600 bg-gray-50 dark:bg-slate-800"
-                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-green-600 transition-all duration-300">
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
                                 <span class="me-2 text-[18px]"><i class="uil uil-message"></i></span> Messages
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/notifications"
-                                routerLinkActive="text-green-600 bg-gray-50 dark:bg-slate-800"
-                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-green-600 transition-all duration-300">
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
                                 <span class="me-2 text-[18px]"><i class="uil uil-bell"></i></span> Notifications
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/settings"
-                                routerLinkActive="text-green-600 bg-gray-50 dark:bg-slate-800"
-                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-green-600 transition-all duration-300">
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
                                 <span class="me-2 text-[18px]"><i class="uil uil-setting"></i></span> Settings
                             </a>
                         </li>

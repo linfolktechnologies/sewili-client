@@ -4,7 +4,7 @@
       <h5 class="text-xl font-semibold">Rental Applications</h5>
       <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Properties you have already applied for, with live application progress.</p>
     </div>
-    <a [routerLink]="['/user-profile', 'renter-profile']" class="btn border border-green-600 text-green-600 hover:bg-green-600 hover:text-white rounded-md">
+    <a [routerLink]="['/user-profile', 'renter-profile']" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md">
       <i class="mdi mdi-account-details-outline me-1"></i>
       View Renter Profile
     </a>
@@ -23,21 +23,21 @@
 
       <div class="p-6">
         <div class="pb-4">
-          <span class="text-lg hover:text-green-600 font-medium ease-in-out duration-500">{{item.title}}</span>
+          <span class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{item.title}}</span>
           <p class="text-sm text-slate-400 mt-1"><i class="uil uil-map-marker me-1"></i>{{item.address}}</p>
         </div>
 
         <ul class="py-4 border-y border-slate-100 dark:border-gray-800 flex items-center list-none mb-0">
           <li class="flex items-center me-4">
-            <i class="uil uil-compress-arrows text-2xl me-2 text-green-600"></i>
+            <i class="uil uil-compress-arrows text-2xl me-2 text-blue-600"></i>
             <span>{{item.area}} {{item.areaUnit}}</span>
           </li>
           <li class="flex items-center me-4" *ngIf="item.bedrooms > 0">
-            <i class="uil uil-bed-double text-2xl me-2 text-green-600"></i>
+            <i class="uil uil-bed-double text-2xl me-2 text-blue-600"></i>
             <span>{{item.bedrooms}} Beds</span>
           </li>
           <li class="flex items-center" *ngIf="item.bathrooms > 0">
-            <i class="uil uil-bath text-2xl me-2 text-green-600"></i>
+            <i class="uil uil-bath text-2xl me-2 text-blue-600"></i>
             <span>{{item.bathrooms}} Baths</span>
           </li>
         </ul>
@@ -56,3 +56,4 @@
     </div>
   </div>
 </div>
+

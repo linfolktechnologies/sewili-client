@@ -50,15 +50,15 @@
 	}
 
 	&:hover {
-		border-color: #86efac;
-		background: #f0fdf4;
+		border-color: #7ea6e8;
+		background: #eef4ff;
 	}
 
 	&.active {
-		border-color: #16a34a;
-		background: #f0fdf4;
-		color: #166534;
-		box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.22);
+		border-color: #103e7b;
+		background: #eef4ff;
+		color: #103e7b;
+		box-shadow: 0 0 0 1px rgba(16, 62, 123, 0.22);
 	}
 }
 
@@ -104,8 +104,9 @@
 
 	.choice-chip.active,
 	.theme-tile.active {
-		border-color: #22c55e;
-		background: rgba(22, 163, 74, 0.2);
-		color: #86efac;
+		border-color: #103e7b;
+		background: rgba(16, 62, 123, 0.2);
+		color: #7ea6e8;
 	}
 }
+

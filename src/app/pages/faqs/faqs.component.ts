@@ -25,7 +25,7 @@ export class FaqsComponent {
     },
     {
       id: 2,
-      title: 'Do I need a designer to use Hously ?',
+      title: 'Do I need a designer to use our platform?',
       desc: 'There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form.'
     },
     {

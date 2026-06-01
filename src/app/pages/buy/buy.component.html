@@ -23,7 +23,7 @@
             <form class="relative max-w-2xl mx-auto">
                 <i data-feather="search" class="size-5 absolute top-[47%] -translate-y-1/2 start-4"></i>
                 <input type="name" id="search_name" name="name" class="rounded-md bg-white dark:bg-slate-900 shadow-sm dark:shadow-gray-700 !ps-12" placeholder="City, Address, Zip :">
-                <button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md">Search</button>
+                <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md">Search</button>
             </form>
         </div>
     </div>
@@ -43,8 +43,8 @@
         <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 mt-8 gap-[30px]">
             <div *ngFor="let item of benefitsData" class="group relative lg:px-10 transition-all duration-500 ease-in-out rounded-xl bg-transparent overflow-hidden text-center">
                 <div class="relative overflow-hidden text-transparent -m-3">
-                    <i data-feather="hexagon" class="size-32 fill-green-600/5 mx-auto"></i>
-                    <div class="absolute top-2/4 -translate-y-2/4 start-0 end-0 mx-auto text-green-600 rounded-xl transition-all duration-500 ease-in-out text-4xl flex align-middle justify-center items-center">
+                    <i data-feather="hexagon" class="size-32 fill-blue-600/5 mx-auto"></i>
+                    <div class="absolute top-2/4 -translate-y-2/4 start-0 end-0 mx-auto text-blue-600 rounded-xl transition-all duration-500 ease-in-out text-4xl flex align-middle justify-center items-center">
                         <i class={{item.icon}}></i>
                     </div>
                 </div>
@@ -64,22 +64,22 @@
                 <div class="sticky top-20">
                     <ul class="flex-column text-center p-6 bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 rounded-md">
                         <li role="presentation">
-                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-green-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800" [ngClass]="activeIndex=== 1 ? 'text-white bg-green-600 hover:text-white hover:bg-green-600' : '' " (click)="TabClick(1)">Pre Approval Letter</button>
+                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-blue-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800" [ngClass]="activeIndex=== 1 ? 'text-white bg-blue-600 hover:text-white hover:bg-blue-600' : '' " (click)="TabClick(1)">Pre Approval Letter</button>
                         </li>
                         <li role="presentation">
-                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-green-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 2 ? 'text-white bg-green-600 hover:text-white hover:bg-green-600' : '' " (click)="TabClick(2)">Schedule a Showing</button>
+                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-blue-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 2 ? 'text-white bg-blue-600 hover:text-white hover:bg-blue-600' : '' " (click)="TabClick(2)">Schedule a Showing</button>
                         </li>
                         <li role="presentation">
-                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-green-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 3 ? 'text-white bg-green-600 hover:text-white hover:bg-green-600' : '' " (click)="TabClick(3)">Submit an Offer</button>
+                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-blue-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 3 ? 'text-white bg-blue-600 hover:text-white hover:bg-blue-600' : '' " (click)="TabClick(3)">Submit an Offer</button>
                         </li>
                         <li role="presentation">
-                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-green-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 4 ? 'text-white bg-green-600 hover:text-white hover:bg-green-600' : '' " (click)="TabClick(4)">Property Inspection</button>
+                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-blue-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 4 ? 'text-white bg-blue-600 hover:text-white hover:bg-blue-600' : '' " (click)="TabClick(4)">Property Inspection</button>
                         </li>
                         <li role="presentation">
-                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-green-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 5 ? 'text-white bg-green-600 hover:text-white hover:bg-green-600' : '' " (click)="TabClick(5)">Appraisal</button>
+                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-blue-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 5 ? 'text-white bg-blue-600 hover:text-white hover:bg-blue-600' : '' " (click)="TabClick(5)">Appraisal</button>
                         </li>
                         <li role="presentation">
-                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-green-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 6 ? 'text-white bg-green-600 hover:text-white hover:bg-green-600' : '' " (click)="TabClick(6)">Closing Deal</button>
+                            <button class="px-4 py-2 text-base font-medium rounded-md w-full transition-all duration-500 ease-in-out hover:text-blue-600 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-slate-800 mt-3" [ngClass]="activeIndex=== 6 ? 'text-white bg-blue-600 hover:text-white hover:bg-blue-600' : '' " (click)="TabClick(6)">Closing Deal</button>
                         </li>
                     </ul>
                 </div>
@@ -91,42 +91,42 @@
                         <img [src]="'/assets/images/svg/Agent_Monochromatic.svg'" alt="">
                         <div class="mt-6">
                             <h5 class="font-medium text-xl">Pre Approval Letter</h5>
-                            <p class="text-slate-400 mt-3">Most buyers think the first step is finding their dream house, but the truth is finding the funding is the first step. Hously streamlines the Loan Pre-Approval process with our ecosystem of Premier Partners or simply upload your own Pre-Approval letter.</p>
+                            <p class="text-slate-400 mt-3">Most buyers think the first step is finding their dream house, but the truth is finding the funding is the first step. Our platform streamlines the Loan Pre-Approval process with a network of trusted partners or upload your own Pre-Approval letter.</p>
                         </div>
                     </div>
                     <div *ngIf="activeIndex === 2">
                         <img [src]="'/assets/images/svg/presentation_Flatline.svg'" alt="">
                         <div class="mt-6">
                             <h5 class="font-medium text-xl">Schedule a Showing</h5>
-                            <p class="text-slate-400 mt-3">Hously allows a buyer to schedule an instant showing and gain a private viewing without the need for multiple parties to be involved. You pick the time that works for you!</p>
+                            <p class="text-slate-400 mt-3">Schedule instant showings and gain private viewings without the need for multiple parties involved. You pick the time that works for you!</p>
                         </div>
                     </div>
                     <div *ngIf="activeIndex === 3">
                         <img [src]="'/assets/images/svg/session_Flatline.svg'" alt="">
                         <div class="mt-6">
                             <h5 class="font-medium text-xl">Submit an Offer</h5>
-                            <p class="text-slate-400 mt-3">Hously walks a buyer through the purchase agreement process making the paperwork appear effortless. With our custom workflows and progress analytics, you will always know where your purchase stands. No more phone tag and unreturned emails!</p>
+                            <p class="text-slate-400 mt-3">Walk through the purchase agreement process seamlessly with our custom workflows and progress analytics. Always know where your purchase stands with instant updates.</p>
                         </div>
                     </div>
                     <div *ngIf="activeIndex === 4">
                         <img [src]="'/assets/images/svg/Startup_Flatline.svg'" alt="">
                         <div class="mt-6">
                             <h5 class="font-medium text-xl">Property Inspection</h5>
-                            <p class="text-slate-400 mt-3">No one wants to buy a lemon. Book an inspection with a licensed inspector, then submit the repair requests all via the Hously platform.</p>
+                            <p class="text-slate-400 mt-3">No one wants to buy a lemon. Book an inspection with a licensed inspector and submit repair requests through our platform.</p>
                         </div>
                     </div>
                     <div *ngIf="activeIndex === 5">
                         <img [src]="'/assets/images/svg/team_Flatline.svg'" alt="">
                         <div class="mt-6">
                             <h5 class="font-medium text-xl">Appraisal</h5>
-                            <p class="text-slate-400 mt-3">Hously monitors the appraisal process ensuring the home you are purchasing meets or exceeds the price you are paying.</p>
+                            <p class="text-slate-400 mt-3">Monitor the appraisal process ensuring your home meets or exceeds the price you are paying.</p>
                         </div>
                     </div>
                     <div *ngIf="activeIndex === 6">
                         <img [src]="'/assets/images/svg/Team_meeting_Two.svg'" alt="">
                         <div class="mt-6">
                             <h5 class="font-medium text-xl">Closing Deal</h5>
-                            <p class="text-slate-400 mt-3">Finally the closing packet is sent to the Title office, and the day has come… You have Hously the home of your dreams!</p>
+                            <p class="text-slate-400 mt-3">Finally the closing packet is sent to the Title office, and the day has come… You have the home of your dreams!</p>
                         </div>
                     </div>
                 </div>

@@ -10,14 +10,14 @@
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: #86efac;
-    background: #f0fdf4;
+    border-color: #7ea6e8;
+    background: #eef4ff;
   }
 
   &.active {
-    border-color: #16a34a;
-    background: #f0fdf4;
-    box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.2);
+    border-color: #103e7b;
+    background: #eef4ff;
+    box-shadow: 0 0 0 1px rgba(16, 62, 123, 0.2);
   }
 }
 
@@ -26,7 +26,7 @@
   width: 10px;
   height: 10px;
   border-radius: 9999px;
-  background: #22c55e;
+  background: #103e7b;
   right: 0;
   bottom: 0;
   border: 2px solid #fff;
@@ -49,7 +49,7 @@
   margin-top: 2px;
   margin-bottom: 0;
   font-size: 12px;
-  color: #16a34a;
+  color: #103e7b;
   font-weight: 700;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .unread-pill {
-  background: #16a34a;
+  background: #103e7b;
   color: #fff;
   min-width: 20px;
   height: 20px;
@@ -133,7 +133,7 @@
   }
 
   &.outgoing {
-    background: #16a34a;
+    background: #103e7b;
     color: #fff;
     align-self: flex-end;
   }
@@ -164,7 +164,7 @@
 
     &:hover,
     &.active {
-      background: rgba(22, 163, 74, 0.2);
+      background: rgba(16, 62, 123, 0.2);
     }
   }
 
@@ -199,3 +199,4 @@
     flex-direction: column;
   }
 }
+

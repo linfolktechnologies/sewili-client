@@ -20,6 +20,17 @@
 @theme {
    --font-league: "League Spartan", "serif";
 
+   --color-blue-50: #eef4ff;
+   --color-blue-100: #dbe9ff;
+   --color-blue-200: #bfd6ff;
+   --color-blue-300: #9ebff6;
+   --color-blue-400: #7ea6e8;
+   --color-blue-500: #5b8fdc;
+   --color-blue-600: #103e7b;
+   --color-blue-700: #0d2e5c;
+   --color-blue-800: #0a2240;
+   --color-blue-900: #071530;
+
    --breakpoint-xs: 540px;
    --breakpoint-sm: 640px;
    --breakpoint-md: 720px;

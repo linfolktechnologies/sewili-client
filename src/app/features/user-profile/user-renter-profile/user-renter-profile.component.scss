@@ -19,8 +19,8 @@
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: #86efac;
-    background: #f0fdf4;
+    border-color: #7ea6e8;
+    background: #eef4ff;
     transform: translateY(-1px);
   }
 }
@@ -60,8 +60,8 @@
   flex-shrink: 0;
 
   &.complete {
-    background: #dcfce7;
-    color: #15803d;
+    background: #dbe9ff;
+    color: #103e7b;
   }
 
   &.draft {
@@ -110,8 +110,8 @@
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: #f0fdf4;
-    color: #16a34a;
+    background: #eef4ff;
+    color: #103e7b;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -129,7 +129,7 @@
 .progress-fill {
   height: 100%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #22c55e 0%, #15803d 100%);
+  background: linear-gradient(90deg, #103e7b 0%, #0a2240 100%);
 }
 
 :host-context(.dark) {
@@ -165,8 +165,8 @@
   }
 
   .profile-link:hover {
-    background: rgba(22, 163, 74, 0.12);
-    border-color: #16a34a;
+    background: rgba(16, 62, 123, 0.12);
+    border-color: #103e7b;
   }
 
   .profile-link.disabled-link:hover {
@@ -175,11 +175,12 @@
   }
 
   .completion-head i {
-    background: rgba(22, 163, 74, 0.2);
-    color: #86efac;
+    background: rgba(16, 62, 123, 0.2);
+    color: #7ea6e8;
   }
 
   .progress-track {
     background: #1e293b;
   }
 }
+

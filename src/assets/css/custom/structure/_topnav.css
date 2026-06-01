@@ -25,14 +25,14 @@
           li{
             &.active {
               > a {
-                @apply !text-green-600 dark:!text-green-600;
+                @apply !text-blue-600 dark:!text-blue-600;
               }
             }
           }
         }
         &.active {
           .menu-arrow {
-            @apply border-green-600 dark:border-green-600;
+            @apply border-blue-600 dark:border-blue-600;
           }
         }
       }
@@ -44,17 +44,17 @@
         .has-submenu {
           &:hover {
             > .submenu-arrow {
-              @apply border-green-600 dark:border-green-600;
+              @apply border-blue-600 dark:border-blue-600;
             }
           }
           .submenu {
             .has-submenu{
               &:hover {
                 .submenu-arrow {
-                  @apply border-green-600 dark:border-green-600;
+                  @apply border-blue-600 dark:border-blue-600;
                 }
                 > .submenu-arrow {
-                  @apply border-green-600 dark:border-green-600;
+                  @apply border-blue-600 dark:border-blue-600;
                 }
               }
             }
@@ -87,7 +87,7 @@
             @apply w-full top-[6px] -rotate-[45deg];
           }
           &:hover {
-            @apply bg-green-600;
+            @apply bg-blue-600;
           }
         }
       }
@@ -146,13 +146,13 @@
           @apply block text-slate-900 dark:text-white text-base bg-transparent font-medium tracking-[1px] leading-6 font-league px-[15px];
           &:hover, 
           &:active {
-            @apply text-green-600;
+            @apply text-blue-600;
           }
         }
         &:hover, 
         &.active{
           > a {
-            @apply !text-green-600 dark:!text-green-600;
+            @apply !text-blue-600 dark:!text-blue-600;
           }
         }
         .submenu.megamenu {
@@ -191,10 +191,10 @@
           &:hover, 
           &.active{
             > a {
-              @apply text-green-600;
+              @apply text-blue-600;
             }
             > .menu-arrow {
-              @apply border-green-600 dark:border-green-600;
+              @apply border-blue-600 dark:border-blue-600;
             }
           }
         }
@@ -222,20 +222,20 @@
             }
             &.active {
               > a {
-                @apply !text-green-600 dark:!text-green-600;
+                @apply !text-blue-600 dark:!text-blue-600;
               }
             }
             &:hover, 
             &.active{
               > .menu-arrow {
-                @apply !border-green-600;
+                @apply !border-blue-600;
               }
             }
             
             &:hover, 
             &.active {
               > a {
-                @apply !text-green-600 dark:!text-green-600;
+                @apply !text-blue-600 dark:!text-blue-600;
               }
             }
           }
@@ -317,7 +317,7 @@
               transition: all 0.3s;
               @apply block py-[10px] px-5 clear-both whitespace-nowrap text-[16px] tracking-[0.04em] font-normal text-slate-900 dark:text-white leading-[17px];
               &:hover {
-                @apply !text-green-600 dark:!text-green-600;
+                @apply !text-blue-600 dark:!text-blue-600;
               }
             }
             ul {
@@ -344,13 +344,13 @@
         }
         &:hover {
           > .menu-arrow {
-            @apply border-green-600 dark:border-green-600;
+            @apply border-blue-600 dark:border-blue-600;
           }
         }
         &:hover, 
         &.active{
           > a {
-            @apply !text-green-600 dark:!text-green-600;
+            @apply !text-blue-600 dark:!text-blue-600;
           }
         }
         &.last-elements{
@@ -490,7 +490,7 @@
         > a:hover,
         .submenu li a:hover,
         &.has-submenu.open > a {
-          @apply text-green-600;
+          @apply text-blue-600;
         }
       }
     }
@@ -521,7 +521,7 @@
       }
       &.active {
         a {
-          @apply text-green-600;
+          @apply text-blue-600;
         }
       }
     }
@@ -620,7 +620,7 @@
           .navbar-link {
             @apply text-[15px] font-semibold;
             &.active{
-              @apply text-green-600;
+              @apply text-blue-600;
             }
             .navbar-icon {
               @apply text-lg me-[6px];
@@ -629,20 +629,20 @@
           &:hover,
           &.active {
             .navbar-link {
-              @apply text-green-600;
+              @apply text-blue-600;
             }
           }
     }
     li{
       &.active {
         a {
-          @apply text-green-600;
+          @apply text-blue-600;
         }
       }
       &.account-menu.active,
       &.account-menu:hover{
         .navbar-link {
-          @apply !bg-green-600 !text-white dark:!text-slate-900;
+          @apply !bg-blue-600 !text-white dark:!text-slate-900;
         }
       }
     }

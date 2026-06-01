@@ -41,8 +41,8 @@
 	width: 34px;
 	height: 34px;
 	border-radius: 10px;
-	background: #f0fdf4;
-	color: #16a34a;
+	background: #eef4ff;
+	color: #103e7b;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -52,7 +52,7 @@
 .kpi-change {
 	font-size: 12px;
 	font-weight: 700;
-	color: #16a34a;
+	color: #103e7b;
 }
 
 .kpi-label {
@@ -83,14 +83,14 @@
 
 .line-path {
 	fill: none;
-	stroke: #16a34a;
+	stroke: #103e7b;
 	stroke-width: 2.4;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 
 .line-area {
-	fill: rgba(22, 163, 74, 0.16);
+	fill: rgba(16, 62, 123, 0.16);
 	stroke: none;
 }
 
@@ -126,14 +126,14 @@
 .bar-fill {
 	width: 100%;
 	border-radius: 8px;
-	background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+	background: linear-gradient(180deg, #103e7b 0%, #0a2240 100%);
 }
 
 .bar-value {
 	margin: 8px 0 0;
 	font-size: 12px;
 	font-weight: 700;
-	color: #166534;
+	color: #103e7b;
 }
 
 .bar-label {
@@ -176,8 +176,8 @@ table {
 	padding: 3px 10px;
 	font-size: 11px;
 	font-weight: 700;
-	color: #166534;
-	background: #dcfce7;
+	color: #103e7b;
+	background: #dbe9ff;
 
 	&.medium {
 		color: #92400e;
@@ -214,8 +214,8 @@ table {
 	}
 
 	.kpi-icon {
-		background: rgba(22, 163, 74, 0.2);
-		color: #86efac;
+		background: rgba(16, 62, 123, 0.2);
+		color: #7ea6e8;
 	}
 
 	.line-chart-wrap,
@@ -229,3 +229,4 @@ table {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
+

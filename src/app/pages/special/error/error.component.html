@@ -1,4 +1,4 @@
-<section class="relative bg-green-600/5">
+<section class="relative bg-blue-600/5">
     <div class="container-fluid relative">
         <div class="grid grid-cols-1">
             <div class="flex flex-col min-h-screen justify-center md:px-10 py-10 px-4">
@@ -11,11 +11,14 @@
                     <p class="text-slate-400">Whoops, this is embarassing. <br> Looks like the page you were looking for wasn't found.</p>
                     
                     <div class="mt-4">
-                        <a [routerLink]="'/'" class="btn bg-green-600 hover:bg-green-700 border-green-600 hover:border-green-700 text-white rounded-md">Back to Home</a>
+                        <a [routerLink]="'/'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md">Back to Home</a>
                     </div>
                 </div>
                 <div class="text-center">
-                    <p class="mb-0 text-slate-400">© <script>document.write(new Date().getFullYear())</script> Hously. Design & Develop with <i class="mdi mdi-heart text-red-600"></i> by <a href="https://shreethemes.in/" target="_blank" class="text-reset">Shreethemes</a>.</p>
+                    <div class="flex items-center justify-center gap-2">
+                      <img src="assets/images/linfolk-logo.png" alt="Linfolk Technologies" class="h-6">
+                      <p class="mb-0 text-slate-400">© <script>document.write(new Date().getFullYear())</script> Linfolk Technologies Pty Ltd. All rights reserved.</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -23,5 +26,6 @@
 </section>
 
 <div class="fixed bottom-3 end-3 z-10">
-    <a [routerLink]="'/'" class="back-button btn btn-icon bg-green-600 hover:bg-green-700 text-white !rounded-full"><i data-feather="arrow-left" class="size-4"></i></a>
+    <a [routerLink]="'/'" class="back-button btn btn-icon bg-blue-600 hover:bg-blue-700 text-white !rounded-full"><i data-feather="arrow-left" class="size-4"></i></a>
 </div>
+

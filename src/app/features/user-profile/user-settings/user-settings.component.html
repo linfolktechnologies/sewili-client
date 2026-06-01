@@ -7,7 +7,7 @@
 	<form class="space-y-6" (ngSubmit)="saveSettings()">
 		<section class="setting-card">
 			<div class="setting-head">
-				<i class="mdi mdi-translate text-green-600"></i>
+				<i class="mdi mdi-translate text-blue-600"></i>
 				<div>
 					<h6>Language Settings</h6>
 					<p>Select the language of the site interface.</p>
@@ -24,7 +24,7 @@
 
 		<section class="setting-card">
 			<div class="setting-head">
-				<i class="mdi mdi-ruler-square-compass text-green-600"></i>
+				<i class="mdi mdi-ruler-square-compass text-blue-600"></i>
 				<div>
 					<h6>Dimensions</h6>
 					<p>Select your preferred unit for area and measurement values.</p>
@@ -47,7 +47,7 @@
 
 		<section class="setting-card">
 			<div class="setting-head">
-				<i class="mdi mdi-theme-light-dark text-green-600"></i>
+				<i class="mdi mdi-theme-light-dark text-blue-600"></i>
 				<div>
 					<h6>Preferred Theme</h6>
 					<p>Choose how the application should look for your account.</p>
@@ -70,7 +70,7 @@
 
 		<section class="setting-card">
 			<div class="setting-head">
-				<i class="mdi mdi-shield-lock-outline text-green-600"></i>
+				<i class="mdi mdi-shield-lock-outline text-blue-600"></i>
 				<div>
 					<h6>Privacy</h6>
 					<p>Control how your contact number appears to buyers initially.</p>
@@ -86,10 +86,11 @@
 		</section>
 
 		<div class="flex justify-end">
-			<button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md px-8" [disabled]="isSaving">
+			<button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-8" [disabled]="isSaving">
 				<i class="mdi mdi-content-save-outline me-1"></i>
 				{{ isSaving ? 'Saving...' : 'Save Preferences' }}
 			</button>
 		</div>
 	</form>
 </div>
+

@@ -22,9 +22,9 @@
   }
 
   &.shortlisted {
-    background: rgba(22, 163, 74, 0.18);
-    color: #166534;
-    border: 1px solid rgba(22, 163, 74, 0.3);
+    background: rgba(16, 62, 123, 0.18);
+    color: #103e7b;
+    border: 1px solid rgba(16, 62, 123, 0.3);
   }
 
   &.inspection-booked {
@@ -45,7 +45,7 @@
     }
 
     &.shortlisted {
-      color: #86efac;
+      color: #7ea6e8;
     }
 
     &.inspection-booked {
@@ -53,3 +53,4 @@
     }
   }
 }
+

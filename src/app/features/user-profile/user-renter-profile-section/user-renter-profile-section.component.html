@@ -5,7 +5,7 @@
       <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="currentSection.description">{{ currentSection.description }}</p>
       <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="!currentSection.description">Complete this section to improve your renter profile and reuse it for applications.</p>
     </div>
-    <a [routerLink]="['/user-profile', 'renter-profile']" class="btn border border-green-600 text-green-600 hover:bg-green-600 hover:text-white rounded-md">
+    <a [routerLink]="['/user-profile', 'renter-profile']" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md">
       <i class="mdi mdi-arrow-left me-1"></i>
       Back to Renter Profile
     </a>
@@ -171,11 +171,11 @@
 
     <div class="flex justify-end gap-3" *ngIf="isAddressHistorySection">
       <button type="button" class="btn border border-slate-300 rounded-md" *ngIf="editingAddressId" (click)="cancelAddressEdit()">Cancel Edit</button>
-      <button type="button" class="btn border border-green-600 text-green-700 rounded-md" (click)="addOrUpdateAddress()">
+      <button type="button" class="btn border border-blue-600 text-blue-700 rounded-md" (click)="addOrUpdateAddress()">
         <i class="mdi" [ngClass]="editingAddressId ? 'mdi-pencil' : 'mdi-plus'"></i>
         {{ editingAddressId ? 'Update Address' : 'Add Address' }}
       </button>
-      <button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md px-8">
+      <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-8">
         <i class="mdi mdi-content-save-outline me-1"></i>
         Save Section
       </button>
@@ -194,7 +194,7 @@
     </div>
 
     <div class="flex justify-end" *ngIf="!isAddressHistorySection">
-      <button type="submit" class="btn bg-green-600 hover:bg-green-700 text-white rounded-md px-8">
+      <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-8">
         <i class="mdi mdi-content-save-outline me-1"></i>
         Save Section
       </button>
@@ -222,3 +222,4 @@
     </div>
   </div>
 </div>
+

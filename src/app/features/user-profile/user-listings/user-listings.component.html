@@ -32,21 +32,21 @@
             
             <div class="p-6">
                 <div class="pb-4">
-                    <span class="text-lg hover:text-green-600 font-medium ease-in-out duration-500">{{item.title}}</span>
+                    <span class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{item.title}}</span>
                     <p class="text-sm text-slate-400 mt-1"><i class="uil uil-map-marker me-1"></i>{{item.address}}</p>
                 </div>
 
                 <ul class="py-4 border-y border-slate-100 dark:border-gray-800 flex items-center list-none mb-0">
                     <li class="flex items-center me-4">
-                        <i class="uil uil-compress-arrows text-2xl me-2 text-green-600"></i>
+                        <i class="uil uil-compress-arrows text-2xl me-2 text-blue-600"></i>
                         <span>{{item.area}} {{item.areaUnit}}</span>
                     </li>
                     <li class="flex items-center me-4" *ngIf="item.bedrooms > 0">
-                        <i class="uil uil-bed-double text-2xl me-2 text-green-600"></i>
+                        <i class="uil uil-bed-double text-2xl me-2 text-blue-600"></i>
                         <span>{{item.bedrooms}} Beds</span>
                     </li>
                     <li class="flex items-center" *ngIf="item.bathrooms > 0">
-                        <i class="uil uil-bath text-2xl me-2 text-green-600"></i>
+                        <i class="uil uil-bath text-2xl me-2 text-blue-600"></i>
                         <span>{{item.bathrooms}} Baths</span>
                     </li>
                 </ul>
@@ -80,3 +80,4 @@
         <!-- End Property Cards -->
     </div>
 </div>
+

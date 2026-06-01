@@ -3,7 +3,7 @@
 /*===============================*/
 .filter-search-form {
     .icons {
-        @apply absolute top-[48%] -translate-y-1/2 start-3 z-1 text-green-600 text-[20px];
+        @apply absolute top-[48%] -translate-y-1/2 start-3 z-1 text-blue-600 text-[20px];
     }
     /* .filter-input-box
         @apply bg-gray-50 dark:!bg-slate-800;

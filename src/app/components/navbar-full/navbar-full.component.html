@@ -19,16 +19,16 @@
 
         <ul class="buy-button list-none mb-0">
             <li *ngIf="!isLoggedIn" class="inline mb-0">
-                <a [routerLink]="'/auth/login'" class="btn btn-icon bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
+                <a [routerLink]="'/auth/login'" class="btn btn-icon bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
             </li>
             <li *ngIf="isLoggedIn" class="inline mb-0 relative nav-quick-icon">
-                <a [routerLink]="['/user-profile', 'messages']" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-green-600 dark:hover:text-green-400">
+                <a [routerLink]="['/user-profile', 'messages']" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400">
                     <i class="mdi mdi-message-outline text-[20px]"></i>
                 </a>
                 <span class="nav-tooltip">Messages</span>
             </li>
             <li *ngIf="isLoggedIn" class="inline mb-0 relative group nav-quick-icon">
-                <a [routerLink]="['/user-profile', 'notifications']" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-green-600 dark:hover:text-green-400 relative inline-flex items-center justify-center">
+                <a [routerLink]="['/user-profile', 'notifications']" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 relative inline-flex items-center justify-center">
                     <i class="mdi mdi-bell-outline text-[20px]"></i>
                     <span class="notify-dot" *ngIf="unreadNotificationsCount > 0">{{ unreadNotificationsCount }}</span>
                 </a>
@@ -37,7 +37,7 @@
                 <div class="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden notification-menu">
                     <div class="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
                         <h6 class="font-semibold text-sm">Notifications</h6>
-                        <span class="text-xs text-green-600 font-medium">{{ unreadNotificationsCount }} new</span>
+                        <span class="text-xs text-blue-600 font-medium">{{ unreadNotificationsCount }} new</span>
                     </div>
                     <ul class="max-h-80 overflow-auto">
                         <li *ngFor="let item of notifications">
@@ -56,7 +56,7 @@
                         </li>
                     </ul>
                     <div class="px-4 py-2 border-t border-gray-100 dark:border-slate-800">
-                        <a [routerLink]="['/user-profile', 'notifications']" class="text-xs text-green-600 hover:text-green-700 font-medium">View all notifications</a>
+                        <a [routerLink]="['/user-profile', 'notifications']" class="text-xs text-blue-600 hover:text-blue-700 font-medium">View all notifications</a>
                     </div>
                 </div>
             </li>
@@ -76,7 +76,7 @@
                 </div>
             </li>
             <li *ngIf="!isLoggedIn"  class="sm:inline ps-1 mb-0 hidden">
-                <a [routerLink]="'/auth/signup'" class="btn bg-green-600 hover:bg-green-700 border-green-600 dark:border-green-600 text-white !rounded-full">Signup</a>
+                <a [routerLink]="'/auth/signup'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full">Signup</a>
             </li>
         </ul>
 
@@ -140,4 +140,5 @@
         </div>
     </div>
 </nav>
+
 
