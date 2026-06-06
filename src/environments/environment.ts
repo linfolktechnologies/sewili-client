@@ -4,9 +4,10 @@
 
 export const environment = {
   production: false,
-  baseUrl: 'http://127.0.0.1:7001/api/',
-  authUrl: 'http://127.0.0.1:7001/api/',
-  advertUrl: 'http://127.0.0.1:7003/api/',
+  baseUrl: 'http://localhost:8080/auth-api/',
+  authUrl: 'http://localhost:8080/auth-api/',
+  advertUrl: 'http://localhost:8080/advert-api/',
+  propertyUrl: 'http://localhost:8080/property-api/',
   addressUrl: 'http://127.0.0.1:7002/api/',
   mediaUrl: 'http://127.0.0.1:7005/api/',
   hubUrl: 'https://localhost:5001/hubs/',

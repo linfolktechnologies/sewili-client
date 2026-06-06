@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { environment } from '../../../environments/environment.docker';
+import { environment } from '../../../environments/environment';
 import { Observable } from 'rxjs';
 import { ResponseModel } from '../../shared/models/response.mode';
 import { RequestModel } from '../../shared/models/request.model';
