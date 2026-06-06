@@ -4,6 +4,7 @@ export const environment = {
   authUrl: "https://sewili-develop-h9e2bwg9fxawacgh.southeastasia-01.azurewebsites.net/api/",
   advertUrl: "https://sewili-develop-h9e2bwg9fxawacgh.southeastasia-01.azurewebsites.net/api/",
   propertyUrl: "https://sewili-develop-h9e2bwg9fxawacgh.southeastasia-01.azurewebsites.net/api/",
+  addressUrl: "https://api.sewili.com/addressbook-api/",
   hubUrl: "https://linfolk.azurewebsites.net/v1/hubs/",
   dockerUrl: "https://localhost:44331/api/",
   dockerHubUrl: "https://localhost:44331/hubs/",
