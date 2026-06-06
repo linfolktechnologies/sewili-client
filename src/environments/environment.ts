@@ -8,7 +8,7 @@ export const environment = {
   authUrl: 'https://api.sewili.com/auth-api/',
   advertUrl: 'https://api.sewili.com/advert-api/',
   propertyUrl: 'https://api.sewili.com/property-api/',
-  addressUrl: 'http://127.0.0.1:7002/api/',
+  addressUrl: 'https://api.sewili.com/addressbook-api/',
   mediaUrl: 'http://127.0.0.1:7005/api/',
   hubUrl: 'https://localhost:5001/hubs/',
   dockerUrl: 'https://localhost:8081/api/',
