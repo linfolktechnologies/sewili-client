@@ -4,21 +4,23 @@
         <p class="text-slate-400 max-w-xl mx-auto">A great plateform to buy, sell and rent your properties without any agent or commisions.</p>
     </div>
 
-    <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 mt-8 gap-[30px]">
-        <div *ngFor="let item of propertylist" class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500">
-            <div class="relative">
-                <img [src]="item.image"alt="">
+    <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 mt-8 gap-[24px]">
+        <div *ngFor="let item of displayedProperties"
+            class="group property-card rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500"
+            [class.property-card--compact]="compactMode">
+            <div class="relative property-card-media">
+                <img [src]="item.image" alt="Property image" loading="lazy" (error)="onCardImageError($event)">
                 <div class="absolute top-4 end-4">
                     <a [routerLink]="[]" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i class="mdi mdi-heart text-[20px]"></i></a>
                 </div>
             </div>
 
-            <div class="p-6">
-                <div class="pb-6">
-                    <a [routerLink]="'/property-detail'" class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{item.name}}</a>
+            <div class="property-card-body" [class.p-6]="!compactMode" [class.p-4]="compactMode">
+                <div class="property-card-title-wrap" [class.pb-6]="!compactMode" [class.pb-3]="compactMode">
+                    <a [routerLink]="item.detailLink || '/property-detail'" class="property-card-title text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{item.name}}</a>
                 </div>
 
-                <ul class="py-6 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
+                <ul class="property-meta py-4 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
                     <li class="flex items-center me-4">
                         <i class="uil uil-compress-arrows text-2xl me-2 text-blue-600"></i>
                         <span>{{item.sqf}}</span>
@@ -35,13 +37,13 @@
                     </li>
                 </ul>
 
-                <ul class="pt-6 flex justify-between items-center list-none">
-                    <li>
+                <ul class="property-card-footer pt-4 flex justify-between items-center list-none">
+                    <li class="property-card-price">
                         <span class="text-slate-400">Price</span>
-                        <p class="text-lg font-medium">{{item.price}}</p>
+                        <p class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{item.price}}</p>
                     </li>
 
-                    <li>
+                    <li *ngIf="!compactMode">
                         <span class="text-slate-400">Rating</span>
                         <ul class="text-lg font-medium text-amber-400 list-none">
                             <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
@@ -51,6 +53,12 @@
                             <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
                             <li class="inline text-black dark:text-white">5.0(30)</li>
                         </ul>
+                    </li>
+
+                    <li *ngIf="compactMode" class="property-card-cta">
+                        <a [routerLink]="item.detailLink || '/property-detail'" class="btn btn-sm border border-blue-600 text-blue-700 hover:bg-blue-600 hover:text-white rounded-md whitespace-nowrap">
+                            View Details
+                        </a>
                     </li>
                 </ul>
             </div>

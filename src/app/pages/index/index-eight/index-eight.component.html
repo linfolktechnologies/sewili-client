@@ -1,20 +1,87 @@
 <app-navbar-full/>
 
-<section class="relative overflow-hidden md:h-screen pt-36 md:pb-48 pb-64 bg-blue-600/10 dark:bg-blue-600/20 bg-[url('/assets/images/bg/bg2.png')] bg-no-repeat bg-bottom bg-cover">
-    <div class="container relative">
-        <div class="grid grid-cols-1 items-center mt-10">
-            <div class="text-center">
-                <h1 class="font-bold lg:leading-normal leading-normal text-4xl lg:text-5xl mb-6">Explore Listings and <br> Make Move Today</h1>
-                <p class="text-slate-400 text-xl max-w-xl mx-auto">A great plateform to buy, sell and rent your properties without any agent or commisions.</p>
+<section class="hero-shell relative overflow-hidden pt-32 pb-20 md:pt-36 md:pb-24">
+    <div class="hero-atmosphere" aria-hidden="true"></div>
+    <div class="container relative z-10">
+        <div class="grid lg:grid-cols-12 grid-cols-1 gap-8 items-center">
+            <div class="lg:col-span-7">
+                <p class="eyebrow mb-4">Future-ready real estate decisions</p>
+                <h1 class="font-bold leading-tight text-4xl md:text-5xl lg:text-6xl mb-6">
+                    Find a place that feels right, with the facts that make it clear.
+                </h1>
+                <p class="hero-copy text-lg max-w-2xl">
+                    Sewili helps people buy, rent and list with less uncertainty by combining trustworthy profiles,
+                    informative listings, and decision-first workflows.
+                </p>
 
-                <div class="subcribe-form z-1 max-w-2xl mx-auto mt-8">
-                    <form class="relative">
-                        <i data-feather="search" class="size-5 absolute top-[47%] -translate-y-1/2 start-4"></i>
-                        <input type="name" id="search_name" name="name" class="rounded-full bg-white dark:bg-slate-900 shadow-sm dark:shadow-gray-700 !ps-12" placeholder="City, Address, Zip :">
-                        <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white !rounded-full">Find Out</button>
-                    </form>
+                <div class="hero-cta-row mt-8">
+                    <a [routerLink]="['/advert', 'explore']" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-full px-8">
+                        Explore Listings
+                    </a>
+                    <a [routerLink]="['/property', 'add']" class="btn border border-blue-600 text-blue-700 hover:bg-blue-50 rounded-full px-8">
+                        List Your Property
+                    </a>
+                </div>
+
+                <div class="hero-signal-strip mt-8">
+                    <div class="signal-item">
+                        <i class="mdi mdi-shield-check-outline"></i>
+                        <span>Verification-focused profile flow</span>
+                    </div>
+                    <div class="signal-item">
+                        <i class="mdi mdi-chart-line"></i>
+                        <span>Context-led decision support</span>
+                    </div>
+                    <div class="signal-item">
+                        <i class="mdi mdi-clock-fast"></i>
+                        <span>Faster qualified inquiries</span>
+                    </div>
                 </div>
             </div>
+
+            <div class="lg:col-span-5">
+                <article class="market-brief-card">
+                    <h5>Market Confidence Snapshot</h5>
+                    <p>
+                        Clear information reduces decision fatigue. When buyers and renters see complete details,
+                        they commit faster and compare more rationally.
+                    </p>
+
+                    <div class="brief-grid mt-6">
+                        <div>
+                            <h4>83%</h4>
+                            <span>prefer complete listings</span>
+                        </div>
+                        <div>
+                            <h4>2.4x</h4>
+                            <span>more likely to inquire</span>
+                        </div>
+                        <div>
+                            <h4>Lower</h4>
+                            <span>choice anxiety with guided flows</span>
+                        </div>
+                        <div>
+                            <h4>Higher</h4>
+                            <span>trust with document-backed sections</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="relative md:py-14 py-10">
+    <div class="container relative">
+        <div class="grid lg:grid-cols-3 grid-cols-1 gap-6">
+            <article class="intent-card" *ngFor="let card of intentCards">
+                <div class="intent-icon"><i class="mdi" [ngClass]="card.icon"></i></div>
+                <h5>{{ card.title }}</h5>
+                <p>{{ card.description }}</p>
+                <a [routerLink]="card.link" class="btn btn-link text-blue-700 hover:text-blue-600 px-0">
+                    {{ card.cta }} <i class="mdi mdi-arrow-right"></i>
+                </a>
+            </article>
         </div>
     </div>
 </section>
@@ -23,8 +90,8 @@
     <app-categories-two/>
     <div class="container relative lg:mt-24 mt-16">
         <div class="grid grid-cols-1 pb-8 text-center">
-            <h3 class="mb-4 md:text-3xl md:leading-normal text-2xl leading-normal font-semibold">What We Do?</h3>
-            <p class="text-slate-400 max-w-xl mx-auto">A great plateform to buy, sell and rent your properties without any agent or commisions.</p>
+            <h3 class="mb-4 md:text-3xl md:leading-normal text-2xl leading-normal font-semibold">Why People Choose Sewili</h3>
+            <p class="text-slate-500 max-w-2xl mx-auto">Built around trust, clarity and behavioral insight so users can move from browsing to confident action with fewer doubts.</p>
         </div>
 
         <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 mt-8 gap-[30px]">
@@ -44,8 +111,63 @@
                 </div>
             </div>
         </div>
+
+        <div class="grid lg:grid-cols-3 grid-cols-1 gap-6 mt-12">
+            <article class="trust-card" *ngFor="let signal of trustSignals">
+                <i class="mdi" [ngClass]="signal.icon"></i>
+                <h5>{{ signal.title }}</h5>
+                <p>{{ signal.description }}</p>
+            </article>
+        </div>
     </div>
-    <app-properties/>
+</section>
+
+<section class="relative pb-16 md:pb-24">
+    <div class="container relative">
+        <div class="grid grid-cols-1">
+            <div class="w-full">
+                <div class="grid grid-cols-1 pb-8">
+                    <h3 class="mb-3 md:text-3xl text-2xl font-semibold">Featured Listings With Better Context</h3>
+                    <p class="text-slate-500">Discover high-intent opportunities with complete listing details and stronger trust cues.</p>
+                </div>
+                <app-properties [propertylist]="featuredProperties" [compactMode]="true"/>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="relative md:pb-24 pb-16">
+    <div class="container relative">
+        <div class="grid lg:grid-cols-12 grid-cols-1 gap-8 items-start">
+            <div class="lg:col-span-6">
+                <h3 class="mb-4 md:text-3xl text-2xl font-semibold">A Simpler Journey, Designed For Real Decisions</h3>
+                <p class="text-slate-500">The flow below reduces uncertainty and keeps users progressing with confidence at each step.</p>
+                <div class="journey-steps mt-8">
+                    <article class="journey-step" *ngFor="let step of journeySteps">
+                        <span class="journey-no">{{ step.step }}</span>
+                        <div>
+                            <h6>{{ step.title }}</h6>
+                            <p>{{ step.description }}</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <div class="lg:col-span-6">
+                <div class="neighborhood-panel">
+                    <h5>Neighborhood Intelligence Signals</h5>
+                    <p class="text-slate-500">Better real estate decisions happen when emotional preference is balanced with practical context.</p>
+                    <div class="neighborhood-item" *ngFor="let item of neighborhoodSignals">
+                        <div class="neighborhood-head">
+                            <strong>{{ item.title }}</strong>
+                            <span class="trend-pill" [ngClass]="item.indicator === 'positive' ? 'trend-positive' : 'trend-neutral'">{{ item.trend }}</span>
+                        </div>
+                        <p>{{ item.detail }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </section>
 
 <section class="relative py-24 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-fixed bg-cover">
@@ -66,6 +188,9 @@
 
 <section class="pt-10">
     <div class="container relative">
+        <div class="text-center mb-6">
+            <p class="text-slate-500">Trusted by product and growth teams building better property experiences</p>
+        </div>
         <div class="grid md:grid-cols-6 grid-cols-2 justify-center gap-[30px]">
             <div *ngFor="let item of logoImage" class="mx-auto py-4">
                 <img [src]="item" class="h-6" alt="">

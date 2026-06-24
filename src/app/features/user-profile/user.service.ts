@@ -1,8 +1,23 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ResponseModel } from '../../shared/models/response.mode';
+import {
+  DocumentFileItemInput,
+  DocumentFileItemRequest,
+  RenterProfileSummaryDto,
+  SaveRenterProfileAddressesInput,
+  SaveRenterProfileAddressesRequest,
+  SaveRenterProfileEmploymentInput,
+  SaveRenterProfileEmploymentRequest,
+  SaveRenterProfileFinancesInput,
+  SaveRenterProfileFinancesRequest,
+  SaveRenterProfileIdentityInput,
+  SaveRenterProfileIdentityRequest,
+  SaveRenterProfilePersonalDetailsInput,
+  SaveRenterProfilePersonalDetailsRequest
+} from '../../shared/models/renter-profile.model';
 import { RequestModel } from '../../shared/models/request.model';
 import { User } from '../../shared/models/user.model';
 
@@ -67,7 +82,7 @@ export class UserService {
 
   getRecoveryRight(requestForm: any): Observable<ResponseModel> {
     return this.http.post<ResponseModel>(
-      this.baseUrl + 'user/RecieveCode',
+      this.baseUrl + 'auth/RecieveCode',
       requestForm
     );
   }
@@ -124,5 +139,267 @@ export class UserService {
       this.baseUrl + 'user/UpdateFirstTimeLogin',
       null
     );
+  }
+
+  getRenterProfile(): Observable<RenterProfileSummaryDto> {
+    return this.http
+      .get<any>(environment.userUrl + 'renterProfile/getRenterProfile')
+      .pipe(map(response => this.mapRenterProfileSummaryResponse(response)));
+  }
+
+  saveAddresses(input: SaveRenterProfileAddressesInput): Observable<any> {
+    return this.http.post<any>(
+      environment.userUrl + 'renterProfile/addAddresses',
+      this.mapSaveAddressesRequest(input)
+    );
+  }
+
+  savePersonalDetails(input: SaveRenterProfilePersonalDetailsInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/addPersonalDetails',
+      this.mapSavePersonalDetailsRequest(input)
+    );
+  }
+
+  saveEmployment(input: SaveRenterProfileEmploymentInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/addEmployment',
+      this.mapSaveEmploymentRequest(input)
+    );
+  }
+
+  saveFinances(input: SaveRenterProfileFinancesInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/addFinances',
+      this.mapSaveFinancesRequest(input)
+    );
+  }
+
+  saveIdentityDocuments(input: SaveRenterProfileIdentityInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/addIdentityDocuments',
+      this.mapSaveIdentityRequest(input)
+    );
+  }
+
+  private mapSaveAddressesRequest(
+    input: SaveRenterProfileAddressesInput
+  ): SaveRenterProfileAddressesRequest {
+    return {
+      renterProfileCode: input.renterProfileCode,
+      addresses: input.addresses.map(address => ({
+        unit: this.toNullableString(address.unit),
+        street: this.toNullableString(address.street),
+        cityName: this.toNullableString(address.cityName),
+        stateOrProvince: this.toNullableString(address.stateOrProvince),
+        country: this.toNullableString(address.country),
+        postalCode: this.toNullableString(address.postalCode),
+        lat: this.toNullableString(address.lat),
+        long: this.toNullableString(address.long),
+        isCurrentAddress: address.isCurrentAddress,
+        yearsAtAddress: Number(address.yearsAtAddress) || 0,
+        startDate: address.startDate,
+        endDate: address.isCurrentAddress ? null : this.toNullableString(address.endDate),
+        livingArrangement: Number(address.addressType),
+        ifRentedFromPrivateOwner: address.ifRentedFromPrivateOwner,
+        realEstateAgentName: this.toNullableString(address.realEstateAgentName),
+        agentEmailIfRented: this.toNullableString(address.agentEmailIfRented),
+        agentPhoneIfRented: this.toNullableString(address.agentPhoneIfRented)
+      })),
+      AddressProofDocument: input.addressProofDocument
+        ? this.mapDocumentFileItem(input.addressProofDocument)
+        : null
+    };
+  }
+
+  private mapSavePersonalDetailsRequest(
+    input: SaveRenterProfilePersonalDetailsInput
+  ): SaveRenterProfilePersonalDetailsRequest {
+    return {
+      RenterProfileCode: input.renterProfileCode,
+      FullName: input.fullName,
+      DateOfBirth: input.dateOfBirth,
+      PhoneNumber: input.phone,
+      Email: input.email,
+      AboutMe: input.bio,
+      Occupation: input.occupationSummary
+    };
+  }
+
+  private mapSaveEmploymentRequest(
+    input: SaveRenterProfileEmploymentInput
+  ): SaveRenterProfileEmploymentRequest {
+    return {
+      RenterProfileCode: String(input.renterProfileCode || '').trim(),
+      EmployerName: String(input.employerName || '').trim(),
+      JobTitle: String(input.jobTitle || '').trim(),
+      EmploymentType: Number(input.employmentType) || 0,
+      ProfessionalReferenceName: this.toNullableString(input.professionalReferenceName),
+      ProfessionalReferenceEmail: this.toNullableString(input.professionalReferenceEmail),
+      ProfessionalReferencePhone: this.toNullableString(input.professionalReferencePhone)
+    };
+  }
+
+  private mapSaveFinancesRequest(
+    input: SaveRenterProfileFinancesInput
+  ): SaveRenterProfileFinancesRequest {
+    return {
+      RenterProfileCode: String(input.renterProfileCode || '').trim(),
+      MonthlyIncome: Number(input.monthlyIncome) || 0,
+      Savings: Number(input.savings) || 0,
+      PaySlips: input.paySlips.map(item => this.mapDocumentFileItem(item))
+    };
+  }
+
+  private mapSaveIdentityRequest(
+    input: SaveRenterProfileIdentityInput
+  ): SaveRenterProfileIdentityRequest {
+    return {
+      RenterProfileCode: String(input.renterProfileCode || '').trim(),
+      IdentityDocumentType: Number(input.identityDocumentType) || 0,
+      IdentityDocument: this.mapDocumentFileItem(input.identityDocument)
+    };
+  }
+
+  private mapDocumentFileItem(item: DocumentFileItemInput): DocumentFileItemRequest {
+    return {
+      File: String(item.file || '').trim(),
+      FileName: String(item.fileName || '').trim()
+    };
+  }
+
+  private toNullableString(value: string | null | undefined): string | null {
+    const normalized = String(value || '').trim();
+    return normalized === '' ? null : normalized;
+  }
+
+  private mapRenterProfileSummaryResponse(response: any): RenterProfileSummaryDto {
+    const content = response?.responseBody?.content
+      ?? response?.ResponseBody?.Content
+      ?? response;
+
+    const rawAddresses = content?.addresses ?? content?.Addresses;
+    const addresses = Array.isArray(rawAddresses)
+      ? rawAddresses.map((address: any) => this.mapRenterProfileAddress(address))
+      : [];
+
+    const rawAttachments = content?.attachments ?? content?.Attachments;
+    const attachments = Array.isArray(rawAttachments)
+      ? rawAttachments.map((attachment: any) => this.mapRenterProfileAttachment(attachment))
+      : [];
+
+    return {
+      id: Number(content?.id ?? content?.Id ?? 0),
+      renterProfileCode: this.firstNonEmptyString(
+        content?.renterProfileCode,
+        content?.RenterProfileCode,
+        content?.renterprofileCode
+      ),
+      fullName: this.firstNonEmptyString(content?.fullName, content?.FullName),
+      dateOfBirth: this.firstNonEmptyString(content?.dateOfBirth, content?.DateOfBirth) || '',
+      phoneNumber: this.firstNonEmptyString(content?.phoneNumber, content?.PhoneNumber),
+      emailAddress: this.firstNonEmptyString(content?.emailAddress, content?.EmailAddress),
+      aboutMe: this.firstNonEmptyString(content?.aboutMe, content?.AboutMe),
+      occupation: this.firstNonEmptyString(content?.occupation, content?.Occupation),
+      employerName: this.firstNonEmptyString(content?.employerName, content?.EmployerName),
+      jobTitle: this.firstNonEmptyString(content?.jobTitle, content?.JobTitle),
+      employmentType: this.toNullableNumber(content?.employmentType ?? content?.EmploymentType),
+      professionalReferenceName: this.firstNonEmptyString(
+        content?.professionalReferenceName,
+        content?.ProfessionalReferenceName
+      ),
+      professionalReferenceEmail: this.firstNonEmptyString(
+        content?.professionalReferenceEmail,
+        content?.ProfessionalReferenceEmail
+      ),
+      professionalReferencePhone: this.firstNonEmptyString(
+        content?.professionalReferencePhone,
+        content?.ProfessionalReferencePhone
+      ),
+      monthlyIncome: this.toNullableNumber(content?.monthlyIncome ?? content?.MonthlyIncome),
+      savings: this.toNullableNumber(content?.savings ?? content?.Savings),
+      addresses,
+      attachments,
+      isBasicInforAdded: Boolean(content?.isBasicInforAdded ?? content?.IsBasicInforAdded),
+      isAddressHistoryAdded: Boolean(content?.isAddressHistoryAdded ?? content?.IsAddressHistoryAdded),
+      isEmploymentAdded: Boolean(content?.isEmploymentAdded ?? content?.IsEmploymentAdded),
+      isFinancesAdded: Boolean(content?.isFinancesAdded ?? content?.IsFinancesAdded),
+      isIdentityDocsAdded: Boolean(content?.isIdentityDocsAdded ?? content?.IsIdentityDocsAdded),
+      isEmergencyContactAdded: Boolean(content?.isEmergencyContactAdded ?? content?.IsEmergencyContactAdded)
+    };
+  }
+
+  private mapRenterProfileAddress(address: any) {
+    return {
+      id: Number(address?.id ?? address?.Id ?? 0),
+      unit: this.firstNonEmptyString(address?.unit, address?.Unit),
+      street: this.firstNonEmptyString(address?.street, address?.Street),
+      cityName: this.firstNonEmptyString(address?.cityName, address?.CityName),
+      stateOrProvince: this.firstNonEmptyString(address?.stateOrProvince, address?.StateOrProvince),
+      country: this.firstNonEmptyString(address?.country, address?.Country),
+      postalCode: this.firstNonEmptyString(address?.postalCode, address?.PostalCode),
+      lat: this.firstNonEmptyString(address?.lat, address?.Lat),
+      long: this.firstNonEmptyString(address?.long, address?.Long),
+      startDate: this.firstNonEmptyString(address?.startDate, address?.StartDate),
+      endDate: this.firstNonEmptyString(address?.endDate, address?.EndDate),
+      isCurrentAddress: this.toNullableBoolean(address?.isCurrentAddress ?? address?.IsCurrentAddress),
+      yearsAtAddress: Number(address?.yearsAtAddress ?? address?.YearsAtAddress ?? 0),
+      livingArrangement: this.toNullableNumber(address?.livingArrangement ?? address?.LivingArrangement),
+      ifRentedFromPrivateOwner: Boolean(address?.ifRentedFromPrivateOwner ?? address?.IfRentedFromPrivateOwner),
+      realEstateAgentName: this.firstNonEmptyString(address?.realEstateAgentName, address?.RealEstateAgentName),
+      agentEmailIfRented: this.firstNonEmptyString(address?.agentEmailIfRented, address?.AgentEmailIfRented),
+      agentPhoneIfRented: this.firstNonEmptyString(
+        address?.agentPhoneIfRented,
+        address?.AgentPhoneIfRented,
+        address?.phone,
+        address?.Phone
+      ),
+      phone: this.firstNonEmptyString(address?.phone, address?.Phone)
+    };
+  }
+
+  private mapRenterProfileAttachment(attachment: any) {
+    return {
+      id: Number(attachment?.id ?? attachment?.Id ?? 0),
+      description: this.firstNonEmptyString(attachment?.description, attachment?.Description),
+      identityDocumentType: this.toNullableNumber(
+        attachment?.identityDocumentType ?? attachment?.IdentityDocumentType
+      ),
+      fileStoreId: this.toNullableNumber(attachment?.fileStoreId ?? attachment?.FileStoreId),
+      absolutePath: this.firstNonEmptyString(attachment?.absolutePath, attachment?.AbsolutePath),
+      relativePath: this.firstNonEmptyString(attachment?.relativePath, attachment?.RelativePath),
+      publicId: this.firstNonEmptyString(attachment?.publicId, attachment?.PublicId)
+    };
+  }
+
+  private firstNonEmptyString(...values: any[]): string | null {
+    for (const value of values) {
+      const normalized = String(value ?? '').trim();
+      if (normalized !== '') {
+        return normalized;
+      }
+    }
+    return null;
+  }
+
+  private toNullableNumber(value: any): number | null {
+    if (value === null || value === undefined || String(value).trim() === '') {
+      return null;
+    }
+
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private toNullableBoolean(value: any): boolean | null {
+    if (value === null || value === undefined || String(value).trim() === '') {
+      return null;
+    }
+
+    return Boolean(value);
   }
 }

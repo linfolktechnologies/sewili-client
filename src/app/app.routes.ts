@@ -15,6 +15,8 @@ import { FaqsComponent } from './pages/faqs/faqs.component';
 import { AuthLoginComponent } from './pages/auth/auth-login/auth-login.component';
 import { AuthSignupComponent } from './pages/auth/auth-signup/auth-signup.component';
 import { AuthRePasswordComponent } from './pages/auth/auth-re-password/auth-re-password.component';
+import { AuthEnterResetcodeComponent } from './pages/auth/auth-enter-resetcode/auth-enter-resetcode.component';
+import { AuthPasswordRecoveryComponent } from './pages/auth/auth-password-recovery/auth-password-recovery.component';
 import { TermsComponent } from './pages/utility/terms/terms.component';
 import { PrivacyComponent } from './pages/utility/privacy/privacy.component';
 import { BlogsComponent } from './pages/blog/blogs/blogs.component';
@@ -30,12 +32,11 @@ import { AgentsComponent } from './pages/agents/agents/agents.component';
 import { AgentProfileComponent } from './pages/agents/agent-profile/agent-profile.component';
 import { AgenciesComponent } from './pages/agencies/agencies/agencies.component';
 import { AgencyProfileComponent } from './pages/agencies/agency-profile/agency-profile.component';
-import { HomeComponent } from './features/home/home.component';
 
 export const routes: Routes = [
-    {'path':'', component:IndexEightComponent},
-    {'path':'home', component:IndexEightComponent},
-    {'path':'index-eight', component:IndexEightComponent},
+  { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: 'home', component: IndexEightComponent },
+  { path: 'index-eight', redirectTo: 'home', pathMatch: 'full' },
     {'path':'buy', component:BuyComponent},
     {'path':'sell', component:SellComponent},
     {'path':'grid', component:GridComponent},
@@ -53,6 +54,8 @@ export const routes: Routes = [
     {'path':'auth-login', component:AuthLoginComponent},
     {'path':'auth-signup', component:AuthSignupComponent},
     {'path':'auth-re-password', component:AuthRePasswordComponent},
+    {'path':'auth-enter-resetcode', component:AuthEnterResetcodeComponent},
+    {'path':'auth-password-recovery', component:AuthPasswordRecoveryComponent},
     {'path':'terms', component:TermsComponent},
     {'path':'privacy', component:PrivacyComponent},
     {'path': 'blogs', component:BlogsComponent},
@@ -60,6 +63,7 @@ export const routes: Routes = [
     {'path':'blog-detail', component:BlogDetailComponent},
     {'path':'comingsoon', component:ComingsoonComponent},
     {'path':'maintenance', component:MaintenceComponent},
+    {'path':'unauthorized', component:ErrorComponent},
     {'path':'404', component:ErrorComponent},
     {'path':'contact', component:ContactComponent},
     {'path':'agents', component:AgentsComponent},
@@ -71,10 +75,6 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
       },
-      {
-        path: 'home',
-        component: HomeComponent,
-      }, // Wildcard route for 404
       {
         path: 'property',
         loadChildren: () =>

@@ -1,0 +1,66 @@
+.property-card {
+	border: 1px solid #e2e8f0;
+}
+
+.property-card-media {
+	height: 240px;
+
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+}
+
+.property-card-title {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	color: #0f172a;
+	line-height: 1.35;
+}
+
+.property-card--compact {
+	.property-card-media {
+		height: 180px;
+	}
+
+	.property-card-title {
+		font-size: 16px;
+	}
+
+	.property-meta {
+		padding-top: 10px;
+		padding-bottom: 10px;
+
+		li {
+			margin-right: 10px;
+		}
+
+		i {
+			font-size: 18px;
+			margin-right: 6px;
+		}
+
+		span {
+			font-size: 12px;
+			color: #475569;
+		}
+
+		.property-card-footer {
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+
+		.property-card-price {
+			min-width: 110px;
+		}
+
+		.property-card-cta {
+			margin-left: auto;
+			flex-shrink: 0;
+		}
+	}
+}

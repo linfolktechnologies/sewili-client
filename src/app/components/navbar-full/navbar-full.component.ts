@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { AuthLoginService } from '../../features/auth/auth.service';
+import { Inject, PLATFORM_ID } from '@angular/core';
 
 @Component({
   selector: 'app-navbar-full',
@@ -16,6 +17,10 @@ import { AuthLoginService } from '../../features/auth/auth.service';
 })
 export class NavbarFullComponent {
   isLoggedIn : boolean = false;
+  isAdmin: boolean = false;
+  userDisplayName = 'User';
+  userAvatar = 'assets/images/default-avatar.png';
+  userEmail = '';
   notifications = [
     {
       id: 1,
@@ -38,16 +43,23 @@ export class NavbarFullComponent {
       icon: 'mdi-message-text-outline'
     }
   ];
-  constructor(private router : Router, private loginService: AuthLoginService) { }
+  constructor(
+    private router : Router,
+    private loginService: AuthLoginService,
+    @Inject(PLATFORM_ID) private platformId: Object
+  ) { }
 
   ngOnInit(): void {
       console.log(this.router.url);
       window.scrollTo(0, 0);
       this.isLoggedIn = this.loginService.loggedIn();
+      this.setAdminState();
+      this.hydrateUserInfo();
   }
   ngAfterViewInit() {
     feather.replace();
     this.activateMenu();
+    this.setAdminState();
   }
 
   get unreadNotificationsCount(): number {
@@ -143,4 +155,68 @@ export class NavbarFullComponent {
     return null;
 
   };
+
+  private hydrateUserInfo(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const rawAuthUser = localStorage.getItem('authUser');
+    let authUser: any = null;
+    try {
+      authUser = rawAuthUser ? JSON.parse(rawAuthUser) : null;
+    } catch {
+      authUser = null;
+    }
+
+    const firstName = this.firstNonEmptyString(
+      localStorage.getItem('firstName'),
+      authUser?.firstName,
+      authUser?.given_name
+    );
+    const lastName = this.firstNonEmptyString(
+      localStorage.getItem('lastName'),
+      authUser?.lastName,
+      authUser?.family_name
+    );
+
+    this.userDisplayName = this.firstNonEmptyString(
+      localStorage.getItem('fullName'),
+      [firstName, lastName].filter(Boolean).join(' '),
+      localStorage.getItem('userName'),
+      authUser?.userName,
+      authUser?.username,
+      'User'
+    );
+
+    this.userAvatar = this.firstNonEmptyString(
+      localStorage.getItem('userImage'),
+      authUser?.profileImage,
+      authUser?.image,
+      authUser?.picture,
+      'assets/images/default-avatar.png'
+    );
+
+    this.userEmail = this.firstNonEmptyString(
+      localStorage.getItem('email'),
+      authUser?.email,
+      authUser?.emailAddress
+    );
+  }
+
+  private firstNonEmptyString(...values: unknown[]): string {
+    for (const value of values) {
+      const normalized = String(value ?? '').trim();
+      if (normalized !== '') {
+        return normalized;
+      }
+    }
+
+    return '';
+  }
+
+  private setAdminState(): void {
+    const roles = this.loginService.getRoles();
+    this.isAdmin = roles.some(role => String(role).toLowerCase().includes('admin'));
+  }
 }

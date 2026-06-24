@@ -1,8 +1,8 @@
 <nav id="topnav" class="defaultscroll is-sticky !bg-white dark:!bg-slate-900" (window:scroll)="windowScroll()">
     <div class="container-fluid md:px-8 px-3">
         <a class="logo" routerLink="/">
-            <img [src]="'/assets/images/logo-dark.png'" class="inline-block dark:hidden" alt="">
-            <img [src]="'/assets/images/logo-light.png'" class="hidden dark:inline-block" alt="">
+            <img [src]="'/assets/images/logo-dark.png'" class="inline-block dark:hidden" alt="Sewili Realestate Logo">
+            <img [src]="'/assets/images/logo-light.png'" class="hidden dark:inline-block" alt="Sewili Realestate Logo">
         </a>
         
         <div class="menu-extras">
@@ -62,9 +62,14 @@
             </li>
             <li *ngIf="isLoggedIn" class="inline mb-0 relative group">
                 <button class="btn btn-icon bg-transparent border-none p-0 relative focus:outline-none">
-                    <img [src]="'assets/images/client/01.jpg'" class="h-10 w-10 rounded-full border border-gray-200 dark:border-gray-700 object-cover" alt="User Profile" onerror="this.src='assets/images/default-avatar.png'">
+                    <img [src]="userAvatar" class="h-10 w-10 rounded-full border border-gray-200 dark:border-gray-700 object-cover" alt="User Profile" onerror="this.src='assets/images/default-avatar.png'">
                 </button>
                 <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden">
+                    <div class="px-4 py-2 border-b border-gray-100 dark:border-slate-800">
+                        <p class="text-xs text-slate-400">Signed in as</p>
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{{ userDisplayName }}</p>
+                        <p class="text-xs text-slate-400 truncate" *ngIf="userEmail">{{ userEmail }}</p>
+                    </div>
                     <ul class="py-2 text-sm text-gray-700 dark:text-gray-200">
                         <li>
                             <a [routerLink]="'/user-profile'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition">Dashboard</a>
@@ -83,7 +88,7 @@
         <div id="navigation" [style]="status  ? 'display: block;' : 'display: none;'">
             <ul class="navigation-menu justify-center">
                 <li class="has-submenu parent-menu-item">
-                    <a [routerLink]="'/index-eight'" class="sub-menu-item">Home</a>
+                    <a [routerLink]="'/home'" class="sub-menu-item">Home</a>
                 </li>
         
                 <li><a [routerLink]="'/advert/explore'" class="sub-menu-item">Buy</a></li>
@@ -98,7 +103,7 @@
                     <a [routerLink]="['/property', 'add']" >Add a Post</a>
                 </li>
 
-                <li class="has-submenu parent-parent-menu-item">
+                <li class="has-submenu parent-parent-menu-item" *ngIf="isAdmin">
                     <a [routerLink]="[]" (click)="subManu('property-item')">Pages</a><span class="menu-arrow"></span>
                     <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth/login','/auth-signup','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404'].includes(manuOpen) ? 'open' : ''">
                         <li><a [routerLink]="'/aboutus'" class="sub-menu-item">About Us</a></li>

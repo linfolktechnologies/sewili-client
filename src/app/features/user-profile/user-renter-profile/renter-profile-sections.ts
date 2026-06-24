@@ -1,3 +1,9 @@
+import type {
+  RenterProfileAddressSummaryDto,
+  RenterProfileAttachmentSummaryDto,
+  RenterProfileSummaryDto
+} from '../../../shared/models/renter-profile.model';
+
 export type RenterProfileFieldType = 'text' | 'textarea' | 'date' | 'number' | 'select' | 'tel' | 'email' | 'checkbox';
 
 export interface RenterProfileFieldOption {
@@ -65,10 +71,10 @@ export const RENTER_PROFILE_SECTIONS: RenterProfileSection[] = [
       { name: 'employer', label: 'Employer', type: 'text', required: true, placeholder: 'Company or employer name' },
       { name: 'jobTitle', label: 'Job Title', type: 'text', required: true, placeholder: 'Your role' },
       { name: 'employmentType', label: 'Employment Type', type: 'select', required: true, options: [
-        { label: 'Full Time', value: 'full-time' },
-        { label: 'Part Time', value: 'part-time' },
-        { label: 'Contract', value: 'contract' },
-        { label: 'Self Employed', value: 'self-employed' }
+        { label: 'Full Time', value: '1' },
+        { label: 'Part Time', value: '2' },
+        { label: 'Contract', value: '3' },
+        { label: 'Casual', value: '4' }
       ] },
       { name: 'ProfessionalReferenceName', label: 'Professional Reference Name', type: 'text', placeholder: 'Reference full name' },
       { name: 'ProfessionalReferenceEmail', label: 'Professional Reference Email', type: 'email', placeholder: 'reference@example.com' },
@@ -152,6 +158,48 @@ export const RENTER_PROFILE_SECTIONS: RenterProfileSection[] = [
   }
 ];
 
+// ── DB-save progress tracking ──────────────────────────────────────────────
+export const RENTER_PROFILE_CODE_KEY = 'renterProfileCode';
+export const RENTER_PROFILE_PROGRESS_KEY = 'renterProfileProgress';
+
+export function getStoredRenterProfileCode(): string | null {
+  return localStorage.getItem(RENTER_PROFILE_CODE_KEY);
+}
+
+export function saveRenterProfileCode(code: string): void {
+  localStorage.setItem(RENTER_PROFILE_CODE_KEY, code);
+}
+
+export interface RenterProfileProgressEntry {
+  titleName: string;
+  IsDbSaved: boolean;
+}
+
+export function getStoredProgress(): RenterProfileProgressEntry[] {
+  try {
+    const raw = localStorage.getItem(RENTER_PROFILE_PROGRESS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return Array.isArray(parsed.progress) ? parsed.progress : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveProgress(entries: RenterProfileProgressEntry[]): void {
+  localStorage.setItem(RENTER_PROFILE_PROGRESS_KEY, JSON.stringify({ progress: entries }));
+}
+
+export function markSectionDbSaved(titleName: string): void {
+  const entries = getStoredProgress();
+  const existing = entries.find(e => e.titleName === titleName);
+  if (existing) {
+    existing.IsDbSaved = true;
+  } else {
+    entries.push({ titleName, IsDbSaved: true });
+  }
+  saveProgress(entries);
+}
+
 export function getStoredRenterProfileData(): Record<string, Record<string, unknown>> {
   try {
     const raw = localStorage.getItem(RENTER_PROFILE_STORAGE_KEY);
@@ -161,9 +209,257 @@ export function getStoredRenterProfileData(): Record<string, Record<string, unkn
   }
 }
 
+export function saveRenterProfileSectionData(
+  sectionKey: string,
+  data: Record<string, unknown>
+): Record<string, Record<string, unknown>> {
+  const stored = getStoredRenterProfileData();
+  stored[sectionKey] = data;
+  localStorage.setItem(RENTER_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+  return stored;
+}
+
+export function syncRenterProfileSummaryToStorage(
+  dto: RenterProfileSummaryDto,
+  options: { overwriteAddressesWhenEmpty?: boolean } = {}
+): Record<string, Record<string, unknown>> {
+  const stored = getStoredRenterProfileData();
+
+  if (dto.renterProfileCode) {
+    saveRenterProfileCode(dto.renterProfileCode);
+  }
+
+  const personalDetails = mapRenterProfilePersonalDetails(dto);
+  if (Object.values(personalDetails).some(value => String(value).trim() !== '')) {
+    stored['personal-details'] = personalDetails;
+  }
+
+  if (dto.addresses.length > 0 || options.overwriteAddressesWhenEmpty) {
+    const addressProofAttachment = findAttachmentByDescription(dto.attachments, ['addressproofdocument', 'addressproof']);
+    stored['address-history'] = {
+      __isDbSaved: dto.isAddressHistoryAdded,
+      addresses: dto.addresses.map((address, index) =>
+        mapRenterProfileAddress(address, index, addressProofAttachment)
+      )
+    };
+  }
+
+  const employment = mapRenterProfileEmployment(dto);
+  if (hasMeaningfulEmploymentData(employment)) {
+    stored['employment'] = employment;
+  }
+
+  const finances = mapRenterProfileFinances(dto);
+  if (hasMeaningfulFinancesData(finances)) {
+    stored['finances'] = finances;
+  }
+
+  const identityDocuments = mapRenterProfileIdentityDocuments(dto);
+  if (hasMeaningfulIdentityDocumentsData(identityDocuments)) {
+    stored['identity-documents'] = identityDocuments;
+  }
+
+  stored['personal-details'] = {
+    ...(stored['personal-details'] || {}),
+    __isDbSaved: dto.isBasicInforAdded
+  };
+
+  if (stored['employment']) {
+    stored['employment'] = {
+      ...stored['employment'],
+      __isDbSaved: dto.isEmploymentAdded
+    };
+  }
+
+  if (stored['finances']) {
+    stored['finances'] = {
+      ...stored['finances'],
+      __isDbSaved: dto.isFinancesAdded
+    };
+  }
+
+  if (stored['identity-documents']) {
+    stored['identity-documents'] = {
+      ...stored['identity-documents'],
+      __isDbSaved: dto.isIdentityDocsAdded
+    };
+  }
+
+  stored['emergency-contact'] = {
+    ...(stored['emergency-contact'] || {}),
+    __isDbSaved: dto.isEmergencyContactAdded
+  };
+
+  localStorage.setItem(RENTER_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+  return stored;
+}
+
+function mapRenterProfilePersonalDetails(dto: RenterProfileSummaryDto): Record<string, unknown> {
+  return {
+    fullName: dto.fullName ?? '',
+    dateOfBirth: dto.dateOfBirth ?? '',
+    phone: dto.phoneNumber ?? '',
+    email: dto.emailAddress ?? '',
+    bio: dto.aboutMe ?? '',
+    occupationSummary: dto.occupation ?? ''
+  };
+}
+
+function mapRenterProfileAddress(
+  address: RenterProfileAddressSummaryDto,
+  index: number,
+  addressProofAttachment: RenterProfileAttachmentSummaryDto | null
+): Record<string, unknown> {
+  const proofFileName = deriveAttachmentFileName(addressProofAttachment);
+  const proofFileData = addressProofAttachment?.absolutePath ?? '';
+
+  return {
+    id: `addr_api_${address.id}_${index}`,
+    address: [address.unit, address.street, address.cityName].filter(Boolean).join(', '),
+    unit: address.unit ?? '',
+    street: address.street ?? '',
+    cityName: address.cityName ?? '',
+    stateOrProvince: address.stateOrProvince ?? '',
+    country: address.country ?? '',
+    postalCode: address.postalCode ?? '',
+    lat: address.lat ?? '',
+    long: address.long ?? '',
+    addressType: address.livingArrangement ?? 0,
+    yearsAtAddress: String(address.yearsAtAddress ?? ''),
+    startDate: address.startDate ?? '',
+    endDate: address.endDate ?? '',
+    isCurrentAddress: address.isCurrentAddress ?? false,
+    applicantName: '',
+    proofType: '',
+    realEstateAgentIdIfRented: null,
+    agentEmailIfRented: address.agentEmailIfRented ?? '',
+    agentPhoneIfRented: address.agentPhoneIfRented ?? '',
+    ifRentedFromPrivateOwner: address.ifRentedFromPrivateOwner,
+    realEstateAgentName: address.realEstateAgentName ?? '',
+    title: '',
+    url: '',
+    addressProofFileName: proofFileName,
+    addressProofFileDataUrl: proofFileData
+  };
+}
+
+function mapRenterProfileEmployment(dto: RenterProfileSummaryDto): Record<string, unknown> {
+  return {
+    employer: dto.employerName ?? '',
+    jobTitle: dto.jobTitle ?? '',
+    employmentType: String(dto.employmentType ?? ''),
+    ProfessionalReferenceName: dto.professionalReferenceName ?? '',
+    ProfessionalReferenceEmail: dto.professionalReferenceEmail ?? '',
+    ProfessionalReferencePhone: dto.professionalReferencePhone ?? ''
+  };
+}
+
+function mapRenterProfileFinances(dto: RenterProfileSummaryDto): Record<string, unknown> {
+  const paySlipAttachments = dto.attachments
+    .filter(item => normalizeAttachmentDescription(item.description) === 'payslip')
+    .map(item => ({
+      fileName: deriveAttachmentFileName(item),
+      fileDataUrl: item.absolutePath ?? ''
+    }))
+    .filter(item => item.fileName !== '' && item.fileDataUrl !== '');
+
+  return {
+    monthlyIncome: dto.monthlyIncome != null ? String(dto.monthlyIncome) : '',
+    savings: dto.savings != null ? String(dto.savings) : '',
+    salarySlips: paySlipAttachments
+  };
+}
+
+function mapRenterProfileIdentityDocuments(dto: RenterProfileSummaryDto): Record<string, unknown> {
+  const attachment = findAttachmentByDescription(dto.attachments, ['identitydocument']);
+  const documentType = mapIdentityDocumentTypeToFormValue(attachment?.identityDocumentType ?? null);
+
+  return {
+    documentType,
+    documentNumber: attachment?.publicId ?? '',
+    identityDocumentFileName: deriveAttachmentFileName(attachment),
+    identityDocumentFileDataUrl: attachment?.absolutePath ?? '',
+    identityDocumentFileType: documentType
+  };
+}
+
+function hasMeaningfulFinancesData(data: Record<string, unknown>): boolean {
+  const monthlyIncome = String(data['monthlyIncome'] || '').trim();
+  const savings = String(data['savings'] || '').trim();
+  const salarySlips = Array.isArray(data['salarySlips']) ? data['salarySlips'] : [];
+
+  return monthlyIncome !== '' || savings !== '' || salarySlips.length > 0;
+}
+
+function hasMeaningfulIdentityDocumentsData(data: Record<string, unknown>): boolean {
+  const documentType = String(data['documentType'] || '').trim();
+  const fileName = String(data['identityDocumentFileName'] || '').trim();
+  const fileDataUrl = String(data['identityDocumentFileDataUrl'] || '').trim();
+
+  return documentType !== '' || fileName !== '' || fileDataUrl !== '';
+}
+
+function normalizeAttachmentDescription(description: string | null): string {
+  return String(description || '').trim().toLowerCase();
+}
+
+function findAttachmentByDescription(
+  attachments: RenterProfileAttachmentSummaryDto[],
+  descriptions: string[]
+): RenterProfileAttachmentSummaryDto | null {
+  const keys = descriptions.map(item => item.toLowerCase());
+  return attachments.find(item => keys.includes(normalizeAttachmentDescription(item.description))) || null;
+}
+
+function deriveAttachmentFileName(attachment: RenterProfileAttachmentSummaryDto | null): string {
+  const relativePath = String(attachment?.relativePath || '').trim();
+  if (relativePath !== '') {
+    const parts = relativePath.split('/').filter(Boolean);
+    return parts[parts.length - 1] || '';
+  }
+
+  const absolutePath = String(attachment?.absolutePath || '').trim();
+  if (absolutePath !== '') {
+    const sanitized = absolutePath.split('?')[0];
+    const parts = sanitized.split('/').filter(Boolean);
+    return decodeURIComponent(parts[parts.length - 1] || '');
+  }
+
+  return '';
+}
+
+function mapIdentityDocumentTypeToFormValue(value: number | null): string {
+  if (value === 1) return 'nic';
+  if (value === 2) return 'passport';
+  if (value === 3) return 'license';
+  return '';
+}
+
+function hasMeaningfulEmploymentData(data: Record<string, unknown>): boolean {
+  const employer = String(data['employer'] || '').trim();
+  const jobTitle = String(data['jobTitle'] || '').trim();
+  const employmentType = Number(data['employmentType']);
+  const referenceName = String(data['ProfessionalReferenceName'] || '').trim();
+  const referenceEmail = String(data['ProfessionalReferenceEmail'] || '').trim();
+  const referencePhone = String(data['ProfessionalReferencePhone'] || '').trim();
+
+  return employer !== ''
+    || jobTitle !== ''
+    || (Number.isFinite(employmentType) && employmentType > 0)
+    || referenceName !== ''
+    || referenceEmail !== ''
+    || referencePhone !== '';
+}
+
 export function isSectionCompleted(section: RenterProfileSection, data: Record<string, unknown> | undefined): boolean {
   if (!data) {
     return false;
+  }
+
+  // Trust positive DB-completion flags, but allow rich section data to still mark
+  // completion when backend flags are false/outdated.
+  if (data['__isDbSaved'] === true) {
+    return true;
   }
 
   if (section.key === 'address-history') {
@@ -172,58 +468,29 @@ export function isSectionCompleted(section: RenterProfileSection, data: Record<s
       ? (addressData['addresses'] as Record<string, unknown>[])
       : [];
 
-    const requiredFields = section.fields
-      .filter(field => field.required)
-      .map(field => field.name);
+    const hasValidAddressEntries = addresses.length > 0 && addresses.every(address => {
+      const addressValue = address['address'] ?? address['currentAddress'];
+      if (addressValue === null || addressValue === undefined || String(addressValue).trim() === '') {
+        return false;
+      }
 
-    const allEntriesValid = addresses.length > 0 && addresses.every(address => {
-      const hasRequiredFields = requiredFields.every(fieldName => {
-        if (fieldName === 'address') {
-          const addressValue = address['address'] ?? address['currentAddress'];
-          return addressValue !== null && addressValue !== undefined && String(addressValue).trim() !== '';
+      const startDate = String(address['startDate'] ?? '').trim();
+      if (startDate === '') {
+        return false;
+      }
+
+      if (address['isCurrentAddress'] !== true) {
+        const endDate = String(address['endDate'] ?? '').trim();
+        if (endDate === '') {
+          return false;
         }
+      }
 
-        if (fieldName === 'endDate' && address['isCurrentAddress'] === true) {
-          return true;
-        }
-
-        const value = address[fieldName];
-        return value !== null && value !== undefined && String(value).trim() !== '';
-      });
-
-      const proofType = String(address['proofType'] || '').trim();
-      const proofFileName = String(address['addressProofFileName'] || '').trim();
-      const proofFileData = String(address['addressProofFileDataUrl'] || '').trim();
-      const allowedProofTypes = ['water-bill', 'electricity-bill', 'telecom-bill'];
-      const addressType = Number(address['addressType']);
-      const requiresAgentInfo = addressType === 1 || addressType === 3;
-
-      const ifRentedFromPrivateOwner = address['ifRentedFromPrivateOwner'] === true;
-      const realEstateAgentName = String(address['realEstateAgentName'] || '').trim();
-      const realEstateAgentIdIfRented = Number(address['realEstateAgentIdIfRented']);
-      const agentTitle = String(address['title'] || '').trim();
-      const agentUrl = String(address['url'] || '').trim();
-
-      const rentingValid = !requiresAgentInfo || (
-        String(address['agentEmailIfRented'] || '').trim() !== ''
-        && String(address['agentPhoneIfRented'] || '').trim() !== ''
-        && (
-          (ifRentedFromPrivateOwner && realEstateAgentName !== '')
-          || (!ifRentedFromPrivateOwner && (
-            Number.isFinite(realEstateAgentIdIfRented) && realEstateAgentIdIfRented > 0
-            || (agentTitle !== '' && agentUrl !== '')
-          ))
-        )
-      );
-
-      return hasRequiredFields
-        && allowedProofTypes.includes(proofType)
-        && proofFileName !== ''
-        && proofFileData !== ''
-        && rentingValid;
+      const years = Number(address['yearsAtAddress']);
+      return Number.isFinite(years) && years > 0;
     });
 
-    if (!allEntriesValid) {
+    if (!hasValidAddressEntries) {
       return false;
     }
 
@@ -247,6 +514,17 @@ export function isSectionCompleted(section: RenterProfileSection, data: Record<s
       && fileName !== ''
       && fileDataUrl !== ''
       && uploadedType === documentType;
+  }
+
+  if (section.key === 'employment') {
+    const employer = String(data['employer'] || '').trim();
+    const jobTitle = String(data['jobTitle'] || '').trim();
+    const employmentType = Number(data['employmentType']);
+
+    return employer !== ''
+      && jobTitle !== ''
+      && Number.isFinite(employmentType)
+      && employmentType > 0;
   }
 
   return section.fields

@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { getStoredRenterProfileData, isSectionCompleted, RENTER_PROFILE_SECTIONS, RenterProfileSection } from './renter-profile-sections';
+import { getStoredRenterProfileData, isSectionCompleted, RENTER_PROFILE_SECTIONS, RenterProfileSection, saveProgress, syncRenterProfileSummaryToStorage } from './renter-profile-sections';
+import { UserService } from '../user.service';
 
 @Component({
   selector: 'app-user-renter-profile',
@@ -15,8 +16,29 @@ export class UserRenterProfileComponent {
   sections: RenterProfileSection[] = RENTER_PROFILE_SECTIONS;
   completedKeys = new Set<string>();
 
+  constructor(private userService: UserService) {}
+
   ngOnInit(): void {
     this.loadCompletionState();
+    this.syncProgressFromApi();
+  }
+
+  private syncProgressFromApi(): void {
+    this.userService.getRenterProfile().subscribe({
+      next: (dto) => {
+        saveProgress([
+          { titleName: 'Personal details', IsDbSaved: dto.isBasicInforAdded },
+          { titleName: 'Address history', IsDbSaved: dto.isAddressHistoryAdded },
+          { titleName: 'Employment', IsDbSaved: dto.isEmploymentAdded },
+          { titleName: 'Finances', IsDbSaved: dto.isFinancesAdded },
+          { titleName: 'Identity documents', IsDbSaved: dto.isIdentityDocsAdded },
+          { titleName: 'Emergency contact', IsDbSaved: dto.isEmergencyContactAdded }
+        ]);
+        syncRenterProfileSummaryToStorage(dto);
+        this.loadCompletionState();
+      },
+      error: () => { /* profile not yet created — progress stays as-is */ }
+    });
   }
 
   get personalSections(): RenterProfileSection[] {

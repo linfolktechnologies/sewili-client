@@ -11,6 +11,7 @@ interface Property {
   beds:string
   baths:string
   price:string
+  detailLink?: string | any[]
 }
 @Component({
   selector: 'app-properties',
@@ -24,8 +25,24 @@ interface Property {
 })
 export class PropertiesComponent {
 
-  propertylist:Property[] = PropertyData.slice(0,6)
+  private defaultPropertyList: Property[] = PropertyData.slice(0,6)
+
+  @Input() propertylist?: Property[]
+  @Input() compactMode = false
+
+  get displayedProperties(): Property[] {
+    return this.propertylist?.length ? this.propertylist : this.defaultPropertyList
+  }
 
   @Input() moreOption? :boolean
+
+  onCardImageError(event: Event): void {
+    const target = event.target as HTMLImageElement | null;
+    if (!target) {
+      return;
+    }
+
+    target.src = '/assets/images/property/1.jpg';
+  }
 
 }

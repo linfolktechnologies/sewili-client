@@ -1,4 +1,9 @@
-<div class="mini-form-wrap bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8" *ngIf="section as currentSection">
+<div class="mini-form-wrap bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8 relative" *ngIf="section as currentSection">
+
+  <div class="section-saving-overlay" *ngIf="isSaving">
+    <div class="section-saving-spinner"></div>
+    <span class="section-saving-label">Saving...</span>
+  </div>
   <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
       <h4 class="text-2xl font-semibold">{{ currentSection.title }}</h4>
@@ -54,7 +59,7 @@
     <div class="field-block" *ngFor="let field of currentSection.fields" [hidden]="!shouldShowAddressHistoryField(field.name)">
       <label class="field-label" [class.required-label]="field.required">{{ field.label }}</label>
 
-      <input *ngIf="field.type === 'text' || field.type === 'date' || field.type === 'number' || field.type === 'tel' || field.type === 'email'"
+      <input *ngIf="(field.type === 'text' || field.type === 'date' || field.type === 'number' || field.type === 'tel' || field.type === 'email') && !(isAddressHistorySection && field.name === 'address')"
         [(ngModel)]="formData[field.name]"
         [name]="field.name"
         [type]="field.type"
@@ -62,6 +67,129 @@
         class="form-input mt-2"
         [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
       />
+
+      <div class="field-block mt-2" *ngIf="isAddressHistorySection && field.name === 'address'">
+        <label class="field-label required-label">Search Address</label>
+        <ng-select
+          class="form-input mt-2"
+          [items]="addressResults"
+          bindLabel="fullAddress"
+          bindValue="fullAddress"
+          [(ngModel)]="formData['searchAddress']"
+          name="searchAddress"
+          [typeahead]="searchAddressInput$"
+          [loading]="addressLoading"
+          [searchable]="true"
+          [disabled]="isManualAddressEnabled"
+          placeholder="Search address"
+          (search)="onSearchAddress($event)"
+          (change)="onSelectAddress($event)">
+        </ng-select>
+
+        <label class="checkbox-row mt-4">
+          <input
+            type="checkbox"
+            [(ngModel)]="formData['addAddressManually']"
+            name="addAddressManually"
+            (ngModelChange)="onAddAddressManuallyChange()" />
+          <span>Add address manually</span>
+        </label>
+
+        <div *ngIf="isManualAddressEnabled">
+          <label class="field-label required-label mt-4">Unit</label>
+          <input
+            type="text"
+            class="form-input mt-2"
+            [(ngModel)]="formData['unit']"
+            name="unit"
+            placeholder="Unit / House number"
+            (ngModelChange)="onAddressPartsChanged()" />
+
+          <label class="field-label required-label mt-4">Street</label>
+          <input
+            type="text"
+            class="form-input mt-2"
+            [(ngModel)]="formData['street']"
+            name="street"
+            placeholder="Street"
+            (ngModelChange)="onAddressPartsChanged()" />
+
+          <label class="field-label required-label mt-4">State / Province</label>
+          <ng-select
+            class="form-input mt-2"
+            [items]="provinceList"
+            bindLabel="name"
+            bindValue="name"
+            [(ngModel)]="formData['stateOrProvince']"
+            name="stateOrProvince"
+            [typeahead]="provinceInput$"
+            [loading]="provinceLoading"
+            [searchable]="true"
+            [clearable]="true"
+            placeholder="Select province"
+            (focus)="onProvinceFocus()"
+            (search)="onProvinceSearch($event)"
+            (change)="onProvinceSelectionChange($event)">
+          </ng-select>
+
+          <label class="field-label mt-4" *ngIf="formData['stateOrProvince']">District</label>
+          <ng-select
+            *ngIf="formData['stateOrProvince']"
+            class="form-input mt-2"
+            [items]="districtList"
+            bindLabel="name"
+            bindValue="name"
+            [(ngModel)]="formData['district']"
+            name="district"
+            [typeahead]="districtInput$"
+            [loading]="districtLoading"
+            [searchable]="true"
+            [clearable]="true"
+            placeholder="Select district"
+            (search)="onDistrictSearch($event)"
+            (change)="onDistrictSelectionChange($event)">
+          </ng-select>
+
+          <label class="field-label required-label mt-4" *ngIf="formData['district']">City</label>
+          <ng-select
+            *ngIf="formData['district']"
+            class="form-input mt-2"
+            [items]="cityList"
+            bindLabel="name"
+            bindValue="name"
+            [(ngModel)]="formData['cityName']"
+            name="cityName"
+            [typeahead]="cityInput$"
+            [loading]="cityLoading"
+            [searchable]="true"
+            [clearable]="true"
+            placeholder="Select city"
+            (search)="onCitySearch($event)"
+            (change)="onCitySelectionChange($event)">
+          </ng-select>
+
+          <label class="field-label required-label mt-4">Country</label>
+          <input
+            type="text"
+            class="form-input mt-2"
+            [(ngModel)]="formData['country']"
+            name="country"
+            placeholder="Country"
+            (ngModelChange)="onAddressPartsChanged()" />
+
+          <label class="field-label required-label mt-4">Postal Code</label>
+          <input
+            type="text"
+            class="form-input mt-2"
+            [(ngModel)]="formData['postalCode']"
+            name="postalCode"
+            placeholder="Postal code" />
+        </div>
+
+        <input type="hidden" [(ngModel)]="formData['address']" name="address" />
+        <input type="hidden" [(ngModel)]="formData['lat']" name="lat" />
+        <input type="hidden" [(ngModel)]="formData['long']" name="long" />
+      </div>
 
       <textarea *ngIf="field.type === 'textarea'"
         [(ngModel)]="formData[field.name]"
@@ -124,6 +252,17 @@
         </div>
 
         <span class="field-error" *ngIf="isRentingInfoInvalid()">Complete all required renting/leasing agent fields.</span>
+      </div>
+
+      <div class="field-block mt-4" *ngIf="isAddressHistorySection && field.name === 'addressType' && requiresFamilyContactPhone">
+        <h6 class="renting-title">Family/Relative/Friend Contact</h6>
+        <label class="field-label required-label mt-2">Phone</label>
+        <input
+          type="text"
+          class="form-input mt-2"
+          [(ngModel)]="formData['agentPhoneIfRented']"
+          name="familyContactPhone"
+          placeholder="07X XXX XXXX" />
       </div>
     </div>
 

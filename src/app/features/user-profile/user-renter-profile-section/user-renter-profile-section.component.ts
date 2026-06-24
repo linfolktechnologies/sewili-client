@@ -1,12 +1,34 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { getStoredRenterProfileData, isSectionCompleted, RENTER_PROFILE_SECTIONS, RENTER_PROFILE_STORAGE_KEY, RenterProfileSection } from '../user-renter-profile/renter-profile-sections';
+import { NgSelectModule } from '@ng-select/ng-select';
+import { catchError, debounceTime, map, Observable, of, Subject, switchMap, tap } from 'rxjs';
+import {
+  DocumentFileItemInput,
+  SaveRenterProfileAddressesInput,
+  SaveRenterProfileEmploymentInput,
+  SaveRenterProfileFinancesInput,
+  SaveRenterProfileIdentityInput,
+  SaveRenterProfilePersonalDetailsInput
+} from '../../../shared/models/renter-profile.model';
+import { MasterLocationService } from '../../../shared/services/master-location.service';
+import { getStoredRenterProfileCode, getStoredRenterProfileData, isSectionCompleted, markSectionDbSaved, RENTER_PROFILE_SECTIONS, RenterProfileSection, saveRenterProfileSectionData, syncRenterProfileSummaryToStorage } from '../user-renter-profile/renter-profile-sections';
+import { UserService } from '../user.service';
+import { ToastrService } from 'ngx-toastr';
 
 interface AddressHistoryEntry {
   id: string;
   address: string;
+  unit: string;
+  street: string;
+  cityName: string;
+  stateOrProvince: string;
+  country: string;
+  postalCode: string;
+  lat: string;
+  long: string;
   addressType: number;
   yearsAtAddress: string;
   startDate: string;
@@ -40,7 +62,7 @@ interface SalarySlipItem {
 @Component({
   selector: 'app-user-renter-profile-section',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, NgSelectModule],
   templateUrl: './user-renter-profile-section.component.html',
   styleUrl: './user-renter-profile-section.component.scss'
 })
@@ -54,7 +76,8 @@ export class UserRenterProfileSectionComponent {
     { label: 'None', value: 0 },
     { label: 'Renting', value: 1 },
     { label: 'Ownership', value: 2 },
-    { label: 'Leased', value: 3 }
+    { label: 'Leased', value: 3 },
+    { label: 'Family/Relative/Friend', value: 4 }
   ];
   agentSearchModalOpen = false;
   agentSearchQuery = '';
@@ -69,12 +92,30 @@ export class UserRenterProfileSectionComponent {
   formData: Record<string, unknown> = {};
   submitted = false;
   submittedAddressEntry = false;
+  isSaving = false;
   addressHistoryList: AddressHistoryEntry[] = [];
   editingAddressId: string | null = null;
+  provinceList: any[] = [];
+  districtList: any[] = [];
+  cityList: any[] = [];
+  provinceLoading = false;
+  districtLoading = false;
+  cityLoading = false;
+  provinceInput$ = new Subject<string>();
+  districtInput$ = new Subject<string>();
+  cityInput$ = new Subject<string>();
+  addressResults: any[] = [];
+  addressLoading = false;
+  searchAddressInput$ = new Subject<string>();
+  selectedAddress: any = null;
 
   constructor(
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private http: HttpClient,
+    private masterLocationService: MasterLocationService,
+    private userService: UserService,
+    private toastr: ToastrService
   ) {}
 
   ngOnInit(): void {
@@ -98,6 +139,7 @@ export class UserRenterProfileSectionComponent {
     if (this.isAddressHistorySection) {
       this.addressHistoryList = this.normalizeAddressHistory(sectionData);
       this.resetAddressForm();
+      this.initAddressLookupStreams();
       return;
     }
 
@@ -128,18 +170,68 @@ export class UserRenterProfileSectionComponent {
       return;
     }
 
-    const stored = getStoredRenterProfileData();
-
     if (this.isAddressHistorySection) {
       if (this.addressHistoryList.length === 0 || this.hasIncompleteAddressEntries() || !this.hasMinimumFiveProvedYears()) {
         return;
       }
 
-      stored[this.section.key] = {
-        addresses: this.addressHistoryList
-      };
-      localStorage.setItem(RENTER_PROFILE_STORAGE_KEY, JSON.stringify(stored));
-      this.router.navigate(['/user-profile', 'renter-profile']);
+      this.isSaving = true;
+      saveRenterProfileSectionData(this.section.key, { addresses: this.addressHistoryList });
+      this.resolveRenterProfileCode().pipe(
+        switchMap((renterProfileCode) => {
+          if (!renterProfileCode) {
+            this.toastr.error('Unable to resolve renter profile code. Please refresh and try again.');
+            return of(null);
+          }
+
+          const addressInput: SaveRenterProfileAddressesInput = {
+            renterProfileCode,
+            addresses: this.addressHistoryList.map(item => ({
+              unit: item.unit,
+              street: item.street,
+              cityName: item.cityName,
+              stateOrProvince: item.stateOrProvince,
+              country: item.country,
+              postalCode: item.postalCode,
+              lat: item.lat,
+              long: item.long,
+              addressType: item.addressType,
+              yearsAtAddress: item.yearsAtAddress,
+              startDate: item.startDate,
+              endDate: item.endDate,
+              isCurrentAddress: item.isCurrentAddress,
+              ifRentedFromPrivateOwner: item.ifRentedFromPrivateOwner,
+              realEstateAgentName: item.realEstateAgentName,
+              agentEmailIfRented: item.agentEmailIfRented,
+              agentPhoneIfRented: item.agentPhoneIfRented
+            })),
+            addressProofDocument: this.resolveAddressProofDocument()
+          };
+
+          return this.userService.saveAddresses(addressInput).pipe(
+            switchMap(() => this.userService.getRenterProfile().pipe(
+              tap(dto => {
+                syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+              }),
+              catchError(() => of(null))
+            ))
+          );
+        })
+      ).subscribe({
+        next: (result) => {
+          if (result === null) {
+            this.isSaving = false;
+            return;
+          }
+          markSectionDbSaved(this.section!.title);
+          this.toastr.success(`${this.section!.title} added successfully`);
+          this.isSaving = false;
+          this.router.navigate(['/user-profile', 'renter-profile']);
+        },
+        error: () => {
+          this.isSaving = false;
+        }
+      });
       return;
     }
 
@@ -147,9 +239,206 @@ export class UserRenterProfileSectionComponent {
       return;
     }
 
-    stored[this.section.key] = this.formData;
-    localStorage.setItem(RENTER_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+    if (this.section.key === 'personal-details') {
+      const personalDetailsInput: SaveRenterProfilePersonalDetailsInput = {
+        renterProfileCode: getStoredRenterProfileCode(),
+        fullName: String(this.formData['fullName'] || '').trim(),
+        dateOfBirth: String(this.formData['dateOfBirth'] || '').trim(),
+        phone: String(this.formData['phone'] || '').trim(),
+        email: String(this.formData['email'] || '').trim(),
+        bio: String(this.formData['bio'] || '').trim(),
+        occupationSummary: String(this.formData['occupationSummary'] || '').trim()
+      };
+
+      this.isSaving = true;
+      this.userService.savePersonalDetails(personalDetailsInput).pipe(
+        switchMap(() => this.userService.getRenterProfile().pipe(
+          tap(dto => {
+            syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+          }),
+          catchError(() => of(null))
+        ))
+      ).subscribe({
+        next: () => {
+          saveRenterProfileSectionData(this.section!.key, this.formData);
+          markSectionDbSaved(this.section!.title);
+          this.toastr.success(`${this.section!.title} added successfully`);
+          this.isSaving = false;
+          this.router.navigate(['/user-profile', 'renter-profile']);
+        },
+        error: () => {
+          this.isSaving = false;
+        }
+      });
+      return;
+    }
+
+    if (this.section.key === 'employment') {
+      this.isSaving = true;
+      this.resolveRenterProfileCode().pipe(
+        switchMap((renterProfileCode) => {
+          if (!renterProfileCode) {
+            this.toastr.error('Unable to resolve renter profile code. Please refresh and try again.');
+            return of(null);
+          }
+
+          const employmentInput: SaveRenterProfileEmploymentInput = {
+            renterProfileCode,
+            employerName: String(this.formData['employer'] || '').trim(),
+            jobTitle: String(this.formData['jobTitle'] || '').trim(),
+            employmentType: Number(this.formData['employmentType'] || 0),
+            professionalReferenceName: String(this.formData['ProfessionalReferenceName'] || '').trim(),
+            professionalReferenceEmail: String(this.formData['ProfessionalReferenceEmail'] || '').trim(),
+            professionalReferencePhone: String(this.formData['ProfessionalReferencePhone'] || '').trim()
+          };
+
+          return this.userService.saveEmployment(employmentInput).pipe(
+            switchMap(() => this.userService.getRenterProfile().pipe(
+              tap(dto => {
+                syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+              }),
+              catchError(() => of(null))
+            ))
+          );
+        })
+      ).subscribe({
+        next: (result) => {
+          if (result === null) {
+            this.isSaving = false;
+            return;
+          }
+          saveRenterProfileSectionData(this.section!.key, this.formData);
+          markSectionDbSaved(this.section!.title);
+          this.toastr.success(`${this.section!.title} added successfully`);
+          this.isSaving = false;
+          this.router.navigate(['/user-profile', 'renter-profile']);
+        },
+        error: () => {
+          this.isSaving = false;
+        }
+      });
+      return;
+    }
+
+    if (this.section.key === 'finances') {
+      this.isSaving = true;
+      this.resolveRenterProfileCode().pipe(
+        switchMap((renterProfileCode) => {
+          if (!renterProfileCode) {
+            this.toastr.error('Unable to resolve renter profile code. Please refresh and try again.');
+            return of(null);
+          }
+
+          const financesInput: SaveRenterProfileFinancesInput = {
+            renterProfileCode,
+            monthlyIncome: String(this.formData['monthlyIncome'] || '').trim(),
+            savings: String(this.formData['savings'] || '').trim(),
+            paySlips: this.salarySlips.map(slip => ({
+              file: slip.fileDataUrl,
+              fileName: slip.fileName
+            }))
+          };
+
+          return this.userService.saveFinances(financesInput).pipe(
+            switchMap(() => this.userService.getRenterProfile().pipe(
+              tap(dto => {
+                syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+              }),
+              catchError(() => of(null))
+            ))
+          );
+        })
+      ).subscribe({
+        next: (result) => {
+          if (result === null) {
+            this.isSaving = false;
+            return;
+          }
+          saveRenterProfileSectionData(this.section!.key, this.formData);
+          markSectionDbSaved(this.section!.title);
+          this.toastr.success(`${this.section!.title} added successfully`);
+          this.isSaving = false;
+          this.router.navigate(['/user-profile', 'renter-profile']);
+        },
+        error: () => {
+          this.isSaving = false;
+        }
+      });
+      return;
+    }
+
+    if (this.section.key === 'identity-documents') {
+      this.isSaving = true;
+      this.resolveRenterProfileCode().pipe(
+        switchMap((renterProfileCode) => {
+          if (!renterProfileCode) {
+            this.toastr.error('Unable to resolve renter profile code. Please refresh and try again.');
+            return of(null);
+          }
+
+          const identityDocument = this.createDocumentFileItem(
+            String(this.formData['identityDocumentFileName'] || '').trim(),
+            String(this.formData['identityDocumentFileDataUrl'] || '').trim()
+          );
+
+          if (!identityDocument) {
+            this.toastr.error('Upload one identity document before saving.');
+            return of(null);
+          }
+
+          const identityInput: SaveRenterProfileIdentityInput = {
+            renterProfileCode,
+            identityDocumentType: this.mapIdentityDocumentType(
+              String(this.formData['documentType'] || '').trim()
+            ),
+            identityDocument
+          };
+
+          return this.userService.saveIdentityDocuments(identityInput).pipe(
+            switchMap(() => this.userService.getRenterProfile().pipe(
+              tap(dto => {
+                syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+              }),
+              catchError(() => of(null))
+            ))
+          );
+        })
+      ).subscribe({
+        next: (result) => {
+          if (result === null) {
+            this.isSaving = false;
+            return;
+          }
+          saveRenterProfileSectionData(this.section!.key, this.formData);
+          markSectionDbSaved(this.section!.title);
+          this.toastr.success(`${this.section!.title} added successfully`);
+          this.isSaving = false;
+          this.router.navigate(['/user-profile', 'renter-profile']);
+        },
+        error: () => {
+          this.isSaving = false;
+        }
+      });
+      return;
+    }
+
+    saveRenterProfileSectionData(this.section.key, this.formData);
     this.router.navigate(['/user-profile', 'renter-profile']);
+  }
+
+  private resolveRenterProfileCode(): Observable<string | null> {
+    const storedCode = getStoredRenterProfileCode();
+    if (storedCode) {
+      return of(storedCode);
+    }
+
+    return this.userService.getRenterProfile().pipe(
+      map(dto => {
+        syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+        return dto.renterProfileCode || null;
+      }),
+      catchError(() => of(null))
+    );
   }
 
   isFieldInvalid(name: string, required?: boolean, type?: string): boolean {
@@ -215,6 +504,11 @@ export class UserRenterProfileSectionComponent {
     return addressType === 1 || addressType === 3;
   }
 
+  get requiresFamilyContactPhone(): boolean {
+    const addressType = Number(this.formData['addressType'] || 0);
+    return addressType === 4;
+  }
+
   addOrUpdateAddress(): void {
     this.submittedAddressEntry = true;
 
@@ -224,7 +518,15 @@ export class UserRenterProfileSectionComponent {
 
     const entry: AddressHistoryEntry = {
       id: this.editingAddressId || this.createAddressId(),
-      address: String(this.formData['address'] || '').trim(),
+      address: this.composeAddressSummary(),
+      unit: String(this.formData['unit'] || '').trim(),
+      street: String(this.formData['street'] || '').trim(),
+      cityName: String(this.formData['cityName'] || '').trim(),
+      stateOrProvince: String(this.formData['stateOrProvince'] || '').trim(),
+      country: String(this.formData['country'] || '').trim(),
+      postalCode: String(this.formData['postalCode'] || '').trim(),
+      lat: String(this.formData['lat'] || '').trim(),
+      long: String(this.formData['long'] || '').trim(),
       addressType: Number(this.formData['addressType'] || 0),
       yearsAtAddress: String(this.formData['yearsAtAddress'] || '').trim(),
       startDate: String(this.formData['startDate'] || '').trim(),
@@ -264,6 +566,14 @@ export class UserRenterProfileSectionComponent {
     this.editingAddressId = item.id;
     this.formData = {
       address: item.address,
+      unit: item.unit,
+      street: item.street,
+      cityName: item.cityName,
+      stateOrProvince: item.stateOrProvince,
+      country: item.country,
+      postalCode: item.postalCode,
+      lat: item.lat,
+      long: item.long,
       addressType: item.addressType,
       yearsAtAddress: item.yearsAtAddress,
       startDate: item.startDate,
@@ -300,7 +610,13 @@ export class UserRenterProfileSectionComponent {
   }
 
   private isAddressFormValid(): boolean {
-    const address = String(this.formData['address'] || '').trim();
+    const isManualAddress = Boolean(this.formData['addAddressManually']);
+    const unit = String(this.formData['unit'] || '').trim();
+    const street = String(this.formData['street'] || '').trim();
+    const cityName = String(this.formData['cityName'] || '').trim();
+    const stateOrProvince = String(this.formData['stateOrProvince'] || '').trim();
+    const country = String(this.formData['country'] || '').trim();
+    const postalCode = String(this.formData['postalCode'] || '').trim();
     const addressType = Number(this.formData['addressType'] || 0);
     const yearsAtAddress = String(this.formData['yearsAtAddress'] || '').trim();
     const startDate = String(this.formData['startDate'] || '').trim();
@@ -309,10 +625,22 @@ export class UserRenterProfileSectionComponent {
     const applicantName = String(this.formData['applicantName'] || '').trim();
     const proofType = String(this.formData['proofType'] || '').trim();
     const addressProofFileDataUrl = String(this.formData['addressProofFileDataUrl'] || '').trim();
+    const familyContactPhoneValid = !this.requiresFamilyContactPhone
+      || String(this.formData['agentPhoneIfRented'] || '').trim() !== '';
+    const manualAddressValid = !isManualAddress || (
+      unit !== ''
+      && street !== ''
+      && cityName !== ''
+      && stateOrProvince !== ''
+      && country !== ''
+      && postalCode !== ''
+    );
 
     const rentingValid = addressType !== 1 || this.isRentingFieldsValid();
 
-    return address !== ''
+    return unit !== ''
+      && street !== ''
+      && manualAddressValid
       && addressType >= 0
       && yearsAtAddress !== ''
       && startDate !== ''
@@ -320,12 +648,24 @@ export class UserRenterProfileSectionComponent {
       && applicantName !== ''
       && this.isAllowedProofType(proofType)
       && addressProofFileDataUrl !== ''
+        && familyContactPhoneValid
       && rentingValid;
   }
 
   private resetAddressForm(): void {
     this.formData = {
       address: '',
+      addAddressManually: false,
+      searchAddress: '',
+      unit: '',
+      street: '',
+      cityName: '',
+      stateOrProvince: '',
+      district: '',
+      country: '',
+      postalCode: '',
+      lat: '',
+      long: '',
       addressType: 0,
       yearsAtAddress: '',
       startDate: '',
@@ -346,6 +686,9 @@ export class UserRenterProfileSectionComponent {
     this.selectedRealEstateAgent = null;
     this.agentNotFound = false;
     this.agentSearchQuery = '';
+    this.selectedAddress = null;
+    this.districtList = [];
+    this.cityList = [];
   }
 
   shouldShowAddressHistoryField(fieldName: string): boolean {
@@ -557,9 +900,21 @@ export class UserRenterProfileSectionComponent {
   }
 
   private mapAddressEntry(item: Record<string, unknown>): AddressHistoryEntry {
+    const unit = String(item['unit'] || '').trim();
+    const street = String(item['street'] || '').trim();
+    const cityName = String(item['cityName'] || '').trim();
+
     return {
       id: String(item['id'] || this.createAddressId()),
-      address: String(item['address'] ?? item['currentAddress'] ?? '').trim(),
+      address: String(item['address'] ?? item['currentAddress'] ?? [unit, street, cityName].filter(Boolean).join(', ')).trim(),
+      unit,
+      street,
+      cityName,
+      stateOrProvince: String(item['stateOrProvince'] || '').trim(),
+      country: String(item['country'] || '').trim(),
+      postalCode: String(item['postalCode'] || '').trim(),
+      lat: String(item['lat'] || '').trim(),
+      long: String(item['long'] || '').trim(),
       addressType: Number(item['addressType'] ?? 0),
       yearsAtAddress: String(item['yearsAtAddress'] || '').trim(),
       startDate: String(item['startDate'] || '').trim(),
@@ -580,6 +935,8 @@ export class UserRenterProfileSectionComponent {
   }
 
   private isAddressEntryComplete(item: AddressHistoryEntry): boolean {
+    const familyContactPhoneValid = item.addressType !== 4 || item.agentPhoneIfRented.trim() !== '';
+
     return item.address.trim() !== ''
       && item.addressType >= 0
       && item.yearsAtAddress.trim() !== ''
@@ -587,6 +944,7 @@ export class UserRenterProfileSectionComponent {
       && (item.isCurrentAddress || item.endDate.trim() !== '')
       && item.applicantName.trim() !== ''
       && this.isAllowedProofType(item.proofType)
+      && familyContactPhoneValid
       && this.isRentingEntryValid(item)
       && item.addressProofFileName.trim() !== ''
       && item.addressProofFileDataUrl.trim() !== '';
@@ -680,5 +1038,289 @@ export class UserRenterProfileSectionComponent {
 
   private createAddressId(): string {
     return `addr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  private resolveAddressProofDocument(): DocumentFileItemInput | null {
+    const candidate = this.addressHistoryList.find(item =>
+      item.addressProofFileName.trim() !== '' && item.addressProofFileDataUrl.trim() !== ''
+    );
+
+    if (!candidate) {
+      return null;
+    }
+
+    return this.createDocumentFileItem(
+      candidate.addressProofFileName,
+      candidate.addressProofFileDataUrl
+    );
+  }
+
+  private createDocumentFileItem(fileName: string, fileDataUrl: string): DocumentFileItemInput | null {
+    const normalizedName = String(fileName || '').trim();
+    const normalizedData = String(fileDataUrl || '').trim();
+
+    if (normalizedName === '' || normalizedData === '') {
+      return null;
+    }
+
+    return {
+      file: normalizedData,
+      fileName: normalizedName
+    };
+  }
+
+  private mapIdentityDocumentType(value: string): number {
+    if (value === 'nic') return 1;
+    if (value === 'passport') return 2;
+    if (value === 'license') return 3;
+    return 0;
+  }
+
+  onSearchAddress(event: { term: string; items: any[] }): void {
+    this.searchAddressInput$.next(event.term || '');
+  }
+
+  onSelectAddress(selectedAddress: any): void {
+    if (this.isManualAddressEnabled) {
+      return;
+    }
+
+    this.selectedAddress = selectedAddress;
+
+    if (!selectedAddress) {
+      return;
+    }
+
+    this.formData['unit'] = String(selectedAddress.unit || selectedAddress.unitNo || '').trim();
+    this.formData['street'] = String(selectedAddress.street || '').trim();
+    this.formData['cityName'] = String(selectedAddress.city || selectedAddress.cityName || '').trim();
+    this.formData['stateOrProvince'] = String(selectedAddress.stateOrProvince || selectedAddress.province || '').trim();
+    this.formData['country'] = String(selectedAddress.country || '').trim();
+    this.formData['postalCode'] = String(selectedAddress.postalCode || '').trim();
+    this.formData['lat'] = String(selectedAddress.lat || '').trim();
+    this.formData['long'] = String(selectedAddress.long || '').trim();
+    this.formData['address'] = this.composeAddressSummary();
+
+    const state = String(this.formData['stateOrProvince'] || '').trim();
+    const district = String(selectedAddress.district || '').trim();
+
+    if (state) {
+      this.formData['district'] = district;
+      this.loadDistricts(state, district);
+    }
+  }
+
+  onAddAddressManuallyChange(): void {
+    if (this.isManualAddressEnabled) {
+      this.selectedAddress = null;
+      this.formData['searchAddress'] = '';
+      this.addressResults = [];
+      this.formData['lat'] = '';
+      this.formData['long'] = '';
+      return;
+    }
+
+    this.formData['district'] = '';
+  }
+
+  onProvinceFocus(): void {
+    this.provinceInput$.next('');
+  }
+
+  onProvinceSearch(event: any): void {
+    this.provinceInput$.next(event?.term || '');
+  }
+
+  onDistrictSearch(event: any): void {
+    this.districtInput$.next(event?.term || '');
+  }
+
+  onCitySearch(event: any): void {
+    this.cityInput$.next(event?.term || '');
+  }
+
+  onProvinceSelectionChange(provinceName: any): void {
+    const selectedProvince = this.getLocationName(provinceName);
+    this.formData['stateOrProvince'] = selectedProvince;
+    this.formData['cityName'] = '';
+    this.formData['district'] = '';
+    this.cityList = [];
+    this.loadDistricts(selectedProvince);
+    this.formData['address'] = this.composeAddressSummary();
+  }
+
+  onDistrictSelectionChange(districtName: any): void {
+    const selectedDistrict = this.getLocationName(districtName);
+    this.formData['district'] = selectedDistrict;
+    this.formData['cityName'] = '';
+    this.cityList = [];
+    this.loadCities(
+      String(this.formData['stateOrProvince'] || '').trim(),
+      selectedDistrict,
+      ''
+    );
+  }
+
+  onCitySelectionChange(city: any): void {
+    this.formData['cityName'] = this.getLocationName(city);
+    this.formData['address'] = this.composeAddressSummary();
+  }
+
+  onAddressPartsChanged(): void {
+    this.formData['address'] = this.composeAddressSummary();
+  }
+
+  private initAddressLookupStreams(): void {
+    this.provinceInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.provinceLoading = true)),
+        switchMap((term: string) => this.masterLocationService.getProvinces(term)),
+        tap(() => (this.provinceLoading = false)),
+        catchError(() => {
+          this.provinceLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe((provinces: any[]) => {
+        this.provinceList = provinces;
+      });
+
+    this.districtInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.districtLoading = true)),
+        switchMap((term: string) => this.fetchDistricts(String(this.formData['stateOrProvince'] || ''), term)),
+        tap(() => (this.districtLoading = false)),
+        catchError(() => {
+          this.districtLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe((districts: any[]) => {
+        this.districtList = districts;
+      });
+
+    this.cityInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.cityLoading = true)),
+        switchMap((term: string) => this.fetchCities(
+          String(this.formData['stateOrProvince'] || ''),
+          String(this.formData['district'] || ''),
+          term
+        )),
+        tap(() => (this.cityLoading = false)),
+        catchError(() => {
+          this.cityLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe((cities: any[]) => {
+        this.cityList = cities;
+      });
+
+    this.searchAddressInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.addressLoading = true)),
+        switchMap(term => this.fetchAddressResults(term)),
+        tap(() => (this.addressLoading = false)),
+        catchError(() => {
+          this.addressLoading = false;
+          return of([]);
+        })
+      )
+      .subscribe((results: any[]) => {
+        this.addressResults = results.map((addr: any) => ({
+          ...addr,
+          fullAddress: [addr.unit, addr.street, addr.city || addr.cityName, addr.stateOrProvince, addr.postalCode]
+            .filter((item: any) => String(item || '').trim() !== '')
+            .join(', ')
+        }));
+      });
+
+    this.provinceInput$.next('');
+  }
+
+  private fetchAddressResults(address: string): Observable<any[]> {
+    if (!address) {
+      return of([]);
+    }
+
+    const body = { Address: address };
+    return this.http.post<any>('http://localhost:7002/api/AddressSearch/SearchAddress', body).pipe(
+      map(res => {
+        const content = res?.responseBody?.content || [];
+        return content.filter((item: any) => item != null);
+      })
+    );
+  }
+
+  private fetchDistricts(provinceName: string, term: string): Observable<any[]> {
+    return this.masterLocationService.searchDistricts(provinceName, term);
+  }
+
+  private fetchCities(provinceName: string, districtName: string, term: string): Observable<any[]> {
+    return this.masterLocationService.searchCities(provinceName, districtName, term);
+  }
+
+  private loadDistricts(provinceName: string, selectedDistrict: string = ''): void {
+    if (!provinceName) {
+      this.districtList = [];
+      this.formData['district'] = '';
+      return;
+    }
+
+    this.districtLoading = true;
+    this.fetchDistricts(provinceName, '').subscribe(districts => {
+      this.districtList = districts;
+      this.districtLoading = false;
+      this.formData['district'] = selectedDistrict;
+      if (selectedDistrict) {
+        this.loadCities(provinceName, selectedDistrict, '');
+      }
+    });
+  }
+
+  private loadCities(provinceName: string, districtName: string, term: string): void {
+    if (!provinceName || !districtName) {
+      this.cityList = [];
+      return;
+    }
+
+    this.cityLoading = true;
+    this.fetchCities(provinceName, districtName, term).subscribe(cities => {
+      this.cityList = cities;
+      this.cityLoading = false;
+    });
+  }
+
+  private composeAddressSummary(): string {
+    return [
+      String(this.formData['unit'] || '').trim(),
+      String(this.formData['street'] || '').trim(),
+      String(this.formData['cityName'] || '').trim(),
+      String(this.formData['stateOrProvince'] || '').trim(),
+      String(this.formData['country'] || '').trim()
+    ]
+      .filter(part => part !== '')
+      .join(', ');
+  }
+
+  private getLocationName(value: any): string {
+    if (typeof value === 'string') {
+      return value.trim();
+    }
+
+    if (value && typeof value === 'object') {
+      return String(value.name || '').trim();
+    }
+
+    return '';
+  }
+
+  get isManualAddressEnabled(): boolean {
+    return Boolean(this.formData['addAddressManually']);
   }
 }

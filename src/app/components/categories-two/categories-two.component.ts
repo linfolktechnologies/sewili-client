@@ -17,27 +17,32 @@ export class CategoriesTwoComponent {
     {
       image:'assets/images/property/residential.jpg',
       name:'Residential',
-      title:'46 Listings'
+      title:'46 Listings',
+      propertyType: 1
     },
     {
       image:'assets/images/property/land.jpg',
       name:'Land',
-      title:'124 Listings'
+      title:'124 Listings',
+      propertyType: 2
     },
     {
       image:'assets/images/property/commercial.jpg',
       name:'Commercial',
-      title:'265 Listings'
+      title:'265 Listings',
+      propertyType: 3
     },
     {
       image:'assets/images/property/industrial.jpg',
       name:'Industrial',
-      title:'452 Listings'
+      title:'452 Listings',
+      propertyType: 4
     },
     {
       image:'assets/images/property/investment.jpg',
       name:'Investment',
-      title:'12 Listings'
+      title:'12 Listings',
+      propertyType: 5
     },
   ]
 }

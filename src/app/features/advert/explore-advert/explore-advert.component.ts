@@ -5,7 +5,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { RequestModel } from '../../../shared/models/request.model';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PropertySearchRequest } from '../../property/extensions/property.search.request';
 import { AdvertService } from '../advert.service';
 import { Subject, takeUntil, finalize, of } from 'rxjs';
@@ -92,15 +92,56 @@ export class AdvertComponent implements OnInit, OnDestroy {
   constructor(
     private advertService: AdvertService,
     private masterLocationService: MasterLocationService,
+    private route: ActivatedRoute,
     private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
     this.setLoadingState(true);
     this.restorePreviousPage();
-    this.getAdvertsList();
+    this.route.queryParams
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const hasCategorySelection = this.applyCategoryFromQueryParam(params['category']);
+        if (hasCategorySelection) {
+          this.currentPage = 1;
+        }
+
+        this.getAdvertsList();
+      });
 
     this.initLocationStreams();
+  }
+
+  private applyCategoryFromQueryParam(categoryParam: unknown): boolean {
+    if (categoryParam === null || categoryParam === undefined || String(categoryParam).trim() === '') {
+      return false;
+    }
+
+    const normalized = String(categoryParam).trim().toLowerCase();
+    const numericType = Number(normalized);
+
+    if (Number.isFinite(numericType) && numericType >= 1 && numericType <= 5) {
+      this.filters.PropertyType = numericType;
+      return true;
+    }
+
+    const lookup: Record<string, number> = {
+      residential: 1,
+      land: 2,
+      commercial: 3,
+      commertial: 3,
+      industrial: 4,
+      investment: 5
+    };
+
+    const mapped = lookup[normalized];
+    if (mapped) {
+      this.filters.PropertyType = mapped;
+      return true;
+    }
+
+    return false;
   }
 
   initLocationStreams(): void {

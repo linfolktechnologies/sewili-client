@@ -3,15 +3,15 @@
         
         <a *ngIf="navLight === true" class="logo" [routerLink]="'/'">
             <span class="inline-block dark:hidden">
-                <img [src]="'/assets/images/logo-dark.png'" class="l-dark" height="24" alt="">
-                <img [src]="'/assets/images/logo-light.png'" class="l-light" height="24" alt="">
+                <img [src]="'/assets/images/logo-dark.png'" class="l-dark" height="24" alt="Sewili Realestate Logo">
+                <img [src]="'/assets/images/logo-light.png'" class="l-light" height="24" alt="Sewili Realestate Logo">
             </span>
-            <img [src]="'/assets/images/logo-light.png'" height="24" class="hidden dark:inline-block" alt="">
+            <img [src]="'/assets/images/logo-light.png'" height="24" class="hidden dark:inline-block" alt="Sewili Realestate Logo">
         </a>
 
         <a *ngIf="!navLight === true" class="logo" [routerLink]="'/'">
-            <img [src]="'/assets/images/logo-dark.png'" class="inline-block dark:hidden" alt="">
-            <img [src]="'/assets/images/logo-light.png'" class="hidden dark:inline-block" alt="">
+            <img [src]="'/assets/images/logo-dark.png'" class="inline-block dark:hidden" alt="Sewili Realestate Logo">
+            <img [src]="'/assets/images/logo-light.png'" class="hidden dark:inline-block" alt="Sewili Realestate Logo">
         </a>
         
         <div class="menu-extras">
@@ -125,7 +125,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a [routerLink]="'/index-eight'" class="sub-menu-item">
+                                    <a [routerLink]="'/home'" class="sub-menu-item">
                                         <div class="lg:text-center">
                                             <span class="none lg:block"><img [src]="'/assets/images/demo/hero-eight.png'" class="img-fluid rounded shadow-md" alt=""></span>
                                             <span class="lg:mt-2 block">Hero Eight</span>
@@ -189,7 +189,7 @@
                     </ul>
                 </li>
 
-                <li class="has-submenu parent-parent-menu-item">
+                <li class="has-submenu parent-parent-menu-item" *ngIf="isAdmin">
                     <a [routerLink]="[]" (click)="subManu('property-item')">Pages</a><span class="menu-arrow"></span>
                     <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth-login','/auth-signup','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404','agent-item','/agents','/agent-profile','agencies-item','/agencies','/agency-profile'].includes(manuOpen) ? 'open' : ''">
                         <li><a [routerLink]="'/aboutus'" class="sub-menu-item">About Us</a></li>

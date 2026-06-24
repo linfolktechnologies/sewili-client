@@ -13,21 +13,21 @@
           src="../../../../assets/images/logo-dark.png"
           class="l-dark"
           height="24"
-          alt=""
+          alt="Sewili Realestate Logo"
         />
         <img
           src="../../../../assets/images/logo-dark.png"
           class="l-light"
           height="24"
           `
-          alt=""
+          alt="Sewili Realestate Logo"
         />
       </span>
       <img
         src="../../../../assets/images/logo-light.png"
         height="24"
         class="hidden dark:inline-block"
-        alt=""
+        alt="Sewili Realestate Logo"
       />
     </a>
 
@@ -35,12 +35,12 @@
       <img
         src="../../../../assets/images/logo-dark.png"
         class="inline-block dark:hidden"
-        alt=""
+        alt="Sewili Realestate Logo"
       />
       <img
         src="../../../../assets/images/logo-dark.png"
         class="hidden dark:inline-block"
-        alt=""
+        alt="Sewili Realestate Logo"
       />
     </a>
     <!-- End Logo container-->
@@ -131,7 +131,7 @@
                 : ''
             "
           >
-            <li class="has-submenu parent-menu-item">
+            <li class="has-submenu parent-menu-item" *ngIf="isAdmin">
               <a routerLink="javascript:void(0)" (click)="subManu('grid-item')">
                 For Rent </a
               ><span class="submenu-arrow"></span>

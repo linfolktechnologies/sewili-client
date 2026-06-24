@@ -3,35 +3,149 @@
     <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black z-2" id="particles-snow"></div>
     <div class="container relative z-3">
         <div class="flex justify-center">
-            <div class="max-w-[400px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
-                <a [routerLink]="'/'"><img src="assets/images/logo-icon-64.png" class="mx-auto" alt=""></a>
+            <div class="max-w-[520px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
+                <a [routerLink]="'/'"><img src="assets/images/logo-icon-64.png" class="mx-auto" alt="Sewili Realestate Logo"></a>
                 <h5 class="my-6 text-xl font-semibold">Signup</h5>
-                <form class="text-start">
+                <p class="text-slate-500 mb-6">Step {{ currentStep }} of {{ totalSteps }}</p>
+
+                <form class="text-start" [formGroup]="signupForm" (ngSubmit)="submit()">
                     <div class="grid grid-cols-1">
-                        <div class="mb-4">
-                            <label class="font-semibold" for="RegisterName">Your Name:</label>
-                            <input id="RegisterName" type="text" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Harry">
-                        </div>
-
-                        <div class="mb-4">
-                            <label class="font-semibold" for="LoginEmail">Email Address:</label>
-                            <input id="LoginEmail" type="email" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="name@example.com">
-                        </div>
-
-                        <div class="mb-4">
-                            <label class="font-semibold" for="LoginPassword">Password:</label>
-                            <input id="LoginPassword" type="password" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Password:">
-                        </div>
-
-                        <div class="mb-4">
-                            <div class="flex items-center mb-0">
-                                <input class="form-checkbox size-4 appearance-none rounded border border-gray-200 dark:border-gray-800 accent-blue-600 checked:appearance-auto dark:accent-blue-600 focus:border-blue-300 focus:ring-0 focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2" type="checkbox" value="" id="AcceptT&C">
-                                <label class="form-check-label text-slate-400" for="AcceptT&C">I Accept <a [routerLink]="[]" class="text-blue-600">Terms And Condition</a></label>
+                        <div class="mb-6" *ngIf="currentStep === 1">
+                            <label class="font-semibold">Are you a real estate agent or private seller?</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                                <label class="border border-gray-200 rounded-md p-4 cursor-pointer" [class.border-blue-600]="signupForm.get('userType')?.value === 'agent'">
+                                    <input type="radio" class="me-2" formControlName="userType" value="agent">
+                                    Real estate agent
+                                </label>
+                                <label class="border border-gray-200 rounded-md p-4 cursor-pointer" [class.border-blue-600]="signupForm.get('userType')?.value === 'private'">
+                                    <input type="radio" class="me-2" formControlName="userType" value="private">
+                                    Private seller
+                                </label>
                             </div>
                         </div>
 
-                        <div class="mb-4">
-                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Register</a>
+                        <div class="mb-6" *ngIf="isAgent && currentStep === 2">
+                            <div *ngIf="!signupForm.get('noAuthCode')?.value">
+                                <label class="font-semibold" for="AgentAuthCode">Add the auth code your agent admin has given you</label>
+                                <input id="AgentAuthCode" type="text" formControlName="agentAuthCode" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Enter auth code">
+                            </div>
+
+                            <div class="flex items-center mt-4">
+                                <input class="form-checkbox size-4 appearance-none rounded border border-gray-200 dark:border-gray-800 accent-blue-600 checked:appearance-auto focus:ring-0 me-2" type="checkbox" formControlName="noAuthCode" id="NoAuthCode">
+                                <label class="text-slate-500" for="NoAuthCode">I have no code, add as a new agent</label>
+                            </div>
+
+                            <p class="text-sm text-amber-600 mt-2" *ngIf="!signupForm.get('noAuthCode')?.value && !signupForm.get('agentAuthCode')?.value">Provide an auth code or select "I have no code" to continue.</p>
+                        </div>
+
+                        <div *ngIf="(!isAgent && currentStep === 2) || (isAgent && !isNoCodeAgentFlow && currentStep === 3)">
+                            <div class="mb-4">
+                                <label class="font-semibold" for="RegisterFirstName">First Name:</label>
+                                <input id="RegisterFirstName" type="text" formControlName="firstName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Jane">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="RegisterLastName">Last Name:</label>
+                                <input id="RegisterLastName" type="text" formControlName="lastName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Doe">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="RegisterEmail">Email Address:</label>
+                                <input id="RegisterEmail" type="email" formControlName="email" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="name@example.com">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="RegisterUsername">Username:</label>
+                                <input id="RegisterUsername" type="text" formControlName="username" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="janedoe_agent">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="RegisterPassword">Password:</label>
+                                <input id="RegisterPassword" type="password" formControlName="password" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="StrongPassword!2026">
+                            </div>
+                        </div>
+
+                        <div *ngIf="isAgent && isNoCodeAgentFlow && currentStep === 3">
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeRegisterFirstName">First Name:</label>
+                                <input id="NoCodeRegisterFirstName" type="text" formControlName="firstName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Jane">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeRegisterLastName">Last Name:</label>
+                                <input id="NoCodeRegisterLastName" type="text" formControlName="lastName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Doe">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeRegisterEmail">Email Address:</label>
+                                <input id="NoCodeRegisterEmail" type="email" formControlName="email" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="name@example.com">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeRegisterUsername">Username:</label>
+                                <input id="NoCodeRegisterUsername" type="text" formControlName="username" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="janedoe_agent">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeRegisterPassword">Password:</label>
+                                <input id="NoCodeRegisterPassword" type="password" formControlName="password" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="StrongPassword!2026">
+                            </div>
+
+                            <hr class="my-5 border-gray-200">
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeAgentTitle">Agent Title:</label>
+                                <input id="NoCodeAgentTitle" type="text" formControlName="agentTitle" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Broker" [disabled]="!areUserFieldsComplete">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeAgentName">Agent Name:</label>
+                                <input id="NoCodeAgentName" type="text" formControlName="agentName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Jane Doe Realty" [disabled]="!areUserFieldsComplete">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeAgentDomainName">Domain Name:</label>
+                                <input id="NoCodeAgentDomainName" type="text" formControlName="agentDomainName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="janedoerealty.com" [disabled]="!areUserFieldsComplete">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="NoCodeAgentDescription">Description:</label>
+                                <textarea id="NoCodeAgentDescription" formControlName="agentDescription" rows="3" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Commercial real estate broker." [disabled]="!areUserFieldsComplete"></textarea>
+                            </div>
+
+                            <p class="text-sm text-slate-500" *ngIf="!areUserFieldsComplete">Complete all user fields first to enable agent details.</p>
+                        </div>
+
+                        <div *ngIf="isAgent && currentStep === 4">
+                            <div class="mb-4">
+                                <label class="font-semibold" for="AgentTitle">Agent Title:</label>
+                                <input id="AgentTitle" type="text" formControlName="agentTitle" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Broker">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="AgentName">Agent Name:</label>
+                                <input id="AgentName" type="text" formControlName="agentName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Jane Doe Realty">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="AgentDomainName">Domain Name:</label>
+                                <input id="AgentDomainName" type="text" formControlName="agentDomainName" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="janedoerealty.com">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="font-semibold" for="AgentDescription">Description:</label>
+                                <textarea id="AgentDescription" formControlName="agentDescription" rows="3" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Commercial real estate broker."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 grid grid-cols-2 gap-3">
+                            <button type="button" class="btn border border-gray-300 rounded-md w-full" (click)="prevStep()" [disabled]="currentStep === 1">Back</button>
+
+                            <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full" (click)="nextStep()" *ngIf="currentStep < totalSteps">Next</button>
+
+                            <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full" [disabled]="!canSubmitFromUi" *ngIf="currentStep === totalSteps">
+                                {{ isSubmitting ? 'Submitting...' : 'Register' }}
+                            </button>
                         </div>
 
                         <div class="text-center">

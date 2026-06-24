@@ -37,7 +37,7 @@ export class AuthLoginService {
     //deviceInfo.iPAddress = this.ipService.getIPAddress();
     model.device = deviceInfo;
     return this.http
-      .post(this.baseUrl + 'login', model, { withCredentials: true })
+      .post(this.baseUrl + 'loginKC', model, { withCredentials: true })
       .pipe(
         map((response: any) => {
           if (response) {
@@ -56,13 +56,26 @@ export class AuthLoginService {
                 //localStorage.setItem("nameid", this.decodedToken.nameid);
                 this.setRoles(user.roles);
                 if (isPlatformBrowser(this.platformId)) {
-                  localStorage.setItem('documentId', user.documentId);
-                  localStorage.setItem('userName', user.userName);
-                  localStorage.setItem('userImage', user.given_name);
-                  localStorage.setItem('fullName', user.firstName);
+                  const firstName = String(user.firstName ?? user.given_name ?? '').trim();
+                  const lastName = String(user.lastName ?? user.family_name ?? '').trim();
+                  const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
+                  const userName = String(user.userName ?? user.username ?? '').trim();
+                  const email = String(user.email ?? user.emailAddress ?? '').trim();
+                  const phone = String(user.phoneNumber ?? user.phone ?? '').trim();
+                  const avatar = String(user.profileImage ?? user.image ?? user.picture ?? '').trim();
+
+                  localStorage.setItem('documentId', String(user.documentId ?? ''));
+                  localStorage.setItem('userName', userName);
+                  localStorage.setItem('userImage', avatar);
+                  localStorage.setItem('firstName', firstName);
+                  localStorage.setItem('lastName', lastName);
+                  localStorage.setItem('fullName', fullName || firstName || userName);
+                  localStorage.setItem('email', email);
+                  localStorage.setItem('phone', phone);
+                  localStorage.setItem('authUser', JSON.stringify(user));
                   localStorage.setItem(
                     'isFirstTimeLogin',
-                    user.isFirstTimeLogin
+                    String(user.isFirstTimeLogin ?? false)
                   );
                 }
 
@@ -103,7 +116,7 @@ export class AuthLoginService {
   }
 
   register(model: any) {
-    return this.http.post(this.baseUrl + 'register', model);
+    return this.http.post(this.baseUrl + 'registerKC', model);
   }
 
   loggedIn() {
@@ -140,7 +153,26 @@ export class AuthLoginService {
   //   this.cartViewService.updateCount(true);
   // }
   logout() {
-    return this.http.post(this.baseUrl + 'Logout', {});
+    return this.http.post(this.baseUrl + 'Logout', {}, { withCredentials: true });
+  }
+
+  clearClientAuthState(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    sessionStorage.removeItem('isLoggedIn');
+    sessionStorage.removeItem('Availability');
+    localStorage.removeItem('documentId');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('userImage');
+    localStorage.removeItem('firstName');
+    localStorage.removeItem('lastName');
+    localStorage.removeItem('fullName');
+    localStorage.removeItem('email');
+    localStorage.removeItem('phone');
+    localStorage.removeItem('authUser');
+    localStorage.removeItem('isFirstTimeLogin');
   }
 
   //   tokenExpired(token: string) {
@@ -152,8 +184,17 @@ export class AuthLoginService {
 
       if (!encryptedRoles) return [];
 
-      const decryptedRoles = this.encryptionService.decrypt(encryptedRoles);
-      return JSON.parse(decryptedRoles);
+      try {
+        const decryptedRoles = this.encryptionService.decrypt(encryptedRoles);
+        if (!decryptedRoles || !String(decryptedRoles).trim()) {
+          return [];
+        }
+
+        const parsedRoles = JSON.parse(decryptedRoles);
+        return Array.isArray(parsedRoles) ? parsedRoles : [];
+      } catch {
+        return [];
+      }
     }
     return [];
   }

@@ -19,17 +19,20 @@ export class NavbarComponent implements
   OnInit, AfterViewInit {
     
   isLoggedIn: boolean = false;
+  isAdmin: boolean = false;
 
   constructor(private router : Router, private authService: AuthLoginService) { }
 
   ngOnInit(): void {
       window.scrollTo(0, 0);
       this.isLoggedIn = this.authService.loggedIn();
+      this.setAdminState();
   }
   ngAfterViewInit() {
     feather.replace();
     this.activateMenu();
     this.isLoggedIn = this.authService.loggedIn();
+    this.setAdminState();
   }
 
   status: boolean = false;
@@ -122,6 +125,11 @@ export class NavbarComponent implements
 
   };
   console = console;
+
+  private setAdminState(): void {
+    const roles = this.authService.getRoles();
+    this.isAdmin = roles.some(role => String(role).toLowerCase().includes('admin'));
+  }
   
  @Input() childMessage? : string
  @Input() navLight? : boolean

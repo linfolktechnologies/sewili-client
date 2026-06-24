@@ -1,5 +1,7 @@
 import { inject } from '@angular/core';
 import {
+  HttpBackend,
+  HttpClient,
   HttpErrorResponse,
   HttpHandlerFn,
   HttpRequest,
@@ -7,7 +9,8 @@ import {
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { catchError } from 'rxjs/operators';
-import { throwError } from 'rxjs';
+import { switchMap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 export function errorInterceptor(
   request: HttpRequest<unknown>,
@@ -15,10 +18,46 @@ export function errorInterceptor(
 ) {
   const router = inject(Router);
   const toastr = inject(ToastrService);
+  const httpBackend = inject(HttpBackend);
+  const rawHttp = new HttpClient(httpBackend);
+
+  const refreshEndpoint = `${environment.authUrl}auth/refresh`;
+  const isRefreshRequest = request.url.includes('/refresh');
+  const wasRefreshRetried = request.headers.has('x-refresh-retry');
 
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
       console.error('Intercepted error:', error);
+
+      if (error.status === 401) {
+        if (isRefreshRequest || wasRefreshRetried) {
+          return handleUnauthorized(router);
+        }
+
+        return rawHttp
+          .post<any>(refreshEndpoint, {}, { withCredentials: true })
+          .pipe(
+            switchMap((refreshResponse) => {
+              const refreshedAccessToken = String(
+                refreshResponse?.accessToken || ''
+              ).trim();
+
+              if (refreshedAccessToken === '') {
+                return handleUnauthorized(router);
+              }
+
+              const retryRequest = request.clone({
+                withCredentials: true,
+                setHeaders: {
+                  'x-refresh-retry': '1',
+                },
+              });
+
+              return next(retryRequest);
+            }),
+            catchError(() => handleUnauthorized(router))
+          );
+      }
 
       if (error.error?.ResponseBody?.Content) {
         toastr.error(error.error.ResponseBody.Content);
@@ -41,11 +80,6 @@ export function errorInterceptor(
           }
           break;
 
-        case 401:
-          toastr.error('You are not authorized!');
-          router.navigateByUrl('/unauthorized');
-          break;
-
         case 403:
           toastr.error('Forbidden action - Need elevation');
           break;
@@ -63,4 +97,14 @@ export function errorInterceptor(
       return throwError(() => new Error(fallbackMessage));
     })
   );
+}
+
+function handleUnauthorized(router: Router) {
+  if (typeof window !== 'undefined') {
+    window.alert('Unauthroized');
+  }
+
+  sessionStorage.removeItem('isLoggedIn');
+  router.navigateByUrl('/unauthorized');
+  return throwError(() => new Error('Unauthroized'));
 }

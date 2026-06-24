@@ -20,7 +20,7 @@
                     <div class="flex items-center gap-3">
                         <img [src]="agent.company.logo"
                             class="h-10 w-10 rounded object-contain"
-                            alt="Company Logo" onerror="this.style.display='none'">
+                            alt="Sewili Realestate Logo" onerror="this.style.display='none'">
                         <span class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">{{agent.company.name}}</span>
                     </div>
                 </div>
@@ -72,6 +72,9 @@
                             alt="" onerror="this.src='assets/images/default-avatar.png'">
                         <h5 class="text-xl font-semibold mb-1">{{agent.name}}</h5>
                         <p class="text-slate-400 text-sm">{{agent.role}}</p>
+                        <p class="text-slate-400 text-xs mt-1" *ngIf="agent.email">{{agent.email}}</p>
+                        <p class="text-slate-400 text-xs" *ngIf="agent.phone">{{agent.phone}}</p>
+                        <p class="text-slate-400 text-xs mt-1" *ngIf="agent.name !== 'User'">Welcome back</p>
                         <p class="text-blue-600 text-xs font-medium mt-1">{{agent.company.name}}</p>
                         <p class="text-blue-600 text-sm font-semibold mt-2">{{agent.activeListings}} Active Listings</p>
                     </div>

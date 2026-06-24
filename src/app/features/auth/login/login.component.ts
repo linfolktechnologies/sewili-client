@@ -51,7 +51,7 @@ export class LoginComponent implements OnInit {
 
   ngOnInit() {
     if (this.authService.loggedIn()) {
-      (<any>this.router).navigate(['/userhome']);
+      (<any>this.router).navigate(['/home']);
     }
 
     this.loginForm = this.fb.group({
@@ -151,7 +151,7 @@ export class LoginComponent implements OnInit {
     this.authService.login(model).subscribe(
       (response: any) => {
         if (response == false) {
-          (<any>this.router).navigate(['/userhome']);
+          (<any>this.router).navigate(['/home']);
           //this.alertify.success('login success!');
         }
       },
