@@ -4,8 +4,8 @@
 
 export const environment = {
   production: false,
-  baseUrl: 'http://api.sewili.com/auth-api/',
-  authUrl: 'http://api.sewili.com/auth-api/',
+  baseUrl: 'http://localhost:7001api/',
+  authUrl: 'http://localhost:7001/api/',
   advertUrl: 'https://api.sewili.com/advert-api/',
   propertyUrl: 'https://api.sewili.com/property-api/',
   addressUrl: 'https://api.sewili.com/addressbook-api/',
