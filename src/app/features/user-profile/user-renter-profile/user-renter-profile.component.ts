@@ -32,7 +32,9 @@ export class UserRenterProfileComponent {
           { titleName: 'Employment', IsDbSaved: dto.isEmploymentAdded },
           { titleName: 'Finances', IsDbSaved: dto.isFinancesAdded },
           { titleName: 'Identity documents', IsDbSaved: dto.isIdentityDocsAdded },
-          { titleName: 'Emergency contact', IsDbSaved: dto.isEmergencyContactAdded }
+          { titleName: 'Emergency contact', IsDbSaved: dto.isEmergencyContactAdded },
+          { titleName: 'People', IsDbSaved: dto.isPeopleAdded },
+          { titleName: 'Pets', IsDbSaved: dto.isPetsAdded }
         ]);
         syncRenterProfileSummaryToStorage(dto);
         this.loadCompletionState();

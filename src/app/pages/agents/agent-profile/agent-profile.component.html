@@ -50,23 +50,27 @@
                     <form>
                         <div class="grid grid-cols-1 gap-3">
                             <div>
-                                <label for="name" class="font-medium">Your Name:</label>
+                                <label for="name" class="font-medium required-label">Your Name:</label>
                                 <input name="name" id="name" type="text" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2" placeholder="Name :">
+                                <p class="field-hint">Required field.</p>
                             </div>
 
                             <div>
-                                <label for="email" class="font-medium">Your Email:</label>
+                                <label for="email" class="font-medium required-label">Your Email:</label>
                                 <input name="email" id="email" type="email" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2" placeholder="Email :">
+                                <p class="field-hint">Required field.</p>
                             </div>
 
                             <div>
-                                <label for="subject" class="font-medium">Your Question:</label>
+                                <label for="subject" class="font-medium required-label">Your Question:</label>
                                 <input name="subject" id="subject" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2" placeholder="Subject :">
+                                <p class="field-hint">Required field.</p>
                             </div>
 
                             <div>
-                                <label for="comments" class="font-medium">Your Comment:</label>
+                                <label for="comments" class="font-medium required-label">Your Comment:</label>
                                 <textarea name="comments" id="comments" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2 textarea h-28" placeholder="Message :"></textarea>
+                                <p class="field-hint">Required field.</p>
                             </div>
 
                             <button type="submit" id="submit" name="send" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md">Send Message</button>

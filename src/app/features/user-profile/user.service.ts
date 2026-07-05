@@ -6,6 +6,8 @@ import { ResponseModel } from '../../shared/models/response.mode';
 import {
   DocumentFileItemInput,
   DocumentFileItemRequest,
+  RenterProfilePeopleSummaryDto,
+  RenterProfilePetSummaryDto,
   RenterProfileSummaryDto,
   SaveRenterProfileAddressesInput,
   SaveRenterProfileAddressesRequest,
@@ -15,6 +17,14 @@ import {
   SaveRenterProfileFinancesRequest,
   SaveRenterProfileIdentityInput,
   SaveRenterProfileIdentityRequest,
+  RemoveRenterProfilePeopleInput,
+  RemoveRenterProfilePeopleRequest,
+  SaveRenterProfilePeopleInput,
+  SaveRenterProfilePeopleFlagInput,
+  SaveRenterProfilePeopleFlagRequest,
+  SaveRenterProfilePeopleRequest,
+  SaveRenterProfilePetsInput,
+  SaveRenterProfilePetsRequest,
   SaveRenterProfilePersonalDetailsInput,
   SaveRenterProfilePersonalDetailsRequest
 } from '../../shared/models/renter-profile.model';
@@ -186,6 +196,46 @@ export class UserService {
     );
   }
 
+  savePeople(input: SaveRenterProfilePeopleInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/addPeople',
+      this.mapSavePeopleRequest(input)
+    );
+  }
+
+  savePeopleAddedFlag(input: SaveRenterProfilePeopleFlagInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/save',
+      this.mapSavePeopleAddedFlagRequest(input)
+    );
+  }
+
+  verifyRenterProfilePeople(token: string): Observable<any> {
+    const userUrl = environment.userUrl;
+    const normalizedToken = encodeURIComponent(String(token || '').trim());
+    return this.http.get<any>(
+      userUrl + 'renterProfile/verifyRenterProfilePeople/' + normalizedToken
+    );
+  }
+
+  removePeople(input: RemoveRenterProfilePeopleInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/removePeople',
+      this.mapRemovePeopleRequest(input)
+    );
+  }
+
+  savePets(input: SaveRenterProfilePetsInput): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/addPets',
+      this.mapSavePetsRequest(input)
+    );
+  }
+
   private mapSaveAddressesRequest(
     input: SaveRenterProfileAddressesInput
   ): SaveRenterProfileAddressesRequest {
@@ -265,6 +315,60 @@ export class UserService {
     };
   }
 
+  private mapSavePeopleRequest(
+    input: SaveRenterProfilePeopleInput
+  ): SaveRenterProfilePeopleRequest {
+    return {
+      RenterProfileCode: String(input.renterProfileCode || '').trim(),
+      People: input.people.map(person => ({
+        FullName: String(person.fullName || '').trim(),
+        IsOver18: Boolean(person.isOver18),
+        IsRetired: person.isRetired,
+        IsDependant: Boolean(person.isDependant),
+        Income: person.income === null ? null : Number(person.income),
+        EmailAddress: this.toNullableString(person.emailAddress),
+        MobilePhone: this.toNullableString(person.mobilePhone),
+        RelationshipType: Number(person.relationshipType) || 0,
+        IsTenant: Boolean(person.isTenant)
+      }))
+    };
+  }
+
+  private mapSavePeopleAddedFlagRequest(
+    input: SaveRenterProfilePeopleFlagInput
+  ): SaveRenterProfilePeopleFlagRequest {
+    return {
+      RenterProfileCode: String(input.renterProfileCode || '').trim(),
+      IsPeopleAdded: Boolean(input.isPeopleAdded)
+    };
+  }
+
+  private mapRemovePeopleRequest(
+    input: RemoveRenterProfilePeopleInput
+  ): RemoveRenterProfilePeopleRequest {
+    return {
+      RenterProfileId: Number(input.renterProfileId) || 0,
+      FullName: String(input.fullName || '').trim(),
+      RelationshipType: Number(input.relationshipType) || 0
+    };
+  }
+
+  private mapSavePetsRequest(
+    input: SaveRenterProfilePetsInput
+  ): SaveRenterProfilePetsRequest {
+    return {
+      RenterProfileCode: String(input.renterProfileCode || '').trim(),
+      HasNoPets: Boolean(input.hasNoPets),
+      Pets: input.pets.map(pet => ({
+        DogName: this.toNullableString(pet.dogName),
+        DogBreed: Number(pet.dogBreed) || 0,
+        MicroChipNumber: this.toNullableString(pet.microChipNumber),
+        DateOfBirth: String(pet.dateOfBirth || '').trim(),
+        IdentificationNumber: this.toNullableString(pet.identificationNumber)
+      }))
+    };
+  }
+
   private mapDocumentFileItem(item: DocumentFileItemInput): DocumentFileItemRequest {
     return {
       File: String(item.file || '').trim(),
@@ -290,6 +394,16 @@ export class UserService {
     const rawAttachments = content?.attachments ?? content?.Attachments;
     const attachments = Array.isArray(rawAttachments)
       ? rawAttachments.map((attachment: any) => this.mapRenterProfileAttachment(attachment))
+      : [];
+
+    const rawPeople = content?.people ?? content?.People;
+    const people = Array.isArray(rawPeople)
+      ? rawPeople.map((person: any) => this.mapRenterProfilePeople(person))
+      : [];
+
+    const rawPets = content?.pets ?? content?.Pets;
+    const pets = Array.isArray(rawPets)
+      ? rawPets.map((pet: any) => this.mapRenterProfilePet(pet))
       : [];
 
     return {
@@ -323,13 +437,47 @@ export class UserService {
       monthlyIncome: this.toNullableNumber(content?.monthlyIncome ?? content?.MonthlyIncome),
       savings: this.toNullableNumber(content?.savings ?? content?.Savings),
       addresses,
+      people,
+      pets,
       attachments,
       isBasicInforAdded: Boolean(content?.isBasicInforAdded ?? content?.IsBasicInforAdded),
       isAddressHistoryAdded: Boolean(content?.isAddressHistoryAdded ?? content?.IsAddressHistoryAdded),
       isEmploymentAdded: Boolean(content?.isEmploymentAdded ?? content?.IsEmploymentAdded),
       isFinancesAdded: Boolean(content?.isFinancesAdded ?? content?.IsFinancesAdded),
       isIdentityDocsAdded: Boolean(content?.isIdentityDocsAdded ?? content?.IsIdentityDocsAdded),
-      isEmergencyContactAdded: Boolean(content?.isEmergencyContactAdded ?? content?.IsEmergencyContactAdded)
+      isEmergencyContactAdded: Boolean(content?.isEmergencyContactAdded ?? content?.IsEmergencyContactAdded),
+      isPeopleAdded: Boolean(content?.isPeopleAdded ?? content?.IsPeopleAdded),
+      isPetsAdded: Boolean(content?.isPetsAdded ?? content?.IsPetsAdded)
+    };
+  }
+
+  private mapRenterProfilePeople(person: any): RenterProfilePeopleSummaryDto {
+    return {
+      id: Number(person?.id ?? person?.Id ?? 0),
+      fullName: this.firstNonEmptyString(person?.fullName, person?.FullName),
+      isOver18: Boolean(person?.isOver18 ?? person?.IsOver18),
+      isRetired: this.toNullableBoolean(person?.isRetired ?? person?.IsRetired),
+      isDependant: Boolean(person?.isDependant ?? person?.IsDependant),
+      income: this.toNullableNumber(person?.income ?? person?.Income),
+      salarySlipAbsolutePath: this.firstNonEmptyString(
+        person?.salarySlipAbsolutePath,
+        person?.SalarySlipAbsolutePath
+      ),
+      salarySlipRelativePath: this.firstNonEmptyString(
+        person?.salarySlipRelativePath,
+        person?.SalarySlipRelativePath
+      )
+    };
+  }
+
+  private mapRenterProfilePet(pet: any): RenterProfilePetSummaryDto {
+    return {
+      id: Number(pet?.id ?? pet?.Id ?? 0),
+      dogName: this.firstNonEmptyString(pet?.dogName, pet?.DogName),
+      dogBreed: Number(pet?.dogBreed ?? pet?.DogBreed ?? 0),
+      microChipNumber: this.firstNonEmptyString(pet?.microChipNumber, pet?.MicroChipNumber),
+      dateOfBirth: this.firstNonEmptyString(pet?.dateOfBirth, pet?.DateOfBirth),
+      identificationNumber: this.firstNonEmptyString(pet?.identificationNumber, pet?.IdentificationNumber)
     };
   }
 

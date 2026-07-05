@@ -48,7 +48,7 @@ model!: LoginModel;
   ) {}
 
   ngAfterViewInit(): void {
-    throw new Error('Method not implemented.');
+    feather.replace();
   }
 
   ngOnInit() {
@@ -70,6 +70,10 @@ model!: LoginModel;
 
   login(event: Event) {
     event.preventDefault();
+    this.loginForm.markAllAsTouched();
+    if (this.loginForm.invalid) {
+      return;
+    }
     console.log('Login');
     this.isSubmit = true;
 

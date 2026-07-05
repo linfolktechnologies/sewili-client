@@ -8,12 +8,15 @@ import { AuthLoginService } from '../../features/auth/auth.service';
 export class LoggedInAuthGuard implements CanActivate {
   constructor(private authService: AuthLoginService, private router: Router) {}
 
-  canActivate(): boolean {
-    if (this.authService.loggedIn()) {
+  async canActivate(): Promise<boolean> {
+    const localLoggedIn = this.authService.loggedIn();
+    const serverLoggedIn = await this.authService.serverLoggedIn().catch(() => false);
+
+    if (localLoggedIn || serverLoggedIn) {
       this.router.navigate(['/home']);
       return false;
-    } else {
-      return true;
     }
+
+    return true;
   }
 }

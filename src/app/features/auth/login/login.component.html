@@ -124,7 +124,7 @@
               <form class="text-start" [formGroup]="loginForm" name="loginForm">
                   <div class="grid grid-cols-1">
                       <div class="mb-4">
-                          <label class="font-medium" for="LoginEmail">Email Address:</label>
+                          <label class="font-medium required-label" for="LoginEmail">Email Address:</label>
                           <input
                   type="text"
                   class="form-control form-input border !border-gray-200 dark:!border-gray-800 mt-3"
@@ -132,11 +132,12 @@
                   autocomplete="off"
                   placeholder="Username or Email"
                 />
+                <p class="field-hint">Required field.</p>
                 <span class="mt-2">Username is required </span>
                       </div>
 
                       <div class="mb-4">
-                          <label class="font-medium" for="password">Password:</label>
+                          <label class="font-medium required-label" for="password">Password:</label>
                           <input
                           type="password"
                           class="form-control form-input border !border-gray-200 dark:!border-gray-800 mt-3"
@@ -145,6 +146,7 @@
                           id="review"
                           placeholder="Enter your password"
                         />
+                        <p class="field-hint">Required field.</p>
                         <span class="mt-2">Password is required </span>
                       </div>
 

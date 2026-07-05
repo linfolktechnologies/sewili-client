@@ -11,8 +11,9 @@
         <form class="text-start" [formGroup]="codeForm" (ngSubmit)="submitCode($event)">
           <div class="grid grid-cols-1">
             <div class="mb-4">
-              <label class="font-medium" for="ResetCode">Reset Code:</label>
+              <label class="font-medium required-label" for="ResetCode">Reset Code:</label>
               <input id="ResetCode" type="text" formControlName="code" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Enter code">
+              <p class="field-hint">Required field.</p>
               <span *ngIf="isInvalid('code')" class="text-red-500 text-sm mt-1 block">Reset code is required.</span>
             </div>
 

@@ -16,6 +16,315 @@
     </a>
   </div>
 
+  <div class="people-section" *ngIf="isPeopleSection">
+    <div class="people-hero">
+      <div>
+        <p class="people-kicker">Household roster</p>
+        <h5 class="text-2xl font-semibold">Add each person individually</h5>
+        <p class="proof-meta mt-2">Adults are marked as verified. People under 18 appear with a blue status chip so the household mix is easy to scan.</p>
+      </div>
+
+      <div class="people-summary-grid">
+        <div class="people-summary-card">
+          <span>Total people</span>
+          <strong>{{ completedPeopleCount }}</strong>
+        </div>
+        <div class="people-summary-card adult-summary">
+          <span>Verified adults</span>
+          <strong>{{ adultPeopleCount }}</strong>
+        </div>
+        <div class="people-summary-card minor-summary">
+          <span>Under 18</span>
+          <strong>{{ under18PeopleCount }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 mb-4">
+      <label class="checkbox-row">
+        <input type="checkbox" [(ngModel)]="isLivingAlone" name="isLivingAlone" [disabled]="isLivingAloneToggleDisabled" (ngModelChange)="onLivingAloneToggle()" />
+        <span>I'm living alone at the property</span>
+      </label>
+    </div>
+
+    <div class="people-empty-state" *ngIf="!isLivingAlone && peopleList.length === 0">
+      <i class="mdi mdi-account-multiple-outline"></i>
+      <h6>No people added yet</h6>
+      <p>Add the first person below to build the household list.</p>
+    </div>
+
+    <div class="people-grid" *ngIf="!isLivingAlone && peopleList.length > 0">
+      <article class="person-card" *ngFor="let person of orderedPeopleList">
+        <div class="person-card-head">
+          <div>
+            <h6>{{ person.fullName }}</h6>
+            <p>{{ getRelationshipTypeLabel(person.relationshipType) }} | {{ person.isTenant ? 'Tenant' : 'Not a tenant' }}</p>
+          </div>
+
+          <span class="person-status"
+            [class.person-status--adult]="isPeopleStatusVerified(person)"
+            [class.person-status--minor]="isMinorPerson(person)"
+            [class.person-status--pending]="isAdultPerson(person) && !isPeopleStatusVerified(person)">
+            <i class="mdi" [ngClass]="isMinorPerson(person) ? 'mdi-account-child-outline' : (isPeopleStatusVerified(person) ? 'mdi-check-circle' : 'mdi-shield-alert-outline')"></i>
+            {{ isMinorPerson(person) ? 'Under 18' : (isPeopleStatusVerified(person) ? 'Verified adult' : 'Adult not verified') }}
+          </span>
+        </div>
+
+        <div class="person-meta">
+          <span *ngIf="person.isDependant">Dependant</span>
+          <span *ngIf="person.isRetired === true">Retired</span>
+          <span *ngIf="person.isRetired === false">Not retired</span>
+          <span *ngIf="person.isTenant && person.emailAddress">{{ person.emailAddress }}</span>
+          <span *ngIf="person.isTenant && person.mobilePhone">{{ person.mobilePhone }}</span>
+          <span *ngIf="person.isTenant && person.income !== null">Income {{ person.income }}</span>
+        </div>
+
+        <div class="person-actions">
+          <button type="button" class="btn border border-slate-300 rounded-md" (click)="editPerson(person)">Edit</button>
+          <button type="button" class="btn border border-red-300 text-red-600 rounded-md" (click)="removePerson(person.id)">Remove</button>
+        </div>
+      </article>
+    </div>
+
+    <form class="people-editor mt-6" (ngSubmit)="addOrUpdatePerson()" *ngIf="!isLivingAlone">
+      <div class="people-editor-head">
+        <div>
+          <h6>{{ editingPeopleId ? 'Edit person' : 'Add a person' }}</h6>
+          <p>Capture person details based on your database model. Contact and income are shown only for tenants.</p>
+        </div>
+        <button *ngIf="editingPeopleId" type="button" class="btn border border-slate-300 rounded-md" (click)="cancelPeopleEdit()">Cancel edit</button>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4 mt-4">
+        <div>
+          <label class="field-label required-label">Full Name</label>
+          <input type="text" class="form-input mt-2" [(ngModel)]="peopleForm.fullName" name="peopleFullName" placeholder="Enter full name" />
+          <p class="field-hint">Required field.</p>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('fullName')">Full name is required.</span>
+        </div>
+
+        <div>
+          <label class="field-label required-label">Relationship Type</label>
+          <select class="form-input mt-2" [(ngModel)]="peopleForm.relationshipType" name="peopleRelationshipType">
+            <option *ngFor="let option of relationshipTypeOptions" [value]="option.value">{{ option.label }}</option>
+          </select>
+          <p class="field-hint">Required field.</p>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('relationshipType')">Relationship type is required.</span>
+        </div>
+
+        <div>
+          <label class="field-label required-label">Is Over 18</label>
+          <select class="form-input mt-2" [(ngModel)]="peopleForm.isOver18" name="peopleIsOver18" (ngModelChange)="onOver18Change()">
+            <option value="">Select option</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+          <p class="field-hint">Required field.</p>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('isOver18')">Please select if person is over 18.</span>
+        </div>
+
+        <div>
+          <label class="field-label">Retired</label>
+          <select class="form-input mt-2" [(ngModel)]="peopleForm.isRetired" name="peopleIsRetired" [disabled]="peopleForm.isOver18 !== 'yes'">
+            <option value="">Not specified</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+          <p class="field-hint">Optional. Available for adults only.</p>
+        </div>
+
+        <div>
+          <label class="checkbox-row mt-6">
+            <input type="checkbox" [(ngModel)]="peopleForm.isTenant" name="peopleIsTenant" (ngModelChange)="onTenantToggle()" />
+            <span>Is tenant</span>
+          </label>
+        </div>
+
+        <div *ngIf="isTenantFieldVisible()">
+          <label class="field-label required-label">Email Address</label>
+          <input type="email" class="form-input mt-2" [(ngModel)]="peopleForm.emailAddress" name="peopleEmailAddress" placeholder="name@example.com" />
+          <p class="field-hint">Required when tenant is selected.</p>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('emailAddress')">Email address is required for tenants.</span>
+        </div>
+
+        <div *ngIf="isTenantFieldVisible()">
+          <label class="field-label">Mobile Phone</label>
+          <input type="text" class="form-input mt-2" [(ngModel)]="peopleForm.mobilePhone" name="peopleMobilePhone" placeholder="07X XXX XXXX" />
+          <p class="field-hint">Optional.</p>
+        </div>
+
+        <div *ngIf="isTenantFieldVisible()">
+          <label class="field-label">Income</label>
+          <input type="number" min="0" class="form-input mt-2" [(ngModel)]="peopleForm.income" name="peopleIncome" placeholder="Monthly income" />
+          <p class="field-hint">Optional.</p>
+        </div>
+      </div>
+
+      <div class="people-editor-actions mt-5">
+        <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-6">
+          <i class="mdi me-1" [ngClass]="editingPeopleId ? 'mdi-content-save-outline' : 'mdi-plus'"></i>
+          {{ editingPeopleId ? 'Update Person' : 'Add Person' }}
+        </button>
+        <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPeople" (click)="submitPeopleSection()">
+          <i class="mdi mdi-cloud-upload-outline me-1"></i>
+          Submit People
+        </button>
+      </div>
+    </form>
+
+    <div class="people-editor-actions mt-5" *ngIf="isLivingAlone">
+      <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPeople" (click)="submitPeopleSection()">
+        <i class="mdi mdi-cloud-upload-outline me-1"></i>
+        Submit People
+      </button>
+    </div>
+
+    <div class="field-error mt-4" *ngIf="submitted && !isLivingAlone && peopleList.length === 0">
+      Add at least one person before saving this section.
+    </div>
+
+    <div class="field-error mt-4" *ngIf="submitted && !isLivingAlone && peopleList.length > 0 && hasIncompletePeopleEntries()">
+      Each person needs full name, relationship type and over-18 selection. Tenant entries also need email.
+    </div>
+
+  </div>
+
+  <div class="people-section" *ngIf="isPetsSection">
+    <div class="people-hero">
+      <div>
+        <p class="people-kicker">Pet roster</p>
+        <h5 class="text-2xl font-semibold">Add each pet individually</h5>
+        <p class="proof-meta mt-2">Use the same structured workflow as People. Each pet records its name, breed code, date of birth, and optional identification details.</p>
+      </div>
+
+      <div class="people-summary-grid">
+        <div class="people-summary-card">
+          <span>Total pets</span>
+          <strong>{{ completedPetCount }}</strong>
+        </div>
+        <div class="people-summary-card adult-summary">
+          <span>Microchipped</span>
+          <strong>{{ microChippedPetCount }}</strong>
+        </div>
+        <div class="people-summary-card minor-summary">
+          <span>ID recorded</span>
+          <strong>{{ identifiedPetCount }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 mb-4">
+      <label class="checkbox-row">
+        <input type="checkbox" [(ngModel)]="hasNoPets" name="hasNoPets" [disabled]="isNoPetsToggleDisabled" (ngModelChange)="onNoPetsToggle()" />
+        <span>I do not have pets at the property</span>
+      </label>
+    </div>
+
+    <div class="people-empty-state" *ngIf="!hasNoPets && petsList.length === 0">
+      <i class="mdi mdi-dog-side"></i>
+      <h6>No pets added yet</h6>
+      <p>Add the first pet below to keep your household profile complete.</p>
+    </div>
+
+    <div class="people-grid" *ngIf="!hasNoPets && petsList.length > 0">
+      <article class="person-card" *ngFor="let pet of orderedPetsList">
+        <div class="person-card-head">
+          <div>
+            <h6>{{ pet.dogName }}</h6>
+            <p>{{ getDogBreedLabel(pet.dogBreed) }} | Born {{ pet.dateOfBirth }}</p>
+          </div>
+
+          <span class="person-status" [class.person-status--adult]="pet.microChipNumber" [class.person-status--pending]="!pet.microChipNumber">
+            <i class="mdi" [ngClass]="pet.microChipNumber ? 'mdi-check-circle' : 'mdi-information-outline'"></i>
+            {{ pet.microChipNumber ? 'Microchipped' : 'Microchip not recorded' }}
+          </span>
+        </div>
+
+        <div class="person-meta">
+          <span>Breed code {{ pet.dogBreed }}</span>
+          <span *ngIf="pet.microChipNumber">Microchip {{ pet.microChipNumber }}</span>
+          <span *ngIf="pet.identificationNumber">ID {{ pet.identificationNumber }}</span>
+        </div>
+
+        <div class="person-actions">
+          <button type="button" class="btn border border-slate-300 rounded-md" (click)="editPet(pet)">Edit</button>
+          <button type="button" class="btn border border-red-300 text-red-600 rounded-md" (click)="removePet(pet.id)">Remove</button>
+        </div>
+      </article>
+    </div>
+
+    <form class="people-editor mt-6" (ngSubmit)="addOrUpdatePet()" *ngIf="!hasNoPets">
+      <div class="people-editor-head">
+        <div>
+          <h6>{{ editingPetId ? 'Edit pet' : 'Add a pet' }}</h6>
+          <p>These fields map to your pet model. Dog name, breed code, and date of birth are required for each saved pet.</p>
+        </div>
+        <button *ngIf="editingPetId" type="button" class="btn border border-slate-300 rounded-md" (click)="cancelPetEdit()">Cancel edit</button>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4 mt-4">
+        <div>
+          <label class="field-label required-label">Dog Name</label>
+          <input type="text" class="form-input mt-2" [(ngModel)]="petForm.dogName" name="petDogName" placeholder="Enter dog name" />
+          <p class="field-hint">Required field.</p>
+          <span class="field-error" *ngIf="isPetFormInvalid('dogName')">Dog name is required.</span>
+        </div>
+
+        <div>
+          <label class="field-label required-label">Dog Breed</label>
+          <input type="number" min="1" class="form-input mt-2" [(ngModel)]="petForm.dogBreed" name="petDogBreed" placeholder="Enter backend breed code" />
+          <p class="field-hint">Required. Use the backend DogBreed enum value.</p>
+          <span class="field-error" *ngIf="isPetFormInvalid('dogBreed')">Dog breed code is required.</span>
+        </div>
+
+        <div>
+          <label class="field-label required-label">Date of Birth</label>
+          <input type="date" class="form-input mt-2" [(ngModel)]="petForm.dateOfBirth" name="petDateOfBirth" />
+          <p class="field-hint">Required field.</p>
+          <span class="field-error" *ngIf="isPetFormInvalid('dateOfBirth')">Date of birth is required.</span>
+        </div>
+
+        <div>
+          <label class="field-label">Microchip Number</label>
+          <input type="text" class="form-input mt-2" [(ngModel)]="petForm.microChipNumber" name="petMicroChipNumber" placeholder="Optional microchip number" />
+          <p class="field-hint">Optional.</p>
+        </div>
+
+        <div>
+          <label class="field-label">Identification Number</label>
+          <input type="text" class="form-input mt-2" [(ngModel)]="petForm.identificationNumber" name="petIdentificationNumber" placeholder="Optional identification number" />
+          <p class="field-hint">Optional.</p>
+        </div>
+      </div>
+
+      <div class="people-editor-actions mt-5">
+        <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-6">
+          <i class="mdi me-1" [ngClass]="editingPetId ? 'mdi-content-save-outline' : 'mdi-plus'"></i>
+          {{ editingPetId ? 'Update Pet' : 'Add Pet' }}
+        </button>
+        <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPets" (click)="saveSection()">
+          <i class="mdi mdi-cloud-upload-outline me-1"></i>
+          Submit Pets
+        </button>
+      </div>
+    </form>
+
+    <div class="people-editor-actions mt-5" *ngIf="hasNoPets">
+      <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPets" (click)="saveSection()">
+        <i class="mdi mdi-cloud-upload-outline me-1"></i>
+        Submit Pets
+      </button>
+    </div>
+
+    <div class="field-error mt-4" *ngIf="submitted && !hasNoPets && petsList.length === 0">
+      Add at least one pet before saving this section, or mark that you do not have pets.
+    </div>
+
+    <div class="field-error mt-4" *ngIf="submitted && !hasNoPets && petsList.length > 0 && hasIncompletePetEntries()">
+      Each pet needs dog name, dog breed code, and date of birth.
+    </div>
+  </div>
+
   <div class="address-history-list" *ngIf="isAddressHistorySection">
     <div class="address-list-header">
       <h5>Existing addresses</h5>
@@ -55,7 +364,7 @@
     </ng-template>
   </div>
 
-  <form class="space-y-5" (ngSubmit)="saveSection()">
+  <form class="space-y-5" (ngSubmit)="saveSection()" *ngIf="!isPeopleSection && !isPetsSection">
     <div class="field-block" *ngFor="let field of currentSection.fields" [hidden]="!shouldShowAddressHistoryField(field.name)">
       <label class="field-label" [class.required-label]="field.required">{{ field.label }}</label>
 
@@ -67,6 +376,7 @@
         class="form-input mt-2"
         [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
       />
+      <p class="field-hint" *ngIf="(field.type === 'text' || field.type === 'date' || field.type === 'number' || field.type === 'tel' || field.type === 'email') && field.required && !(isAddressHistorySection && field.name === 'address')">Required field.</p>
 
       <div class="field-block mt-2" *ngIf="isAddressHistorySection && field.name === 'address'">
         <label class="field-label required-label">Search Address</label>
@@ -85,6 +395,7 @@
           (search)="onSearchAddress($event)"
           (change)="onSelectAddress($event)">
         </ng-select>
+        <p class="field-hint">Required field.</p>
 
         <label class="checkbox-row mt-4">
           <input
@@ -104,6 +415,7 @@
             name="unit"
             placeholder="Unit / House number"
             (ngModelChange)="onAddressPartsChanged()" />
+          <p class="field-hint">Required field.</p>
 
           <label class="field-label required-label mt-4">Street</label>
           <input
@@ -113,6 +425,7 @@
             name="street"
             placeholder="Street"
             (ngModelChange)="onAddressPartsChanged()" />
+          <p class="field-hint">Required field.</p>
 
           <label class="field-label required-label mt-4">State / Province</label>
           <ng-select
@@ -131,6 +444,7 @@
             (search)="onProvinceSearch($event)"
             (change)="onProvinceSelectionChange($event)">
           </ng-select>
+          <p class="field-hint">Required field.</p>
 
           <label class="field-label mt-4" *ngIf="formData['stateOrProvince']">District</label>
           <ng-select
@@ -167,6 +481,7 @@
             (search)="onCitySearch($event)"
             (change)="onCitySelectionChange($event)">
           </ng-select>
+          <p class="field-hint" *ngIf="formData['district']">Required field.</p>
 
           <label class="field-label required-label mt-4">Country</label>
           <input
@@ -176,6 +491,7 @@
             name="country"
             placeholder="Country"
             (ngModelChange)="onAddressPartsChanged()" />
+          <p class="field-hint">Required field.</p>
 
           <label class="field-label required-label mt-4">Postal Code</label>
           <input
@@ -184,6 +500,7 @@
             [(ngModel)]="formData['postalCode']"
             name="postalCode"
             placeholder="Postal code" />
+          <p class="field-hint">Required field.</p>
         </div>
 
         <input type="hidden" [(ngModel)]="formData['address']" name="address" />
@@ -198,6 +515,7 @@
         class="form-input mt-2 min-h-[120px]"
         [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
       ></textarea>
+      <p class="field-hint" *ngIf="field.type === 'textarea' && field.required">Required field.</p>
 
       <select *ngIf="field.type === 'select'"
         [(ngModel)]="formData[field.name]"
@@ -209,6 +527,7 @@
         <option value="">Select an option</option>
         <option *ngFor="let option of field.options" [value]="option.value">{{ option.label }}</option>
       </select>
+      <p class="field-hint" *ngIf="field.type === 'select' && field.required">Required field.</p>
 
       <label *ngIf="field.type === 'checkbox'" class="checkbox-row mt-2" [class.invalid-box]="isFieldInvalid(field.name, field.required, field.type)">
         <input type="checkbox" [(ngModel)]="formData[field.name]" [name]="field.name" (ngModelChange)="field.name === 'isCurrentAddress' ? onCurrentAddressChange() : null" />
@@ -224,9 +543,11 @@
 
         <label class="field-label required-label mt-2">Agent Email If Rented</label>
         <input type="email" class="form-input mt-2" [(ngModel)]="formData['agentEmailIfRented']" name="agentEmailIfRented" placeholder="agent@example.com" />
+        <p class="field-hint">Required field.</p>
 
         <label class="field-label required-label mt-4">Agent Phone If Rented</label>
         <input type="text" class="form-input mt-2" [(ngModel)]="formData['agentPhoneIfRented']" name="agentPhoneIfRented" placeholder="07X XXX XXXX" />
+        <p class="field-hint">Required field.</p>
 
         <label class="checkbox-row mt-4">
           <input type="checkbox" [(ngModel)]="formData['ifRentedFromPrivateOwner']" name="ifRentedFromPrivateOwner" (ngModelChange)="onIfRentedFromPrivateOwnerChange()" />
@@ -236,6 +557,7 @@
         <div *ngIf="formData['ifRentedFromPrivateOwner'] === true">
           <label class="field-label required-label mt-4">Real Estate Agent Name</label>
           <input type="text" class="form-input mt-2" [(ngModel)]="formData['realEstateAgentName']" name="realEstateAgentName" placeholder="Enter name" />
+          <p class="field-hint">Required field.</p>
         </div>
 
         <div *ngIf="formData['ifRentedFromPrivateOwner'] !== true" class="mt-4">
@@ -245,9 +567,11 @@
           <div *ngIf="agentNotFound" class="mt-3">
             <label class="field-label required-label">Title</label>
             <input type="text" class="form-input mt-2" [(ngModel)]="formData['title']" name="title" placeholder="Eg. Mr, Ms, Company" />
+            <p class="field-hint">Required field.</p>
 
             <label class="field-label required-label mt-4">Url</label>
             <input type="url" class="form-input mt-2" [(ngModel)]="formData['url']" name="url" placeholder="https://example.com" />
+            <p class="field-hint">Required field.</p>
           </div>
         </div>
 
@@ -272,10 +596,12 @@
         <option value="">Select proof type</option>
         <option *ngFor="let option of addressProofTypeOptions" [value]="option.value">{{ option.label }}</option>
       </select>
+      <p class="field-hint">Required field.</p>
       <span class="field-error" *ngIf="isAddressProofTypeMissing()">Proof type required</span>
 
       <label class="field-label required-label mt-4">Address Proof Document</label>
       <input type="file" class="form-input mt-2" accept=".pdf,.jpg,.jpeg,.png" (change)="onAddressProofSelected($event)" />
+      <p class="field-hint">Required field.</p>
       <p class="proof-meta" *ngIf="formData['addressProofFileName'] as proofName">Selected: {{ proofName }}</p>
       <span class="field-error" *ngIf="isAddressProofMissing()">Address proof document required</span>
     </div>
@@ -304,6 +630,7 @@
         accept=".pdf,.jpg,.jpeg,.png"
         [disabled]="!formData['documentType']"
         (change)="onIdentityDocumentSelected($event)" />
+      <p class="field-hint">Required field.</p>
       <p class="proof-meta" *ngIf="formData['identityDocumentFileName'] as identityFileName">Selected: {{ identityFileName }}</p>
       <span class="field-error" *ngIf="isIdentityDocumentMissing()">Upload one file for the selected document category.</span>
     </div>

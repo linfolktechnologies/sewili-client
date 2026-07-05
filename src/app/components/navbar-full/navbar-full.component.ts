@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -15,11 +15,11 @@ import { Inject, PLATFORM_ID } from '@angular/core';
   templateUrl: './navbar-full.component.html',
   styleUrl: './navbar-full.component.scss'
 })
-export class NavbarFullComponent {
+export class NavbarFullComponent implements OnDestroy {
   isLoggedIn : boolean = false;
   isAdmin: boolean = false;
   userDisplayName = 'User';
-  userAvatar = 'assets/images/default-avatar.png';
+  userAvatar = '/assets/images/client/01.jpg';
   userEmail = '';
   notifications = [
     {
@@ -52,9 +52,10 @@ export class NavbarFullComponent {
   ngOnInit(): void {
       console.log(this.router.url);
       window.scrollTo(0, 0);
-      this.isLoggedIn = this.loginService.loggedIn();
+      this.refreshAuthState();
       this.setAdminState();
       this.hydrateUserInfo();
+      this.registerAuthStateListeners();
   }
   ngAfterViewInit() {
     feather.replace();
@@ -156,6 +157,15 @@ export class NavbarFullComponent {
 
   };
 
+  ngOnDestroy(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.removeEventListener('auth-state-changed', this.onAuthStateChanged as EventListener);
+    window.removeEventListener('storage', this.onStorageChanged);
+  }
+
   private hydrateUserInfo(): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
@@ -194,7 +204,7 @@ export class NavbarFullComponent {
       authUser?.profileImage,
       authUser?.image,
       authUser?.picture,
-      'assets/images/default-avatar.png'
+      '/assets/images/client/01.jpg'
     );
 
     this.userEmail = this.firstNonEmptyString(
@@ -219,4 +229,64 @@ export class NavbarFullComponent {
     const roles = this.loginService.getRoles();
     this.isAdmin = roles.some(role => String(role).toLowerCase().includes('admin'));
   }
+
+  private refreshAuthState(forceServerCheck: boolean = true): void {
+    this.isLoggedIn = this.loginService.loggedIn();
+
+    if (!this.isLoggedIn) {
+      this.isAdmin = false;
+      this.userDisplayName = 'User';
+      this.userEmail = '';
+      this.userAvatar = '/assets/images/client/01.jpg';
+      return;
+    }
+
+    if (!forceServerCheck) {
+      this.setAdminState();
+      this.hydrateUserInfo();
+      return;
+    }
+
+    this.loginService.serverLoggedIn()
+      .then(isLoggedIn => {
+        this.isLoggedIn = Boolean(isLoggedIn);
+        if (this.isLoggedIn) {
+          this.setAdminState();
+          this.hydrateUserInfo();
+        } else {
+          this.isAdmin = false;
+          this.userDisplayName = 'User';
+          this.userEmail = '';
+          this.userAvatar = '/assets/images/client/01.jpg';
+        }
+      })
+      .catch(() => {
+        this.isLoggedIn = this.loginService.loggedIn();
+        if (!this.isLoggedIn) {
+          this.isAdmin = false;
+          this.userDisplayName = 'User';
+          this.userEmail = '';
+          this.userAvatar = '/assets/images/client/01.jpg';
+        }
+      });
+  }
+
+  private registerAuthStateListeners(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.addEventListener('auth-state-changed', this.onAuthStateChanged as EventListener);
+    window.addEventListener('storage', this.onStorageChanged);
+  }
+
+  private readonly onAuthStateChanged = () => {
+    this.refreshAuthState(false);
+  };
+
+  private readonly onStorageChanged = (event: StorageEvent) => {
+    if (!event.key || ['isLoggedIn', 'auth_state_changed_at', 'auth_forced_logged_out', 'authUser', 'userImage', 'fullName', 'email', 'Availability'].includes(event.key)) {
+      this.refreshAuthState(false);
+    }
+  };
 }

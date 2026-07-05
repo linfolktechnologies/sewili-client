@@ -1,0 +1,22 @@
+<section class="verify-wrap">
+  <div class="verify-card">
+    <h1 class="verify-title">People Email Verification</h1>
+
+    <div class="verify-state" *ngIf="status === 'loading'">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>{{ message }}</p>
+    </div>
+
+    <div class="verify-state verify-success" *ngIf="status === 'success'">
+      <i class="mdi mdi-check-circle-outline" aria-hidden="true"></i>
+      <p>{{ message }}</p>
+      <a class="verify-link" [routerLink]="['/home']">Go to Home</a>
+    </div>
+
+    <div class="verify-state verify-error" *ngIf="status === 'error'">
+      <i class="mdi mdi-alert-circle-outline" aria-hidden="true"></i>
+      <p>{{ message }}</p>
+      <a class="verify-link" [routerLink]="['/home']">Go to Home</a>
+    </div>
+  </div>
+</section>

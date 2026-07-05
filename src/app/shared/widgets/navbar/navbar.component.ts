@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Component,
   Input,
+  OnDestroy,
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
@@ -18,7 +19,7 @@ import { AuthLoginService } from '../../../features/auth/auth.service';
   styleUrl: './navbar.component.scss',
   encapsulation: ViewEncapsulation.None,
 })
-export class NavbarComponent implements OnInit, AfterViewInit {
+export class NavbarComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(private router: Router, private authService: AuthLoginService) {}
   formTab: any;
   isLoggedIn: any;
@@ -26,8 +27,9 @@ export class NavbarComponent implements OnInit, AfterViewInit {
   ngOnInit(): void {
     console.log(this.router.url);
     //window.scrollTo(0, 0);
-    this.isLoggedIn = this.authService.loggedIn();
+    this.refreshAuthState();
     this.setAdminState();
+    this.registerAuthStateListeners();
   }
   ngAfterViewInit() {
     feather.replace();
@@ -137,12 +139,70 @@ export class NavbarComponent implements OnInit, AfterViewInit {
   }
   console = console;
 
+  ngOnDestroy(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.removeEventListener('auth-state-changed', this.onAuthStateChanged as EventListener);
+    window.removeEventListener('storage', this.onStorageChanged);
+  }
+
   private setAdminState(): void {
     const roles = this.authService.getRoles();
     this.isAdmin = roles.some((role) =>
       String(role).toLowerCase().includes('admin')
     );
   }
+
+  private refreshAuthState(forceServerCheck: boolean = true): void {
+    this.isLoggedIn = this.authService.loggedIn();
+
+    if (!this.isLoggedIn) {
+      this.isAdmin = false;
+      return;
+    }
+
+    if (!forceServerCheck) {
+      this.setAdminState();
+      return;
+    }
+
+    this.authService.serverLoggedIn()
+      .then((isLoggedIn) => {
+        this.isLoggedIn = Boolean(isLoggedIn);
+        if (this.isLoggedIn) {
+          this.setAdminState();
+        } else {
+          this.isAdmin = false;
+        }
+      })
+      .catch(() => {
+        this.isLoggedIn = this.authService.loggedIn();
+        if (!this.isLoggedIn) {
+          this.isAdmin = false;
+        }
+      });
+  }
+
+  private registerAuthStateListeners(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    window.addEventListener('auth-state-changed', this.onAuthStateChanged as EventListener);
+    window.addEventListener('storage', this.onStorageChanged);
+  }
+
+  private readonly onAuthStateChanged = () => {
+    this.refreshAuthState(false);
+  };
+
+  private readonly onStorageChanged = (event: StorageEvent) => {
+    if (!event.key || ['isLoggedIn', 'auth_state_changed_at', 'auth_forced_logged_out', 'Availability'].includes(event.key)) {
+      this.refreshAuthState(false);
+    }
+  };
 
   @Input() childMessage?: string;
   @Input() navLight?: boolean;

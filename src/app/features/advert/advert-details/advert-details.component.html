@@ -4,7 +4,7 @@
     <div class="container relative" *ngIf="details as d">
         <div class="grid md:grid-cols-12 grid-cols-1 gap-8">
             <div class="lg:col-span-8 md:col-span-7">
-                <div class="rounded-xl overflow-hidden shadow-sm shadow-gray-200 dark:shadow-gray-700 bg-white dark:bg-slate-900">
+                <div class="details-slider-shell rounded-xl overflow-hidden shadow-sm shadow-gray-200 dark:shadow-gray-700 bg-white dark:bg-slate-900">
                     <div #advertSlider class="tiny-one-item" *ngIf="galleryImages.length > 0">
                         <div *ngFor="let img of galleryImages" class="tiny-slide">
                             <img [src]="img" class="w-full h-[420px] object-cover" alt="Advert image" />
@@ -75,6 +75,42 @@
                 <div class="details-block mt-8">
                     <h3 class="block-title">Description</h3>
                     <p class="text-slate-500 dark:text-slate-400 leading-7">{{ d.description }}</p>
+                </div>
+
+                <div class="details-block mt-8" *ngIf="streamingMediaItems.length > 0">
+                    <h3 class="block-title">Media & Streaming</h3>
+                    <div class="media-grid">
+                        <article class="media-card" *ngFor="let media of streamingMediaItems">
+                            <div class="media-frame" *ngIf="media.provider === 'youtube' || media.provider === 'vimeo'">
+                                <iframe
+                                    [src]="media.embedUrl"
+                                    title="Featured video"
+                                    loading="lazy"
+                                    referrerpolicy="no-referrer-when-downgrade"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                    allowfullscreen>
+                                </iframe>
+                            </div>
+
+                            <div class="media-frame media-frame--video" *ngIf="media.provider === 'direct'">
+                                <video controls preload="metadata">
+                                    <source [src]="media.url" />
+                                    Your browser does not support this video format.
+                                </video>
+                            </div>
+
+                            <div class="media-link" *ngIf="media.provider === 'other'">
+                                <i class="mdi mdi-play-network-outline"></i>
+                                <div>
+                                    <p class="media-link-title">Streaming Platform</p>
+                                    <p class="media-link-host">{{ media.host }}</p>
+                                </div>
+                                <a [href]="media.url" target="_blank" rel="noopener noreferrer" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md px-3 py-1">
+                                    Open
+                                </a>
+                            </div>
+                        </article>
+                    </div>
                 </div>
 
                 <div class="details-block mt-8">
@@ -220,10 +256,21 @@
 
                         <div class="flex justify-between items-start mt-4">
                             <div>
-                                <p class="text-3xl font-bold text-slate-900 dark:text-white">$ {{ getPrimaryPrice() | number }}</p>
+                                <p class="text-3xl font-bold text-slate-900 dark:text-white">{{ getCurrencySymbol() }} {{ getPrimaryPrice() | number }}</p>
                                 <p class="text-xs text-slate-400 mt-1">Listing Price</p>
                             </div>
                             <span class="bg-blue-600/10 text-blue-600 text-xs px-3 py-1 rounded-full">{{ getPriceBadge() }}</span>
+                        </div>
+
+                        <div class="price-range-shell mt-4" *ngIf="hasPriceRange()">
+                            <div class="price-range-track">
+                                <div class="price-range-fill"></div>
+                            </div>
+                            <div class="price-range-labels">
+                                <span>Min {{ getCurrencySymbol() }} {{ getMinPrice() | number }}</span>
+                                <span>Max {{ getCurrencySymbol() }} {{ getMaxPrice() | number }}</span>
+                            </div>
+                            <p class="price-range-spread">Range spread: {{ getCurrencySymbol() }} {{ getPriceSpread() | number }} ({{ getPriceSpreadPercent() | number:'1.0-1' }}%)</p>
                         </div>
 
                         <ul class="list-none mt-5 space-y-2 text-sm">
@@ -237,19 +284,19 @@
                             </li>
                             <li class="flex justify-between items-center" *ngIf="showCorporateFees()">
                                 <span class="text-slate-400">Corporate Fees</span>
-                                <span class="font-medium">$ {{ d.corporateFees | number }}</span>
+                                <span class="font-medium">{{ getCurrencySymbol() }} {{ d.corporateFees | number }}</span>
                             </li>
                             <li class="flex justify-between items-center">
                                 <span class="text-slate-400">Min Price</span>
-                                <span class="font-medium">$ {{ d.minimumValue | number }}</span>
+                                <span class="font-medium">{{ getCurrencySymbol() }} {{ getMinPrice() | number }}</span>
                             </li>
                             <li class="flex justify-between items-center" *ngIf="shouldShowMaxPrice()">
                                 <span class="text-slate-400">Max Price</span>
-                                <span class="font-medium">$ {{ d.maximumValue | number }}</span>
+                                <span class="font-medium">{{ getCurrencySymbol() }} {{ getMaxPrice() | number }}</span>
                             </li>
-                            <li class="flex justify-between items-center" *ngIf="isRentalType()">
-                                <span class="text-slate-400">Min Rental Duration</span>
-                                <span class="font-medium">{{ d.minRentalDuration }} year(s)</span>
+                            <li class="flex justify-between items-center" *ngIf="isRentalType() && d.minimumRentalPeriod > 0">
+                                <span class="text-slate-400">Min Rental Period</span>
+                                <span class="font-medium">{{ d.minimumRentalPeriod }} year(s)</span>
                             </li>
                             <li class="flex justify-between items-center">
                                 <span class="text-slate-400">Days on Market</span>
@@ -257,18 +304,90 @@
                             </li>
                             <li class="flex justify-between items-center" *ngIf="showSizeFields() && d.squareFeet > 0">
                                 <span class="text-slate-400">Price per sq ft</span>
-                                <span class="font-medium">$ {{ d.pricePerSqft | number }}</span>
+                                <span class="font-medium">{{ getCurrencySymbol() }} {{ d.pricePerSqft | number }}</span>
                             </li>
                             <li class="flex justify-between items-center">
                                 <span class="text-slate-400">Monthly Estimate</span>
-                                <span class="font-medium">$ {{ d.monthlyEstimate | number }}</span>
+                                <span class="font-medium">{{ getCurrencySymbol() }} {{ d.monthlyEstimate | number }}</span>
                             </li>
                         </ul>
+
+                        <div class="listing-intel mt-4">
+                            <div class="listing-intel-row">
+                                <span class="label">Status</span>
+                                <span class="value" [class.active]="d.isActive">{{ getStatusLabel() }}</span>
+                            </div>
+                            <div class="listing-intel-row">
+                                <span class="label">Listing ID</span>
+                                <span class="value">#{{ d.listingId }}</span>
+                            </div>
+                            <div class="listing-intel-row">
+                                <span class="label">Created</span>
+                                <span class="value">{{ formatListingDate(d.createdOn) }}</span>
+                            </div>
+                            <div class="listing-intel-row" *ngIf="d.updatedOn">
+                                <span class="label">Updated</span>
+                                <span class="value">{{ formatListingDate(d.updatedOn) }}</span>
+                            </div>
+                            <div class="listing-intel-row">
+                                <span class="label">Photos</span>
+                                <span class="value">{{ d.imageCount }}</span>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="rounded-xl border border-blue-100 dark:border-slate-700 p-6 bg-white dark:bg-slate-900">
-                        <h6 class="text-lg font-semibold">Need More Info?</h6>
-                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-2">Ask questions, book a visit, or make an offer directly.</p>
+                    <div class="agent-card rounded-xl border border-blue-100 dark:border-slate-700 p-6 bg-white dark:bg-slate-900">
+                        <div class="flex items-center justify-between gap-2">
+                            <h6 class="text-lg font-semibold">Posted By</h6>
+                            <span class="agent-chip">
+                                <i class="mdi mdi-office-building-outline"></i>
+                                {{ getAgentTitle() }}
+                            </span>
+                        </div>
+
+                        <div class="agent-profile mt-4">
+                            <img
+                                *ngIf="d.postedUser?.profileImage; else noPosterImage"
+                                [src]="d.postedUser?.profileImage"
+                                [alt]="d.postedUser?.fullName"
+                                class="agent-avatar"
+                            />
+                            <ng-template #noPosterImage>
+                                <div class="agent-avatar agent-avatar-fallback">
+                                    <i class="mdi mdi-account-outline"></i>
+                                </div>
+                            </ng-template>
+
+                            <div class="min-w-0">
+                                <p class="agent-name">{{ d.postedUser?.fullName || 'Advert Owner' }}</p>
+                                <p class="agent-username" *ngIf="d.postedUser?.userName"><span>&#64;</span>{{ d.postedUser?.userName }}</p>
+                                <p class="agent-usercode" *ngIf="d.postedUser?.userCode">Code: {{ d.postedUser?.userCode }}</p>
+                            </div>
+                        </div>
+
+                        <div class="agent-meta mt-4">
+                            <div class="agent-meta-row" *ngIf="d.agent?.title || d.agent?.name">
+                                <span class="label">Agency</span>
+                                <span class="value">{{ getAgentTitle() }}</span>
+                            </div>
+                            <div class="agent-meta-row" *ngIf="d.agent?.domainName">
+                                <span class="label">Domain</span>
+                                <span class="value">{{ d.agent?.domainName }}</span>
+                            </div>
+                            <div class="agent-meta-row" *ngIf="d.agent?.domainVerified">
+                                <span class="label">Verification</span>
+                                <span class="value text-green-600 dark:text-green-400">
+                                    <i class="mdi mdi-check-decagram-outline me-1"></i>
+                                    Verified
+                                </span>
+                            </div>
+                            <div class="agent-meta-row">
+                                <span class="label">Phone</span>
+                                <span class="value">{{ getContactPhone() }}</span>
+                            </div>
+                        </div>
+
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-4" *ngIf="d.agent?.description">{{ d.agent?.description }}</p>
 
                         <div class="mt-4 grid grid-cols-2 gap-2">
                             <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Book Now</a>
@@ -276,9 +395,9 @@
                         </div>
 
                         <div class="mt-4">
-                            <a [routerLink]="'/contact'" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
+                            <a [href]="getContactTelHref()" [routerLink]="hasContactPhone() ? null : '/contact'" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
                                 <i class="mdi mdi-phone-outline me-1"></i>
-                                Contact Us
+                                {{ hasContactPhone() ? 'Call Agent' : 'Contact Us' }}
                             </a>
                         </div>
                     </div>

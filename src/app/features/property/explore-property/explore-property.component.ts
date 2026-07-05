@@ -1,24 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { NavbarComponent } from '../../../shared/widgets/navbar/navbar.component';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
-import propertyData from '../../../../app/shared/data/dummy.data.json';
 import { PropertyService } from '../property.service';
 import { PropertySearchRequest } from '../extensions/property.search.request';
 import { RequestModel } from '../../../shared/models/request.model';
-import { Adverts } from '../../../shared/models/user.model';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { RouterLink } from '@angular/router';
-interface Property {
-  id: number;
-  image: string;
-  name: string;
-  sqf: string;
-  beds: string;
-  baths: string;
-  price: string;
-}
 
 @Component({
   selector: 'app-grid',
@@ -31,26 +19,37 @@ interface Property {
   styleUrl: './explore-property.component.scss',
 })
 export class ExplorePropertyComponent implements OnInit {
-  properties!: any[];
+  properties: any[] = [];
   maxPrice: any;
   minPrice: any;
   property: any;
+  isLoading = false;
+
+  currentPage = 1;
+  pageSize = 20;
+  totalItems = 0;
+  totalPages = 1;
+  pages: number[] = [];
+  paginationFlags: any = {};
+
+  readonly fallbackImages = Array.from({ length: 12 }, (_, i) => `/assets/images/property/${i + 1}.jpg`);
 
   constructor(private propertyService: PropertyService) {
 
   }
   ngOnInit(): void {
-    let queryFilter: any;
-    this.getPropertiesList(queryFilter);
+    this.getPropertiesList();
   }
 
-  getPropertiesList(search: PropertySearchRequest) {
+  getPropertiesList(search?: PropertySearchRequest) {
+    this.isLoading = true;
+
     const searchQuery: RequestModel = {
       Filters: {
       },
       Paging: {
-        PageNo: 3,
-        PageSize: 20
+        PageNo: this.currentPage,
+        PageSize: this.pageSize
       },
       Sorting: [
         {
@@ -63,13 +62,128 @@ export class ExplorePropertyComponent implements OnInit {
     this.propertyService.getProperties(searchQuery).subscribe({
       next: (data) => {
         this.properties = data?.responseBody?.content?.entities || [];
-        console.log(JSON.stringify(this.properties));
+        this.updatePaginationData(data);
+        this.generatePageNumbers();
+        this.isLoading = false;
       },
       error: (err) => {
+        this.isLoading = false;
         console.error("Error fetching properties:", err);
         alert("An error occurred while fetching properties. Please try again.");
       },
     });
+  }
+
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.getPropertiesList();
+  }
+
+  private updatePaginationData(data: any): void {
+    const pagination = data?.responseBody?.content?.pagination;
+
+    if (pagination) {
+      this.currentPage = pagination.pageNo || this.currentPage;
+      this.totalPages = Math.max(1, pagination.pageCount || 1);
+      this.totalItems = pagination.totalRowCount || this.properties.length;
+      this.paginationFlags = {
+        previousPage: pagination.previousPage,
+        nextPage: pagination.nextPage,
+      };
+      return;
+    }
+
+    this.totalItems = data?.responseBody?.content?.totalElements || this.properties.length;
+    this.totalPages = Math.max(1, data?.responseBody?.content?.totalPages || 1);
+    this.paginationFlags = {
+      previousPage: this.currentPage > 1,
+      nextPage: this.currentPage < this.totalPages,
+    };
+  }
+
+  generatePageNumbers(): void {
+    this.pages = [];
+    const maxVisiblePages = 5;
+    let startPage = Math.max(1, this.currentPage - Math.floor(maxVisiblePages / 2));
+    let endPage = Math.min(this.totalPages, startPage + maxVisiblePages - 1);
+
+    if (endPage - startPage + 1 < maxVisiblePages) {
+      startPage = Math.max(1, endPage - maxVisiblePages + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      this.pages.push(i);
+    }
+  }
+
+  goToPage(page: number): void {
+    if (this.isLoading || page < 1 || page > this.totalPages || page === this.currentPage) {
+      return;
+    }
+
+    this.currentPage = page;
+    this.getPropertiesList();
+  }
+
+  previousPage(): void {
+    if (this.currentPage > 1) {
+      this.goToPage(this.currentPage - 1);
+    }
+  }
+
+  nextPage(): void {
+    if (this.currentPage < this.totalPages) {
+      this.goToPage(this.currentPage + 1);
+    }
+  }
+
+  isCurrentPage(page: number): boolean {
+    return page === this.currentPage;
+  }
+
+  isPreviousDisabled(): boolean {
+    return this.isLoading || this.paginationFlags.previousPage === false || this.currentPage <= 1;
+  }
+
+  isNextDisabled(): boolean {
+    return this.isLoading || this.paginationFlags.nextPage === false || this.currentPage >= this.totalPages;
+  }
+
+  getPropertyImage(item: any): string {
+    if (item?.files?.length) {
+      const fromFile = item.files.find((f: any) => f?.absolutePath)?.absolutePath;
+      if (fromFile) {
+        return fromFile;
+      }
+    }
+
+    const fromFields = item?.image || item?.coverImage || item?.imageUrl;
+    if (fromFields) {
+      return fromFields;
+    }
+
+    return this.fallbackImages[Math.floor(Math.random() * this.fallbackImages.length)];
+  }
+
+  getPropertyName(item: any): string {
+    return item?.name || item?.title || item?.address || 'Property';
+  }
+
+  getDisplayPrice(item: any): string {
+    const value = item?.value || item?.price;
+    if (!value) {
+      return 'Contact for Price';
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? `Rs. ${parsed.toLocaleString('en-US')}` : String(value);
+  }
+
+  trackByItemId(index: number, item: any): number {
+    return item?.id || index;
+  }
+
+  trackByPageNumber(index: number, page: number): number {
+    return page;
   }
   featureData = [
     {

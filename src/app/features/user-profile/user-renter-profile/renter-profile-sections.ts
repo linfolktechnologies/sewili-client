@@ -1,6 +1,8 @@
 import type {
   RenterProfileAddressSummaryDto,
   RenterProfileAttachmentSummaryDto,
+  RenterProfilePeopleSummaryDto,
+  RenterProfilePetSummaryDto,
   RenterProfileSummaryDto
 } from '../../../shared/models/renter-profile.model';
 
@@ -127,22 +129,15 @@ export const RENTER_PROFILE_SECTIONS: RenterProfileSection[] = [
     key: 'people',
     group: 'household',
     title: 'People',
-    fields: [
-      { name: 'occupants', label: 'Number of Occupants', type: 'number', required: true, placeholder: 'How many people will live there?' },
-      { name: 'dependants', label: 'Dependants', type: 'number', placeholder: 'Number of dependants' }
-    ]
+    description: 'Add each person individually. Adults are shown as verified and under-18 entries are marked in blue.',
+    fields: []
   },
   {
     key: 'pets',
     group: 'household',
     title: 'Pets',
-    fields: [
-      { name: 'hasPets', label: 'Do you have pets?', type: 'select', required: true, options: [
-        { label: 'No', value: 'no' },
-        { label: 'Yes', value: 'yes' }
-      ] },
-      { name: 'petDetails', label: 'Pet Details', type: 'textarea', placeholder: 'Type, breed, and count of pets.' }
-    ]
+    description: 'Add each pet individually so your renter profile keeps a reusable pet roster.',
+    fields: []
   },
   {
     key: 'utility-connection-service',
@@ -290,6 +285,21 @@ export function syncRenterProfileSummaryToStorage(
     __isDbSaved: dto.isEmergencyContactAdded
   };
 
+  stored['people'] = {
+    ...(stored['people'] || {}),
+    __isDbSaved: dto.isPeopleAdded,
+    isPeopleAdded: dto.isPeopleAdded,
+    people: mapRenterProfilePeopleList(dto.people)
+  };
+
+  stored['pets'] = {
+    ...(stored['pets'] || {}),
+    __isDbSaved: dto.isPetsAdded,
+    hasNoPets: dto.isPetsAdded && dto.pets.length === 0,
+    hasPets: dto.pets.length > 0,
+    pets: mapRenterProfilePetsList(dto.pets)
+  };
+
   localStorage.setItem(RENTER_PROFILE_STORAGE_KEY, JSON.stringify(stored));
   return stored;
 }
@@ -381,6 +391,33 @@ function mapRenterProfileIdentityDocuments(dto: RenterProfileSummaryDto): Record
     identityDocumentFileDataUrl: attachment?.absolutePath ?? '',
     identityDocumentFileType: documentType
   };
+}
+
+function mapRenterProfilePeopleList(people: RenterProfilePeopleSummaryDto[]): Record<string, unknown>[] {
+  return people.map((person, index) => ({
+    id: `person_api_${person.id}_${index}`,
+    fullName: person.fullName ?? '',
+    relationshipType: 0,
+    isOver18: Boolean(person.isOver18),
+    isRetired: person.isRetired,
+    isDependant: Boolean(person.isDependant),
+    income: person.income,
+    emailAddress: '',
+    mobilePhone: '',
+    isTenant: false,
+    isVerified: Boolean(person.isOver18)
+  }));
+}
+
+function mapRenterProfilePetsList(pets: RenterProfilePetSummaryDto[]): Record<string, unknown>[] {
+  return pets.map((pet, index) => ({
+    id: `pet_api_${pet.id}_${index}`,
+    dogName: pet.dogName ?? '',
+    dogBreed: Number(pet.dogBreed) || 0,
+    microChipNumber: pet.microChipNumber ?? '',
+    dateOfBirth: pet.dateOfBirth ?? '',
+    identificationNumber: pet.identificationNumber ?? ''
+  }));
 }
 
 function hasMeaningfulFinancesData(data: Record<string, unknown>): boolean {
@@ -525,6 +562,47 @@ export function isSectionCompleted(section: RenterProfileSection, data: Record<s
       && jobTitle !== ''
       && Number.isFinite(employmentType)
       && employmentType > 0;
+  }
+
+  if (section.key === 'people') {
+    if (data['isPeopleAdded'] === true || data['isLivingAlone'] === true) {
+      return true;
+    }
+
+    const people = Array.isArray(data['people']) ? (data['people'] as Record<string, unknown>[]) : [];
+    const isCompletePerson = (person: Record<string, unknown>): boolean => {
+      const fullName = String(person['fullName'] || '').trim();
+      const relationshipType = Number(person['relationshipType'] || 0);
+      const hasOver18 = typeof person['isOver18'] === 'boolean';
+
+      return fullName !== '' && relationshipType > 0 && hasOver18;
+    };
+
+    if (people.length > 0) {
+      return people.every(isCompletePerson);
+    }
+
+    const occupants = Number(data['occupants']);
+    return Number.isFinite(occupants) && occupants > 0;
+  }
+
+  if (section.key === 'pets') {
+    if (data['hasNoPets'] === true || data['hasPets'] === false || String(data['hasPets'] || '').trim().toLowerCase() === 'no') {
+      return true;
+    }
+
+    const pets = Array.isArray(data['pets']) ? (data['pets'] as Record<string, unknown>[]) : [];
+    if (pets.length === 0) {
+      return false;
+    }
+
+    return pets.every(pet => {
+      const dogName = String(pet['dogName'] ?? pet['DogName'] ?? '').trim();
+      const dogBreed = Number(pet['dogBreed'] ?? pet['DogBreed'] ?? 0);
+      const dateOfBirth = String(pet['dateOfBirth'] ?? pet['DateOfBirth'] ?? '').trim();
+
+      return dogName !== '' && Number.isFinite(dogBreed) && dogBreed > 0 && dateOfBirth !== '';
+    });
   }
 
   return section.fields

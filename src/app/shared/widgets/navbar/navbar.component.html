@@ -68,7 +68,7 @@
       </li>
       <li class="inline mb-0 relative group" *ngIf="isLoggedIn">
         <button class="btn btn-icon bg-transparent border-none p-0 relative focus:outline-none">
-            <img [src]="'assets/images/client/01.jpg'" class="h-10 w-10 rounded-full border border-gray-200 dark:border-gray-700 object-cover" alt="User Profile" onerror="this.src='assets/images/default-avatar.png'">
+            <img [src]="'/assets/images/client/01.jpg'" class="h-10 w-10 rounded-full border border-gray-200 dark:border-gray-700 object-cover" alt="User Profile" onerror="this.onerror=null;this.src='/assets/images/client/01.jpg';">
         </button>
         <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden">
             <ul class="py-2 text-sm text-gray-700 dark:text-gray-200">

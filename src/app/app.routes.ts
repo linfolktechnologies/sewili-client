@@ -25,6 +25,7 @@ import { BlogDetailComponent } from './pages/blog/blog-detail/blog-detail.compon
 import { ComingsoonComponent } from './pages/special/comingsoon/comingsoon.component';
 import { MaintenceComponent } from './pages/special/maintence/maintence.component';
 import { ErrorComponent } from './pages/special/error/error.component';
+import { UnauthorizedComponent } from './pages/special/unauthorized/unauthorized.component';
 import { ContactComponent } from './pages/contact/contact.component';
 import { IndexEightComponent } from './pages/index/index-eight/index-eight.component';
 import { PropertyDetailTwoComponent } from './pages/listing/property-detail/property-detail-two/property-detail-two.component';
@@ -35,6 +36,13 @@ import { AgencyProfileComponent } from './pages/agencies/agency-profile/agency-p
 
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
+  {
+    path: 'renterProfile/verifyRenterProfilePeople/:token',
+    loadComponent: () =>
+      import('./features/user-profile/verify-renter-profile-people/verify-renter-profile-people.component').then(
+        (m) => m.VerifyRenterProfilePeopleComponent
+      ),
+  },
   { path: 'home', component: IndexEightComponent },
   { path: 'index-eight', redirectTo: 'home', pathMatch: 'full' },
     {'path':'buy', component:BuyComponent},
@@ -63,7 +71,7 @@ export const routes: Routes = [
     {'path':'blog-detail', component:BlogDetailComponent},
     {'path':'comingsoon', component:ComingsoonComponent},
     {'path':'maintenance', component:MaintenceComponent},
-    {'path':'unauthorized', component:ErrorComponent},
+    {'path':'unauthorized', component:UnauthorizedComponent},
     {'path':'404', component:ErrorComponent},
     {'path':'contact', component:ContactComponent},
     {'path':'agents', component:AgentsComponent},

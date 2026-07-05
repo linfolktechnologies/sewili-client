@@ -24,7 +24,7 @@
             <div class="lg:col-span-4 md:col-span-6">
                 <div
                     class="shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
-                    <form>
+                    <form (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
                             <div>
                                 <label for="searchname" class="font-medium">Search Properties</label>
@@ -70,11 +70,11 @@
 
             <div class="lg:col-span-8 md:col-span-6">
                 <div class="grid grid-cols-1 gap-[30px]">
-                    <div *ngFor="let item of properties"
+                    <div *ngFor="let item of properties; trackBy: trackByItemId"
                         class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl  shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto">
                         <div class="lg:flex">
                             <div class="relative md:shrink-0">
-                                <img class="h-full w-full object-cover lg:w-64" [src]="item.image" alt="">
+                                <img class="h-full w-full object-cover lg:w-64" [src]="getPropertyImage(item)" alt="Property Image">
                                 <div class="absolute top-4 end-4">
                                     <a
                                         class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i
@@ -84,31 +84,31 @@
                             <div class="p-6">
                                 <div class="md:pb-4 pb-6">
                                     <a [routerLink]="['/property', 'details', item.id]"
-                                        class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{item.name}}</a>
+                                        class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{ getPropertyName(item) }}</a>
                                 </div>
 
                                 <ul
                                     class="md:py-4 py-6 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
                                     <li class="flex items-center me-4">
                                         <i class="uil uil-compress-arrows text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.sqf}}</span>
+                                        <span>{{item.squareFeet || item.sqf || 'N/A'}}</span>
                                     </li>
 
                                     <li class="flex items-center me-4">
                                         <i class="uil uil-bed-double text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.beds}}</span>
+                                        <span>{{item.bedRooms || item.beds || 'N/A'}}</span>
                                     </li>
 
                                     <li class="flex items-center">
                                         <i class="uil uil-bath text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.baths}}</span>
+                                        <span>{{item.bathRooms || item.baths || 'N/A'}}</span>
                                     </li>
                                 </ul>
 
                                 <ul class="md:pt-4 pt-6 flex justify-between items-center list-none">
                                     <li>
                                         <span class="text-slate-400">Price</span>
-                                        <p class="text-lg font-medium">{{item.price}}</p>
+                                        <p class="text-lg font-medium">{{ getDisplayPrice(item) }}</p>
                                     </li>
 
                                     <li>
@@ -133,35 +133,30 @@
                         <nav>
                             <ul class="inline-flex items-center -space-x-px">
                                 <li>
-                                    <a
-                                        class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 bg-white dark:bg-slate-900 hover:text-white shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600">
+                                    <button type="button" (click)="previousPage()" [disabled]="isPreviousDisabled()"
+                                        [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + (isPreviousDisabled() ? 'text-slate-300 bg-gray-100 dark:bg-slate-800 cursor-not-allowed' : 'text-slate-400 bg-white dark:bg-slate-900 hover:text-white hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600')">
                                         <i class="uil uil-angle-left text-[20px]"></i>
-                                    </a>
+                                    </button>
+                                </li>
+                                <li *ngFor="let page of pages; trackBy: trackByPageNumber">
+                                    <button type="button" (click)="goToPage(page)"
+                                        [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + (isCurrentPage(page) ? 'text-white bg-blue-600' : 'text-slate-400 hover:text-white bg-white dark:bg-slate-900 hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600')">
+                                        {{ page }}
+                                    </button>
                                 </li>
                                 <li>
-                                    <a
-                                        class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600">1</a>
-                                </li>
-                                <li>
-                                    <a
-                                        class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600">2</a>
-                                </li>
-                                <li>
-                                    <a aria-current="page"
-                                        class="z-10 size-10 inline-flex justify-center items-center mx-1 !rounded-full text-white bg-blue-600 shadow-xs shadow-gyay-200 dark:shadow-gray-700">3</a>
-                                </li>
-                                <li>
-                                    <a
-                                        class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 hover:text-white bg-white dark:bg-slate-900 shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600">4</a>
-                                </li>
-                                <li>
-                                    <a
-                                        class="size-10 inline-flex justify-center items-center mx-1 !rounded-full text-slate-400 bg-white dark:bg-slate-900 hover:text-white shadow-xs shadow-gyay-200 dark:shadow-gray-700 hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600">
+                                    <button type="button" (click)="nextPage()" [disabled]="isNextDisabled()"
+                                        [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + (isNextDisabled() ? 'text-slate-300 bg-gray-100 dark:bg-slate-800 cursor-not-allowed' : 'text-slate-400 bg-white dark:bg-slate-900 hover:text-white hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600')">
                                         <i class="uil uil-angle-right text-[20px]"></i>
-                                    </a>
+                                    </button>
                                 </li>
                             </ul>
                         </nav>
+
+                        <div class="mt-4 text-sm text-slate-500">
+                            <span *ngIf="totalPages > 1">Page {{currentPage}} of {{totalPages}} ({{totalItems}} total items)</span>
+                            <span *ngIf="totalPages <= 1">Showing {{totalItems}} items</span>
+                        </div>
                     </div>
                 </div>
             </div>

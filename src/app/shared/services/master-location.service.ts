@@ -15,7 +15,7 @@ export class MasterLocationService {
   getProvinces(term: string = ''): Observable<any[]> {
     return this.http.get<any>(`${this.baseUrl}/GetProvinces`).pipe(
       switchMap(res => {
-        let entities = res?.responseBody?.content?.entities || [];
+        let entities = this.extractEntities(res);
         entities = entities.map((p: any) => ({ ...p, name: p.provinceName || p.name }));
         const filtered = term
           ? entities.filter((p: any) => p.name && p.name.toLowerCase().includes(term.toLowerCase()))
@@ -31,7 +31,7 @@ export class MasterLocationService {
       .get<any>(`${this.baseUrl}/SearchDistricts?provinceName=${encodeURIComponent(provinceName)}`)
       .pipe(
         switchMap(res => {
-          let entities = res?.responseBody?.content?.entities || [];
+          let entities = this.extractEntities(res);
           entities = entities.map((d: any) => ({ ...d, name: d.districtName || d.name }));
           entities = entities.filter((d: any) => d && d.name);
           if (term) {
@@ -63,7 +63,7 @@ export class MasterLocationService {
     };
     return this.http.post<any>(`${this.baseUrl}/SearchCity`, body).pipe(
       switchMap(res => {
-        let entities = res?.responseBody?.content?.entities || [];
+        let entities = this.extractEntities(res);
         entities = entities.map((c: any) => ({ ...c, name: c.cityName || c.name }));
         entities = entities.filter((c: any) => c && c.name);
         if (term) {
@@ -72,5 +72,26 @@ export class MasterLocationService {
         return of(entities);
       })
     );
+  }
+
+  private extractEntities(res: any): any[] {
+    if (Array.isArray(res)) {
+      return res;
+    }
+
+    const content = res?.responseBody?.content ?? res?.content ?? res;
+    if (Array.isArray(content?.entities)) {
+      return content.entities;
+    }
+
+    if (Array.isArray(content?.items)) {
+      return content.items;
+    }
+
+    if (Array.isArray(content)) {
+      return content;
+    }
+
+    return [];
   }
 }

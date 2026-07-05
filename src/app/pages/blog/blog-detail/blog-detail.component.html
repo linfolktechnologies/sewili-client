@@ -58,25 +58,27 @@
                         <div class="grid lg:grid-cols-12 lg:gap-6">
                             <div class="lg:col-span-6 mb-5">
                                 <div class="text-start">
-                                    <label for="name" class="font-semibold">Your Name:</label>
+                                    <label for="name" class="font-semibold required-label">Your Name:</label>
                                     <div class="form-icon relative mt-2">
                                         <i data-feather="user" class="size-4 absolute top-3 start-4"></i>
                                         <input name="name" id="name" type="text"
                                             class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11"
                                             placeholder="Name :">
                                     </div>
+                                    <p class="field-hint">Required field.</p>
                                 </div>
                             </div>
 
                             <div class="lg:col-span-6 mb-5">
                                 <div class="text-start">
-                                    <label for="email" class="font-semibold">Your Email:</label>
+                                    <label for="email" class="font-semibold required-label">Your Email:</label>
                                     <div class="form-icon relative mt-2">
                                         <i data-feather="mail" class="size-4 absolute top-3 start-4"></i>
                                         <input name="email" id="email" type="email"
                                             class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11"
                                             placeholder="Email :">
                                     </div>
+                                    <p class="field-hint">Required field.</p>
                                 </div>
                             </div>
                         </div>
@@ -84,13 +86,14 @@
                         <div class="grid grid-cols-1">
                             <div class="mb-5">
                                 <div class="text-start">
-                                    <label for="comments" class="font-semibold">Your Comment:</label>
+                                    <label for="comments" class="font-semibold required-label">Your Comment:</label>
                                     <div class="form-icon relative mt-2">
                                         <i data-feather="message-circle" class="size-4 absolute top-3 start-4"></i>
                                         <textarea name="comments" id="comments"
                                             class="form-input border !border-gray-200 dark:!border-gray-800 !ps-11 !h-28"
                                             placeholder="Message :"></textarea>
                                     </div>
+                                    <p class="field-hint">Required field.</p>
                                 </div>
                             </div>
                         </div>

@@ -20,6 +20,26 @@ export interface RenterProfileAddressSummaryDto {
   phone: string | null;
 }
 
+export interface RenterProfilePeopleSummaryDto {
+  id: number;
+  fullName: string | null;
+  isOver18: boolean;
+  isRetired: boolean | null;
+  isDependant: boolean;
+  income: number | null;
+  salarySlipAbsolutePath: string | null;
+  salarySlipRelativePath: string | null;
+}
+
+export interface RenterProfilePetSummaryDto {
+  id: number;
+  dogName: string | null;
+  dogBreed: number;
+  microChipNumber: string | null;
+  dateOfBirth: string | null;
+  identificationNumber: string | null;
+}
+
 export interface RenterProfileSummaryDto {
   id: number;
   renterProfileCode: string | null;
@@ -38,6 +58,8 @@ export interface RenterProfileSummaryDto {
   monthlyIncome: number | null;
   savings: number | null;
   addresses: RenterProfileAddressSummaryDto[];
+  people: RenterProfilePeopleSummaryDto[];
+  pets: RenterProfilePetSummaryDto[];
   attachments: RenterProfileAttachmentSummaryDto[];
   isBasicInforAdded: boolean;
   isAddressHistoryAdded: boolean;
@@ -45,6 +67,8 @@ export interface RenterProfileSummaryDto {
   isFinancesAdded: boolean;
   isIdentityDocsAdded: boolean;
   isEmergencyContactAdded: boolean;
+  isPeopleAdded: boolean;
+  isPetsAdded: boolean;
 }
 
 export interface RenterProfileAttachmentSummaryDto {
@@ -183,4 +207,88 @@ export interface SaveRenterProfileIdentityRequest {
   RenterProfileCode: string;
   IdentityDocumentType: number;
   IdentityDocument: DocumentFileItemRequest;
+}
+
+export interface SaveRenterProfilePeopleItemInput {
+  fullName: string;
+  isOver18: boolean;
+  isRetired: boolean | null;
+  isDependant: boolean;
+  income: number | null;
+  emailAddress: string | null;
+  mobilePhone: string | null;
+  relationshipType: number;
+  isTenant: boolean;
+}
+
+export interface SaveRenterProfilePeopleInput {
+  renterProfileCode: string | null;
+  people: SaveRenterProfilePeopleItemInput[];
+}
+
+export interface SaveRenterProfilePeopleItemRequest {
+  FullName: string;
+  IsOver18: boolean;
+  IsRetired: boolean | null;
+  IsDependant: boolean;
+  Income: number | null;
+  EmailAddress: string | null;
+  MobilePhone: string | null;
+  RelationshipType: number;
+  IsTenant: boolean;
+}
+
+export interface SaveRenterProfilePeopleRequest {
+  RenterProfileCode: string;
+  People: SaveRenterProfilePeopleItemRequest[];
+}
+
+export interface SaveRenterProfilePeopleFlagInput {
+  renterProfileCode: string | null;
+  isPeopleAdded: boolean;
+}
+
+export interface SaveRenterProfilePeopleFlagRequest {
+  RenterProfileCode: string;
+  IsPeopleAdded: boolean;
+}
+
+export interface SaveRenterProfilePetItemInput {
+  dogName: string | null;
+  dogBreed: number;
+  microChipNumber: string | null;
+  dateOfBirth: string;
+  identificationNumber: string | null;
+}
+
+export interface SaveRenterProfilePetsInput {
+  renterProfileCode: string | null;
+  hasNoPets: boolean;
+  pets: SaveRenterProfilePetItemInput[];
+}
+
+export interface SaveRenterProfilePetItemRequest {
+  DogName: string | null;
+  DogBreed: number;
+  MicroChipNumber: string | null;
+  DateOfBirth: string;
+  IdentificationNumber: string | null;
+}
+
+export interface SaveRenterProfilePetsRequest {
+  RenterProfileCode: string;
+  HasNoPets: boolean;
+  Pets: SaveRenterProfilePetItemRequest[];
+}
+
+export interface RemoveRenterProfilePeopleInput {
+  renterProfileId: number;
+  fullName: string;
+  relationshipType: number;
+}
+
+export interface RemoveRenterProfilePeopleRequest {
+  RenterProfileId: number;
+  FullName: string;
+  RelationshipType: number;
 }

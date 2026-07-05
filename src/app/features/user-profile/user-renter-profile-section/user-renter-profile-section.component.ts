@@ -7,10 +7,14 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { catchError, debounceTime, map, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import {
   DocumentFileItemInput,
+  RemoveRenterProfilePeopleInput,
   SaveRenterProfileAddressesInput,
   SaveRenterProfileEmploymentInput,
   SaveRenterProfileFinancesInput,
   SaveRenterProfileIdentityInput,
+  SaveRenterProfilePeopleFlagInput,
+  SaveRenterProfilePeopleInput,
+  SaveRenterProfilePetsInput,
   SaveRenterProfilePersonalDetailsInput
 } from '../../../shared/models/renter-profile.model';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
@@ -59,6 +63,48 @@ interface SalarySlipItem {
   fileDataUrl: string;
 }
 
+interface HouseholdPersonEntry {
+  id: string;
+  fullName: string;
+  relationshipType: number;
+  isOver18: boolean;
+  isRetired: boolean | null;
+  isDependant: boolean;
+  emailAddress: string;
+  mobilePhone: string;
+  isTenant: boolean;
+  isVerified: boolean;
+  income: number | null;
+}
+
+interface PeopleFormState {
+  fullName: string;
+  relationshipType: string;
+  isOver18: '' | 'yes' | 'no';
+  isRetired: '' | 'yes' | 'no';
+  isTenant: boolean;
+  emailAddress: string;
+  mobilePhone: string;
+  income: string;
+}
+
+interface HouseholdPetEntry {
+  id: string;
+  dogName: string;
+  dogBreed: number;
+  microChipNumber: string;
+  dateOfBirth: string;
+  identificationNumber: string;
+}
+
+interface PetFormState {
+  dogName: string;
+  dogBreed: string;
+  microChipNumber: string;
+  dateOfBirth: string;
+  identificationNumber: string;
+}
+
 @Component({
   selector: 'app-user-renter-profile-section',
   standalone: true,
@@ -67,6 +113,18 @@ interface SalarySlipItem {
   styleUrl: './user-renter-profile-section.component.scss'
 })
 export class UserRenterProfileSectionComponent {
+  readonly relationshipTypeOptions = [
+    { label: 'None', value: 0 },
+    { label: 'Mother', value: 1 },
+    { label: 'Father', value: 2 },
+    { label: 'Friend', value: 3 },
+    { label: 'Fience', value: 4 },
+    { label: 'Spouse', value: 5 },
+    { label: 'Relative', value: 6 },
+    { label: 'Manager', value: 7 },
+    { label: 'CoWorker', value: 8 },
+    { label: 'Colleague', value: 9 }
+  ];
   readonly addressProofTypeOptions = [
     { label: 'Water Bill', value: 'water-bill' },
     { label: 'Electricity Bill', value: 'electricity-bill' },
@@ -78,6 +136,13 @@ export class UserRenterProfileSectionComponent {
     { label: 'Ownership', value: 2 },
     { label: 'Leased', value: 3 },
     { label: 'Family/Relative/Friend', value: 4 }
+  ];
+  readonly dogBreedHints = [
+    { label: 'Breed code 1', value: 1 },
+    { label: 'Breed code 2', value: 2 },
+    { label: 'Breed code 3', value: 3 },
+    { label: 'Breed code 4', value: 4 },
+    { label: 'Breed code 5', value: 5 }
   ];
   agentSearchModalOpen = false;
   agentSearchQuery = '';
@@ -108,6 +173,16 @@ export class UserRenterProfileSectionComponent {
   addressLoading = false;
   searchAddressInput$ = new Subject<string>();
   selectedAddress: any = null;
+  peopleList: HouseholdPersonEntry[] = [];
+  editingPeopleId: string | null = null;
+  submittedPeopleEntry = false;
+  isLivingAlone = false;
+  peopleForm: PeopleFormState = this.createEmptyPeopleForm();
+  petsList: HouseholdPetEntry[] = [];
+  editingPetId: string | null = null;
+  submittedPetEntry = false;
+  hasNoPets = false;
+  petForm: PetFormState = this.createEmptyPetForm();
 
   constructor(
     private route: ActivatedRoute,
@@ -135,6 +210,26 @@ export class UserRenterProfileSectionComponent {
     }
 
     const sectionData = stored[this.section.key] as Record<string, unknown> | undefined;
+
+    if (this.isPeopleSection) {
+      this.peopleList = this.normalizePeopleList(sectionData);
+      this.isLivingAlone = Boolean(sectionData?.['isLivingAlone']) || Boolean(sectionData?.['isPeopleAdded']);
+      if (this.peopleList.length > 0) {
+        this.isLivingAlone = false;
+      }
+      this.resetPeopleForm();
+      return;
+    }
+
+    if (this.isPetsSection) {
+      this.petsList = this.normalizePetsList(sectionData);
+      this.hasNoPets = this.resolveHasNoPets(sectionData);
+      if (this.petsList.length > 0) {
+        this.hasNoPets = false;
+      }
+      this.resetPetForm();
+      return;
+    }
 
     if (this.isAddressHistorySection) {
       this.addressHistoryList = this.normalizeAddressHistory(sectionData);
@@ -167,6 +262,71 @@ export class UserRenterProfileSectionComponent {
   saveSection(): void {
     this.submitted = true;
     if (!this.section) {
+      return;
+    }
+
+    if (this.isPetsSection) {
+      if (!this.canSubmitPets) {
+        return;
+      }
+
+      const savedPets = this.petsList.map(pet => ({
+        ...pet,
+        dogBreed: Number(pet.dogBreed) || 0
+      }));
+
+      this.isSaving = true;
+      saveRenterProfileSectionData(this.section.key, {
+        pets: savedPets,
+        hasPets: !this.hasNoPets,
+        hasNoPets: this.hasNoPets,
+        petCount: savedPets.length
+      });
+
+      this.resolveRenterProfileCode().pipe(
+        switchMap((renterProfileCode) => {
+          if (!renterProfileCode) {
+            this.toastr.error('Unable to resolve renter profile code. Please refresh and try again.');
+            return of(null);
+          }
+
+          const petsInput: SaveRenterProfilePetsInput = {
+            renterProfileCode,
+            hasNoPets: this.hasNoPets,
+            pets: savedPets.map(pet => ({
+              dogName: pet.dogName,
+              dogBreed: Number(pet.dogBreed) || 0,
+              microChipNumber: pet.microChipNumber || null,
+              dateOfBirth: pet.dateOfBirth,
+              identificationNumber: pet.identificationNumber || null
+            }))
+          };
+
+          return this.userService.savePets(petsInput).pipe(
+            switchMap(() => this.userService.getRenterProfile().pipe(
+              tap(dto => {
+                syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+              }),
+              catchError(() => of(null))
+            ))
+          );
+        })
+      ).subscribe({
+        next: (result) => {
+          if (result === null) {
+            this.isSaving = false;
+            return;
+          }
+
+          markSectionDbSaved(this.section!.title);
+          this.toastr.success(`${this.section!.title} added successfully`);
+          this.isSaving = false;
+          this.router.navigate(['/user-profile', 'renter-profile']);
+        },
+        error: () => {
+          this.isSaving = false;
+        }
+      });
       return;
     }
 
@@ -232,6 +392,11 @@ export class UserRenterProfileSectionComponent {
           this.isSaving = false;
         }
       });
+      return;
+    }
+
+    if (this.isPeopleSection) {
+      this.submitPeopleSection();
       return;
     }
 
@@ -426,6 +591,102 @@ export class UserRenterProfileSectionComponent {
     this.router.navigate(['/user-profile', 'renter-profile']);
   }
 
+  submitPeopleSection(): void {
+    this.submitted = true;
+    this.submittedPeopleEntry = true;
+
+    if (!this.section || !this.isPeopleSection) {
+      return;
+    }
+
+    if (!this.canSubmitPeople) {
+      return;
+    }
+
+    const savedPeople = this.peopleList.map(person => ({
+      ...person,
+      income: person.income === null ? null : Number(person.income)
+    }));
+    const shouldNotifyTenantVerification = !this.isLivingAlone
+      && savedPeople.some(person => person.isTenant && String(person.emailAddress || '').trim() !== '');
+
+    this.isSaving = true;
+    saveRenterProfileSectionData(this.section.key, {
+      people: savedPeople,
+      isLivingAlone: this.isLivingAlone,
+      isPeopleAdded: this.isLivingAlone,
+      occupants: savedPeople.length,
+      dependants: savedPeople.filter(person => person.isDependant || !person.isOver18).length
+    });
+
+    this.resolveRenterProfileCode().pipe(
+      switchMap((renterProfileCode) => {
+        if (!renterProfileCode) {
+          this.toastr.error('Unable to resolve renter profile code. Please refresh and try again.');
+          return of(null);
+        }
+
+        if (this.isLivingAlone) {
+          const peopleFlagInput: SaveRenterProfilePeopleFlagInput = {
+            renterProfileCode,
+            isPeopleAdded: true
+          };
+
+          return this.userService.savePeopleAddedFlag(peopleFlagInput).pipe(
+            switchMap(() => this.userService.getRenterProfile().pipe(
+              tap(dto => {
+                syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+              }),
+              catchError(() => of(null))
+            ))
+          );
+        }
+
+        const peopleInput: SaveRenterProfilePeopleInput = {
+          renterProfileCode,
+          people: savedPeople.map(person => ({
+            fullName: person.fullName,
+            isOver18: person.isOver18,
+            isRetired: person.isRetired,
+            isDependant: person.isDependant,
+            income: person.income,
+            emailAddress: person.emailAddress || null,
+            mobilePhone: person.mobilePhone || null,
+            relationshipType: person.relationshipType,
+            isTenant: person.isTenant
+          }))
+        };
+
+        return this.userService.savePeople(peopleInput).pipe(
+          switchMap(() => this.userService.getRenterProfile().pipe(
+            tap(dto => {
+              syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+            }),
+            catchError(() => of(null))
+          ))
+        );
+      })
+    ).subscribe({
+      next: (result) => {
+        if (result === null) {
+          this.isSaving = false;
+          return;
+        }
+
+        markSectionDbSaved(this.section!.title);
+        if (shouldNotifyTenantVerification) {
+          this.toastr.info('Email has been sent to the other tenant to verify');
+        }
+        this.toastr.success(`${this.section!.title} added successfully`);
+        this.isSaving = false;
+        this.router.navigate(['/user-profile', 'renter-profile']);
+      },
+      error: () => {
+        this.isSaving = false;
+      }
+    });
+  }
+
   private resolveRenterProfileCode(): Observable<string | null> {
     const storedCode = getStoredRenterProfileCode();
     if (storedCode) {
@@ -436,6 +697,16 @@ export class UserRenterProfileSectionComponent {
       map(dto => {
         syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
         return dto.renterProfileCode || null;
+      }),
+      catchError(() => of(null))
+    );
+  }
+
+  private resolveRenterProfileId(): Observable<number | null> {
+    return this.userService.getRenterProfile().pipe(
+      map(dto => {
+        syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
+        return Number.isFinite(dto.id) && dto.id > 0 ? dto.id : null;
       }),
       catchError(() => of(null))
     );
@@ -465,6 +736,82 @@ export class UserRenterProfileSectionComponent {
 
   get isIdentityDocumentsSection(): boolean {
     return this.section?.key === 'identity-documents';
+  }
+
+  get isPeopleSection(): boolean {
+    return this.section?.key === 'people';
+  }
+
+  get isPetsSection(): boolean {
+    return this.section?.key === 'pets';
+  }
+
+  get completedPeopleCount(): number {
+    return this.peopleList.length;
+  }
+
+  get adultPeopleCount(): number {
+    return this.peopleList.filter(person => this.isAdultPerson(person)).length;
+  }
+
+  get under18PeopleCount(): number {
+    return this.peopleList.filter(person => this.isMinorPerson(person)).length;
+  }
+
+  get completedPetCount(): number {
+    return this.petsList.length;
+  }
+
+  get microChippedPetCount(): number {
+    return this.petsList.filter(pet => String(pet.microChipNumber || '').trim() !== '').length;
+  }
+
+  get identifiedPetCount(): number {
+    return this.petsList.filter(pet => String(pet.identificationNumber || '').trim() !== '').length;
+  }
+
+  get canSubmitPeople(): boolean {
+    const hasValidPeopleList = this.peopleList.length > 0 && !this.hasIncompletePeopleEntries();
+    const canSubmitAsLivingAlone = this.isLivingAlone;
+
+    return !this.isSaving && (hasValidPeopleList || canSubmitAsLivingAlone);
+  }
+
+  get canSubmitPets(): boolean {
+    return !this.isSaving
+      && ((this.hasNoPets && this.petsList.length === 0)
+        || (this.petsList.length > 0 && !this.hasIncompletePetEntries()));
+  }
+
+  get isLivingAloneToggleDisabled(): boolean {
+    return this.peopleList.length > 0;
+  }
+
+  get isNoPetsToggleDisabled(): boolean {
+    return this.petsList.length > 0;
+  }
+
+  get orderedPeopleList(): HouseholdPersonEntry[] {
+    return [...this.peopleList].sort((a, b) => {
+      const adultDiff = Number(b.isOver18) - Number(a.isOver18);
+      if (adultDiff !== 0) {
+        return adultDiff;
+      }
+
+      return a.fullName.localeCompare(b.fullName);
+    });
+  }
+
+  get orderedPetsList(): HouseholdPetEntry[] {
+    return [...this.petsList].sort((a, b) => {
+      const birthDateA = String(a.dateOfBirth || '');
+      const birthDateB = String(b.dateOfBirth || '');
+      if (birthDateA !== birthDateB) {
+        return birthDateB.localeCompare(birthDateA);
+      }
+
+      return a.dogName.localeCompare(b.dogName);
+    });
   }
 
   get salarySlips(): SalarySlipItem[] {
@@ -560,6 +907,162 @@ export class UserRenterProfileSectionComponent {
     }
 
     this.cancelAddressEdit();
+  }
+
+  addOrUpdatePerson(): void {
+    this.submittedPeopleEntry = true;
+
+    if (!this.isPeopleFormValid()) {
+      return;
+    }
+
+    const existingPerson = this.editingPeopleId
+      ? this.peopleList.find(person => person.id === this.editingPeopleId) || null
+      : null;
+
+    const entry: HouseholdPersonEntry = {
+      id: this.editingPeopleId || this.createPeopleId(),
+      fullName: String(this.peopleForm.fullName || '').trim(),
+      relationshipType: Number(this.peopleForm.relationshipType || 0),
+      isOver18: this.peopleForm.isOver18 === 'yes',
+      isRetired: this.parseNullableBoolean(this.peopleForm.isRetired),
+      isDependant: this.peopleForm.isOver18 !== 'yes',
+      emailAddress: String(this.peopleForm.emailAddress || '').trim(),
+      mobilePhone: String(this.peopleForm.mobilePhone || '').trim(),
+      isTenant: Boolean(this.peopleForm.isTenant),
+      isVerified: existingPerson?.isVerified ?? false,
+      income: this.parseNullableNumber(this.peopleForm.income)
+    };
+
+    if (this.editingPeopleId) {
+      this.peopleList = this.peopleList.map(person => person.id === this.editingPeopleId ? entry : person);
+    } else {
+      this.peopleList = [entry, ...this.peopleList];
+    }
+
+    this.cancelPeopleEdit();
+  }
+
+  editPerson(person: HouseholdPersonEntry): void {
+    this.editingPeopleId = person.id;
+    this.peopleForm = {
+      fullName: person.fullName,
+      relationshipType: String(person.relationshipType || 0),
+      isOver18: person.isOver18 ? 'yes' : 'no',
+      isRetired: this.mapNullableBooleanToForm(person.isRetired),
+      isTenant: person.isTenant,
+      emailAddress: person.emailAddress,
+      mobilePhone: person.mobilePhone,
+      income: person.income === null ? '' : String(person.income)
+    };
+  }
+
+  removePerson(id: string): void {
+    const selected = this.peopleList.find(person => person.id === id);
+    if (!selected) {
+      return;
+    }
+
+    this.isSaving = true;
+    this.resolveRenterProfileId().pipe(
+      switchMap((renterProfileId) => {
+        if (!renterProfileId) {
+          this.toastr.error('Unable to resolve renter profile. Please refresh and try again.');
+          return of(null);
+        }
+
+        const removePeopleInput: RemoveRenterProfilePeopleInput = {
+          renterProfileId,
+          fullName: selected.fullName,
+          relationshipType: selected.relationshipType
+        };
+
+        return this.userService.removePeople(removePeopleInput);
+      })
+    ).subscribe({
+      next: (result) => {
+        if (result === null) {
+          this.isSaving = false;
+          return;
+        }
+
+        const remainingPeople = this.peopleList.filter(person => person.id !== id);
+        this.peopleList = remainingPeople;
+        saveRenterProfileSectionData('people', {
+          people: remainingPeople,
+          isLivingAlone: this.isLivingAlone,
+          isPeopleAdded: this.isLivingAlone,
+          occupants: remainingPeople.length,
+          dependants: remainingPeople.filter(person => person.isDependant || !person.isOver18).length
+        });
+
+        if (this.editingPeopleId === id) {
+          this.cancelPeopleEdit();
+        }
+
+        this.toastr.success('Person removed successfully');
+        this.isSaving = false;
+      },
+      error: () => {
+        this.isSaving = false;
+      }
+    });
+  }
+
+  cancelPeopleEdit(): void {
+    this.editingPeopleId = null;
+    this.peopleForm = this.createEmptyPeopleForm();
+    this.submittedPeopleEntry = false;
+  }
+
+  addOrUpdatePet(): void {
+    this.submittedPetEntry = true;
+
+    if (!this.isPetFormValid()) {
+      return;
+    }
+
+    const entry: HouseholdPetEntry = {
+      id: this.editingPetId || this.createPetId(),
+      dogName: String(this.petForm.dogName || '').trim(),
+      dogBreed: Number(this.petForm.dogBreed) || 0,
+      microChipNumber: String(this.petForm.microChipNumber || '').trim(),
+      dateOfBirth: String(this.petForm.dateOfBirth || '').trim(),
+      identificationNumber: String(this.petForm.identificationNumber || '').trim()
+    };
+
+    if (this.editingPetId) {
+      this.petsList = this.petsList.map(pet => pet.id === this.editingPetId ? entry : pet);
+    } else {
+      this.petsList = [entry, ...this.petsList];
+    }
+
+    this.cancelPetEdit();
+  }
+
+  editPet(pet: HouseholdPetEntry): void {
+    this.editingPetId = pet.id;
+    this.petForm = {
+      dogName: pet.dogName,
+      dogBreed: String(pet.dogBreed || ''),
+      microChipNumber: pet.microChipNumber,
+      dateOfBirth: pet.dateOfBirth,
+      identificationNumber: pet.identificationNumber
+    };
+  }
+
+  removePet(id: string): void {
+    this.petsList = this.petsList.filter(pet => pet.id !== id);
+
+    if (this.editingPetId === id) {
+      this.cancelPetEdit();
+    }
+  }
+
+  cancelPetEdit(): void {
+    this.editingPetId = null;
+    this.petForm = this.createEmptyPetForm();
+    this.submittedPetEntry = false;
   }
 
   editAddress(item: AddressHistoryEntry): void {
@@ -854,6 +1357,72 @@ export class UserRenterProfileSectionComponent {
       && String(this.formData['identityDocumentFileDataUrl'] || '').trim() === '';
   }
 
+  isPeopleFormInvalid(name: keyof PeopleFormState): boolean {
+    if (!this.submittedPeopleEntry) {
+      return false;
+    }
+
+    if (name === 'fullName' || name === 'isOver18') {
+      const value = this.peopleForm[name];
+      return String(value || '').trim() === '';
+    }
+
+    if (name === 'relationshipType') {
+      return Number(this.peopleForm.relationshipType || 0) <= 0;
+    }
+
+    if (name === 'emailAddress' || name === 'mobilePhone' || name === 'income') {
+      if (!this.peopleForm.isTenant) {
+        return false;
+      }
+
+      if (name === 'emailAddress') {
+        const value = this.peopleForm[name];
+        return String(value || '').trim() === '';
+      }
+
+      return false;
+    }
+
+    return false;
+  }
+
+  isPetFormInvalid(name: keyof PetFormState): boolean {
+    if (!this.submittedPetEntry) {
+      return false;
+    }
+
+    if (name === 'dogName' || name === 'dateOfBirth') {
+      return String(this.petForm[name] || '').trim() === '';
+    }
+
+    if (name === 'dogBreed') {
+      return Number(this.petForm.dogBreed || 0) <= 0;
+    }
+
+    return false;
+  }
+
+  isAdultPerson(person: HouseholdPersonEntry): boolean {
+    return person.isOver18;
+  }
+
+  isMinorPerson(person: HouseholdPersonEntry): boolean {
+    return !person.isOver18;
+  }
+
+  isPeopleStatusVerified(person: HouseholdPersonEntry): boolean {
+    return person.isOver18 && person.isVerified;
+  }
+
+  hasIncompletePeopleEntries(): boolean {
+    return this.peopleList.some(person => !this.isPeopleEntryComplete(person));
+  }
+
+  hasIncompletePetEntries(): boolean {
+    return this.petsList.some(pet => !this.isPetEntryComplete(pet));
+  }
+
   isAddressProofMissing(): boolean {
     return this.submittedAddressEntry && String(this.formData['addressProofFileDataUrl'] || '').trim() === '';
   }
@@ -1038,6 +1607,270 @@ export class UserRenterProfileSectionComponent {
 
   private createAddressId(): string {
     return `addr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  private createPeopleId(): string {
+    return `person_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  private createPetId(): string {
+    return `pet_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  private createEmptyPeopleForm(): PeopleFormState {
+    return {
+      fullName: '',
+      relationshipType: '0',
+      isOver18: '',
+      isRetired: '',
+      isTenant: false,
+      emailAddress: '',
+      mobilePhone: '',
+      income: ''
+    };
+  }
+
+  private createEmptyPetForm(): PetFormState {
+    return {
+      dogName: '',
+      dogBreed: '',
+      microChipNumber: '',
+      dateOfBirth: '',
+      identificationNumber: ''
+    };
+  }
+
+  private resetPeopleForm(): void {
+    this.peopleForm = this.createEmptyPeopleForm();
+    this.editingPeopleId = null;
+    this.submittedPeopleEntry = false;
+  }
+
+  private resetPetForm(): void {
+    this.petForm = this.createEmptyPetForm();
+    this.editingPetId = null;
+    this.submittedPetEntry = false;
+  }
+
+  private normalizePetsList(sectionData: Record<string, unknown> | undefined): HouseholdPetEntry[] {
+    const pets = Array.isArray(sectionData?.['pets'])
+      ? (sectionData?.['pets'] as Record<string, unknown>[])
+      : [];
+
+    return pets
+      .map(pet => ({
+        id: String(pet['id'] || this.createPetId()),
+        dogName: String(pet['dogName'] ?? pet['DogName'] ?? '').trim(),
+        dogBreed: Number(pet['dogBreed'] ?? pet['DogBreed'] ?? 0) || 0,
+        microChipNumber: String(pet['microChipNumber'] ?? pet['MicroChipNumber'] ?? '').trim(),
+        dateOfBirth: String(pet['dateOfBirth'] ?? pet['DateOfBirth'] ?? '').trim(),
+        identificationNumber: String(pet['identificationNumber'] ?? pet['IdentificationNumber'] ?? '').trim()
+      }))
+      .filter(pet => pet.dogName !== '' || pet.dogBreed > 0 || pet.dateOfBirth !== '');
+  }
+
+  private normalizePeopleList(sectionData: Record<string, unknown> | undefined): HouseholdPersonEntry[] {
+    const people = Array.isArray(sectionData?.['people'])
+      ? (sectionData?.['people'] as Record<string, unknown>[])
+      : [];
+
+    return people
+      .map(person => ({
+        id: String(person['id'] || this.createPeopleId()),
+        fullName: String(person['fullName'] || '').trim(),
+        relationshipType: this.resolveRelationshipType(person),
+        isOver18: this.resolveIsOver18(person),
+        isRetired: this.resolveNullableBoolean(person['isRetired']),
+        isDependant: !this.resolveIsOver18(person),
+        emailAddress: String(person['emailAddress'] || '').trim(),
+        mobilePhone: String(person['mobilePhone'] ?? person['phoneNumber'] ?? '').trim(),
+        isTenant: Boolean(person['isTenant']),
+        isVerified: this.resolveIsVerified(person),
+        income: this.parseNullableNumber(person['income'])
+      }))
+      .filter(person => person.fullName !== '');
+  }
+
+  private isPeopleFormValid(): boolean {
+    const fullName = String(this.peopleForm.fullName || '').trim();
+    const relationshipType = Number(this.peopleForm.relationshipType || 0);
+    const isOver18 = this.peopleForm.isOver18;
+    const isTenant = Boolean(this.peopleForm.isTenant);
+    const emailAddress = String(this.peopleForm.emailAddress || '').trim();
+    const mobilePhone = String(this.peopleForm.mobilePhone || '').trim();
+    const tenantDetailsValid = !isTenant || emailAddress !== '';
+
+    return fullName !== '' && relationshipType > 0 && isOver18 !== '' && tenantDetailsValid;
+  }
+
+  private isPetFormValid(): boolean {
+    const dogName = String(this.petForm.dogName || '').trim();
+    const dogBreed = Number(this.petForm.dogBreed || 0);
+    const dateOfBirth = String(this.petForm.dateOfBirth || '').trim();
+
+    return dogName !== '' && dogBreed > 0 && dateOfBirth !== '';
+  }
+
+  private resolveHasNoPets(sectionData: Record<string, unknown> | undefined): boolean {
+    const direct = sectionData?.['hasNoPets'];
+    if (typeof direct === 'boolean') {
+      return direct;
+    }
+
+    const hasPets = sectionData?.['hasPets'];
+    if (typeof hasPets === 'boolean') {
+      return !hasPets;
+    }
+
+    return String(hasPets || '').trim().toLowerCase() === 'no';
+  }
+
+  isPeopleEntryComplete(person: HouseholdPersonEntry): boolean {
+    const emailAddress = String(person.emailAddress || '').trim();
+    const tenantDetailsValid = !person.isTenant || emailAddress !== '';
+
+    return String(person.fullName || '').trim() !== ''
+      && Number(person.relationshipType || 0) > 0
+      && tenantDetailsValid;
+  }
+
+  isPetEntryComplete(pet: HouseholdPetEntry): boolean {
+    return String(pet.dogName || '').trim() !== ''
+      && Number(pet.dogBreed || 0) > 0
+      && String(pet.dateOfBirth || '').trim() !== '';
+  }
+
+  isTenantFieldVisible(): boolean {
+    return Boolean(this.peopleForm.isTenant);
+  }
+
+  onTenantToggle(): void {
+    if (!this.peopleForm.isTenant) {
+      this.peopleForm.emailAddress = '';
+      this.peopleForm.mobilePhone = '';
+      this.peopleForm.income = '';
+    }
+  }
+
+  onLivingAloneToggle(): void {
+    if (!this.isLivingAlone) {
+      return;
+    }
+
+    this.editingPeopleId = null;
+    this.submittedPeopleEntry = false;
+    this.peopleForm = this.createEmptyPeopleForm();
+  }
+
+  onNoPetsToggle(): void {
+    if (!this.hasNoPets) {
+      return;
+    }
+
+    this.editingPetId = null;
+    this.submittedPetEntry = false;
+    this.petForm = this.createEmptyPetForm();
+  }
+
+  onOver18Change(): void {
+    if (this.peopleForm.isOver18 !== 'yes') {
+      this.peopleForm.isRetired = '';
+    }
+  }
+
+  getRelationshipTypeLabel(type: number): string {
+    return this.relationshipTypeOptions.find(option => option.value === type)?.label || 'None';
+  }
+
+  getDogBreedLabel(type: number): string {
+    return type > 0 ? `Breed code ${type}` : 'Unknown breed';
+  }
+
+  private resolveRelationshipType(person: Record<string, unknown>): number {
+    const value = Number(person['relationshipType'] || 0);
+    if (Number.isFinite(value) && value >= 0) {
+      return value;
+    }
+
+    const legacyRelationship = String(person['relationship'] || '').trim().toLowerCase();
+    if (legacyRelationship === 'mother') return 1;
+    if (legacyRelationship === 'father') return 2;
+    if (legacyRelationship === 'friend') return 3;
+    if (legacyRelationship === 'fience' || legacyRelationship === 'fiance') return 4;
+    if (legacyRelationship === 'spouse') return 5;
+    if (legacyRelationship === 'relative') return 6;
+    if (legacyRelationship === 'manager') return 7;
+    if (legacyRelationship === 'coworker' || legacyRelationship === 'co worker') return 8;
+    if (legacyRelationship === 'colleague') return 9;
+
+    return 0;
+  }
+
+  private resolveIsOver18(person: Record<string, unknown>): boolean {
+    if (typeof person['isOver18'] === 'boolean') {
+      return person['isOver18'];
+    }
+
+    const legacyAge = Number(person['age'] || 0);
+    return Number.isFinite(legacyAge) && legacyAge >= 18;
+  }
+
+  private resolveIsVerified(person: Record<string, unknown>): boolean {
+    if (typeof person['isVerified'] === 'boolean') {
+      return person['isVerified'];
+    }
+
+    return false;
+  }
+
+  private resolveNullableBoolean(value: unknown): boolean | null {
+    if (typeof value === 'boolean') {
+      return value;
+    }
+
+    if (value === 'true') {
+      return true;
+    }
+
+    if (value === 'false') {
+      return false;
+    }
+
+    return null;
+  }
+
+  private mapNullableBooleanToForm(value: boolean | null): '' | 'yes' | 'no' {
+    if (value === true) {
+      return 'yes';
+    }
+
+    if (value === false) {
+      return 'no';
+    }
+
+    return '';
+  }
+
+  private parseNullableBoolean(value: '' | 'yes' | 'no'): boolean | null {
+    if (value === 'yes') {
+      return true;
+    }
+
+    if (value === 'no') {
+      return false;
+    }
+
+    return null;
+  }
+
+  private parseNullableNumber(value: unknown): number | null {
+    const raw = String(value ?? '').trim();
+    if (raw === '') {
+      return null;
+    }
+
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
   }
 
   private resolveAddressProofDocument(): DocumentFileItemInput | null {

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { DeviceInfo, SocialLoginModel } from '../../shared/models/login.model';
-import { HttpClient } from '@angular/common/http';
+import { HttpBackend, HttpClient } from '@angular/common/http';
 import { CommonService } from '../../shared/common/common.service';
 import { EncryptionService } from '../../shared/common/encryption.service';
 import { UserService } from '../user-profile/user.service';
@@ -20,8 +20,13 @@ export class AuthLoginService {
   baseUrl = environment.authUrl + 'auth/';
   public decodedToken: any;
   socialModel!: SocialLoginModel;
+  private readonly rawHttp: HttpClient;
+  private serverLoggedInRequest: Promise<boolean> | null = null;
+  private readonly authStateChangeStorageKey = 'auth_state_changed_at';
+  private readonly forceLoggedOutStorageKey = 'auth_forced_logged_out';
   constructor(
     private http: HttpClient,
+    private httpBackend: HttpBackend,
     private ipService: IpServiceService,
     private router: Router,
     //private jwtHelperService: JwtHelperService, // Inject instead of creating manually
@@ -30,7 +35,9 @@ export class AuthLoginService {
     private globalService: GlobalService,
     private encryptionService: EncryptionService,
     @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
+  ) {
+    this.rawHttp = new HttpClient(this.httpBackend);
+  }
 
   login(model: any) {
     let deviceInfo = {} as DeviceInfo;
@@ -45,8 +52,21 @@ export class AuthLoginService {
             if (response.isLoggedIn == true) {
               //window.isLoggedIn = true;
               if (isPlatformBrowser(this.platformId)) {
+                localStorage.setItem('isLoggedIn', 'true');
                 sessionStorage.setItem('isLoggedIn', 'true');
+                this.markForcedLoggedOut(false);
+
+                const accessToken = String(
+                  response.accessToken ?? response.token ?? response.id_token ?? ''
+                ).trim();
+                if (accessToken) {
+                  localStorage.setItem('token', accessToken);
+                  sessionStorage.setItem('token', accessToken);
+                }
               }
+              const loginRoles = this.extractRolesFromLoginResponse(response);
+              this.setRoles(loginRoles);
+
               if (user) {
                 //localStorage.setItem("token", response.token);
                 // this.decodedToken = this.jwtHelperService.decodeToken(
@@ -54,7 +74,6 @@ export class AuthLoginService {
                 // );
                 //sessionStorage.setItem("id", this.decodedToken.nameid);
                 //localStorage.setItem("nameid", this.decodedToken.nameid);
-                this.setRoles(user.roles);
                 if (isPlatformBrowser(this.platformId)) {
                   const firstName = String(user.firstName ?? user.given_name ?? '').trim();
                   const lastName = String(user.lastName ?? user.family_name ?? '').trim();
@@ -101,6 +120,7 @@ export class AuthLoginService {
                 // );
                 //this.signalRService.createHubConnection(response.token);
               }
+              this.emitAuthStateChanged(true);
               (<any>this.router).navigate(['/home']);
             } else if (model.token != null) {
               if (isPlatformBrowser(this.platformId)) {
@@ -121,7 +141,8 @@ export class AuthLoginService {
 
   loggedIn() {
     if (isPlatformBrowser(this.platformId)) {
-      return sessionStorage.getItem('isLoggedIn') == 'true';
+      return localStorage.getItem('isLoggedIn') == 'true'
+        || sessionStorage.getItem('isLoggedIn') == 'true';
     }
     return false;
   }
@@ -129,22 +150,43 @@ export class AuthLoginService {
   serverLoggedIn(): Promise<boolean> {
     //Check if the value is already cached
     if (isPlatformBrowser(this.platformId)) {
-      if (sessionStorage.getItem('isLoggedIn') == 'true') {
-        return Promise.resolve(true);
-      } else {
-        // If not cached, make the API call and cache the result
-        return new Promise((resolve, reject) => {
-          this.http.get<boolean>(this.baseUrl + 'IsLoggedIn').subscribe(
-            (currentData) => {
-              sessionStorage.setItem('isLoggedIn', currentData.toString());
-              resolve(currentData);
-            },
-            (error) => {
-              reject(error);
-            }
-          );
-        });
+      if (this.isForcedLoggedOut()) {
+        localStorage.setItem('isLoggedIn', 'false');
+        sessionStorage.setItem('isLoggedIn', 'false');
+        return Promise.resolve(false);
       }
+
+      if (localStorage.getItem('isLoggedIn') == 'true' || sessionStorage.getItem('isLoggedIn') == 'true') {
+        return Promise.resolve(true);
+      }
+
+      if (this.serverLoggedInRequest) {
+        return this.serverLoggedInRequest;
+      }
+
+      this.serverLoggedInRequest = new Promise<boolean>((resolve) => {
+        this.rawHttp
+          .get<any>(this.baseUrl + 'IsLoggedIn', { withCredentials: true })
+          .subscribe({
+            next: (currentData) => {
+              const isLoggedIn = this.normalizeLoggedInResponse(currentData);
+              localStorage.setItem('isLoggedIn', isLoggedIn.toString());
+              sessionStorage.setItem('isLoggedIn', isLoggedIn.toString());
+              this.markForcedLoggedOut(!isLoggedIn);
+              resolve(isLoggedIn);
+            },
+            error: () => {
+              localStorage.setItem('isLoggedIn', 'false');
+              sessionStorage.setItem('isLoggedIn', 'false');
+              this.markForcedLoggedOut(true);
+              resolve(false);
+            }
+          });
+      }).finally(() => {
+        this.serverLoggedInRequest = null;
+      });
+
+      return this.serverLoggedInRequest ?? Promise.resolve(false);
     }
     return Promise.resolve(false);
   }
@@ -153,7 +195,7 @@ export class AuthLoginService {
   //   this.cartViewService.updateCount(true);
   // }
   logout() {
-    return this.http.post(this.baseUrl + 'Logout', {}, { withCredentials: true });
+    return this.rawHttp.post(this.baseUrl + 'Logout', {}, { withCredentials: true });
   }
 
   clearClientAuthState(): void {
@@ -161,8 +203,11 @@ export class AuthLoginService {
       return;
     }
 
-    sessionStorage.removeItem('isLoggedIn');
+    sessionStorage.setItem('isLoggedIn', 'false');
     sessionStorage.removeItem('Availability');
+    localStorage.setItem('isLoggedIn', 'false');
+    localStorage.removeItem('Availability');
+    this.markForcedLoggedOut(true);
     localStorage.removeItem('documentId');
     localStorage.removeItem('userName');
     localStorage.removeItem('userImage');
@@ -173,6 +218,10 @@ export class AuthLoginService {
     localStorage.removeItem('phone');
     localStorage.removeItem('authUser');
     localStorage.removeItem('isFirstTimeLogin');
+    localStorage.removeItem('token');
+    sessionStorage.removeItem('token');
+    this.clearBrowserCookies();
+    this.emitAuthStateChanged(false);
   }
 
   //   tokenExpired(token: string) {
@@ -180,7 +229,8 @@ export class AuthLoginService {
   //   }
   getRoles(): string[] {
     if (isPlatformBrowser(this.platformId)) {
-      const encryptedRoles = sessionStorage.getItem('Availability');
+      const encryptedRoles = localStorage.getItem('Availability')
+        || sessionStorage.getItem('Availability');
 
       if (!encryptedRoles) return [];
 
@@ -191,9 +241,9 @@ export class AuthLoginService {
         }
 
         const parsedRoles = JSON.parse(decryptedRoles);
-        return Array.isArray(parsedRoles) ? parsedRoles : [];
+        return this.normalizeRoles(parsedRoles);
       } catch {
-        return [];
+        return this.normalizeRoles(encryptedRoles);
       }
     }
     return [];
@@ -216,8 +266,9 @@ export class AuthLoginService {
               roles.responseBody &&
               roles.responseBody.content.length > 0
             ) {
-              this.setRoles(roles.responseBody.content);
-              resolve(roles.responseBody.content); // Resolve when roles are available
+              const normalizedRoles = this.normalizeRoles(roles.responseBody.content);
+              this.setRoles(normalizedRoles);
+              resolve(normalizedRoles); // Resolve when roles are available
             } else {
               reject('No roles found');
             }
@@ -230,13 +281,129 @@ export class AuthLoginService {
     }
     return Promise.resolve(undefined);
   }
-  setRoles(roles: string[]) {
+  setRoles(roles: unknown) {
+    const normalizedRoles = this.normalizeRoles(roles);
     const encryptedRoles = this.encryptionService.encrypt(
-      JSON.stringify(roles)
+      JSON.stringify(normalizedRoles)
     );
     if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem('Availability', encryptedRoles);
       sessionStorage.setItem('Availability', encryptedRoles);
     }
+  }
+
+  private extractRolesFromLoginResponse(response: any): string[] {
+    return this.normalizeRoles([
+      response?.user?.userRoles,
+      response?.userRoles,
+      response?.roles,
+      response?.user?.roles,
+      response?.user?.Roles,
+    ]);
+  }
+
+  private normalizeRoles(value: unknown): string[] {
+    const roles: string[] = [];
+
+    const collect = (item: unknown) => {
+      if (item == null) {
+        return;
+      }
+
+      if (Array.isArray(item)) {
+        item.forEach(collect);
+        return;
+      }
+
+      if (typeof item === 'string' || typeof item === 'number') {
+        String(item)
+          .split(',')
+          .map((role) => role.trim().toLowerCase())
+          .filter(Boolean)
+          .forEach((role) => roles.push(role));
+        return;
+      }
+
+      if (typeof item === 'object') {
+        const roleObject = item as Record<string, unknown>;
+        collect(roleObject['role']);
+        collect(roleObject['roles']);
+        collect(roleObject['Role']);
+        collect(roleObject['Roles']);
+        collect(roleObject['name']);
+      }
+    };
+
+    collect(value);
+    return [...new Set(roles)];
+  }
+
+  private normalizeLoggedInResponse(currentData: any): boolean {
+    if (typeof currentData === 'boolean') {
+      return currentData;
+    }
+
+    if (currentData && typeof currentData === 'object') {
+      const direct = currentData.isLoggedIn ?? currentData.IsLoggedIn;
+      if (typeof direct === 'boolean') {
+        return direct;
+      }
+
+      const content = currentData.responseBody?.content ?? currentData.ResponseBody?.Content;
+      if (typeof content === 'boolean') {
+        return content;
+      }
+    }
+
+    return String(currentData ?? '').toLowerCase() === 'true';
+  }
+
+  private clearBrowserCookies(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const cookies = document.cookie ? document.cookie.split(';') : [];
+    for (const cookie of cookies) {
+      const equalsIndex = cookie.indexOf('=');
+      const name = (equalsIndex > -1 ? cookie.slice(0, equalsIndex) : cookie).trim();
+      if (name) {
+        document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`;
+      }
+    }
+  }
+
+  private isForcedLoggedOut(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+
+    return localStorage.getItem(this.forceLoggedOutStorageKey) === 'true'
+      || sessionStorage.getItem(this.forceLoggedOutStorageKey) === 'true';
+  }
+
+  private markForcedLoggedOut(isForcedLoggedOut: boolean): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const value = isForcedLoggedOut ? 'true' : 'false';
+    localStorage.setItem(this.forceLoggedOutStorageKey, value);
+    sessionStorage.setItem(this.forceLoggedOutStorageKey, value);
+  }
+
+  private emitAuthStateChanged(isLoggedIn: boolean): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    window.dispatchEvent(
+      new CustomEvent('auth-state-changed', { detail: { isLoggedIn } })
+    );
+    localStorage.setItem(
+      this.authStateChangeStorageKey,
+      `${Date.now()}:${isLoggedIn ? '1' : '0'}`
+    );
   }
   getUserAllowed(requiredRole: any, isLoggedin: boolean = false): boolean {
     let isAllowed: boolean = false;
@@ -266,16 +433,14 @@ export class AuthLoginService {
       if (!roles) return false;
 
       // Convert roles to array if it's a single value
-      const userRoles = Array.isArray(roles) ? roles : [roles];
+      const userRoles = this.normalizeRoles(roles);
 
       // Convert allowedRoles to array if it's a single value
-      const allowedRolesArray = Array.isArray(allowedRoles)
-        ? allowedRoles
-        : [allowedRoles];
+      const allowedRolesArray = this.normalizeRoles(allowedRoles);
 
       // Check if any of the allowed roles exist in user roles
       const isMatch = allowedRolesArray.some((role) =>
-        userRoles.includes(role.toString())
+        userRoles.includes(role)
       );
 
       return isMatch;

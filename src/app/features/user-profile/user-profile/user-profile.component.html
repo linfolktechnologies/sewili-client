@@ -69,7 +69,7 @@
                     <div class="p-6 border-b border-gray-100 dark:border-gray-800 text-center">
                         <img [src]="agent.avatar"
                             class="h-24 w-24 rounded-full shadow-md mx-auto block mb-4 border-4 border-white dark:border-slate-900 object-cover"
-                            alt="" onerror="this.src='assets/images/default-avatar.png'">
+                            alt="" onerror="this.onerror=null;this.src='/assets/images/client/01.jpg';">
                         <h5 class="text-xl font-semibold mb-1">{{agent.name}}</h5>
                         <p class="text-slate-400 text-sm">{{agent.role}}</p>
                         <p class="text-slate-400 text-xs mt-1" *ngIf="agent.email">{{agent.email}}</p>

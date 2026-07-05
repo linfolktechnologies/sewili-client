@@ -5,6 +5,36 @@ import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-import
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { AdvertService } from '../advert.service';
 import { tns } from 'tiny-slider/src/tiny-slider';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+
+type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
+
+interface StreamingMediaItem {
+  provider: StreamingProvider;
+  url: string;
+  embedUrl: SafeResourceUrl | null;
+  host: string;
+}
+
+interface PostedUserSummary {
+  id: number | null;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  email: string;
+  userName: string;
+  profileImage: string;
+  userCode: string;
+}
+
+interface AgentSummary {
+  id: number | null;
+  name: string;
+  title: string;
+  domainName: string;
+  description: string;
+  domainVerified: boolean;
+}
 
 @Component({
   selector: 'app-advert-details',
@@ -20,6 +50,7 @@ export class AdvertDetailsComponent {
   details: any;
   galleryImages: string[] = [];
   relatedProperties: Array<{ title: string; location: string; price: number; typeLabel: string; image?: string }> = [];
+  streamingMediaItems: StreamingMediaItem[] = [];
 
   readonly advertTypeLabels: Record<number, string> = {
     1: 'Rental',
@@ -87,7 +118,8 @@ export class AdvertDetailsComponent {
 
   constructor(
     private route: ActivatedRoute,
-    private advertService: AdvertService
+    private advertService: AdvertService,
+    private sanitizer: DomSanitizer
   ) { }
 
   ngOnInit() {
@@ -125,7 +157,7 @@ export class AdvertDetailsComponent {
     const address = property.address || ad.address || {};
 
     const advertType = this.parseAdvertType(this.pick(ad.advertType, property.advertType), 3);
-    const propertyType = this.parsePropertyType(this.pick(property.propertyType, ad.propertyType), 1);
+    const propertyType = this.parsePropertyType(this.pick(property.propertyType, property.type, ad.propertyType), 1);
 
     this.details = {
       advertType,
@@ -133,9 +165,12 @@ export class AdvertDetailsComponent {
       title: this.pick(ad.title, property.title, this.mock.title),
       description: this.pick(ad.description, property.description, this.mock.description),
       addressText: this.resolveAddressText(address),
+      addressCountry: this.pick(address?.country, 'Sri Lanka'),
+      minimumPrice: this.toNumber(this.pick(ad.minimumPrice, ad.minimumValue, property.value, property.minimumPrice, this.mock.minimumValue)),
+      maximumPrice: this.toNumber(this.pick(ad.maximumPrice, ad.maximumValue, property.maximumPrice, this.mock.maximumValue)),
       minimumValue: this.toNumber(this.pick(ad.minimumValue, property.minimumValue, this.mock.minimumValue)),
       maximumValue: this.toNumber(this.pick(ad.maximumValue, property.maximumValue, this.mock.maximumValue)),
-      price: this.toNumber(this.pick(ad.price, property.price, this.mock.price)),
+      price: this.toNumber(this.pick(ad.price, property.price, ad.minimumPrice, property.value, 0)),
       corporateFees: this.toNumber(this.pick(ad.corporateFees, property.corporateFees, this.mock.corporateFees)),
       minRentalDuration: this.toNumber(this.pick(ad.minRentalDuration, property.minRentalDuration, this.mock.minRentalDuration)),
       bedRooms: this.toNumber(this.pick(ad.bedRooms, property.bedRooms, this.mock.bedRooms)),
@@ -170,10 +205,29 @@ export class AdvertDetailsComponent {
       daysOnMarket: this.toNumber(this.pick(ad.daysOnMarket, property.daysOnMarket, this.mock.daysOnMarket)),
       pricePerSqft: this.toNumber(this.pick(ad.pricePerSqft, property.pricePerSqft, this.mock.pricePerSqft)),
       monthlyEstimate: this.toNumber(this.pick(ad.monthlyEstimate, property.monthlyEstimate, this.mock.monthlyEstimate)),
+      featuredVideoUrl: this.pick(
+        ad.featuredVideoUrl,
+        ad.FeaturedVideoUrl,
+        property.featuredVideoUrl,
+        property.FeaturedVideoUrl,
+        null
+      ),
+      listingId: this.toNumber(this.pick(ad.id, property.id, 0)),
+      createdOn: this.pick(ad.createdOn, property.createdOn, null),
+      updatedOn: this.pick(ad.updatedOn, property.updatedOn, null),
+      isActive: this.toBool(this.pick(ad.isActive, property.isActive, true)),
+      isAuction: this.toBool(this.pick(ad.isAuction, false)),
+      minimumRentalPeriod: this.toNumber(this.pick(ad.minimumRentalPeriod, ad.minRentalDuration, 0)),
+      imageCount: Array.isArray(ad.files) ? ad.files.length : this.galleryImages.length,
+      contactPhone: this.toPhone(this.pick(ad.phone, property.phone, ad.postedUser?.phoneNumber, ad.postedUser?.phone, null)),
+      postedUser: this.mapPostedUser(ad.postedUser),
+      agent: this.mapAgent(ad.agent)
     };
 
     this.galleryImages = this.resolveImageList(ad);
+    this.details.imageCount = this.details.imageCount > 0 ? this.details.imageCount : this.galleryImages.length;
     this.relatedProperties = this.buildRelatedProperties();
+    this.streamingMediaItems = this.buildStreamingMediaItems(this.details.featuredVideoUrl);
   }
 
   private buildRelatedProperties(): Array<{ title: string; location: string; price: number; typeLabel: string; image?: string }> {
@@ -292,6 +346,208 @@ export class AdvertDetailsComponent {
     return Boolean(value);
   }
 
+  private toPhone(value: any): string {
+    return String(value ?? '').trim();
+  }
+
+  private mapPostedUser(postedUser: any): PostedUserSummary {
+    const firstName = String(postedUser?.firstName ?? '').trim();
+    const lastName = String(postedUser?.lastName ?? '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim()
+      || String(postedUser?.userName ?? '').trim()
+      || 'Advert Owner';
+
+    return {
+      id: this.toNullableNumber(postedUser?.id),
+      firstName,
+      lastName,
+      fullName,
+      email: String(postedUser?.email ?? '').trim(),
+      userName: String(postedUser?.userName ?? '').trim(),
+      profileImage: String(postedUser?.profileImageRelative ?? postedUser?.profileImage ?? '').trim(),
+      userCode: String(postedUser?.userCode ?? '').trim(),
+    };
+  }
+
+  private mapAgent(agent: any): AgentSummary {
+    return {
+      id: this.toNullableNumber(agent?.id),
+      name: String(agent?.name ?? '').trim(),
+      title: String(agent?.title ?? '').trim(),
+      domainName: String(agent?.domainName ?? '').trim(),
+      description: String(agent?.description ?? '').trim(),
+      domainVerified: Boolean(agent?.domainVerified),
+    };
+  }
+
+  private toNullableNumber(value: any): number | null {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  getContactPhone(): string {
+    const phone = String(this.details?.contactPhone ?? '').trim();
+    return phone || 'Not available';
+  }
+
+  getContactTelHref(): string {
+    const phone = String(this.details?.contactPhone ?? '').trim();
+    if (!phone) {
+      return '/contact';
+    }
+    return `tel:${phone.replace(/\s+/g, '')}`;
+  }
+
+  hasContactPhone(): boolean {
+    return String(this.details?.contactPhone ?? '').trim().length > 0;
+  }
+
+  getAgentTitle(): string {
+    const title = String(this.details?.agent?.title ?? '').trim();
+    const name = String(this.details?.agent?.name ?? '').trim();
+    return title || name || 'Real Estate Agent';
+  }
+
+  private buildStreamingMediaItems(raw: unknown): StreamingMediaItem[] {
+    const urlList = this.extractMediaUrls(raw);
+    return urlList.map(url => this.mapStreamingItem(url));
+  }
+
+  private extractMediaUrls(raw: unknown): string[] {
+    const chunks = Array.isArray(raw)
+      ? raw.map(item => String(item ?? ''))
+      : [String(raw ?? '')];
+
+    const tokens = chunks
+      .flatMap(chunk => chunk.split(/[\n,;]+/g))
+      .map(item => item.trim())
+      .filter(item => item !== '');
+
+    const seen = new Set<string>();
+    const normalized: string[] = [];
+
+    for (const token of tokens) {
+      const value = this.normalizeUrl(token);
+      if (!value || seen.has(value)) {
+        continue;
+      }
+      seen.add(value);
+      normalized.push(value);
+    }
+
+    return normalized;
+  }
+
+  private mapStreamingItem(url: string): StreamingMediaItem {
+    const parsed = this.tryParseUrl(url);
+    const host = parsed?.host || 'media link';
+
+    const youtubeId = this.extractYoutubeId(parsed);
+    if (youtubeId) {
+      return {
+        provider: 'youtube',
+        url,
+        embedUrl: this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${youtubeId}`),
+        host
+      };
+    }
+
+    const vimeoId = this.extractVimeoId(parsed);
+    if (vimeoId) {
+      return {
+        provider: 'vimeo',
+        url,
+        embedUrl: this.sanitizer.bypassSecurityTrustResourceUrl(`https://player.vimeo.com/video/${vimeoId}`),
+        host
+      };
+    }
+
+    if (this.isDirectVideoFile(parsed)) {
+      return {
+        provider: 'direct',
+        url,
+        embedUrl: null,
+        host
+      };
+    }
+
+    return {
+      provider: 'other',
+      url,
+      embedUrl: null,
+      host
+    };
+  }
+
+  private normalizeUrl(value: string): string | null {
+    const candidate = value.trim();
+    if (!candidate) {
+      return null;
+    }
+
+    if (/^https?:\/\//i.test(candidate)) {
+      return candidate;
+    }
+
+    if (/^www\./i.test(candidate)) {
+      return `https://${candidate}`;
+    }
+
+    return null;
+  }
+
+  private tryParseUrl(value: string): URL | null {
+    try {
+      return new URL(value);
+    } catch {
+      return null;
+    }
+  }
+
+  private extractYoutubeId(url: URL | null): string | null {
+    if (!url) {
+      return null;
+    }
+
+    const host = url.hostname.toLowerCase();
+    if (host.includes('youtu.be')) {
+      return url.pathname.split('/').filter(Boolean)[0] || null;
+    }
+
+    if (!host.includes('youtube.com')) {
+      return null;
+    }
+
+    if (url.searchParams.get('v')) {
+      return url.searchParams.get('v');
+    }
+
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'embed' || parts[0] === 'shorts') {
+      return parts[1] || null;
+    }
+
+    return null;
+  }
+
+  private extractVimeoId(url: URL | null): string | null {
+    if (!url || !url.hostname.toLowerCase().includes('vimeo.com')) {
+      return null;
+    }
+
+    const parts = url.pathname.split('/').filter(Boolean);
+    const id = parts.reverse().find(part => /^\d+$/.test(part));
+    return id || null;
+  }
+
+  private isDirectVideoFile(url: URL | null): boolean {
+    if (!url) {
+      return false;
+    }
+
+    return /\.(mp4|webm|ogg|m3u8)(\?.*)?$/i.test(url.pathname + url.search);
+  }
+
   getAdvertTypeLabel(): string {
     return this.advertTypeLabels[this.details?.advertType] || 'Advert';
   }
@@ -301,13 +557,17 @@ export class AdvertDetailsComponent {
   }
 
   getPrimaryPrice(): number {
+    const minPrice = this.getMinPrice();
     if (this.isRentalOnly()) {
-      return this.details?.price || this.details?.minimumValue || 0;
+      return minPrice || this.details?.price || this.details?.minimumValue || 0;
     }
-    return this.details?.price || this.details?.minimumValue || 0;
+    return minPrice || this.details?.price || this.details?.minimumValue || 0;
   }
 
   getPriceBadge(): string {
+    if (this.details?.isAuction) {
+      return 'Auction';
+    }
     return this.isRentalType() ? 'For Rent' : 'For Sale';
   }
 
@@ -321,7 +581,60 @@ export class AdvertDetailsComponent {
   }
 
   shouldShowMaxPrice(): boolean {
-    return !this.isRentalOnly();
+    const max = Number(this.details?.maximumPrice || this.details?.maximumValue || 0);
+    const min = Number(this.details?.minimumPrice || this.details?.minimumValue || 0);
+    return !this.isRentalOnly() && max > 0 && max >= min;
+  }
+
+  getMinPrice(): number {
+    return Number(this.details?.minimumPrice || this.details?.minimumValue || 0);
+  }
+
+  getMaxPrice(): number {
+    return Number(this.details?.maximumPrice || this.details?.maximumValue || 0);
+  }
+
+  hasPriceRange(): boolean {
+    return this.getMaxPrice() > this.getMinPrice() && this.getMinPrice() > 0;
+  }
+
+  getPriceSpread(): number {
+    return Math.max(this.getMaxPrice() - this.getMinPrice(), 0);
+  }
+
+  getPriceSpreadPercent(): number {
+    const min = this.getMinPrice();
+    if (min <= 0) {
+      return 0;
+    }
+    return (this.getPriceSpread() / min) * 100;
+  }
+
+  getCurrencySymbol(): string {
+    const country = String(this.details?.addressCountry || '').toLowerCase();
+    return country.includes('sri lanka') ? 'Rs.' : '$';
+  }
+
+  getStatusLabel(): string {
+    return this.details?.isActive ? 'Active Listing' : 'Inactive Listing';
+  }
+
+  formatListingDate(value: unknown): string {
+    const text = String(value ?? '').trim();
+    if (!text) {
+      return 'N/A';
+    }
+
+    const date = new Date(text);
+    if (Number.isNaN(date.getTime())) {
+      return 'N/A';
+    }
+
+    return date.toLocaleDateString('en-GB', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit'
+    });
   }
 
   private getSelectedPropertyType(): number {

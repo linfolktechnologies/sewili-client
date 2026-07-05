@@ -15,6 +15,7 @@ import { Subject, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
 import { AdvertService } from '../../advert/advert.service';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 @Pipe({
   name: 'fileSize',
@@ -147,6 +148,9 @@ export class AddPropertyComponent {
   selectedCityId: number | null = null;
   isSubmitting = false;
   isDragOver = false;
+  featuredVideoPreview: SafeResourceUrl | null = null;
+  featuredVideoPreviewType: 'youtube' | 'vimeo' | 'direct' | null = null;
+  featuredVideoPreviewError: string | null = null;
   private imageIdCounter: number = 1; // Start with positive numbers
   private resourceIdCounter: number = 1; // Counter for ResourceId strings
 
@@ -158,7 +162,8 @@ export class AddPropertyComponent {
     private http: HttpClient,
     private masterLocationService: MasterLocationService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private sanitizer: DomSanitizer
   ) { }
 
   ngOnInit(): void {
@@ -166,6 +171,7 @@ export class AddPropertyComponent {
       advertType: [0, [Validators.required, Validators.min(1)]],
       title: ['', Validators.required],
       description: ['', Validators.required],
+      featuredVideoUrl: [''],
       unitNo: [''],
       street: [''],
       city: [''],
@@ -232,6 +238,10 @@ export class AddPropertyComponent {
       this.onMinRentalDurationOptionChange(value);
     });
 
+    this.propertyForm.get('featuredVideoUrl')?.valueChanges.subscribe(value => {
+      this.updateFeaturedVideoPreview(value);
+    });
+
     this.configureFormByAdvertType(Number(this.propertyForm.get('advertType')?.value || 0));
 
     // Watch for addAddressManually changes
@@ -247,6 +257,7 @@ export class AddPropertyComponent {
         this.propertyForm.get('city')?.setValidators([Validators.required]);
         this.propertyForm.get('stateOrProvince')?.setValidators([Validators.required]);
         this.propertyForm.get('postalCode')?.setValidators([Validators.required]);
+        this.onProvinceFocus();
       } else {
         // Clear manual address fields when switching to search
         this.propertyForm.get('unitNo')?.setValue('');
@@ -256,6 +267,8 @@ export class AddPropertyComponent {
         this.propertyForm.get('postalCode')?.setValue('');
         this.propertyForm.get('lat')?.setValue('51.3896');
         this.propertyForm.get('long')?.setValue('0.4527');
+        this.districtList = [];
+        this.cityList = [];
         // Remove validators for manual address fields
         this.propertyForm.get('unitNo')?.clearValidators();
         this.propertyForm.get('street')?.clearValidators();
@@ -290,7 +303,19 @@ export class AddPropertyComponent {
         this.loadDistricts(provinceName);
       } else {
         this.districtList = [];
+        this.cityList = [];
         this.propertyForm.get('district')?.setValue('');
+        this.propertyForm.get('city')?.setValue('');
+      }
+    });
+
+    this.propertyForm.get('district')?.valueChanges.subscribe(districtName => {
+      const provinceName = this.propertyForm.get('stateOrProvince')?.value;
+      if (provinceName && districtName) {
+        this.loadCities(provinceName, districtName);
+      } else {
+        this.cityList = [];
+        this.propertyForm.get('city')?.setValue('');
       }
     });
 
@@ -388,6 +413,7 @@ export class AddPropertyComponent {
           propertyType,
           title: advert?.title ?? property?.title ?? '',
           description: advert?.description ?? property?.description ?? '',
+          featuredVideoUrl: advert?.featuredVideoUrl ?? advert?.FeaturedVideoUrl ?? property?.featuredVideoUrl ?? property?.FeaturedVideoUrl ?? '',
           lat: advert?.lat ?? property?.lat ?? '51.3896',
           long: advert?.long ?? property?.long ?? '0.4527',
           unitNo: advert?.unitNo ?? address?.unit ?? address?.unitNo ?? '',
@@ -651,6 +677,7 @@ export class AddPropertyComponent {
     let requestData: any = {
       title: formData.title,
       description: formData.description,
+      FeaturedVideoUrl: this.toNullableString(formData.featuredVideoUrl),
       lat: formData.lat,
       long: formData.long,
       advertType: Number(formData.advertType),
@@ -753,6 +780,7 @@ export class AddPropertyComponent {
           advertType: 0,
           title: '',
           description: '',
+          featuredVideoUrl: '',
           unitNo: '',
           street: '',
           city: '',
@@ -835,6 +863,14 @@ export class AddPropertyComponent {
     this.provinceInput$.next('');
   }
 
+  onDistrictFocus() {
+    const province = this.propertyForm.get('stateOrProvince')?.value;
+    if (!province) {
+      return;
+    }
+    this.loadDistricts(province);
+  }
+
   onProvinceSearch(event: any) {
     const term = event.term || '';
     this.provinceInput$.next(term);
@@ -853,7 +889,24 @@ export class AddPropertyComponent {
     this.fetchDistricts(provinceName, '').subscribe(districts => {
       this.districtList = districts;
       this.districtLoading = false;
-      this.propertyForm.get('district')?.setValue('');
+      const selectedDistrict = this.propertyForm.get('district')?.value;
+      const districtExists = districts.some((d: any) => d?.name === selectedDistrict);
+      if (!districtExists) {
+        this.propertyForm.get('district')?.setValue('');
+      }
+    });
+  }
+
+  loadCities(provinceName: string, districtName: string) {
+    this.cityLoading = true;
+    this.fetchCities(provinceName, districtName, '').subscribe(cities => {
+      this.cityList = cities;
+      this.cityLoading = false;
+      const selectedCity = this.propertyForm.get('city')?.value;
+      const cityExists = cities.some((c: any) => c?.name === selectedCity);
+      if (!cityExists) {
+        this.propertyForm.get('city')?.setValue('');
+      }
     });
   }
 
@@ -899,12 +952,110 @@ export class AddPropertyComponent {
     const province = this.propertyForm.get('stateOrProvince')?.value;
     const district = this.propertyForm.get('district')?.value;
     if (province && district) {
-      this.cityLoading = true;
-      this.fetchCities(province, district, '').subscribe(cities => {
-        this.cityList = cities;
-        this.cityLoading = false;
-      });
+      this.loadCities(province, district);
     }
+  }
+
+  private updateFeaturedVideoPreview(rawValue: unknown): void {
+    this.featuredVideoPreview = null;
+    this.featuredVideoPreviewType = null;
+    this.featuredVideoPreviewError = null;
+
+    const firstUrl = this.extractFirstUrl(rawValue);
+    if (!firstUrl) {
+      return;
+    }
+
+    const parsed = this.tryParseUrl(firstUrl);
+    if (!parsed) {
+      this.featuredVideoPreviewError = 'Enter a valid URL to preview.';
+      return;
+    }
+
+    const youtubeId = this.extractYoutubeId(parsed);
+    if (youtubeId) {
+      this.featuredVideoPreviewType = 'youtube';
+      this.featuredVideoPreview = this.sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube.com/embed/${youtubeId}`);
+      return;
+    }
+
+    const vimeoId = this.extractVimeoId(parsed);
+    if (vimeoId) {
+      this.featuredVideoPreviewType = 'vimeo';
+      this.featuredVideoPreview = this.sanitizer.bypassSecurityTrustResourceUrl(`https://player.vimeo.com/video/${vimeoId}`);
+      return;
+    }
+
+    if (this.isDirectVideoFile(parsed)) {
+      this.featuredVideoPreviewType = 'direct';
+      this.featuredVideoPreview = this.sanitizer.bypassSecurityTrustResourceUrl(firstUrl);
+      return;
+    }
+
+    this.featuredVideoPreviewError = 'Preview is available for YouTube, Vimeo, or direct video files (mp4/webm/ogg/m3u8).';
+  }
+
+  private extractFirstUrl(rawValue: unknown): string | null {
+    const text = String(rawValue ?? '').trim();
+    if (!text) {
+      return null;
+    }
+    const token = text.split(/[\n,;]+/g).map(item => item.trim()).find(item => item !== '');
+    if (!token) {
+      return null;
+    }
+    if (/^https?:\/\//i.test(token)) {
+      return token;
+    }
+    if (/^www\./i.test(token)) {
+      return `https://${token}`;
+    }
+    return token;
+  }
+
+  private tryParseUrl(value: string): URL | null {
+    try {
+      return new URL(value);
+    } catch {
+      return null;
+    }
+  }
+
+  private extractYoutubeId(url: URL): string | null {
+    const host = url.hostname.toLowerCase();
+    if (host.includes('youtu.be')) {
+      return url.pathname.split('/').filter(Boolean)[0] || null;
+    }
+
+    if (!host.includes('youtube.com')) {
+      return null;
+    }
+
+    const v = url.searchParams.get('v');
+    if (v) {
+      return v;
+    }
+
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'embed' || parts[0] === 'shorts') {
+      return parts[1] || null;
+    }
+
+    return null;
+  }
+
+  private extractVimeoId(url: URL): string | null {
+    if (!url.hostname.toLowerCase().includes('vimeo.com')) {
+      return null;
+    }
+
+    const parts = url.pathname.split('/').filter(Boolean);
+    const id = parts.reverse().find(part => /^\d+$/.test(part));
+    return id || null;
+  }
+
+  private isDirectVideoFile(url: URL): boolean {
+    return /\.(mp4|webm|ogg|m3u8)(\?.*)?$/i.test(url.pathname + url.search);
   }
 
   get isFormLocked(): boolean {
@@ -1162,6 +1313,11 @@ export class AddPropertyComponent {
     }
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private toNullableString(value: unknown): string | null {
+    const normalized = String(value ?? '').trim();
+    return normalized === '' ? null : normalized;
   }
 
   private toNullableInteger(value: unknown): number | null {

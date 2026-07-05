@@ -1,26 +1,47 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ElementRef, ViewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { tns } from 'tiny-slider/src/tiny-slider';
-import { NavbarComponent } from '../../../shared/widgets/navbar/navbar.component';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { PropertyService } from '../property.service';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { HasRoleDirective } from '../../../shared/common/directives/has.role.directive';
+
+interface TimelineItem {
+  id: number;
+  title: string;
+  description: string;
+  dateLabel: string;
+  monthLabel: string;
+  priceLabel: string | null;
+}
 
 @Component({
   selector: 'app-property-detail',
   standalone: true,
-  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink],
+  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, HasRoleDirective],
   templateUrl: './property-detail.component.html',
   styleUrl: './property-detail.component.scss',
 })
 export class PropertyDetailComponent {
+  @ViewChild('propertySlider', { static: false }) propertySlider?: ElementRef<HTMLElement>;
   slider: any;
   property: any;
+  details: any;
+  galleryImages: string[] = [];
+  timeline: TimelineItem[] = [];
+  mapEmbedUrl: SafeResourceUrl | null = null;
+  readonly fallbackImages = [
+    '/assets/images/property/single/1.jpg',
+    '/assets/images/property/single/2.jpg',
+    '/assets/images/property/single/3.jpg',
+  ];
 
   constructor(
     private route: ActivatedRoute,
-    private propertyService: PropertyService
+    private propertyService: PropertyService,
+    private sanitizer: DomSanitizer
   ) { }
 
   ngOnInit() {
@@ -37,6 +58,7 @@ export class PropertyDetailComponent {
     this.propertyService.getPropertyById(id).subscribe({
       next: (data) => {
         this.property = data.responseBody.content;
+        this.hydratePropertyDetails();
         setTimeout(() => {
           this.initSlider();
         }, 0);
@@ -48,13 +70,13 @@ export class PropertyDetailComponent {
   }
 
   initSlider() {
-    const sliderContainer = document.querySelector('.tiny-one-item');
+    const sliderContainer = this.propertySlider?.nativeElement;
     if (sliderContainer && sliderContainer.children.length > 0) {
       if (this.slider) {
         this.slider.destroy();
       }
       this.slider = tns({
-        container: '.tiny-one-item',
+        container: sliderContainer,
         items: 1,
         controls: true,
         mouseDrag: true,
@@ -78,11 +100,272 @@ export class PropertyDetailComponent {
   ngAfterViewInit() {
     // Slider initialization moved to getProperty to ensure data is loaded
   }
-  images = [
-    '../../../../assets/images/property/single/1.jpg',
-    '../../../../assets/images/property/single/2.jpg',
-    '../../../../assets/images/property/single/3.jpg',
-    '../../../../assets/images/property/single/4.jpg',
-    '../../../../assets/images/property/single/5.jpg',
-  ];
+
+  ngOnDestroy(): void {
+    if (this.slider) {
+      this.slider.destroy();
+      this.slider = null;
+    }
+  }
+
+  private hydratePropertyDetails(): void {
+    const p = this.property || {};
+    const address = p.address || {};
+
+    this.galleryImages = this.resolveImageList(p);
+    this.timeline = this.buildTimeline(p.propertyHistory || p.PropertyHistory || []);
+
+    this.details = {
+      id: this.toNumber(p.id),
+      name: this.pick(p.name, 'Property Listing'),
+      description: this.pick(p.description, 'No description provided yet.'),
+      value: this.toNumber(this.pick(p.value, 0)),
+      squareFeet: this.toNumber(p.squareFeet),
+      squareMeter: this.toNumber(p.squareMeter),
+      bedRooms: this.toNumber(p.bedRooms),
+      bathRooms: this.toNumber(p.bathRooms),
+      type: this.pick(p.type, 'Property'),
+      propertyType: this.toNumber(p.propertyType),
+      isActive: Boolean(p.isActive),
+      createdOn: p.createdOn,
+      updatedOn: p.updatedOn,
+      addressText: this.resolveAddressText(address),
+      phone: this.pick(address.phone, 'Not available'),
+      country: this.pick(address.country, ''),
+      timelineCount: this.timeline.length,
+      activeAdvert: this.mapActiveAdvert(p.activeAdvert || p.ActiveAdvert),
+    };
+
+    this.mapEmbedUrl = this.buildMapEmbedUrl(address);
+  }
+
+  private resolveImageList(property: any): string[] {
+    const files = Array.isArray(property?.files) ? property.files : [];
+    const fromFiles = files
+      .map((f: any) => this.pick(f?.absolutePath, f?.relativeUrl, f?.url, null))
+      .filter((url: string | null) => !!url) as string[];
+
+    if (fromFiles.length > 0) {
+      return fromFiles;
+    }
+
+    const cover = this.pick(property?.coverImage, property?.image, null);
+    if (cover) {
+      return [cover];
+    }
+
+    return [...this.fallbackImages];
+  }
+
+  private buildTimeline(rawHistory: any[]): TimelineItem[] {
+    if (!Array.isArray(rawHistory) || rawHistory.length === 0) {
+      const fallbackValue = this.toNumber(this.pick(this.property?.value, 0));
+      return [
+        {
+          id: 0,
+          title: 'Property Listed',
+          description: 'This property listing is now visible to buyers and renters.',
+          dateLabel: this.formatDateLabel(this.property?.createdOn),
+          monthLabel: this.formatYearMonth(this.property?.createdOn),
+          priceLabel: fallbackValue > 0 ? this.formatCurrency(fallbackValue) : null,
+        }
+      ];
+    }
+
+    return rawHistory
+      .map((item: any) => {
+        const eventDate = item?.eventDate || item?.createdOn;
+        const price = this.toNumber(item?.price);
+        const sortTimestamp = this.toSortTimestamp(eventDate);
+        return {
+          id: this.toNumber(item?.id),
+          title: this.toEventTitle(item?.propertyEventType),
+          description: this.pick(item?.description, 'Timeline update for this property.'),
+          dateLabel: this.formatDateLabel(eventDate),
+          monthLabel: this.pick(item?.yearAndMonth, item?.YearAndMonth, this.formatYearMonth(eventDate)),
+          priceLabel: price > 0 ? this.formatCurrency(price) : null,
+          sortTimestamp,
+        };
+      })
+      .sort((a: any, b: any) => b.sortTimestamp - a.sortTimestamp)
+      .map(({ sortTimestamp, ...item }: any) => item as TimelineItem);
+  }
+
+  private toEventTitle(eventType: unknown): string {
+    const numeric = Number(eventType);
+    const map: Record<number, string> = {
+      1: 'Listed',
+      2: 'Price Updated',
+      3: 'Status Updated',
+      4: 'Inspection Event',
+      5: 'Offer Received',
+      6: 'Sold',
+    };
+    if (Number.isFinite(numeric) && map[numeric]) {
+      return map[numeric];
+    }
+
+    const text = String(eventType ?? '').trim();
+    return text || 'Property Update';
+  }
+
+  private buildMapEmbedUrl(address: any): SafeResourceUrl | null {
+    const lat = String(address?.lat ?? '').trim();
+    const lng = String(address?.long ?? '').trim();
+    if (lat && lng) {
+      return this.sanitizer.bypassSecurityTrustResourceUrl(
+        `https://maps.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}&z=15&output=embed`
+      );
+    }
+
+    const text = this.resolveAddressText(address);
+    if (text) {
+      return this.sanitizer.bypassSecurityTrustResourceUrl(
+        `https://maps.google.com/maps?q=${encodeURIComponent(text)}&z=15&output=embed`
+      );
+    }
+
+    return null;
+  }
+
+  private resolveAddressText(address: any): string {
+    const unit = this.toText(this.pick(address?.unit, address?.unitNo));
+    const street = this.toText(this.pick(address?.street));
+    const city = this.toText(this.pick(address?.cityName, address?.city));
+    const state = this.toText(this.pick(address?.stateOrProvince));
+    const country = this.toText(this.pick(address?.country));
+    const postal = this.toText(this.pick(address?.postalCode));
+
+    const base = `${unit ? `${unit} ` : ''}${street}${street && city ? ', ' : ''}${city}${city && state ? ', ' : ''}${state}${state && country ? ', ' : ''}${country}${postal ? ` ${postal}` : ''}`.trim();
+    return base || 'Address not available';
+  }
+
+  getCurrencySymbol(): string {
+    const country = String(this.details?.country || '').toLowerCase();
+    return country.includes('sri lanka') ? 'Rs.' : '$';
+  }
+
+  formatCurrency(value: number): string {
+    return `${this.getCurrencySymbol()} ${Math.round(value).toLocaleString('en-US')}`;
+  }
+
+  formatDateLabel(value: unknown): string {
+    const date = new Date(String(value ?? ''));
+    if (Number.isNaN(date.getTime())) {
+      return 'N/A';
+    }
+    return date.toLocaleDateString('en-GB', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+    });
+  }
+
+  formatYearMonth(value: unknown): string {
+    const date = new Date(String(value ?? ''));
+    if (Number.isNaN(date.getTime())) {
+      return 'N/A';
+    }
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}`;
+  }
+
+  getStatusLabel(): string {
+    return this.details?.isActive ? 'Active Listing' : 'Inactive Listing';
+  }
+
+  hasActiveAdvert(): boolean {
+    const advert = this.details?.activeAdvert;
+    if (!advert) {
+      return false;
+    }
+
+    return true;
+  }
+
+  getActiveAdvertPriceText(): string {
+    const advert = this.details?.activeAdvert;
+    if (!advert) {
+      return 'Out of Market';
+    }
+
+    const primary = this.toNumber(this.pick(advert.price, advert.minimumPrice, advert.minimumValue));
+    const maximum = this.toNumber(this.pick(advert.maximumPrice, advert.maximumValue));
+
+    if (primary <= 0) {
+      return 'Contact for Price';
+    }
+
+    if (maximum > primary) {
+      return `${this.formatCurrency(primary)} - ${this.formatCurrency(maximum)}`;
+    }
+
+    return this.formatCurrency(primary);
+  }
+
+  getActiveAdvertTypeLabel(): string {
+    const advertType = this.toNumber(this.details?.activeAdvert?.advertType);
+    const labels: Record<number, string> = {
+      1: 'For Rent',
+      2: 'Sell Auction',
+      3: 'For Sale',
+      4: 'Rental Auction',
+    };
+
+    if (labels[advertType]) {
+      return labels[advertType];
+    }
+
+    return this.hasActiveAdvert() ? 'Live Listing' : 'Out of Market';
+  }
+
+  getActiveAdvertTitle(): string {
+    return this.pick(this.details?.activeAdvert?.title, this.details?.name, 'Property Listing');
+  }
+
+  getActiveAdvertImage(): string | null {
+    return this.pick(this.details?.activeAdvert?.coverImage, null);
+  }
+
+  private mapActiveAdvert(raw: any): any {
+    if (!raw) {
+      return null;
+    }
+
+    return {
+      id: this.toNumber(raw.id),
+      title: this.pick(raw.title, raw.name, null),
+      advertType: this.toNumber(raw.advertType),
+      price: this.toNumber(raw.price),
+      minimumPrice: this.toNumber(this.pick(raw.minimumPrice, raw.minimumValue)),
+      maximumPrice: this.toNumber(this.pick(raw.maximumPrice, raw.maximumValue)),
+      isActive: raw.isActive,
+      coverImage: this.pick(raw.coverImage, raw.image, null),
+    };
+  }
+
+  private pick(...values: any[]): any {
+    for (const value of values) {
+      if (value !== null && value !== undefined && value !== '') {
+        return value;
+      }
+    }
+    return null;
+  }
+
+  private toNumber(value: unknown): number {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  private toText(value: unknown): string {
+    return String(value ?? '').trim();
+  }
+
+  private toSortTimestamp(value: unknown): number {
+    const date = new Date(String(value ?? ''));
+    return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+  }
 }

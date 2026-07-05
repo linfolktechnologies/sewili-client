@@ -31,6 +31,6 @@ export class PropertyService {
   }
 
   getPropertyById(id: string): Observable<ResponseModel> {
-    return this.http.get<ResponseModel>(this.apiUrl + id);
+    return this.http.get<ResponseModel>(this.apiUrl + 'get/' + id);
   }
 }

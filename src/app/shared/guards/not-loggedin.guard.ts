@@ -10,7 +10,7 @@ export class NotLoggedInAuthGuard implements CanActivate {
 
   canActivate(): boolean {
     if (!this.authService.loggedIn()) {
-      this.router.navigate(['/login']);
+      this.router.navigate(['/auth/login']);
       return false;
     } else {
       return true;

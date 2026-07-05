@@ -29,6 +29,13 @@
   line-height: 1.2;
 }
 
+.field-hint {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
 form.ng-submitted .form-input.ng-invalid,
 form.ng-submitted textarea.form-input.ng-invalid,
 form.ng-submitted select.form-input.ng-invalid,

@@ -48,8 +48,11 @@ export class HasRoleDirective implements OnInit, OnDestroy {
       }
 
       if (typeof item === 'string' || typeof item === 'number') {
-        const role = String(item).trim().toLowerCase();
-        if (role) roles.push(role);
+        String(item)
+          .split(',')
+          .map((role) => role.trim().toLowerCase())
+          .filter(Boolean)
+          .forEach((role) => roles.push(role));
         return;
       }
 
@@ -79,10 +82,14 @@ export class HasRoleDirective implements OnInit, OnDestroy {
       }
 
       const authUser = JSON.parse(authUserRaw) as Record<string, unknown>;
+      const userRoles = this.normalizeRoles(authUser['userRoles']);
+      if (userRoles.length > 0) {
+        return userRoles;
+      }
+
       return this.normalizeRoles([
         authUser['roles'],
         authUser['Roles'],
-        authUser['userRoles'],
       ]);
     } catch {
       return [];

@@ -49,9 +49,13 @@ export function errorInterceptor(
               const retryRequest = request.clone({
                 withCredentials: true,
                 setHeaders: {
+                  Authorization: `Bearer ${refreshedAccessToken}`,
                   'x-refresh-retry': '1',
                 },
               });
+
+              localStorage.setItem('token', refreshedAccessToken);
+              sessionStorage.setItem('token', refreshedAccessToken);
 
               return next(retryRequest);
             }),
@@ -100,11 +104,12 @@ export function errorInterceptor(
 }
 
 function handleUnauthorized(router: Router) {
-  if (typeof window !== 'undefined') {
-    window.alert('Unauthroized');
-  }
-
+  localStorage.removeItem('isLoggedIn');
+  localStorage.removeItem('Availability');
+  localStorage.removeItem('token');
   sessionStorage.removeItem('isLoggedIn');
+  sessionStorage.removeItem('Availability');
+  sessionStorage.removeItem('token');
   router.navigateByUrl('/unauthorized');
-  return throwError(() => new Error('Unauthroized'));
+  return throwError(() => new Error('Unauthorized'));
 }
