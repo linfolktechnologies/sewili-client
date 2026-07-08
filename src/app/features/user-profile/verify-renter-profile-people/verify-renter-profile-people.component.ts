@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AuthLoginService } from '../../auth/auth.service';
 import { UserService } from '../user.service';
 
 type VerifyStatus = 'loading' | 'success' | 'error';
@@ -19,6 +20,8 @@ export class VerifyRenterProfilePeopleComponent {
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
+    private authService: AuthLoginService,
     private userService: UserService
   ) {}
 
@@ -28,6 +31,13 @@ export class VerifyRenterProfilePeopleComponent {
     if (token === '') {
       this.status = 'error';
       this.message = 'Verification token is missing.';
+      return;
+    }
+
+    if (!this.authService.loggedIn()) {
+      this.router.navigate(['/auth/login'], {
+        queryParams: { returnUrl: this.router.url }
+      });
       return;
     }
 

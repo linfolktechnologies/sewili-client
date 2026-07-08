@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { AdvertService } from '../advert.service';
 import { tns } from 'tiny-slider/src/tiny-slider';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { AuthLoginService } from '../../auth/auth.service';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -51,6 +52,8 @@ export class AdvertDetailsComponent {
   galleryImages: string[] = [];
   relatedProperties: Array<{ title: string; location: string; price: number; typeLabel: string; image?: string }> = [];
   streamingMediaItems: StreamingMediaItem[] = [];
+  hasAppliedForCurrentAdvert = false;
+  isCheckingApplicationState = false;
 
   readonly advertTypeLabels: Record<number, string> = {
     1: 'Rental',
@@ -118,9 +121,59 @@ export class AdvertDetailsComponent {
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
+    private authService: AuthLoginService,
     private advertService: AdvertService,
     private sanitizer: DomSanitizer
   ) { }
+
+  onBookNow(event: Event): void {
+    event.preventDefault();
+
+    if (this.isApplyDisabled()) {
+      return;
+    }
+  }
+
+  onApplyNow(event: Event): void {
+    event.preventDefault();
+
+    if (this.hasAppliedForCurrentAdvert || this.isCheckingApplicationState) {
+      return;
+    }
+
+    if (!this.authService.loggedIn()) {
+      if (typeof window !== 'undefined') {
+        window.alert('Please login to apply.');
+      }
+      this.router.navigate(['/auth/login'], {
+        queryParams: { returnUrl: this.router.url }
+      });
+      return;
+    }
+
+    const advertId = this.toNumber(this.details?.listingId);
+    this.router.navigate(['/rentalApplication/new'], {
+      queryParams: {
+        advertId: advertId > 0 ? advertId : null
+      }
+    });
+  }
+
+  onScheduleInspections(event: Event): void {
+    event.preventDefault();
+
+    if (!this.shouldShowScheduleInspectionButton()) {
+      return;
+    }
+
+    const advertId = this.toNumber(this.details?.listingId);
+    if (advertId <= 0) {
+      return;
+    }
+
+    this.router.navigate(['/advert/details', advertId, 'schedule-inspections']);
+  }
 
   ngOnInit() {
     this.route.params.subscribe((params) => {
@@ -128,6 +181,8 @@ export class AdvertDetailsComponent {
       this.details = null;
       this.galleryImages = [];
       this.relatedProperties = [];
+      this.hasAppliedForCurrentAdvert = false;
+      this.isCheckingApplicationState = false;
       const id = params['id'];
       if (id) {
         this.getAdvert(id);
@@ -140,6 +195,7 @@ export class AdvertDetailsComponent {
       next: (data) => {
         this.advert = data.responseBody.content;
         this.hydrateDetails();
+        this.checkIfAlreadyAppliedForCurrentAdvert();
         console.log('Advert data:', this.advert);
         setTimeout(() => {
           this.initSlider();
@@ -213,6 +269,7 @@ export class AdvertDetailsComponent {
         null
       ),
       listingId: this.toNumber(this.pick(ad.id, property.id, 0)),
+      createdBy: this.toNumber(this.pick(ad.createdBy, property.createdBy, ad.postedUser?.id, 0)),
       createdOn: this.pick(ad.createdOn, property.createdOn, null),
       updatedOn: this.pick(ad.updatedOn, property.updatedOn, null),
       isActive: this.toBool(this.pick(ad.isActive, property.isActive, true)),
@@ -568,16 +625,140 @@ export class AdvertDetailsComponent {
     if (this.details?.isAuction) {
       return 'Auction';
     }
-    return this.isRentalType() ? 'For Rent' : 'For Sale';
+    return this.isRentalAdvertisement() ? 'For Rent' : 'For Sale';
   }
 
   isRentalOnly(): boolean {
     return Number(this.details?.advertType || 0) === 1;
   }
 
-  isRentalType(): boolean {
+  isRentalAdvertisement(): boolean {
     const advertType = Number(this.details?.advertType || 0);
     return advertType === 1 || advertType === 4;
+  }
+
+  isRentalType(): boolean {
+    return this.isRentalAdvertisement();
+  }
+
+  shouldShowApplyButton(): boolean {
+    const advertType = Number(this.details?.advertType || 0);
+    return advertType === 1 || advertType === 4;
+  }
+
+  isApplyDisabled(): boolean {
+    return this.hasAppliedForCurrentAdvert || this.isCheckingApplicationState;
+  }
+
+  getApplyButtonTitle(): string {
+    if (this.isCheckingApplicationState) {
+      return 'Checking application status...';
+    }
+
+    return this.hasAppliedForCurrentAdvert
+      ? 'You already applied for this advert'
+      : 'Start application';
+  }
+
+  getApplyButtonLabel(): string {
+    if (this.isCheckingApplicationState) {
+      return 'Checking...';
+    }
+
+    return this.hasAppliedForCurrentAdvert ? 'Applied' : 'Apply Now';
+  }
+
+  getApplyButtonSubLabel(): string {
+    if (this.isCheckingApplicationState) {
+      return 'Loading your applications';
+    }
+
+    return this.hasAppliedForCurrentAdvert ? 'Application submitted' : 'Start application';
+  }
+
+  shouldShowScheduleInspectionButton(): boolean {
+    return this.authService.loggedIn() && this.isAdvertOwner();
+  }
+
+  private isAdvertOwner(): boolean {
+    const currentTokens = this.getCurrentUserTokens();
+    if (currentTokens.length === 0) {
+      return false;
+    }
+
+    const ownerTokens = this.getAdvertOwnerTokens();
+    if (ownerTokens.length === 0) {
+      return false;
+    }
+
+    return ownerTokens.some((token) => currentTokens.includes(token));
+  }
+
+  private getCurrentUserTokens(): string[] {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return [];
+    }
+
+    const authUserRaw = localStorage.getItem('authUser') || sessionStorage.getItem('authUser');
+    let authUser: any = null;
+    if (authUserRaw) {
+      try {
+        authUser = JSON.parse(authUserRaw);
+      } catch {
+        authUser = null;
+      }
+    }
+
+    return this.normalizeTokens([
+      authUser?.id,
+      authUser?.Id,
+      authUser?.userId,
+      authUser?.UserId,
+      authUser?.documentId,
+      authUser?.DocumentId,
+      authUser?.userName,
+      authUser?.username,
+      authUser?.userCode,
+      authUser?.email,
+      localStorage.getItem('documentId'),
+      localStorage.getItem('userName'),
+      localStorage.getItem('email'),
+      sessionStorage.getItem('documentId'),
+      sessionStorage.getItem('userName')
+    ]);
+  }
+
+  private getAdvertOwnerTokens(): string[] {
+    const ad = this.advert || {};
+    const property = ad.property || {};
+    const postedUser = ad.postedUser || {};
+
+    return this.normalizeTokens([
+      ad.createdBy,
+      ad.CreatedBy,
+      ad.createdByUserName,
+      ad.createdByUserId,
+      ad.postedUserId,
+      ad.userId,
+      property.createdBy,
+      postedUser.id,
+      postedUser.documentId,
+      postedUser.userName,
+      postedUser.username,
+      postedUser.userCode,
+      postedUser.email
+    ]);
+  }
+
+  private normalizeTokens(values: any[]): string[] {
+    const tokens: string[] = [];
+    for (const value of values) {
+      const token = String(value ?? '').trim().toLowerCase();
+      if (token && token !== '0' && token !== 'null' && token !== 'undefined' && !tokens.includes(token)) {
+        tokens.push(token);
+      }
+    }
+    return tokens;
   }
 
   shouldShowMaxPrice(): boolean {
@@ -740,6 +921,35 @@ export class AdvertDetailsComponent {
   getSolarTypeLabel(): string {
     const map: Record<number, string> = { 1: 'Standard', 2: 'Battery Storage', 3: 'Off-grid', 4: 'Hybrid' };
     return map[this.details?.solarType] || 'N/A';
+  }
+
+  private checkIfAlreadyAppliedForCurrentAdvert(): void {
+    if (!this.authService.loggedIn()) {
+      this.hasAppliedForCurrentAdvert = false;
+      this.isCheckingApplicationState = false;
+      return;
+    }
+
+    const advertId = this.toNumber(this.details?.listingId);
+    if (advertId <= 0) {
+      this.hasAppliedForCurrentAdvert = false;
+      this.isCheckingApplicationState = false;
+      return;
+    }
+
+    const records = this.authService.getStoredRentalApplications();
+    this.hasAppliedForCurrentAdvert = records.some((item: any) => {
+      const recordAdvertId = this.toNumber(
+        item?.advert?.id
+        ?? item?.Advert?.Id
+        ?? item?.rentalApplication?.advertId
+        ?? item?.rentalApplication?.AdvertId
+        ?? item?.RentalApplication?.advertId
+        ?? item?.RentalApplication?.AdvertId
+      );
+      return recordAdvertId > 0 && recordAdvertId === advertId;
+    });
+    this.isCheckingApplicationState = false;
   }
 
   initSlider() {

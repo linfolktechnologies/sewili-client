@@ -1,0 +1,65 @@
+<app-navbar-full />
+
+<section class="schedule-page pt-24 pb-14 md:py-24">
+  <div class="container mx-auto px-4">
+    <div class="header-card">
+      <div>
+        <p class="eyebrow">Inspection Planner</p>
+        <h1>Schedule inspection slots</h1>
+        <p class="subtitle">{{ advertTitle }}</p>
+      </div>
+      <a class="back-btn" [routerLink]="['/advert/details', advertId]">
+        <i class="mdi mdi-arrow-left"></i>
+        Back to advert
+      </a>
+    </div>
+
+    <div *ngIf="isLoading" class="state-card">
+      <i class="mdi mdi-timer-sand text-2xl"></i>
+      <span>Validating advert ownership...</span>
+    </div>
+
+    <div *ngIf="!isLoading" class="calendar-shell">
+      <div class="hint-row">
+        <p>
+          Click a time slot to create an inspection window. Week view helps avoid double bookings.
+        </p>
+      </div>
+
+      <full-calendar [options]="calendarOptions"></full-calendar>
+
+      <p class="status success" *ngIf="statusMessage">{{ statusMessage }}</p>
+      <p class="status error" *ngIf="statusError">{{ statusError }}</p>
+    </div>
+  </div>
+</section>
+
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Create inspection slot</h3>
+      <button type="button" class="icon-btn" (click)="closeModal()" aria-label="Close modal">
+        <i class="mdi mdi-close"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="scheduleForm" (ngSubmit)="scheduleInspection()" class="modal-form">
+      <label>
+        Start date and time
+        <input type="datetime-local" formControlName="startDateTime" />
+      </label>
+
+      <label>
+        End date and time
+        <input type="datetime-local" formControlName="endDateTime" />
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" class="secondary" (click)="closeModal()">Cancel</button>
+        <button type="submit" class="primary" [disabled]="isScheduling">
+          {{ isScheduling ? 'Scheduling...' : 'Schedule' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

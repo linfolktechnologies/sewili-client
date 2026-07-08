@@ -1,6 +1,27 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  AdvertBasicInfoDto,
+  RentalApplicationDto,
+  RentalApplicationService,
+  RentalApplicationWithAdvertDto
+} from '../../rental-application/rental-application.service';
+
+type ApplicationStatusKey = 'submitted' | 'rejected' | 'successful';
+
+interface UserApplicationCard {
+  id: number;
+  advertId: number;
+  title: string;
+  address: string;
+  minPrice: number | null;
+  maxPrice: number | null;
+  image: string;
+  description: string;
+  submittedOn: string;
+  status: ApplicationStatusKey;
+}
 
 @Component({
   selector: 'app-user-applications',
@@ -10,55 +31,219 @@ import { RouterLink } from '@angular/router';
   styleUrl: './user-applications.component.scss'
 })
 export class UserApplicationsComponent {
-  applications = [
-    {
-      id: 11,
-      advertId: 101,
-      title: 'Two Bedroom Apartment in Wellawatte',
-      address: 'Marine Drive, Colombo 06',
-      rent: '185,000',
-      area: 980,
-      areaUnit: 'sq ft',
-      bedrooms: 2,
-      bathrooms: 2,
-      image: 'assets/images/property/4.jpg',
-      status: 'under-review',
-      submittedOn: '2026-03-22'
-    },
-    {
-      id: 12,
-      advertId: 102,
-      title: 'Studio Apartment in Nugegoda',
-      address: 'High Level Road, Nugegoda',
-      rent: '95,000',
-      area: 520,
-      areaUnit: 'sq ft',
-      bedrooms: 1,
-      bathrooms: 1,
-      image: 'assets/images/property/5.jpg',
-      status: 'shortlisted',
-      submittedOn: '2026-03-21'
-    },
-    {
-      id: 13,
-      advertId: 103,
-      title: 'Family House for Rent in Kotte',
-      address: 'Rajagiriya Road, Sri Jayawardenepura',
-      rent: '240,000',
-      area: 1800,
-      areaUnit: 'sq ft',
-      bedrooms: 3,
-      bathrooms: 2,
-      image: 'assets/images/property/6.jpg',
-      status: 'inspection-booked',
-      submittedOn: '2026-03-19'
-    }
-  ];
+  applications: UserApplicationCard[] = [];
+  isLoading = false;
+  loadError = '';
 
-  getStatusLabel(status: string): string {
-    if (status === 'under-review') return 'Under Review';
-    if (status === 'shortlisted') return 'Shortlisted';
-    if (status === 'inspection-booked') return 'Inspection Booked';
-    return 'Applied';
+  constructor(private rentalApplicationService: RentalApplicationService) {}
+
+  ngOnInit(): void {
+    this.loadUserApplications();
+  }
+
+  getStatusLabel(status: ApplicationStatusKey): string {
+    if (status === 'submitted') return 'Submitted';
+    if (status === 'rejected') return 'Rejected';
+    if (status === 'successful') return 'Successful';
+    return 'Submitted';
+  }
+
+  getStatusIcon(status: ApplicationStatusKey): string {
+    if (status === 'submitted') return 'mdi-timer-sand';
+    if (status === 'rejected') return 'mdi-close-circle-outline';
+    return 'mdi-check-circle-outline';
+  }
+
+  getDisplayPrice(item: UserApplicationCard): string {
+    if (item.minPrice === null || Number.isNaN(item.minPrice)) {
+      return 'Contact for price';
+    }
+
+    if (item.maxPrice !== null && Number.isFinite(item.maxPrice) && item.maxPrice > item.minPrice) {
+      return `LKR ${this.formatAmount(item.minPrice)} - ${this.formatAmount(item.maxPrice)}`;
+    }
+
+    return `LKR ${this.formatAmount(item.minPrice)}`;
+  }
+
+  private loadUserApplications(): void {
+    const username = this.resolveCurrentUserName();
+    if (!username) {
+      this.loadError = 'Unable to identify current user. Please sign in again.';
+      return;
+    }
+
+    this.isLoading = true;
+    this.loadError = '';
+
+    this.rentalApplicationService.getRentalApplicationsByUser(username).subscribe({
+      next: (response) => {
+        const content = response?.responseBody?.content;
+        const records = this.toCollection(content);
+        this.applications = records.map((item) => this.mapToCard(item));
+        this.isLoading = false;
+      },
+      error: (error) => {
+        this.isLoading = false;
+        this.loadError = String(
+          error?.error?.responseBody?.description?.[0]
+          ?? error?.error?.message
+          ?? 'Failed to load rental applications.'
+        ).trim();
+      }
+    });
+  }
+
+  private resolveCurrentUserName(): string | null {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return null;
+    }
+
+    const authUser = this.readStoredAuthUser();
+    const candidates = [
+      authUser?.userName,
+      authUser?.username,
+      authUser?.UserName,
+      localStorage.getItem('userName'),
+      sessionStorage.getItem('userName')
+    ];
+
+    for (const candidate of candidates) {
+      const normalized = String(candidate || '').trim();
+      if (normalized) {
+        return normalized;
+      }
+    }
+
+    return null;
+  }
+
+  private toCollection(value: any): RentalApplicationWithAdvertDto[] {
+    if (Array.isArray(value)) {
+      return value;
+    }
+
+    if (Array.isArray(value?.entities)) {
+      return value.entities;
+    }
+
+    if (Array.isArray(value?.Entities)) {
+      return value.Entities;
+    }
+
+    return [];
+  }
+
+  private mapToCard(item: RentalApplicationWithAdvertDto): UserApplicationCard {
+    const rawItem = item as any;
+    const application = (rawItem?.RentalApplication || rawItem?.rentalApplication || {}) as any;
+    const advert = (rawItem?.Advert || rawItem?.advert || {}) as any;
+
+    const advertId =
+      this.toPositiveInt(advert?.Id ?? advert?.id)
+      || this.toPositiveInt(application?.advertId ?? application?.AdvertId)
+      || 0;
+    const title = this.firstNonEmptyString(advert?.Title, advert?.title, 'Advert');
+    const address = this.compactAddress(advert);
+
+    return {
+      id: this.toPositiveInt(application?.id ?? application?.Id ?? application?.rentalApplicationId ?? application?.RentalApplicationId) || 0,
+      advertId,
+      title,
+      address,
+      minPrice: this.toNullableNumber(advert?.MinimumPrice ?? advert?.minimumPrice),
+      maxPrice: this.toNullableNumber(advert?.MaximumPrice ?? advert?.maximumPrice),
+      image: this.firstNonEmptyString(advert?.CoverImage, advert?.coverImage, 'assets/images/property/1.jpg'),
+      description: this.firstNonEmptyString(advert?.Description, advert?.description, 'No advert description available.'),
+      submittedOn: this.toDateLabel(application?.createdOn ?? application?.CreatedOn),
+      status: this.normalizeStatus(application?.applicationStatus ?? application?.ApplicationStatus)
+    };
+  }
+
+  private readStoredAuthUser(): any {
+    const rawLocal = localStorage.getItem('authUser');
+    const rawSession = sessionStorage.getItem('authUser');
+    const raw = rawLocal || rawSession;
+
+    if (!raw) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  private normalizeStatus(value: unknown): ApplicationStatusKey {
+    const numeric = Number(value);
+    if (Number.isFinite(numeric)) {
+      if (numeric === 2) return 'rejected';
+      if (numeric === 3) return 'successful';
+      return 'submitted';
+    }
+
+    const normalized = String(value || '').trim().toLowerCase();
+    if (normalized.includes('reject')) return 'rejected';
+    if (normalized.includes('success') || normalized.includes('approve') || normalized.includes('accepted')) {
+      return 'successful';
+    }
+
+    return 'submitted';
+  }
+
+  private compactAddress(advert: any): string {
+    const parts = [
+      advert?.Unit ?? advert?.unit,
+      advert?.Street ?? advert?.street,
+      advert?.CityName ?? advert?.cityName,
+      advert?.StateOrProvince ?? advert?.stateOrProvince,
+      advert?.Country ?? advert?.country,
+      advert?.PostalCode ?? advert?.postalCode
+    ]
+      .map((item) => String(item || '').trim())
+      .filter((item) => item !== '');
+
+    return parts.length > 0 ? parts.join(', ') : 'Address not provided';
+  }
+
+  private toDateLabel(value: unknown): string {
+    const raw = String(value || '').trim();
+    if (!raw) {
+      return 'N/A';
+    }
+
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) {
+      return 'N/A';
+    }
+
+    return date.toLocaleDateString('en-CA');
+  }
+
+  private formatAmount(value: number): string {
+    return new Intl.NumberFormat('en-LK', { maximumFractionDigits: 0 }).format(value);
+  }
+
+  private toPositiveInt(value: unknown): number | null {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : null;
+  }
+
+  private toNullableNumber(value: unknown): number | null {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private firstNonEmptyString(...values: unknown[]): string {
+    for (const value of values) {
+      const normalized = String(value || '').trim();
+      if (normalized) {
+        return normalized;
+      }
+    }
+
+    return '';
   }
 }

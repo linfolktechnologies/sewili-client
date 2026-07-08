@@ -24,6 +24,8 @@ export class AuthLoginService {
   private serverLoggedInRequest: Promise<boolean> | null = null;
   private readonly authStateChangeStorageKey = 'auth_state_changed_at';
   private readonly forceLoggedOutStorageKey = 'auth_forced_logged_out';
+  private readonly postLoginRedirectStorageKey = 'post_login_redirect_url';
+  private readonly rentalApplicationsStorageKey = 'rentalApplications';
   constructor(
     private http: HttpClient,
     private httpBackend: HttpBackend,
@@ -92,6 +94,9 @@ export class AuthLoginService {
                   localStorage.setItem('email', email);
                   localStorage.setItem('phone', phone);
                   localStorage.setItem('authUser', JSON.stringify(user));
+                  const rentalApplications = response.rentalApplications ?? user.rentalApplications ?? [];
+                  localStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
+                  sessionStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
                   localStorage.setItem(
                     'isFirstTimeLogin',
                     String(user.isFirstTimeLogin ?? false)
@@ -121,7 +126,8 @@ export class AuthLoginService {
                 //this.signalRService.createHubConnection(response.token);
               }
               this.emitAuthStateChanged(true);
-              (<any>this.router).navigate(['/home']);
+              const redirectUrl = this.consumePostLoginRedirectUrl() || '/home';
+              this.router.navigateByUrl(redirectUrl);
             } else if (model.token != null) {
               if (isPlatformBrowser(this.platformId)) {
                 localStorage.setItem('RegisterInfo', JSON.stringify(model));
@@ -220,8 +226,69 @@ export class AuthLoginService {
     localStorage.removeItem('isFirstTimeLogin');
     localStorage.removeItem('token');
     sessionStorage.removeItem('token');
+    localStorage.removeItem(this.rentalApplicationsStorageKey);
+    sessionStorage.removeItem(this.rentalApplicationsStorageKey);
+    localStorage.removeItem(this.postLoginRedirectStorageKey);
+    sessionStorage.removeItem(this.postLoginRedirectStorageKey);
     this.clearBrowserCookies();
     this.emitAuthStateChanged(false);
+  }
+
+  getStoredRentalApplications(): any[] {
+    if (!isPlatformBrowser(this.platformId)) {
+      return [];
+    }
+
+    const raw = localStorage.getItem(this.rentalApplicationsStorageKey)
+      || sessionStorage.getItem(this.rentalApplicationsStorageKey);
+
+    if (!raw) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  setPostLoginRedirectUrl(returnUrl: string | null | undefined): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const normalized = String(returnUrl || '').trim();
+    if (!normalized) {
+      localStorage.removeItem(this.postLoginRedirectStorageKey);
+      sessionStorage.removeItem(this.postLoginRedirectStorageKey);
+      return;
+    }
+
+    localStorage.setItem(this.postLoginRedirectStorageKey, normalized);
+    sessionStorage.setItem(this.postLoginRedirectStorageKey, normalized);
+  }
+
+  getPostLoginRedirectUrl(): string | null {
+    if (!isPlatformBrowser(this.platformId)) {
+      return null;
+    }
+
+    const value = localStorage.getItem(this.postLoginRedirectStorageKey)
+      || sessionStorage.getItem(this.postLoginRedirectStorageKey);
+    return value && value.trim() ? value.trim() : null;
+  }
+
+  consumePostLoginRedirectUrl(): string | null {
+    if (!isPlatformBrowser(this.platformId)) {
+      return null;
+    }
+
+    const value = this.getPostLoginRedirectUrl();
+    localStorage.removeItem(this.postLoginRedirectStorageKey);
+    sessionStorage.removeItem(this.postLoginRedirectStorageKey);
+    return value;
   }
 
   //   tokenExpired(token: string) {

@@ -27,6 +27,16 @@
                     <form (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
                             <div>
+                                <label class="font-medium">Listing Mode</label>
+                                <div class="listing-mode-switch mt-2">
+                                    <button type="button" [class.active]="isListingMode('all')" (click)="setListingMode('all')">All</button>
+                                    <button type="button" [class.active]="isListingMode('rent')" (click)="setListingMode('rent')">Rent</button>
+                                    <button type="button" [class.active]="isListingMode('buy')" (click)="setListingMode('buy')">Buy</button>
+                                    <button type="button" [class.active]="isListingMode('auction')" (click)="setListingMode('auction')">Auction</button>
+                                </div>
+                            </div>
+
+                            <div>
                                 <label for="searchname" class="font-medium">Search Properties</label>
                                 <div class="relative mt-2">
                                     <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
@@ -37,16 +47,25 @@
                             </div>
 
                             <div>
-                                <label class="font-medium">Categories</label>
-                                <select name="propertyType" [(ngModel)]="filters.PropertyType"
-                                    class="form-select form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
-                                    <option [ngValue]="undefined">Select Category</option>
-                                    <option [ngValue]="1">Residential</option>
-                                    <option [ngValue]="2">Land</option>
-                                    <option [ngValue]="3">Commercial</option>
-                                    <option [ngValue]="4">Industrial</option>
-                                    <option [ngValue]="5">Investment</option>
-                                </select>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="font-medium">Property Type</label>
+                                    <button type="button" class="property-type-clear" (click)="selectPropertyType(undefined)">Clear</button>
+                                </div>
+                                <p class="property-type-caption">Choose the property type you want to browse.</p>
+
+                                <div class="property-type-grid mt-3">
+                                    <button
+                                        type="button"
+                                        class="property-type-card"
+                                        [class.selected]="isPropertyTypeSelected(option.value)"
+                                        *ngFor="let option of propertyTypeOptions"
+                                        (click)="selectPropertyType(option.value)">
+                                        <span class="property-type-icon-wrap">
+                                            <i class="mdi text-xl" [ngClass]="getPropertyTypeIcon(option.value)"></i>
+                                        </span>
+                                        <span class="property-type-label">{{ option.label }}</span>
+                                    </button>
+                                </div>
                             </div>
 
                             <div>
@@ -198,9 +217,14 @@
 
                                 <div class="absolute top-4 end-4">
                                     <a class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"
-                                        (click)="$event.stopPropagation()">
-                                        <i class="mdi mdi-heart text-[20px]"></i>
+                                        [class.opacity-60]="isFavouritePending(item)"
+                                        (click)="toggleFavourite($event, item)">
+                                        <i class="mdi mdi-heart text-[20px]" [class.text-red-600]="isFavourite(item)" [class.text-slate-400]="!isFavourite(item)"></i>
                                     </a>
+                                </div>
+
+                                <div class="absolute top-4 start-4">
+                                    <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
                                 </div>
                             </div>
                             <div class="p-6">
@@ -239,17 +263,11 @@
                                         </p>
                                     </li>
 
-                                    <li>
-                                        <span class="text-slate-400">Rating</span>
-                                        <ul class="text-lg font-medium text-amber-400 list-none">
-                                            <li class="inline mx-0.5" *ngFor="let star of [1,2,3,4,5]">
-                                                <i class="mdi"
-                                                    [class]="star <= (item.rating || 5) ? 'mdi-star' : 'mdi-star-outline'"></i>
-                                            </li>
-                                            <li class="inline text-black dark:text-white">
-                                                {{item.rating || 5.0}}({{item.reviewCount || 30}})
-                                            </li>
-                                        </ul>
+                                    <li class="text-end">
+                                        <span class="text-slate-400">Listing Type</span>
+                                        <p class="mt-1">
+                                            <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
+                                        </p>
                                     </li>
                                 </ul>
                             </div>

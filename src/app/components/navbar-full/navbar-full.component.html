@@ -81,7 +81,7 @@
                 </div>
             </li>
             <li *ngIf="!isLoggedIn"  class="sm:inline ps-1 mb-0 hidden">
-                <a [routerLink]="'/auth/signup'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full">Signup</a>
+                <a [routerLink]="'/auth/register'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full">Signup</a>
             </li>
         </ul>
 
@@ -91,9 +91,7 @@
                     <a [routerLink]="'/home'" class="sub-menu-item">Home</a>
                 </li>
         
-                <li><a [routerLink]="'/advert/explore'" class="sub-menu-item">Buy</a></li>
-        
-                <li><a [routerLink]="'/sell'" class="sub-menu-item">Sell</a></li>
+                <li><a [routerLink]="'/advert/explore'" class="sub-menu-item">Search Properties</a></li>
 
                 <li class="has-submenu parent-parent-menu-item">
                     <a [routerLink]="['/property', 'explore']" >Properties</a>
@@ -105,15 +103,15 @@
 
                 <li class="has-submenu parent-parent-menu-item" *ngIf="isAdmin">
                     <a [routerLink]="[]" (click)="subManu('property-item')">Pages</a><span class="menu-arrow"></span>
-                    <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth/login','/auth-signup','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404'].includes(manuOpen) ? 'open' : ''">
+                    <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth/login','/auth/register','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404'].includes(manuOpen) ? 'open' : ''">
                         <li><a [routerLink]="'/aboutus'" class="sub-menu-item">About Us</a></li>
                         <li><a [routerLink]="'/features'" class="sub-menu-item">Features</a></li>
                         <li><a [routerLink]="'/pricing'" class="sub-menu-item">Pricing</a></li>
                         <li><a [routerLink]="'/faqs'" class="sub-menu-item">Faqs</a></li>
                         <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('auth-item')"> Auth Pages </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['auth-item','/auth/login','/auth/signup','/auth-re-password'].includes(manuOpen) ? 'open' : ''">
+                            <ul class="submenu" [ngClass]="['auth-item','/auth/login','/auth/register','/auth-re-password'].includes(manuOpen) ? 'open' : ''">
                                 <li><a [routerLink]="'/auth/login'" class="sub-menu-item">Login</a></li>
-                                <li><a [routerLink]="'/auth/signup'" class="sub-menu-item">Signup</a></li>
+                                <li><a [routerLink]="'/auth/register'" class="sub-menu-item">Signup</a></li>
                                 <li><a [routerLink]="'/auth-re-password'" class="sub-menu-item">Reset Password</a></li>
                             </ul>  
                         </li>

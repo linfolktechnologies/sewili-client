@@ -167,8 +167,8 @@
                       >
                       </div>
 
-                      <div class="text-center">
-                          <span class="text-slate-400 me-2">Don't have an account ?</span> <a [routerLink]="'/auth-signup'" class="text-black dark:text-white font-bold">Sign Up</a>
+                        <div class="text-center">
+                          <span class="text-slate-400 me-2">Don't have an account ?</span> <a [routerLink]="'/auth-signup'" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null" class="text-black dark:text-white font-bold">Sign Up</a>
                       </div>
                   </div>
               </form>

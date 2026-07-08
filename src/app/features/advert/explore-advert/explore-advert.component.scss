@@ -1,2 +1,236 @@
+.listing-mode-switch {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+
+	button {
+		border: 1px solid #d1d5db;
+		background: #ffffff;
+		color: #475569;
+		border-radius: 10px;
+		padding: 8px 10px;
+		font-size: 12px;
+		font-weight: 700;
+		transition: all 0.2s ease;
+
+		&:hover {
+			border-color: #2563eb;
+			color: #1d4ed8;
+		}
+
+		&.active {
+			background: #2563eb;
+			color: #ffffff;
+			border-color: #2563eb;
+		}
+	}
+}
+
+.property-type-caption {
+	font-size: 12px;
+	line-height: 1.35;
+	color: #64748b;
+}
+
+.property-type-clear {
+	font-size: 12px;
+	font-weight: 700;
+	color: #2563eb;
+	padding: 2px 4px;
+	border-radius: 6px;
+	transition: color 0.2s ease;
+
+	&:hover {
+		color: #1d4ed8;
+	}
+}
+
+.property-type-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.property-type-card {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border: 1px solid #dbe3ef;
+	border-radius: 12px;
+	background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+	transition: all 0.2s ease;
+	color: #334155;
+	text-align: left;
+
+	&:hover {
+		border-color: #93c5fd;
+		box-shadow: 0 8px 22px rgba(37, 99, 235, 0.12);
+		transform: translateY(-1px);
+	}
+
+	&.selected {
+		border-color: #2563eb;
+		background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+		box-shadow: 0 10px 22px rgba(37, 99, 235, 0.2);
+	}
+}
+
+.property-type-icon-wrap {
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+	background: #eff6ff;
+	color: #1d4ed8;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.property-type-card.selected .property-type-icon-wrap {
+	background: rgba(255, 255, 255, 0.82);
+	color: #1e3a8a;
+}
+
+.property-type-label {
+	font-size: 12px;
+	line-height: 1.2;
+	font-weight: 700;
+}
+
+.listing-type {
+	display: inline-flex;
+	align-items: center;
+	border-radius: 9999px;
+	padding: 4px 10px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	backdrop-filter: blur(2px);
+}
+
+.listing-type--rental {
+	background: rgba(5, 150, 105, 0.14);
+	color: #065f46;
+	border: 1px solid rgba(5, 150, 105, 0.35);
+}
+
+.listing-type--sell-private {
+	background: rgba(37, 99, 235, 0.14);
+	color: #1e40af;
+	border: 1px solid rgba(37, 99, 235, 0.35);
+}
+
+.listing-type--sell-auction {
+	background: rgba(217, 119, 6, 0.18);
+	color: #92400e;
+	border: 1px solid rgba(217, 119, 6, 0.4);
+}
+
+.listing-type--rental-auction {
+	background: rgba(124, 58, 237, 0.16);
+	color: #5b21b6;
+	border: 1px solid rgba(124, 58, 237, 0.38);
+}
+
+.listing-type--other {
+	background: rgba(217, 119, 6, 0.18);
+	color: #475569;
+	border: 1px solid rgba(100, 116, 139, 0.35);
+}
+
+:host-context(.dark) {
+	.listing-mode-switch button {
+		background: #0f172a;
+		border-color: #334155;
+		color: #cbd5e1;
+
+		&:hover {
+			border-color: #3b82f6;
+			color: #93c5fd;
+		}
+
+		&.active {
+			background: #1d4ed8;
+			border-color: #2563eb;
+			color: #ffffff;
+		}
+	}
+
+	.listing-type--rental {
+		background: rgba(16, 185, 129, 0.22);
+		color: #a7f3d0;
+		border-color: rgba(16, 185, 129, 0.45);
+	}
+
+	.listing-type--sell-private {
+		background: rgba(59, 130, 246, 0.26);
+		color: #bfdbfe;
+		border-color: rgba(59, 130, 246, 0.45);
+	}
+
+	.listing-type--sell-auction {
+		background: rgba(245, 158, 11, 0.24);
+		color: #fde68a;
+		border-color: rgba(245, 158, 11, 0.45);
+	}
+
+	.listing-type--rental-auction {
+		background: rgba(139, 92, 246, 0.28);
+		color: #ddd6fe;
+		border-color: rgba(139, 92, 246, 0.5);
+	}
+
+	.listing-type--other {
+		background: rgba(100, 116, 139, 0.28);
+		color: #e2e8f0;
+		border-color: rgba(100, 116, 139, 0.5);
+	}
+
+	.property-type-caption {
+		color: #94a3b8;
+	}
+
+	.property-type-clear {
+		color: #93c5fd;
+
+		&:hover {
+			color: #bfdbfe;
+		}
+	}
+
+	.property-type-card {
+		border-color: #334155;
+		background: linear-gradient(180deg, #0f172a 0%, #111b2e 100%);
+		color: #e2e8f0;
+
+		&:hover {
+			border-color: #3b82f6;
+			box-shadow: 0 8px 22px rgba(59, 130, 246, 0.24);
+		}
+
+		&.selected {
+			border-color: #60a5fa;
+			background: linear-gradient(135deg, rgba(29, 78, 216, 0.46) 0%, rgba(30, 64, 175, 0.62) 100%);
+		}
+	}
+
+	.property-type-icon-wrap {
+		background: rgba(59, 130, 246, 0.22);
+		color: #bfdbfe;
+	}
+
+	.property-type-card.selected .property-type-icon-wrap {
+		background: rgba(255, 255, 255, 0.2);
+		color: #dbeafe;
+	}
+}
+
+@media (max-width: 767px) {
+	.listing-mode-switch {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
 
 

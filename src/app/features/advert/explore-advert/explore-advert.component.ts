@@ -5,12 +5,13 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { RequestModel } from '../../../shared/models/request.model';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PropertySearchRequest } from '../../property/extensions/property.search.request';
 import { AdvertService } from '../advert.service';
 import { Subject, takeUntil, finalize, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
+import { AuthLoginService } from '../../auth/auth.service';
 
 interface Property {
   id: number;
@@ -20,6 +21,13 @@ interface Property {
   beds: string;
   baths: string;
   price: string;
+}
+
+type ListingMode = 'all' | 'rent' | 'buy' | 'auction';
+
+interface PropertyTypeOption {
+  label: string;
+  value: number;
 }
 
 export interface Filters {
@@ -40,6 +48,8 @@ export interface Filters {
   LandAreaMax?: number;
   NoOfRoomsMin?: number;
   NoOfRoomsMax?: number;
+  AdvertType?: number;
+  IsAuction?: boolean;
 }
 
 @Component({
@@ -57,6 +67,20 @@ export class AdvertComponent implements OnInit, OnDestroy {
   property: any;
 
   filters: Filters = {};
+  selectedListingMode: ListingMode = 'all';
+  readonly propertyTypeOptions: PropertyTypeOption[] = [
+    { label: 'House', value: 1 },
+    { label: 'Apartment', value: 2 },
+    { label: 'Apartment Unit', value: 3 },
+    { label: 'Commercial', value: 4 },
+    { label: 'Office Complex', value: 5 },
+    { label: 'Land', value: 6 },
+    { label: 'Commercial Land', value: 7 },
+    { label: 'Villa', value: 8 },
+    { label: 'Bunglow', value: 9 },
+    { label: 'Room', value: 10 },
+    { label: 'Studio Apartment', value: 11 }
+  ];
 
   // Pagination properties
   currentPage = 1;
@@ -75,6 +99,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   // Loading state
   isLoading = false;
+  private readonly favouritePendingIds = new Set<number>();
 
   // Location states
   provinceList: any[] = [];
@@ -91,8 +116,10 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   constructor(
     private advertService: AdvertService,
+    private authService: AuthLoginService,
     private masterLocationService: MasterLocationService,
     private route: ActivatedRoute,
+    private router: Router,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -260,6 +287,8 @@ export class AdvertComponent implements OnInit, OnDestroy {
   getAdvertsList(search?: PropertySearchRequest): void {
     this.setLoadingState(true);
 
+    this.applyListingModeToFilters();
+
     const searchQuery: RequestModel = {
       Filters: this.filters,
       Paging: {
@@ -285,9 +314,86 @@ export class AdvertComponent implements OnInit, OnDestroy {
       });
   }
 
+  setListingMode(mode: ListingMode): void {
+    if (this.selectedListingMode === mode) {
+      return;
+    }
+
+    this.selectedListingMode = mode;
+    this.currentPage = 1;
+    this.getAdvertsList();
+  }
+
+  isListingMode(mode: ListingMode): boolean {
+    return this.selectedListingMode === mode;
+  }
+
+  private applyListingModeToFilters(): void {
+    delete this.filters.AdvertType;
+    delete this.filters.IsAuction;
+
+    if (this.selectedListingMode === 'rent') {
+      this.filters.AdvertType = 1;
+      this.filters.IsAuction = false;
+      return;
+    }
+
+    if (this.selectedListingMode === 'buy') {
+      this.filters.AdvertType = 3;
+      this.filters.IsAuction = false;
+      return;
+    }
+
+    if (this.selectedListingMode === 'auction') {
+      this.filters.IsAuction = true;
+    }
+  }
+
   applyFilters(): void {
     this.currentPage = 1;
     this.getAdvertsList();
+  }
+
+  selectPropertyType(value?: number): void {
+    if (!value) {
+      delete this.filters.PropertyType;
+      return;
+    }
+
+    this.filters.PropertyType = Number(value);
+  }
+
+  isPropertyTypeSelected(value: number): boolean {
+    return Number(this.filters.PropertyType || 0) === value;
+  }
+
+  getPropertyTypeIcon(value: number): string {
+    switch (value) {
+      case 1:
+        return 'mdi-home';
+      case 2:
+        return 'mdi-office-building';
+      case 3:
+        return 'mdi-door';
+      case 4:
+        return 'mdi-store';
+      case 5:
+        return 'mdi-domain';
+      case 6:
+        return 'mdi-forest';
+      case 7:
+        return 'mdi-map';
+      case 8:
+        return 'mdi-home-modern';
+      case 9:
+        return 'mdi-home-floor-1';
+      case 10:
+        return 'mdi-bed';
+      case 11:
+        return 'mdi-sofa';
+      default:
+        return 'mdi-home-outline';
+    }
   }
 
   private setLoadingState(loading: boolean): void {
@@ -297,13 +403,133 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   private handleApiResponse(data: any): void {
     const entities = data?.responseBody?.content?.entities || [];
-    this.adverts = entities;
+    this.adverts = entities.map((item: any) => ({
+      ...item,
+      isFavourite: this.toBoolean(item?.isFavourite ?? item?.IsFavourite),
+    }));
 
     this.updatePaginationData(data);
     this.generatePageNumbers();
     this.preCacheImages(entities);
 
     this.cdr.markForCheck();
+  }
+
+  isFavourite(item: any): boolean {
+    return this.toBoolean(item?.isFavourite ?? item?.IsFavourite);
+  }
+
+  isFavouritePending(item: any): boolean {
+    const advertId = this.toNumber(item?.id);
+    return advertId > 0 && this.favouritePendingIds.has(advertId);
+  }
+
+  getListingTypeLabel(item: any): string {
+    const advertType = this.toNumber(item?.advertType ?? item?.AdvertType);
+
+    if (advertType === 1) {
+      return 'Rent';
+    }
+
+    if (advertType === 2) {
+      return 'Sell Auction';
+    }
+
+    if (advertType === 3) {
+      return 'Sell Private';
+    }
+
+    if (advertType === 4) {
+      return 'Rent Auction';
+    }
+
+    return 'Other';
+  }
+
+  getListingTypeClass(item: any): string {
+    const advertType = this.toNumber(item?.advertType ?? item?.AdvertType);
+
+    if (advertType === 1) {
+      return 'listing-type listing-type--rental';
+    }
+
+    if (advertType === 2) {
+      return 'listing-type listing-type--sell-auction';
+    }
+
+    if (advertType === 3) {
+      return 'listing-type listing-type--sell-private';
+    }
+
+    if (advertType === 4) {
+      return 'listing-type listing-type--rental-auction';
+    }
+
+    return 'listing-type listing-type--other';
+  }
+
+  private isAuctionListing(item: any): boolean {
+    const advertType = this.toNumber(item?.advertType ?? item?.AdvertType);
+    const isAuction = this.toBoolean(item?.isAuction ?? item?.IsAuction);
+    return isAuction || advertType === 2 || advertType === 4;
+  }
+
+  private isRentListing(item: any): boolean {
+    const advertType = this.toNumber(item?.advertType ?? item?.AdvertType);
+    return advertType === 1;
+  }
+
+  toggleFavourite(event: Event, item: any): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!this.authService.loggedIn()) {
+      this.router.navigate(['/auth/login']);
+      return;
+    }
+
+    const advertId = this.toNumber(item?.id);
+    if (advertId <= 0 || this.favouritePendingIds.has(advertId)) {
+      return;
+    }
+
+    const currentlyFavourite = this.isFavourite(item);
+    item.isFavourite = !currentlyFavourite;
+    this.favouritePendingIds.add(advertId);
+    this.cdr.markForCheck();
+
+    const request$ = currentlyFavourite
+      ? this.advertService.removeFavourite(advertId)
+      : this.advertService.addFavourite(advertId);
+
+    request$
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.favouritePendingIds.delete(advertId);
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        error: () => {
+          item.isFavourite = currentlyFavourite;
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  private toBoolean(value: unknown): boolean {
+    if (typeof value === 'boolean') {
+      return value;
+    }
+
+    const normalized = String(value ?? '').trim().toLowerCase();
+    return normalized === 'true' || normalized === '1' || normalized === 'yes';
+  }
+
+  private toNumber(value: unknown): number {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
   }
 
   private handleApiError(err: any): void {

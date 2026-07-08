@@ -1,0 +1,39 @@
+<div class="space-y-6">
+	<div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
+		<h5 class="text-xl font-semibold">Favourites</h5>
+		<p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Saved listings from your advert browsing are collected here for quick access.</p>
+	</div>
+
+	<section class="panel p-6">
+		<div class="panel-head">
+			<h6>My Favourited Properties</h6>
+			<span>Saved from your advert browsing</span>
+		</div>
+
+		<div *ngIf="favouritesLoading" class="favourites-state mt-5">
+			<div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+			<p>Loading favourites...</p>
+		</div>
+
+		<div *ngIf="!favouritesLoading && favouriteAdverts.length === 0" class="favourites-state mt-5">
+			<i class="mdi mdi-heart-off-outline text-3xl text-slate-400"></i>
+			<p>No favourites yet. Tap the heart icon on listings to save them here.</p>
+		</div>
+
+		<div *ngIf="!favouritesLoading && favouriteAdverts.length > 0" class="favourites-grid mt-5">
+			<article class="favourite-card" *ngFor="let advert of favouriteAdverts; trackBy: trackByFavouriteId">
+				<img [src]="getFavouriteImage(advert)" [alt]="getFavouriteTitle(advert)">
+				<div class="favourite-card-body">
+					<h6>{{ getFavouriteTitle(advert) }}</h6>
+					<p class="favourite-price">{{ getFavouritePrice(advert) }}</p>
+					<p class="favourite-address">{{ getFavouriteAddress(advert) }}</p>
+					<div class="favourite-actions">
+						<a [routerLink]="['/advert', 'details', advert.id]" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
+							View Listing
+						</a>
+					</div>
+				</div>
+			</article>
+		</div>
+	</section>
+</div>

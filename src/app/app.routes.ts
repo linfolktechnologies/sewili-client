@@ -43,6 +43,20 @@ export const routes: Routes = [
         (m) => m.VerifyRenterProfilePeopleComponent
       ),
   },
+  {
+    path: 'rentalApplication/new',
+    loadComponent: () =>
+      import('./features/rental-application/rental-application-form/rental-application-form.component').then(
+        (m) => m.RentalApplicationFormComponent
+      ),
+  },
+  {
+    path: 'rentalApplication/verifyInvitation/:invitationCode',
+    loadComponent: () =>
+      import('./features/rental-application/verify-rental-invitation/verify-rental-invitation.component').then(
+        (m) => m.VerifyRentalInvitationComponent
+      ),
+  },
   { path: 'home', component: IndexEightComponent },
   { path: 'index-eight', redirectTo: 'home', pathMatch: 'full' },
     {'path':'buy', component:BuyComponent},

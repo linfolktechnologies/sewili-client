@@ -9,7 +9,7 @@ import { GlobalService } from '../../../shared/common/global.service';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   FacebookLoginProvider,
   GoogleLoginProvider,
@@ -35,11 +35,13 @@ export class LoginComponent implements OnInit {
   socialModel!: SocialLoginModel;
   isSubmit = false;
   date: any;
+  returnUrl = '';
   private subscription!: Subscription;
   constructor(
     private authService: AuthLoginService,
     private toastr: ToastrService,
     private fb: FormBuilder,
+    private route: ActivatedRoute,
     private router: Router,
     private socialAuthService: SocialAuthService,
     private userService: UserService,
@@ -50,8 +52,12 @@ export class LoginComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.returnUrl = String(this.route.snapshot.queryParamMap.get('returnUrl') || '').trim();
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+
     if (this.authService.loggedIn()) {
-      (<any>this.router).navigate(['/home']);
+      this.router.navigateByUrl(this.returnUrl || '/home');
+      return;
     }
 
     this.loginForm = this.fb.group({
@@ -68,6 +74,12 @@ export class LoginComponent implements OnInit {
 
   login(event: Event) {
     event.preventDefault();
+    this.loginForm.markAllAsTouched();
+    if (this.loginForm.invalid) {
+      return;
+    }
+
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
     console.log('Login');
     this.isSubmit = true;
 

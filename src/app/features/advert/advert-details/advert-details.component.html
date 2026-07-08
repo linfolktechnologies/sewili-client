@@ -254,6 +254,60 @@
                     <div class="rounded-xl bg-slate-50 dark:bg-slate-800 shadow-sm shadow-gray-200 dark:shadow-gray-700 p-6">
                         <h5 class="text-xl font-semibold">Price Overview</h5>
 
+                        <div class="quick-actions-panel mt-4">
+                            <div class="quick-actions-header">
+                                <div>
+                                    <p class="quick-actions-eyebrow">Primary actions</p>
+                                    <h6>Book a visit or make an offer</h6>
+                                </div>
+                                <span class="quick-actions-note">Fast response</span>
+                            </div>
+
+                            <div class="quick-actions-pair">
+                                <a
+                                    *ngIf="shouldShowScheduleInspectionButton()"
+                                    [routerLink]="[]"
+                                    (click)="onScheduleInspections($event)"
+                                    class="quick-action-btn quick-action-btn--book"
+                                    title="Create inspection slots">
+                                    <i class="mdi mdi-calendar-text-outline"></i>
+                                    <span>
+                                        <strong>Schedule</strong>
+                                        <small>Add inspection slots</small>
+                                    </span>
+                                </a>
+
+                                <a [routerLink]="[]" class="quick-action-btn quick-action-btn--offer">
+                                    <i class="mdi mdi-gavel"></i>
+                                    <span>
+                                        <strong>Offer Now</strong>
+                                        <small>Send your price</small>
+                                    </span>
+                                </a>
+                            </div>
+
+                            <a
+                                [routerLink]="[]"
+                                *ngIf="shouldShowApplyButton()"
+                                (click)="onApplyNow($event)"
+                                class="quick-action-card quick-action-card--apply"
+                                [class.quick-action-card--disabled]="isApplyDisabled()"
+                                [attr.aria-disabled]="isApplyDisabled()"
+                                [attr.title]="getApplyButtonTitle()">
+                                <i class="mdi mdi-application-outline"></i>
+                                <span>
+                                    <strong>{{ getApplyButtonLabel() }}</strong>
+                                    <small>{{ getApplyButtonSubLabel() }}</small>
+                                </span>
+                                <i class="mdi mdi-arrow-right"></i>
+                            </a>
+
+                            <p class="quick-action-note-applied" *ngIf="hasAppliedForCurrentAdvert">
+                                You already applied to this property.
+                            </p>
+
+                        </div>
+
                         <div class="flex justify-between items-start mt-4">
                             <div>
                                 <p class="text-3xl font-bold text-slate-900 dark:text-white">{{ getCurrencySymbol() }} {{ getPrimaryPrice() | number }}</p>
@@ -388,12 +442,6 @@
                         </div>
 
                         <p class="text-slate-500 dark:text-slate-400 text-sm mt-4" *ngIf="d.agent?.description">{{ d.agent?.description }}</p>
-
-                        <div class="mt-4 grid grid-cols-2 gap-2">
-                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Book Now</a>
-                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Offer Now</a>
-                        </div>
-
                         <div class="mt-4">
                             <a [href]="getContactTelHref()" [routerLink]="hasContactPhone() ? null : '/contact'" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
                                 <i class="mdi mdi-phone-outline me-1"></i>

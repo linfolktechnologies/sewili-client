@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as feather from 'feather-icons';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthLoginService } from '../../../features/auth/auth.service';
@@ -24,15 +24,19 @@ export class AuthSignupComponent implements
   signupForm!: FormGroup;
   currentStep = 1;
   isSubmitting = false;
+  returnUrl = '';
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthLoginService,
     private toastr: ToastrService,
+    private route: ActivatedRoute,
     private router: Router
   ) {}
 
   ngOnInit(): void {
+    this.returnUrl = String(this.route.snapshot.queryParamMap.get('returnUrl') || '').trim();
+
     this.signupForm = this.fb.group({
       userType: ['', Validators.required],
       agentAuthCode: [''],
@@ -143,7 +147,9 @@ export class AuthSignupComponent implements
     this.authService.register(payload).subscribe({
       next: () => {
         this.toastr.success('Registration completed successfully.');
-        this.router.navigate(['/auth-login']);
+        this.router.navigate(['/auth/login'], {
+          queryParams: this.returnUrl ? { returnUrl: this.returnUrl } : undefined
+        });
       },
       error: () => {
         this.toastr.error('Unable to register. Please try again.');

@@ -6,6 +6,18 @@
   border: 1px solid transparent;
 }
 
+.card-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 36%, rgba(15, 23, 42, 0.44) 100%);
+  pointer-events: none;
+}
+
+.status-wrap {
+  z-index: 1;
+}
+
 .application-status {
   display: inline-flex;
   align-items: center;
@@ -15,22 +27,59 @@
   font-weight: 700;
   backdrop-filter: blur(6px);
 
-  &.under-review {
-    background: rgba(245, 158, 11, 0.18);
-    color: #92400e;
-    border: 1px solid rgba(245, 158, 11, 0.3);
+  &.submitted {
+    background: rgba(250, 204, 21, 0.24);
+    color: #854d0e;
+    border: 1px solid rgba(217, 119, 6, 0.45);
   }
 
-  &.shortlisted {
-    background: rgba(16, 62, 123, 0.18);
-    color: #103e7b;
-    border: 1px solid rgba(16, 62, 123, 0.3);
+  &.rejected {
+    background: rgba(220, 38, 38, 0.2);
+    color: #991b1b;
+    border: 1px solid rgba(220, 38, 38, 0.38);
   }
 
-  &.inspection-booked {
-    background: rgba(3, 105, 161, 0.16);
-    color: #075985;
-    border: 1px solid rgba(3, 105, 161, 0.3);
+  &.successful {
+    background: rgba(34, 197, 94, 0.2);
+    color: #166534;
+    border: 1px solid rgba(22, 163, 74, 0.38);
+  }
+}
+
+.state-wrap {
+  min-height: 180px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #64748b;
+
+  i {
+    font-size: 34px;
+  }
+
+  &.error {
+    border-color: rgba(220, 38, 38, 0.35);
+    color: #b91c1c;
+    background: rgba(254, 242, 242, 0.5);
+  }
+}
+
+.loader {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 3px solid rgba(59, 130, 246, 0.25);
+  border-top-color: #2563eb;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -39,17 +88,31 @@
     border-color: #334155;
   }
 
+  .state-wrap {
+    border-color: #334155;
+    color: #94a3b8;
+
+    &.error {
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.2);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+  }
+
   .application-status {
-    &.under-review {
+    &.submitted {
       color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.5);
     }
 
-    &.shortlisted {
-      color: #7ea6e8;
+    &.rejected {
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.45);
     }
 
-    &.inspection-booked {
-      color: #7dd3fc;
+    &.successful {
+      color: #bbf7d0;
+      border-color: rgba(74, 222, 128, 0.46);
     }
   }
 }

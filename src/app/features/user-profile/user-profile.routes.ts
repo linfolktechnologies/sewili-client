@@ -9,6 +9,7 @@ import { UserNotificationsComponent } from './user-notifications/user-notificati
 import { UserRenterProfileComponent } from './user-renter-profile/user-renter-profile.component';
 import { UserApplicationsComponent } from './user-applications/user-applications.component';
 import { UserRenterProfileSectionComponent } from './user-renter-profile-section/user-renter-profile-section.component';
+import { UserFavouritesComponent } from './user-favourites/user-favourites.component';
 
 export const USER_PROFILE_ROUTES: Routes = [
   { 
@@ -24,7 +25,8 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: 'notifications', component: UserNotificationsComponent },
       { path: 'messages', component: UserMessagesComponent },
       { path: 'settings', component: UserSettingsComponent },
-      { path: 'report', component: UserReportComponent }
+      { path: 'report', component: UserReportComponent },
+      { path: 'favourites', component: UserFavouritesComponent }
     ]
   }
 ];

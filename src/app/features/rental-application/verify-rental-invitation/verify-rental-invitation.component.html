@@ -1,0 +1,14 @@
+<section class="relative md:py-24 pt-24 pb-16">
+  <div class="container relative max-w-2xl">
+    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-sm">
+      <h1 class="text-2xl font-semibold">Rental Application Invitation</h1>
+
+      <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="isVerifying">Verifying invitation...</p>
+      <p class="mt-2" [class.text-green-600]="verifyOk" [class.text-red-600]="!verifyOk && !isVerifying">{{ verifyDescription }}</p>
+
+      <div class="mt-5">
+        <a [routerLink]="['/auth/login']" [queryParams]="{ returnUrl: '/rentalApplication/verifyInvitation/' + invitationCode }" class="text-blue-600 hover:text-blue-700" *ngIf="!verifyOk">Go to Login</a>
+      </div>
+    </div>
+  </div>
+</section>
