@@ -46,12 +46,12 @@
     <form [formGroup]="scheduleForm" (ngSubmit)="scheduleInspection()" class="modal-form">
       <label>
         Start date and time
-        <input type="datetime-local" formControlName="startDateTime" />
+        <input type="datetime-local" formControlName="startDateTime" [min]="minDateTime" />
       </label>
 
       <label>
         End date and time
-        <input type="datetime-local" formControlName="endDateTime" />
+        <input type="datetime-local" formControlName="endDateTime" [min]="minDateTime" />
       </label>
 
       <div class="modal-actions">

@@ -43,6 +43,12 @@ export class AdvertService {
     return this.http.get<ResponseModel>(this.advertUrl + "getAdvert?advertId=" + id);
   }
 
+  getInspection(advertId: number): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.advertUrl + 'getInspections', {
+      params: { advertId: String(advertId) }
+    });
+  }
+
   addFavourite(advertId: number): Observable<ResponseModel> {
     return this.http.post<ResponseModel>(
       this.advertUrl + 'addFavourite',
@@ -68,5 +74,11 @@ export class AdvertService {
 
   scheduleInspections(payload: ScheduleAdvertInspectionsDto): Observable<ResponseModel> {
     return this.http.post<ResponseModel>(this.advertUrl + 'scheduleInspections', payload);
+  }
+
+  cancelInspection(inspectionId: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.advertUrl + 'cancelInspection', {}, {
+      params: { inspectionId: String(inspectionId) }
+    });
   }
 }

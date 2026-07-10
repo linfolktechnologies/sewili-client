@@ -25,9 +25,14 @@
               <p>Property Type</p>
             </div>
             <div class="wizard-line" [class.done]="currentStep > 2"></div>
-            <div class="wizard-step" [class.active]="currentStep === 3">
+            <div class="wizard-step" [class.active]="currentStep === 3" [class.done]="currentStep > 3">
               <span>3</span>
               <p>{{ isPhotoStep ? 'Photos' : 'Details' }}</p>
+            </div>
+            <div class="wizard-line" [class.done]="currentStep > 3"></div>
+            <div class="wizard-step" [class.active]="currentStep === 4">
+              <span>4</span>
+              <p>Inspection</p>
             </div>
           </div>
 
@@ -531,6 +536,72 @@
                   {{ isEditMode ? 'Update Advert' : 'Submit Advert' }}
                 </button>
               </div>
+            </div>
+          </form>
+
+          <div class="wizard-panel" *ngIf="currentStep === 4">
+            <div class="flex items-start justify-between gap-4 flex-wrap mb-2">
+              <div>
+                <h6 class="text-lg font-semibold mb-1">Schedule inspection times</h6>
+                <p class="text-sm text-slate-500">
+                  Your advert is live. Click a time slot below to add inspection windows, or skip and add them later.
+                </p>
+              </div>
+              <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-semibold">
+                <i class="mdi mdi-check-circle-outline"></i>
+                Advert created
+              </span>
+            </div>
+
+            <div class="inspection-hint-row">
+              <i class="mdi mdi-cursor-default-click-outline"></i>
+              <p>Click any time slot on the calendar to create an inspection window. Week view helps avoid double bookings.</p>
+            </div>
+
+            <div class="inspection-calendar-shell">
+              <full-calendar [options]="inspectionCalendarOptions"></full-calendar>
+            </div>
+
+            <p class="status-line success" *ngIf="inspectionStatusMessage">{{ inspectionStatusMessage }}</p>
+            <p class="status-line error" *ngIf="inspectionStatusError">{{ inspectionStatusError }}</p>
+
+            <div class="flex justify-between items-center mt-8 gap-3 flex-wrap">
+              <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="skipInspectionStep()">
+                Skip for now
+              </button>
+              <button type="button" class="btn bg-blue-600 text-white rounded-md px-8 py-3" (click)="finishInspectionStep()">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" *ngIf="showInspectionModal" (click)="closeInspectionModal()">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <div class="modal-head">
+            <h3>Create inspection slot</h3>
+            <button type="button" class="icon-btn" (click)="closeInspectionModal()" aria-label="Close modal">
+              <i class="mdi mdi-close"></i>
+            </button>
+          </div>
+
+          <form [formGroup]="inspectionForm" (ngSubmit)="scheduleInspection()" class="modal-form">
+            <label>
+              Start date and time
+              <input type="datetime-local" formControlName="startDateTime" [min]="inspectionMinDateTime" />
+            </label>
+
+            <label>
+              End date and time
+              <input type="datetime-local" formControlName="endDateTime" [min]="inspectionMinDateTime" />
+            </label>
+
+            <div class="modal-actions">
+              <button type="button" class="secondary" (click)="closeInspectionModal()">Cancel</button>
+              <button type="submit" class="primary" [disabled]="isSchedulingInspection">
+                {{ isSchedulingInspection ? 'Scheduling...' : 'Schedule' }}
+              </button>
             </div>
           </form>
         </div>

@@ -14,8 +14,12 @@ import { ToastrService } from 'ngx-toastr';
 import { Subject, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
-import { AdvertService } from '../../advert/advert.service';
+import { AdvertService, ScheduleAdvertInspectionsDto } from '../../advert/advert.service';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { CalendarOptions, EventInput } from '@fullcalendar/core';
+import interactionPlugin, { DateClickArg } from '@fullcalendar/interaction';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import { FullCalendarModule } from '@fullcalendar/angular';
 
 @Pipe({
   name: 'fileSize',
@@ -36,7 +40,7 @@ export class FileSizePipe implements PipeTransform {
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe],
+  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })
@@ -154,6 +158,42 @@ export class AddPropertyComponent {
   private imageIdCounter: number = 1; // Start with positive numbers
   private resourceIdCounter: number = 1; // Counter for ResourceId strings
 
+  // Inspection scheduling step (shown after the advert is created)
+  createdAdvertId: number | null = null;
+  inspectionForm!: FormGroup;
+  showInspectionModal = false;
+  isSchedulingInspection = false;
+  inspectionStatusMessage = '';
+  inspectionStatusError = '';
+  scheduledInspectionEvents: EventInput[] = [];
+
+  inspectionCalendarOptions: CalendarOptions = {
+    plugins: [timeGridPlugin, interactionPlugin],
+    initialView: 'timeGridWeek',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'timeGridWeek,timeGridDay'
+    },
+    buttonText: {
+      today: 'Today',
+      week: 'Week',
+      day: 'Day'
+    },
+    allDaySlot: false,
+    selectable: true,
+    nowIndicator: true,
+    validRange: {
+      start: new Date()
+    },
+    slotMinTime: '06:00:00',
+    slotMaxTime: '23:00:00',
+    slotDuration: '00:30:00',
+    height: 'auto',
+    dateClick: (arg) => this.openInspectionModal(arg),
+    events: this.scheduledInspectionEvents
+  };
+
   constructor(
     private fb: FormBuilder,
     private propertyService: PropertyService,
@@ -240,6 +280,11 @@ export class AddPropertyComponent {
 
     this.propertyForm.get('featuredVideoUrl')?.valueChanges.subscribe(value => {
       this.updateFeaturedVideoPreview(value);
+    });
+
+    this.inspectionForm = this.fb.group({
+      startDateTime: ['', Validators.required],
+      endDateTime: ['', Validators.required]
     });
 
     this.configureFormByAdvertType(Number(this.propertyForm.get('advertType')?.value || 0));
@@ -841,7 +886,26 @@ export class AddPropertyComponent {
         // Extract created advert id and redirect to details page.
         const newId = this.extractCreatedAdvertId(response);
         if (newId !== null) {
-          this.router.navigate(['/advert/details', newId]);
+          const numericId = Number(newId);
+          if (this.isEditMode || !Number.isFinite(numericId) || numericId <= 0) {
+            this.router.navigate(['/advert/details', newId]);
+            return;
+          }
+
+          // Move to the inspection scheduling step instead of leaving the wizard.
+          this.createdAdvertId = numericId;
+          this.scheduledInspectionEvents = [];
+          this.inspectionCalendarOptions = {
+            ...this.inspectionCalendarOptions,
+            events: []
+          };
+          this.inspectionStatusMessage = '';
+          this.inspectionStatusError = '';
+          this.currentStep = 4;
+          this.isPhotoStep = false;
+          if (typeof window !== 'undefined') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
           return;
         }
 
@@ -1191,6 +1255,167 @@ export class AddPropertyComponent {
 
   goBackToDetailsStep(): void {
     this.isPhotoStep = false;
+  }
+
+  private openInspectionModal(arg: DateClickArg): void {
+    if (!this.createdAdvertId) {
+      return;
+    }
+
+    const start = new Date(arg.date);
+    const now = new Date();
+
+    if (start.getTime() < now.getTime()) {
+      this.inspectionStatusError = 'You cannot schedule inspections in the past.';
+      this.inspectionStatusMessage = '';
+      return;
+    }
+
+    const end = new Date(start);
+    end.setHours(end.getHours() + 1);
+
+    this.inspectionStatusError = '';
+    this.inspectionForm.patchValue({
+      startDateTime: this.toDateTimeLocal(start),
+      endDateTime: this.toDateTimeLocal(end)
+    });
+
+    this.showInspectionModal = true;
+  }
+
+  closeInspectionModal(): void {
+    this.showInspectionModal = false;
+    this.inspectionForm.reset();
+  }
+
+  scheduleInspection(): void {
+    this.inspectionForm.markAllAsTouched();
+    if (this.inspectionForm.invalid || !this.createdAdvertId) {
+      return;
+    }
+
+    const startDate = new Date(String(this.inspectionForm.value.startDateTime || ''));
+    const endDate = new Date(String(this.inspectionForm.value.endDateTime || ''));
+
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      this.inspectionStatusError = 'Please provide valid start and end date/time.';
+      this.inspectionStatusMessage = '';
+      return;
+    }
+
+    const now = new Date();
+    if (startDate.getTime() < now.getTime()) {
+      this.inspectionStatusError = 'Start date/time cannot be in the past.';
+      this.inspectionStatusMessage = '';
+      return;
+    }
+
+    if (endDate <= startDate) {
+      this.inspectionStatusError = 'End date/time must be after start date/time.';
+      this.inspectionStatusMessage = '';
+      return;
+    }
+
+    this.isSchedulingInspection = true;
+    this.inspectionStatusError = '';
+    this.inspectionStatusMessage = '';
+
+    const payload: ScheduleAdvertInspectionsDto = {
+      AdvertId: this.createdAdvertId,
+      InspectionDates: [
+        {
+          StartDate: startDate.toISOString(),
+          EndDate: endDate.toISOString()
+        }
+      ]
+    };
+
+    this.advertService.scheduleInspections(payload).subscribe({
+      next: (response: any) => {
+        const items = this.extractScheduledInspections(response?.responseBody?.content);
+        this.scheduledInspectionEvents = items.map((item) => ({
+          id: String(item.id),
+          title: 'Inspection Slot',
+          start: item.startDate,
+          end: item.endDate,
+          classNames: ['inspection-event']
+        }));
+
+        if (this.scheduledInspectionEvents.length === 0) {
+          this.scheduledInspectionEvents = [
+            {
+              title: 'Inspection Slot',
+              start: startDate.toISOString(),
+              end: endDate.toISOString(),
+              classNames: ['inspection-event']
+            }
+          ];
+        }
+
+        this.inspectionCalendarOptions = {
+          ...this.inspectionCalendarOptions,
+          events: [...this.scheduledInspectionEvents]
+        };
+
+        this.isSchedulingInspection = false;
+        this.inspectionStatusMessage = 'Inspection slot scheduled successfully.';
+        this.inspectionStatusError = '';
+        this.closeInspectionModal();
+      },
+      error: (error: any) => {
+        this.isSchedulingInspection = false;
+        this.inspectionStatusError = String(
+          error?.error?.responseBody?.description?.[0]
+          ?? error?.error?.message
+          ?? 'Failed to schedule inspection.'
+        ).trim();
+      }
+    });
+  }
+
+  skipInspectionStep(): void {
+    if (this.createdAdvertId) {
+      this.router.navigate(['/advert/details', this.createdAdvertId]);
+      return;
+    }
+    this.router.navigate(['/advert/explore']);
+  }
+
+  finishInspectionStep(): void {
+    this.skipInspectionStep();
+  }
+
+  get inspectionMinDateTime(): string {
+    return this.toDateTimeLocal(new Date());
+  }
+
+  private extractScheduledInspections(content: any): Array<{ id: number; startDate: string; endDate: string }> {
+    const list = Array.isArray(content)
+      ? content
+      : Array.isArray(content?.inspectionSlots)
+        ? content.inspectionSlots
+        : Array.isArray(content?.InspectionSlots)
+          ? content.InspectionSlots
+          : Array.isArray(content?.inspections)
+            ? content.inspections
+            : Array.isArray(content?.Inspections)
+              ? content.Inspections
+              : [];
+
+    return list.map((item: any) => ({
+      id: Number(item?.inspectionId ?? item?.InspectionId ?? item?.id ?? item?.Id ?? 0),
+      startDate: String(item?.startDate ?? item?.StartDate ?? ''),
+      endDate: String(item?.endDate ?? item?.EndDate ?? '')
+    }));
+  }
+
+  private toDateTimeLocal(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
   }
 
   private onMinRentalDurationOptionChange(value: string): void {

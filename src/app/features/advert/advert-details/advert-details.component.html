@@ -247,6 +247,41 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="details-block mt-8" *ngIf="hasScheduledInspections()">
+                    <h3 class="block-title">Inspections</h3>
+                    <p class="text-sm text-slate-500 mb-4">
+                        <ng-container *ngIf="isInspectionOwner()">
+                            These are the inspection times you scheduled for this advert.
+                        </ng-container>
+                        <ng-container *ngIf="!isInspectionOwner()">
+                            Pick an available time below and confirm to join the inspection.
+                        </ng-container>
+                    </p>
+
+                    <div class="inspection-slot-grid">
+                        <button
+                            type="button"
+                            *ngFor="let slot of inspectionSlots; let i = index"
+                            class="inspection-time-btn"
+                            [disabled]="isInspectionOwner()"
+                            [attr.aria-disabled]="isInspectionOwner()"
+                            [title]="isInspectionOwner() ? 'You created this advert' : 'Join this inspection'"
+                            (click)="openInspectionModalForSlot(i, $event)">
+                            <i class="mdi mdi-calendar-clock"></i>
+                            <span class="inspection-time-info">
+                                <strong>{{ formatInspectionDate(slot.startDate) }}</strong>
+                                <small>{{ formatInspectionRange(slot) }}</small>
+                            </span>
+                            <i class="mdi" [ngClass]="isInspectionOwner() ? 'mdi-lock-outline' : 'mdi-account-check-outline'"></i>
+                        </button>
+                    </div>
+
+                    <p class="inspection-owner-note" *ngIf="isInspectionOwner()">
+                        <i class="mdi mdi-information-outline"></i>
+                        As the advert owner you can view these slots but cannot join them.
+                    </p>
+                </div>
             </div>
 
             <div class="lg:col-span-4 md:col-span-5">
@@ -305,6 +340,23 @@
                             <p class="quick-action-note-applied" *ngIf="hasAppliedForCurrentAdvert">
                                 You already applied to this property.
                             </p>
+
+                            <a
+                                *ngIf="shouldShowInspectionScheduleButton()"
+                                [routerLink]="[]"
+                                (click)="openInspectionScheduleModal($event)"
+                                class="quick-action-card quick-action-card--inspection"
+                                [class.quick-action-card--inspection-locked]="!isInspectionScheduleClickable()"
+                                [attr.aria-disabled]="!isInspectionScheduleClickable()"
+                                title="View scheduled inspection times">
+                                <i class="mdi mdi-calendar-check-outline"></i>
+                                <span>
+                                    <strong>{{ getInspectionScheduleButtonLabel() }}</strong>
+                                    <small>{{ getInspectionScheduleButtonSubLabel() }}</small>
+                                </span>
+                                <i class="mdi mdi-chevron-right" *ngIf="isInspectionScheduleClickable()"></i>
+                                <i class="mdi mdi-lock-outline" *ngIf="!isInspectionScheduleClickable()"></i>
+                            </a>
 
                         </div>
 
@@ -480,4 +532,59 @@
         </div>
     </div>
 </section>
+
+<div class="inspection-modal-overlay" *ngIf="showInspectionScheduleModal" (click)="closeInspectionScheduleModal()">
+    <div class="inspection-modal-card" (click)="$event.stopPropagation()">
+        <div class="inspection-modal-head">
+            <div>
+                <p class="inspection-modal-eyebrow">Inspection Schedule</p>
+                <h3>Agree to an inspection time</h3>
+            </div>
+            <button type="button" class="inspection-modal-close" (click)="closeInspectionScheduleModal()" aria-label="Close">
+                <i class="mdi mdi-close"></i>
+            </button>
+        </div>
+
+        <div class="inspection-instruction">
+            <i class="mdi mdi-information-outline"></i>
+            <p>
+                Select one of the inspection times below and confirm to let the owner know you will attend.
+                Please arrive on time. If none of these times suit you, contact the owner directly.
+            </p>
+        </div>
+
+        <div class="inspection-slot-list">
+            <button
+                type="button"
+                class="inspection-slot"
+                *ngFor="let slot of inspectionSlots; let i = index"
+                [class.selected]="isInspectionSlotSelected(i)"
+                (click)="selectInspectionSlot(i)">
+                <span class="inspection-slot-radio">
+                    <i class="mdi" [ngClass]="isInspectionSlotSelected(i) ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'"></i>
+                </span>
+                <span class="inspection-slot-info">
+                    <strong>{{ formatInspectionDate(slot.startDate) }}</strong>
+                    <small>{{ formatInspectionRange(slot) }}</small>
+                </span>
+                <i class="mdi mdi-calendar-clock inspection-slot-icon"></i>
+            </button>
+        </div>
+
+        <p class="inspection-status success" *ngIf="inspectionConfirmMessage">{{ inspectionConfirmMessage }}</p>
+        <p class="inspection-status error" *ngIf="inspectionConfirmError">{{ inspectionConfirmError }}</p>
+
+        <div class="inspection-modal-actions">
+            <button type="button" class="secondary" (click)="closeInspectionScheduleModal()">Close</button>
+            <button
+                type="button"
+                class="primary"
+                [disabled]="isConfirmingInspection || selectedInspectionIndex === null"
+                (click)="confirmInspectionSlot()">
+                {{ isConfirmingInspection ? 'Confirming...' : 'Agree & Confirm' }}
+            </button>
+        </div>
+    </div>
+</div>
+
 <app-footer />

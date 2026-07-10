@@ -4,11 +4,20 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { AdvertService } from '../advert.service';
+import { JoinInspectionDto, RentalApplicationService } from '../../rental-application/rental-application.service';
+import { DialogService } from '../../../shared/services/dialog.service';
 import { tns } from 'tiny-slider/src/tiny-slider';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthLoginService } from '../../auth/auth.service';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
+
+interface InspectionSlot {
+  id: number;
+  advertId: number;
+  startDate: string;
+  endDate: string;
+}
 
 interface StreamingMediaItem {
   provider: StreamingProvider;
@@ -54,6 +63,13 @@ export class AdvertDetailsComponent {
   streamingMediaItems: StreamingMediaItem[] = [];
   hasAppliedForCurrentAdvert = false;
   isCheckingApplicationState = false;
+
+  inspectionSlots: InspectionSlot[] = [];
+  showInspectionScheduleModal = false;
+  selectedInspectionIndex: number | null = null;
+  isConfirmingInspection = false;
+  inspectionConfirmMessage = '';
+  inspectionConfirmError = '';
 
   readonly advertTypeLabels: Record<number, string> = {
     1: 'Rental',
@@ -124,6 +140,8 @@ export class AdvertDetailsComponent {
     private router: Router,
     private authService: AuthLoginService,
     private advertService: AdvertService,
+    private rentalApplicationService: RentalApplicationService,
+    private dialogService: DialogService,
     private sanitizer: DomSanitizer
   ) { }
 
@@ -143,9 +161,7 @@ export class AdvertDetailsComponent {
     }
 
     if (!this.authService.loggedIn()) {
-      if (typeof window !== 'undefined') {
-        window.alert('Please login to apply.');
-      }
+      this.dialogService.info('Please login to apply.', { title: 'Login required' });
       this.router.navigate(['/auth/login'], {
         queryParams: { returnUrl: this.router.url }
       });
@@ -183,6 +199,12 @@ export class AdvertDetailsComponent {
       this.relatedProperties = [];
       this.hasAppliedForCurrentAdvert = false;
       this.isCheckingApplicationState = false;
+      this.inspectionSlots = [];
+      this.showInspectionScheduleModal = false;
+      this.selectedInspectionIndex = null;
+      this.isConfirmingInspection = false;
+      this.inspectionConfirmMessage = '';
+      this.inspectionConfirmError = '';
       const id = params['id'];
       if (id) {
         this.getAdvert(id);
@@ -285,6 +307,24 @@ export class AdvertDetailsComponent {
     this.details.imageCount = this.details.imageCount > 0 ? this.details.imageCount : this.galleryImages.length;
     this.relatedProperties = this.buildRelatedProperties();
     this.streamingMediaItems = this.buildStreamingMediaItems(this.details.featuredVideoUrl);
+    this.inspectionSlots = this.mapInspectionSlots(ad);
+  }
+
+  private mapInspectionSlots(ad: any): InspectionSlot[] {
+    const raw = ad?.inspections ?? ad?.Inspections ?? ad?.property?.inspections ?? ad?.property?.Inspections ?? [];
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+
+    return raw
+      .map((item: any) => ({
+        id: this.toNumber(item?.id ?? item?.Id),
+        advertId: this.toNumber(item?.advertId ?? item?.AdvertId),
+        startDate: String(item?.startDate ?? item?.StartDate ?? '').trim(),
+        endDate: String(item?.endDate ?? item?.EndDate ?? '').trim()
+      }))
+      .filter((slot: InspectionSlot) => slot.startDate !== '' && !Number.isNaN(new Date(slot.startDate).getTime()))
+      .sort((a: InspectionSlot, b: InspectionSlot) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
   }
 
   private buildRelatedProperties(): Array<{ title: string; location: string; price: number; typeLabel: string; image?: string }> {
@@ -678,6 +718,157 @@ export class AdvertDetailsComponent {
 
   shouldShowScheduleInspectionButton(): boolean {
     return this.authService.loggedIn() && this.isAdvertOwner();
+  }
+
+  hasScheduledInspections(): boolean {
+    return this.inspectionSlots.length > 0;
+  }
+
+  shouldShowInspectionScheduleButton(): boolean {
+    return this.authService.loggedIn() && this.hasScheduledInspections();
+  }
+
+  isInspectionScheduleClickable(): boolean {
+    // The owner created the slots, so they only view them (not clickable).
+    return !this.isAdvertOwner();
+  }
+
+  getInspectionScheduleButtonLabel(): string {
+    const count = this.inspectionSlots.length;
+    return count === 1 ? '1 inspection time' : `${count} inspection times`;
+  }
+
+  getInspectionScheduleButtonSubLabel(): string {
+    return this.isInspectionScheduleClickable()
+      ? 'Tap to pick a time'
+      : 'You scheduled these slots';
+  }
+
+  openInspectionScheduleModal(event: Event): void {
+    event.preventDefault();
+
+    if (!this.shouldShowInspectionScheduleButton() || !this.isInspectionScheduleClickable()) {
+      return;
+    }
+
+    this.selectedInspectionIndex = this.inspectionSlots.length > 0 ? 0 : null;
+    this.inspectionConfirmMessage = '';
+    this.inspectionConfirmError = '';
+    this.showInspectionScheduleModal = true;
+  }
+
+  // True when the logged-in user created this advert (owner cannot join inspections).
+  isInspectionOwner(): boolean {
+    return this.isAdvertOwner();
+  }
+
+  // Non-owners can join a specific slot; opens the confirm modal preselected to it.
+  openInspectionModalForSlot(index: number, event: Event): void {
+    event.preventDefault();
+
+    if (!this.authService.loggedIn() || this.isAdvertOwner()) {
+      return;
+    }
+
+    if (index < 0 || index >= this.inspectionSlots.length) {
+      return;
+    }
+
+    this.selectedInspectionIndex = index;
+    this.inspectionConfirmMessage = '';
+    this.inspectionConfirmError = '';
+    this.showInspectionScheduleModal = true;
+  }
+
+  closeInspectionScheduleModal(): void {
+    this.showInspectionScheduleModal = false;
+    this.isConfirmingInspection = false;
+  }
+
+  selectInspectionSlot(index: number): void {
+    this.selectedInspectionIndex = index;
+    this.inspectionConfirmError = '';
+  }
+
+  isInspectionSlotSelected(index: number): boolean {
+    return this.selectedInspectionIndex === index;
+  }
+
+  confirmInspectionSlot(): void {
+    if (this.isConfirmingInspection) {
+      return;
+    }
+
+    if (this.selectedInspectionIndex === null || !this.inspectionSlots[this.selectedInspectionIndex]) {
+      this.inspectionConfirmError = 'Please select an inspection time to continue.';
+      return;
+    }
+
+    const slot = this.inspectionSlots[this.selectedInspectionIndex];
+    if (!slot || slot.id <= 0) {
+      this.inspectionConfirmError = 'Unable to identify this inspection time. Please refresh and try again.';
+      return;
+    }
+
+    const advertId = slot.advertId > 0 ? slot.advertId : this.toNumber(this.details?.listingId);
+    if (advertId <= 0) {
+      this.inspectionConfirmError = 'Unable to identify this advert. Please refresh and try again.';
+      return;
+    }
+
+    const payload: JoinInspectionDto = {
+      InspectionId: slot.id,
+      AdvertId: advertId
+    };
+
+    this.isConfirmingInspection = true;
+    this.inspectionConfirmError = '';
+    this.inspectionConfirmMessage = '';
+
+    this.rentalApplicationService.joinInspection(payload).subscribe({
+      next: () => {
+        this.isConfirmingInspection = false;
+        this.inspectionConfirmMessage = 'You have agreed to this inspection time. The owner will be notified.';
+      },
+      error: (error) => {
+        this.isConfirmingInspection = false;
+        this.inspectionConfirmError = String(
+          error?.error?.responseBody?.description?.[0]
+          ?? error?.error?.message
+          ?? 'Failed to confirm inspection time. Please try again.'
+        ).trim();
+      }
+    });
+  }
+
+  formatInspectionDate(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return 'N/A';
+    }
+    return date.toLocaleDateString('en-GB', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit'
+    });
+  }
+
+  formatInspectionTime(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    return date.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  formatInspectionRange(slot: InspectionSlot): string {
+    const start = this.formatInspectionTime(slot.startDate);
+    const end = slot.endDate ? this.formatInspectionTime(slot.endDate) : '';
+    return end ? `${start} - ${end}` : start;
   }
 
   private isAdvertOwner(): boolean {

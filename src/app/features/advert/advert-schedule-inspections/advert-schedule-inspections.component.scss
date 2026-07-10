@@ -30,7 +30,7 @@
 
   .eyebrow {
     margin: 0;
-    color: #2563eb;
+    color: #103e7b;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     font-size: 0.7rem;
@@ -109,6 +109,54 @@
 :host ::ng-deep .fc-event.inspection-event {
   background: #16a34a;
   border: 1px solid #15803d;
+}
+
+:host ::ng-deep .inspection-event-content {
+  position: relative;
+  padding-right: 16px;
+}
+
+:host ::ng-deep .inspection-event-body {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+:host ::ng-deep .inspection-event-time {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+:host ::ng-deep .inspection-event-title {
+  font-size: 0.75rem;
+}
+
+:host ::ng-deep .inspection-event-cancel {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #ef4444;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  border-radius: 9999px;
+
+  i {
+    font-size: 16px;
+    background: #ffffff;
+    border-radius: 9999px;
+  }
+
+  &:hover i {
+    color: #b91c1c;
+  }
 }
 
 .status {

@@ -1,0 +1,43 @@
+@if (state(); as dialog) {
+  <div
+    class="app-dialog-overlay"
+    role="presentation"
+    (click)="onOverlayClick()">
+    <div
+      class="app-dialog-card"
+      [class.error]="dialog.type === 'error'"
+      [class.info]="dialog.type === 'info'"
+      [class.warning]="dialog.type === 'warning'"
+      [class.success]="dialog.type === 'success'"
+      [class.confirm]="dialog.type === 'confirm'"
+      role="alertdialog"
+      aria-modal="true"
+      [attr.aria-label]="dialog.title"
+      (click)="$event.stopPropagation()">
+
+      <div class="app-dialog-icon">
+        <i class="mdi" [ngClass]="icon()"></i>
+      </div>
+
+      <h3 class="app-dialog-title">{{ dialog.title }}</h3>
+      <p class="app-dialog-message">{{ dialog.message }}</p>
+
+      <div class="app-dialog-actions">
+        <button
+          *ngIf="dialog.showCancel"
+          type="button"
+          class="app-dialog-btn secondary"
+          (click)="onCancel()">
+          {{ dialog.cancelText }}
+        </button>
+        <button
+          type="button"
+          class="app-dialog-btn primary"
+          (click)="onConfirm()"
+          autofocus>
+          {{ dialog.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

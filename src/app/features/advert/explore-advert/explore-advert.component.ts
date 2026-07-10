@@ -356,11 +356,24 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   selectPropertyType(value?: number): void {
     if (!value) {
+      if (this.filters.PropertyType === undefined) {
+        return;
+      }
       delete this.filters.PropertyType;
+      this.applyFilters();
       return;
     }
 
-    this.filters.PropertyType = Number(value);
+    const numericValue = Number(value);
+
+    if (this.filters.PropertyType === numericValue) {
+      // Clicking the already-selected type again deselects it.
+      delete this.filters.PropertyType;
+    } else {
+      this.filters.PropertyType = numericValue;
+    }
+
+    this.applyFilters();
   }
 
   isPropertyTypeSelected(value: number): boolean {

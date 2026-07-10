@@ -3,9 +3,11 @@ import { Component } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { UserService } from '../../user-profile/user.service';
+import { DialogService } from '../../../shared/services/dialog.service';
 import {
   AddRentalApplicationDto,
   InvitedRentalApplicationUserDto,
@@ -37,7 +39,9 @@ export class RentalApplicationFormComponent {
     private route: ActivatedRoute,
     private router: Router,
     private rentalApplicationService: RentalApplicationService,
-    private userService: UserService
+    private userService: UserService,
+    private dialogService: DialogService,
+    private toastr: ToastrService
   ) {
     this.form = this.fb.group({
       generalStatement: ['', [Validators.maxLength(1000)]],
@@ -59,8 +63,9 @@ export class RentalApplicationFormComponent {
       this.isAttachMode = params.get('attachMode') === '1';
 
       if (this.advertId <= 0) {
-        window.alert('Invalid advert selected for rental application.');
-        this.router.navigate(['/advert/explore']);
+        this.dialogService.error('Invalid advert selected for rental application.').then(() => {
+          this.router.navigate(['/advert/explore']);
+        });
         return;
       }
 
@@ -97,7 +102,7 @@ export class RentalApplicationFormComponent {
     const inviteMobile = String(this.form.value.inviteMobile ?? '').trim();
 
     if (!inviteEmail && !inviteMobile) {
-      window.alert('Enter tenant email or mobile before sending invitation.');
+      this.toastr.warning('Enter tenant email or mobile before sending invitation.');
       return;
     }
 
@@ -130,7 +135,7 @@ export class RentalApplicationFormComponent {
 
   private attachRenterProfile(): void {
     if (!this.invitationCode) {
-      window.alert('Invitation code is missing. Please reopen the verification link.');
+      this.dialogService.error('Invitation code is missing. Please reopen the verification link.');
       return;
     }
 
@@ -142,7 +147,7 @@ export class RentalApplicationFormComponent {
         next: (renterProfileId) => {
           if (!renterProfileId) {
             this.isSubmitting = false;
-            window.alert('Renter profile not found. Please complete your renter profile first.');
+            this.dialogService.warning('Renter profile not found. Please complete your renter profile first.');
             return;
           }
 
@@ -156,7 +161,7 @@ export class RentalApplicationFormComponent {
           this.rentalApplicationService.joinRentalApplication(payload).subscribe({
             next: () => {
               this.isSubmitting = false;
-              window.alert('Renter profile attached successfully.');
+              this.toastr.success('Renter profile attached successfully.');
               this.router.navigate(['/user-profile/applications']);
             },
             error: (err) => {
@@ -164,13 +169,13 @@ export class RentalApplicationFormComponent {
               const message = String(
                 err?.error?.responseBody?.description || err?.error?.message || 'Failed to attach renter profile.'
               );
-              window.alert(message);
+              this.dialogService.error(message);
             }
           });
         },
         error: () => {
           this.isSubmitting = false;
-          window.alert('Failed to load renter profile. Please try again.');
+          this.dialogService.error('Failed to load renter profile. Please try again.');
         }
       });
   }
@@ -213,7 +218,7 @@ export class RentalApplicationFormComponent {
         const message = String(
           err?.error?.responseBody?.description || err?.error?.message || 'Failed to load rental application.'
         );
-        window.alert(message);
+        this.dialogService.error(message);
       }
     });
   }
@@ -268,12 +273,12 @@ export class RentalApplicationFormComponent {
         this.isSubmitting = false;
         this.isEditMode = true;
 
-        window.alert('Rental application saved successfully.');
+        this.toastr.success('Rental application saved successfully.');
       },
       error: (err) => {
         this.isSubmitting = false;
         const message = String(err?.error?.responseBody?.description || err?.error?.message || 'Failed to save rental application.');
-        window.alert(message);
+        this.dialogService.error(message);
       }
     });
   }

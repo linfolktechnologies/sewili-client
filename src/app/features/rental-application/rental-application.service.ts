@@ -26,6 +26,11 @@ export interface JoinRentalApplicationDto {
   RenterProfileId?: number | null;
 }
 
+export interface JoinInspectionDto {
+  InspectionId: number;
+  AdvertId: number;
+}
+
 export interface RentalApplicationDto {
   id: number;
   advertId: number;
@@ -85,6 +90,10 @@ export class RentalApplicationService {
 
   joinRentalApplication(payload: JoinRentalApplicationDto): Observable<ResponseModel> {
     return this.http.post<ResponseModel>(this.baseUrl + 'joinRentalApplication', payload);
+  }
+
+  joinInspection(payload: JoinInspectionDto): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'joinInspection', payload);
   }
 
   verifyInvitation(invitationCode: string): Observable<ResponseModel> {

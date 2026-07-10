@@ -7,6 +7,7 @@ import { PropertySearchRequest } from '../extensions/property.search.request';
 import { RequestModel } from '../../../shared/models/request.model';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { RouterLink } from '@angular/router';
+import { DialogService } from '../../../shared/services/dialog.service';
 
 @Component({
   selector: 'app-grid',
@@ -34,7 +35,7 @@ export class ExplorePropertyComponent implements OnInit {
 
   readonly fallbackImages = Array.from({ length: 12 }, (_, i) => `/assets/images/property/${i + 1}.jpg`);
 
-  constructor(private propertyService: PropertyService) {
+  constructor(private propertyService: PropertyService, private dialogService: DialogService) {
 
   }
   ngOnInit(): void {
@@ -69,7 +70,7 @@ export class ExplorePropertyComponent implements OnInit {
       error: (err) => {
         this.isLoading = false;
         console.error("Error fetching properties:", err);
-        alert("An error occurred while fetching properties. Please try again.");
+        this.dialogService.error('An error occurred while fetching properties. Please try again.');
       },
     });
   }
