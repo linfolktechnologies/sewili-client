@@ -6,6 +6,8 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { AuthLoginService } from '../../../features/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
+import { FacebookLoginProvider, GoogleSigninButtonModule, SocialAuthService, SocialUser } from '@abacritt/angularx-social-login';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-auth-signup',
@@ -13,7 +15,8 @@ import { Router } from '@angular/router';
   imports: [
     CommonModule,
     RouterLink,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    GoogleSigninButtonModule
   ],
   templateUrl: './auth-signup.component.html',
   styleUrl: './auth-signup.component.scss'
@@ -24,14 +27,18 @@ export class AuthSignupComponent implements
   signupForm!: FormGroup;
   currentStep = 1;
   isSubmitting = false;
+  isSocialSubmit = false;
   returnUrl = '';
+  private handledSocialUserKey: string | null = null;
+  private awaitingGoogleAuth = false;
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthLoginService,
     private toastr: ToastrService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private socialAuthService: SocialAuthService
   ) {}
 
   ngOnInit(): void {
@@ -64,6 +71,24 @@ export class AuthSignupComponent implements
     });
 
     this.applyRoleRules();
+
+    this.socialAuthService.authState.subscribe((user) => {
+      if (!user || String(user.provider || '').toUpperCase() !== 'GOOGLE') {
+        return;
+      }
+
+      if (!this.awaitingGoogleAuth) {
+        return;
+      }
+
+      const userKey = `${user.provider}:${user.id}:${user.idToken || user.authToken || ''}`;
+      if (this.handledSocialUserKey === userKey) {
+        return;
+      }
+
+      this.handledSocialUserKey = userKey;
+      this.handleSocialUser(user, 'Google');
+    });
   }
 
   ngAfterViewInit() {
@@ -159,6 +184,129 @@ export class AuthSignupComponent implements
         this.isSubmitting = false;
       },
     });
+  }
+
+  socialSignIn(socialPlatform: string): void {
+    let socialPlatformProvider = '';
+    let provider = '';
+
+    if (socialPlatform === 'facebook') {
+      if (!environment.facebookAppId) {
+        this.toastr.error('Facebook login is not configured yet.');
+        return;
+      }
+      socialPlatformProvider = FacebookLoginProvider.PROVIDER_ID;
+      provider = 'Facebook';
+    } else if (socialPlatform === 'google') {
+      this.isSocialSubmit = true;
+      this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+      this.awaitingGoogleAuth = true;
+      this.handledSocialUserKey = null;
+      return;
+    }
+
+    if (!socialPlatformProvider) {
+      return;
+    }
+
+    this.isSocialSubmit = true;
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+
+    this.socialAuthService.signIn(socialPlatformProvider)
+      .then((userData: SocialUser) => {
+        this.handleSocialUser(userData, provider as 'Facebook');
+      })
+      .catch((error) => {
+        console.error('Social sign-in failed:', error);
+        this.toastr.error('Social login was cancelled or failed. Check browser console for details.');
+        this.isSocialSubmit = false;
+        this.awaitingGoogleAuth = false;
+      });
+  }
+
+  handleGoogleButtonClick(): void {
+    this.isSocialSubmit = true;
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+    this.awaitingGoogleAuth = true;
+    this.handledSocialUserKey = null;
+  }
+
+  private handleSocialUser(userData: SocialUser, provider: 'Google' | 'Facebook'): void {
+    const socialName = String(userData.name || '').trim();
+    const [firstName, ...lastNameParts] = socialName.split(' ').filter(Boolean);
+    const idToken = String(userData.idToken || userData.authToken || '').trim();
+
+    if (!idToken) {
+      this.toastr.error('Unable to get social login token. Please try again.');
+      this.isSocialSubmit = false;
+      this.awaitingGoogleAuth = false;
+      return;
+    }
+
+    this.isSocialSubmit = true;
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+
+    this.authService.socialLogin({
+      idToken,
+      provider,
+      email: String(userData.email || '').trim(),
+      name: socialName,
+      firstName: firstName || '',
+      lastName: lastNameParts.join(' '),
+      image: String(userData.photoUrl || '').trim(),
+    }).subscribe({
+      next: (response) => {
+        if (response?.isNewUser && response?.setPasswordToken) {
+          const fallbackUsername = this.buildFallbackUsername(
+            String(userData.email || '').trim(),
+            socialName
+          );
+
+          this.authService.setPendingSocialUserProfile({
+            username: fallbackUsername,
+            email: String(userData.email || '').trim(),
+            firstName: firstName || '',
+            lastName: lastNameParts.join(' '),
+            name: socialName,
+            provider,
+          });
+
+          this.router.navigate(['/auth-social-set-password'], {
+            queryParams: {
+              token: response.setPasswordToken,
+              returnUrl: this.returnUrl || null,
+            },
+          });
+          return;
+        }
+
+        this.toastr.success('Login success!');
+      },
+      error: (error) => {
+        console.error('SocialLogin API failed:', error);
+        this.toastr.error('Social login failed.');
+        this.isSocialSubmit = false;
+        this.awaitingGoogleAuth = false;
+      },
+      complete: () => {
+        this.isSocialSubmit = false;
+        this.awaitingGoogleAuth = false;
+      },
+    });
+  }
+
+  private buildFallbackUsername(email: string, fullName: string): string {
+    const emailPrefix = String(email || '').split('@')[0]?.trim();
+    if (emailPrefix) {
+      return emailPrefix;
+    }
+
+    const fromName = String(fullName || '').toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+    if (fromName) {
+      return fromName;
+    }
+
+    return `user${Date.now()}`;
   }
 
   private canMoveNext(): boolean {

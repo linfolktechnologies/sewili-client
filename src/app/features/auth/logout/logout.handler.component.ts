@@ -2,6 +2,7 @@ import { Component, OnInit } from "@angular/core";
 import { AuthLoginService } from "../auth.service";
 import { Router } from "@angular/router";
 import { finalize } from 'rxjs';
+import { SocialAuthService } from '@abacritt/angularx-social-login';
 
 @Component({
   standalone: true,
@@ -10,7 +11,11 @@ import { finalize } from 'rxjs';
   imports: [],
 })
 export class LogoutHandlerComponent implements OnInit {
-  constructor(private authService: AuthLoginService, private router: Router) {}
+  constructor(
+    private authService: AuthLoginService,
+    private router: Router,
+    private socialAuthService: SocialAuthService
+  ) {}
 
   ngOnInit(): void {
     this.authService
@@ -18,6 +23,7 @@ export class LogoutHandlerComponent implements OnInit {
       .pipe(
         finalize(() => {
           this.authService.clearClientAuthState();
+          this.socialAuthService.signOut(true).catch(() => {});
           this.router.navigate(['/auth/login'], { replaceUrl: true });
         })
       )

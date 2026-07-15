@@ -13,6 +13,32 @@ import { Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { IpServiceService } from '../../shared/common/ip-service';
 
+export interface SocialLoginRequest {
+  idToken: string;
+  provider: 'Google' | 'Facebook';
+  email: string;
+  name: string;
+  firstName?: string;
+  lastName?: string;
+  image?: string;
+}
+
+export interface SocialLoginResponse {
+  isNewUser?: boolean | string;
+  setPasswordToken?: string;
+  isLoggedIn?: boolean;
+  [key: string]: any;
+}
+
+export interface PendingSocialUserProfile {
+  username?: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  provider?: 'Google' | 'Facebook';
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -26,6 +52,7 @@ export class AuthLoginService {
   private readonly forceLoggedOutStorageKey = 'auth_forced_logged_out';
   private readonly postLoginRedirectStorageKey = 'post_login_redirect_url';
   private readonly rentalApplicationsStorageKey = 'rentalApplications';
+  private readonly pendingSocialUserProfileStorageKey = 'pending_social_user_profile';
   constructor(
     private http: HttpClient,
     private httpBackend: HttpBackend,
@@ -49,96 +76,145 @@ export class AuthLoginService {
       .post(this.baseUrl + 'loginKC', model, { withCredentials: true })
       .pipe(
         map((response: any) => {
-          if (response) {
-            const user = response.user;
-            if (response.isLoggedIn == true) {
-              //window.isLoggedIn = true;
-              if (isPlatformBrowser(this.platformId)) {
-                localStorage.setItem('isLoggedIn', 'true');
-                sessionStorage.setItem('isLoggedIn', 'true');
-                this.markForcedLoggedOut(false);
-
-                const accessToken = String(
-                  response.accessToken ?? response.token ?? response.id_token ?? ''
-                ).trim();
-                if (accessToken) {
-                  localStorage.setItem('token', accessToken);
-                  sessionStorage.setItem('token', accessToken);
-                }
-              }
-              const loginRoles = this.extractRolesFromLoginResponse(response);
-              this.setRoles(loginRoles);
-
-              if (user) {
-                //localStorage.setItem("token", response.token);
-                // this.decodedToken = this.jwtHelperService.decodeToken(
-                //   response.token
-                // );
-                //sessionStorage.setItem("id", this.decodedToken.nameid);
-                //localStorage.setItem("nameid", this.decodedToken.nameid);
-                if (isPlatformBrowser(this.platformId)) {
-                  const firstName = String(user.firstName ?? user.given_name ?? '').trim();
-                  const lastName = String(user.lastName ?? user.family_name ?? '').trim();
-                  const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
-                  const userName = String(user.userName ?? user.username ?? '').trim();
-                  const email = String(user.email ?? user.emailAddress ?? '').trim();
-                  const phone = String(user.phoneNumber ?? user.phone ?? '').trim();
-                  const avatar = String(user.profileImage ?? user.image ?? user.picture ?? '').trim();
-
-                  localStorage.setItem('documentId', String(user.documentId ?? ''));
-                  localStorage.setItem('userName', userName);
-                  localStorage.setItem('userImage', avatar);
-                  localStorage.setItem('firstName', firstName);
-                  localStorage.setItem('lastName', lastName);
-                  localStorage.setItem('fullName', fullName || firstName || userName);
-                  localStorage.setItem('email', email);
-                  localStorage.setItem('phone', phone);
-                  localStorage.setItem('authUser', JSON.stringify(user));
-                  const rentalApplications = response.rentalApplications ?? user.rentalApplications ?? [];
-                  localStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
-                  sessionStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
-                  localStorage.setItem(
-                    'isFirstTimeLogin',
-                    String(user.isFirstTimeLogin ?? false)
-                  );
-                }
-
-                //localStorage.setItem('Languages', user.Languages);
-                // localStorage.setItem(
-                //   'preferredLanguage',
-                //   this.commonService.GetLanguageString(
-                //     parseInt(user.preferredLanguage)
-                //   )
-                // ),
-                //   localStorage.setItem(
-                //     'UserLanguages',
-                //     user.userLanguages
-                //       .map((language: { languageId: any }) => language.languageId)
-                //       .join(', ')
-                //   );
-                //localStorage.setItem('userData', response.cart.id);
-                // localStorage.setItem(
-                //   'cartCount',
-                //   response.cart.cartItems == null
-                //     ? 0
-                //     : response.cart.cartItems.length
-                // );
-                //this.signalRService.createHubConnection(response.token);
-              }
-              this.emitAuthStateChanged(true);
-              const redirectUrl = this.consumePostLoginRedirectUrl() || '/home';
-              this.router.navigateByUrl(redirectUrl);
-            } else if (model.token != null) {
-              if (isPlatformBrowser(this.platformId)) {
-                localStorage.setItem('RegisterInfo', JSON.stringify(model));
-              }
-              (<any>this.router).navigate(['/userinfo']);
-            }
-
-            //this.emitCartInfo();
-          }
+          this.handleLoginResponse(response, model);
+          return response;
         })
       );
+  }
+
+  socialLogin(model: SocialLoginRequest): Observable<SocialLoginResponse> {
+    return this.http
+      .post<SocialLoginResponse>(this.baseUrl + 'SocialLogin', model, { withCredentials: true })
+      .pipe(
+        map((response: SocialLoginResponse) => {
+          const normalizedIsNewUser = this.normalizeBooleanLike(response?.isNewUser);
+          const normalizedResponse: SocialLoginResponse = {
+            ...(response || {}),
+            isNewUser: normalizedIsNewUser,
+          };
+
+          if (normalizedIsNewUser === false) {
+            this.handleLoginResponse(normalizedResponse, null);
+          }
+
+          return normalizedResponse;
+        })
+      );
+  }
+
+  setPassword(model: {
+    setPasswordToken: string;
+    newPassword: string;
+    username?: string;
+    email?: string;
+    firstName?: string;
+    lastName?: string;
+    name?: string;
+    provider?: 'Google' | 'Facebook';
+  }): Observable<any> {
+    return this.http.post(this.baseUrl + 'setPassword', model, { withCredentials: true });
+  }
+
+  setPendingSocialUserProfile(profile: PendingSocialUserProfile | null | undefined): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    if (!profile) {
+      sessionStorage.removeItem(this.pendingSocialUserProfileStorageKey);
+      return;
+    }
+
+    sessionStorage.setItem(this.pendingSocialUserProfileStorageKey, JSON.stringify(profile));
+  }
+
+  getPendingSocialUserProfile(): PendingSocialUserProfile | null {
+    if (!isPlatformBrowser(this.platformId)) {
+      return null;
+    }
+
+    const raw = sessionStorage.getItem(this.pendingSocialUserProfileStorageKey);
+    if (!raw) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  clearPendingSocialUserProfile(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    sessionStorage.removeItem(this.pendingSocialUserProfileStorageKey);
+  }
+
+  private handleLoginResponse(response: any, model: any): void {
+    if (!response) {
+      return;
+    }
+
+    const user = response.user;
+    if (response.isLoggedIn == true) {
+      if (isPlatformBrowser(this.platformId)) {
+        localStorage.setItem('isLoggedIn', 'true');
+        sessionStorage.setItem('isLoggedIn', 'true');
+        this.markForcedLoggedOut(false);
+
+        const accessToken = String(
+          response.accessToken ?? response.token ?? response.id_token ?? ''
+        ).trim();
+        if (accessToken) {
+          localStorage.setItem('token', accessToken);
+          sessionStorage.setItem('token', accessToken);
+        }
+      }
+
+      const loginRoles = this.extractRolesFromLoginResponse(response);
+      this.setRoles(loginRoles);
+
+      if (user && isPlatformBrowser(this.platformId)) {
+        const firstName = String(user.firstName ?? user.given_name ?? '').trim();
+        const lastName = String(user.lastName ?? user.family_name ?? '').trim();
+        const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
+        const userName = String(user.userName ?? user.username ?? '').trim();
+        const email = String(user.email ?? user.emailAddress ?? '').trim();
+        const phone = String(user.phoneNumber ?? user.phone ?? '').trim();
+        const avatar = String(user.profileImage ?? user.image ?? user.picture ?? '').trim();
+
+        localStorage.setItem('documentId', String(user.documentId ?? ''));
+        localStorage.setItem('userName', userName);
+        localStorage.setItem('userImage', avatar);
+        localStorage.setItem('firstName', firstName);
+        localStorage.setItem('lastName', lastName);
+        localStorage.setItem('fullName', fullName || firstName || userName);
+        localStorage.setItem('email', email);
+        localStorage.setItem('phone', phone);
+        localStorage.setItem('authUser', JSON.stringify(user));
+
+        const rentalApplications = response.rentalApplications ?? user.rentalApplications ?? [];
+        localStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
+        sessionStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
+        localStorage.setItem('isFirstTimeLogin', String(user.isFirstTimeLogin ?? false));
+      }
+
+      this.emitAuthStateChanged(true);
+      const redirectUrl = this.consumePostLoginRedirectUrl() || '/home';
+      this.router.navigateByUrl(redirectUrl);
+      return;
+    }
+
+    if (model?.token != null) {
+      if (isPlatformBrowser(this.platformId)) {
+        localStorage.setItem('RegisterInfo', JSON.stringify(model));
+      }
+      (<any>this.router).navigate(['/userinfo']);
+    }
   }
 
   register(model: any) {
@@ -423,6 +499,23 @@ export class AuthLoginService {
     }
 
     return String(currentData ?? '').toLowerCase() === 'true';
+  }
+
+  private normalizeBooleanLike(value: unknown): boolean | undefined {
+    if (typeof value === 'boolean') {
+      return value;
+    }
+
+    const normalized = String(value ?? '').trim().toLowerCase();
+    if (normalized === 'true') {
+      return true;
+    }
+
+    if (normalized === 'false') {
+      return false;
+    }
+
+    return undefined;
   }
 
   private clearBrowserCookies(): void {

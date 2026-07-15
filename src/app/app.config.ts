@@ -1,5 +1,5 @@
 import { ApplicationConfig, importProvidersFrom } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { PreloadAllModules, provideRouter, withPreloading } from '@angular/router';
 import { routes } from './app.routes';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -7,6 +7,8 @@ import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptors, withInterceptor
 import { httpAuthInterceptor } from './core/interceptors/http.interceptor';
 import { provideToastr, ToastrService } from 'ngx-toastr';
 import {
+  FacebookLoginProvider,
+  GoogleSigninButtonModule,
   GoogleLoginProvider,
   SocialAuthService,
   SocialAuthServiceConfig,
@@ -20,6 +22,7 @@ import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { TokenInterceptor } from './shared/interceptors/token.interceptor';
 import { WithCredentialsInterceptor } from './core/interceptors/with.credentials.interceptor';
 import { tokenInterceptor } from './core/interceptors/token.interceptor';
+import { environment } from '../environments/environment';
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
@@ -34,7 +37,7 @@ export const appConfig: ApplicationConfig = {
       progressBar: true,
     }),
     provideAnimations(), 
-    provideRouter(routes),
+    provideRouter(routes, withPreloading(PreloadAllModules)),
     {
       provide: 'SocialAuthServiceConfig',
       useValue: {
@@ -43,13 +46,24 @@ export const appConfig: ApplicationConfig = {
           {
             id: GoogleLoginProvider.PROVIDER_ID,
             provider: new GoogleLoginProvider(
-              '286802370442-9mb7223chsh0hb3rt6jkp533kv9f7erh.apps.googleusercontent.com',
+              environment.googleClientId,
               {
                 oneTapEnabled: false,
               }
             ),
-          }
+          },
+          ...(environment.facebookAppId
+            ? [
+                {
+                  id: FacebookLoginProvider.PROVIDER_ID,
+                  provider: new FacebookLoginProvider(environment.facebookAppId),
+                },
+              ]
+            : []),
         ],
+        onError: (err) => {
+          console.error('Social auth provider error:', err);
+        },
       } as SocialAuthServiceConfig,
     },
     {
@@ -57,7 +71,7 @@ export const appConfig: ApplicationConfig = {
         useClass: TokenInterceptor,
         multi: true
     },
-    importProvidersFrom(SocialLoginModule),
+    importProvidersFrom(SocialLoginModule, GoogleSigninButtonModule),
     // Include all other services you use
     CommonService,
     GlobalService,

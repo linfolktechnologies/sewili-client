@@ -12,16 +12,19 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   FacebookLoginProvider,
-  GoogleLoginProvider,
+  GoogleSigninButtonModule,
   SocialAuthService,
+  SocialUser,
 } from '@abacritt/angularx-social-login';
 import { ToastrService } from 'ngx-toastr';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
   imports: [
     CommonModule,ReactiveFormsModule,
+    GoogleSigninButtonModule,
     RouterLink
   ],
   styleUrls: ['./login.component.css'],
@@ -34,9 +37,12 @@ export class LoginComponent implements OnInit {
   requestedUser!: User;
   socialModel!: SocialLoginModel;
   isSubmit = false;
+  isSocialSubmit = false;
   date: any;
   returnUrl = '';
-  private subscription!: Subscription;
+  private subscription = new Subscription();
+  private handledSocialUserKey: string | null = null;
+  private awaitingGoogleAuth = false;
   constructor(
     private authService: AuthLoginService,
     private toastr: ToastrService,
@@ -64,6 +70,26 @@ export class LoginComponent implements OnInit {
       username: ['', Validators.required],
       password: ['', Validators.required],
     });
+
+    this.subscription.add(
+      this.socialAuthService.authState.subscribe((user) => {
+        if (!user || String(user.provider || '').toUpperCase() !== 'GOOGLE') {
+          return;
+        }
+
+        if (!this.awaitingGoogleAuth) {
+          return;
+        }
+
+        const userKey = `${user.provider}:${user.id}:${user.idToken || user.authToken || ''}`;
+        if (this.handledSocialUserKey === userKey) {
+          return;
+        }
+
+        this.handledSocialUserKey = userKey;
+        this.handleSocialUser(user, 'Google');
+      })
+    );
   }
 
   // loginWithCaptcha(): void {
@@ -101,9 +127,7 @@ export class LoginComponent implements OnInit {
   }
 
   public ngOnDestroy() {
-    if (this.subscription) {
-      this.subscription.unsubscribe();
-    }
+    this.subscription.unsubscribe();
   }
   loggedIn() {
     return this.authService.loggedIn();
@@ -135,28 +159,126 @@ export class LoginComponent implements OnInit {
 
   socialSignIn(socialPlatform: string) {
     let socialPlatformProvider = '';
+    let provider = '';
+
     if (socialPlatform === 'facebook') {
+      if (!environment.facebookAppId) {
+        this.toastr.error('Facebook login is not configured yet.');
+        return;
+      }
       socialPlatformProvider = FacebookLoginProvider.PROVIDER_ID;
+      provider = 'Facebook';
     } else if (socialPlatform === 'google') {
-      socialPlatformProvider = GoogleLoginProvider.PROVIDER_ID;
+      this.isSocialSubmit = true;
+      this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+      this.awaitingGoogleAuth = true;
+      this.handledSocialUserKey = null;
+      return;
     }
+
+    if (!socialPlatformProvider) {
+      return;
+    }
+
+    this.isSocialSubmit = true;
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+
     this.socialAuthService
       .signIn(socialPlatformProvider)
-      .then((userData: any) => {
-        const socialModel: any = {
-          token: userData.authToken,
-          firstname: userData.name.split(' ')[0],
-          lastname: userData.name.split(' ')[1],
-          provider: userData.provider,
-          name: userData.name,
-          email: userData.email,
-          password: this.generatePassword(),
-          job: '',
-          image: userData.photoUrl,
-          idToken: userData.idToken,
-        };
-        this.customLogin(socialModel);
+      .then((userData: SocialUser) => {
+        this.handleSocialUser(userData, provider as 'Facebook');
+      })
+      .catch((error) => {
+        console.error('Social sign-in failed:', error);
+        this.toastr.error('Social login was cancelled or failed. Check browser console for details.');
+        this.isSocialSubmit = false;
+        this.awaitingGoogleAuth = false;
       });
+  }
+
+  handleGoogleButtonClick(): void {
+    this.isSocialSubmit = true;
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+    this.awaitingGoogleAuth = true;
+    this.handledSocialUserKey = null;
+  }
+
+  private handleSocialUser(userData: SocialUser, provider: 'Google' | 'Facebook'): void {
+    const socialName = String(userData.name || '').trim();
+    const [firstName, ...lastNameParts] = socialName.split(' ').filter(Boolean);
+    const idToken = String(userData.idToken || userData.authToken || '').trim();
+
+    if (!idToken) {
+      this.toastr.error('Unable to get social login token. Please try again.');
+      this.isSocialSubmit = false;
+      this.awaitingGoogleAuth = false;
+      return;
+    }
+
+    this.isSocialSubmit = true;
+    this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
+
+    this.authService.socialLogin({
+      idToken,
+      provider,
+      email: String(userData.email || '').trim(),
+      name: socialName,
+      firstName: firstName || '',
+      lastName: lastNameParts.join(' '),
+      image: String(userData.photoUrl || '').trim(),
+    }).subscribe({
+      next: (response) => {
+        if (response?.isNewUser && response?.setPasswordToken) {
+          const fallbackUsername = this.buildFallbackUsername(
+            String(userData.email || '').trim(),
+            socialName
+          );
+
+          this.authService.setPendingSocialUserProfile({
+            username: fallbackUsername,
+            email: String(userData.email || '').trim(),
+            firstName: firstName || '',
+            lastName: lastNameParts.join(' '),
+            name: socialName,
+            provider,
+          });
+
+          this.router.navigate(['/auth-social-set-password'], {
+            queryParams: {
+              token: response.setPasswordToken,
+              returnUrl: this.returnUrl || null,
+            },
+          });
+          return;
+        }
+
+        this.toastr.success('Login success!');
+      },
+      error: (error) => {
+        console.error('SocialLogin API failed:', error);
+        this.toastr.error('Social login failed.');
+        this.isSocialSubmit = false;
+        this.awaitingGoogleAuth = false;
+      },
+      complete: () => {
+        this.isSocialSubmit = false;
+        this.awaitingGoogleAuth = false;
+      },
+    });
+  }
+
+  private buildFallbackUsername(email: string, fullName: string): string {
+    const emailPrefix = String(email || '').split('@')[0]?.trim();
+    if (emailPrefix) {
+      return emailPrefix;
+    }
+
+    const fromName = String(fullName || '').toLowerCase().replace(/[^a-z0-9]/g, '').trim();
+    if (fromName) {
+      return fromName;
+    }
+
+    return `user${Date.now()}`;
   }
 
   customLogin(model: any) {

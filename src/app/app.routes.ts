@@ -17,6 +17,7 @@ import { AuthSignupComponent } from './pages/auth/auth-signup/auth-signup.compon
 import { AuthRePasswordComponent } from './pages/auth/auth-re-password/auth-re-password.component';
 import { AuthEnterResetcodeComponent } from './pages/auth/auth-enter-resetcode/auth-enter-resetcode.component';
 import { AuthPasswordRecoveryComponent } from './pages/auth/auth-password-recovery/auth-password-recovery.component';
+import { AuthSocialSetPasswordComponent } from './pages/auth/auth-social-set-password/auth-social-set-password.component';
 import { TermsComponent } from './pages/utility/terms/terms.component';
 import { PrivacyComponent } from './pages/utility/privacy/privacy.component';
 import { BlogsComponent } from './pages/blog/blogs/blogs.component';
@@ -78,6 +79,7 @@ export const routes: Routes = [
     {'path':'auth-re-password', component:AuthRePasswordComponent},
     {'path':'auth-enter-resetcode', component:AuthEnterResetcodeComponent},
     {'path':'auth-password-recovery', component:AuthPasswordRecoveryComponent},
+    {'path':'auth-social-set-password', component:AuthSocialSetPasswordComponent},
     {'path':'terms', component:TermsComponent},
     {'path':'privacy', component:PrivacyComponent},
     {'path': 'blogs', component:BlogsComponent},

@@ -167,6 +167,29 @@
                       >
                       </div>
 
+                      <div class="relative my-5">
+                        <div class="absolute inset-0 flex items-center">
+                          <span class="w-full border-t border-gray-200"></span>
+                        </div>
+                        <div class="relative flex justify-center text-xs uppercase">
+                          <span class="bg-white px-3 text-slate-400 dark:bg-slate-900">Or continue with</span>
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-1 gap-3 mb-4">
+                        <div class="flex justify-center" (click)="handleGoogleButtonClick()">
+                          <asl-google-signin-button type="standard" size="large" text="continue_with" theme="outline"></asl-google-signin-button>
+                        </div>
+                        <button
+                          type="button"
+                          (click)="socialSignIn('facebook')"
+                          [disabled]="isSocialSubmit"
+                          class="btn border border-gray-300 text-slate-700 hover:bg-gray-50 rounded-md w-full disabled:opacity-60"
+                        >
+                          Login with Facebook
+                        </button>
+                      </div>
+
                         <div class="text-center">
                           <span class="text-slate-400 me-2">Don't have an account ?</span> <a [routerLink]="'/auth-signup'" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null" class="text-black dark:text-white font-bold">Sign Up</a>
                       </div>

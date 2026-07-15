@@ -1,5 +1,7 @@
 export const environment = {
   production: true,
+  googleClientId: '286802370442-3vuhnikosm2fbtk1l3of0lr814n0urma.apps.googleusercontent.com',
+  facebookAppId: '',
   baseUrl: 'https://api.sewili.com/auth-api/',
   authUrl: 'https://api.sewili.com/auth-api/',
   advertUrl: 'https://api.sewili.com/advert-api/',
@@ -11,4 +13,5 @@ export const environment = {
   dockerUrl: 'https://localhost:8081/api/',
   dockerHubUrl: 'https://localhost:8081/hubs/',
   encryptionKey: 'e0dc1397-9cab-4bf9-a4df-8330c724e3d2',
+  // Never put OAuth client secrets in Angular; keep them on the backend only.
 };
