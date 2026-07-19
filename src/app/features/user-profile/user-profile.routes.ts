@@ -10,6 +10,7 @@ import { UserRenterProfileComponent } from './user-renter-profile/user-renter-pr
 import { UserApplicationsComponent } from './user-applications/user-applications.component';
 import { UserRenterProfileSectionComponent } from './user-renter-profile-section/user-renter-profile-section.component';
 import { UserFavouritesComponent } from './user-favourites/user-favourites.component';
+import { UserInspectionsComponent } from './user-inspections/user-inspections.component';
 
 export const USER_PROFILE_ROUTES: Routes = [
   { 
@@ -22,6 +23,7 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: 'renter-profile/:sectionKey', component: UserRenterProfileSectionComponent },
       { path: 'renter-profile', component: UserRenterProfileComponent },
       { path: 'applications', component: UserApplicationsComponent },
+      { path: 'inspections', component: UserInspectionsComponent },
       { path: 'notifications', component: UserNotificationsComponent },
       { path: 'messages', component: UserMessagesComponent },
       { path: 'settings', component: UserSettingsComponent },

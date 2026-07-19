@@ -1,12 +1,15 @@
-<section class="md:h-screen py-36 flex items-center relative overflow-hidden zoom-image">
+<section class="min-h-screen py-10 md:py-16 flex items-start md:items-center relative overflow-x-hidden overflow-y-auto zoom-image">
     <div class="absolute inset-0 image-wrap z-1 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover"></div>
     <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black z-2" id="particles-snow"></div>
     <div class="container relative z-3">
         <div class="flex justify-center">
-            <div class="max-w-[520px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
-                <a [routerLink]="'/'"><img src="assets/images/logo-icon-64.png" class="mx-auto" alt="Sewili Realestate Logo"></a>
+            <div class="max-w-[900px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
+                <a [routerLink]="'/'"><img src="assets/images/logo-dark.png" class="mx-auto" alt="Sewili Realestate Logo"></a>
                 <h5 class="my-6 text-xl font-semibold">Signup</h5>
                 <p class="text-slate-500 mb-6">Step {{ currentStep }} of {{ totalSteps }}</p>
+                <p class="mb-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700" *ngIf="forceAgentOnboarding">
+                    Select account type and complete setup to finish onboarding. You cannot leave this page until you submit the form.
+                </p>
 
                 <form class="text-start" [formGroup]="signupForm" (ngSubmit)="submit()">
                     <div class="grid grid-cols-1">
@@ -29,7 +32,7 @@
                         </div>
 
                         <!-- Step 2 (agent): Auth code -->
-                        <div class="mb-6" *ngIf="isAgent && currentStep === 2">
+                        <div class="mb-6" *ngIf="showAgentAuthCodeStep">
                             <div *ngIf="!signupForm.get('noAuthCode')?.value">
                                 <label class="font-semibold" for="AgentAuthCode">Auth Code (optional if you have no code)</label>
                                 <input id="AgentAuthCode" type="text" formControlName="agentAuthCode" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Enter auth code">
@@ -45,7 +48,7 @@
                         </div>
 
                         <!-- Step 2 (private) or Step 3 (agent with code): User fields -->
-                        <div *ngIf="(!isAgent && currentStep === 2) || (isAgent && !isNoCodeAgentFlow && currentStep === 3)">
+                        <div *ngIf="showUserFieldsStep">
                             <div class="mb-4">
                                 <label class="font-semibold required-label" for="RegisterFirstName">First Name:</label>
                                 <input id="RegisterFirstName" type="text" formControlName="firstName"
@@ -103,7 +106,7 @@
                                 <p *ngIf="signupForm.get('username')?.invalid && signupForm.get('username')?.touched" class="mt-1 text-xs text-red-600">Username is required.</p>
                             </div>
 
-                            <div class="mb-4">
+                            <div class="mb-4" *ngIf="!forceAgentOnboarding">
                                 <label class="font-semibold required-label" for="RegisterPassword">Password:</label>
                                 <input id="RegisterPassword" type="password" formControlName="password"
                                     class="form-input border mt-3"
@@ -120,7 +123,7 @@
                         </div>
 
                         <!-- Step 3 (no-code agent): User fields + Agent fields -->
-                        <div *ngIf="isAgent && isNoCodeAgentFlow && currentStep === 3">
+                        <div class="grid grid-cols-1 md:grid-cols-2 md:gap-x-4" *ngIf="showAgentNoCodeStep">
                             <div class="mb-4">
                                 <label class="font-semibold required-label" for="NoCodeRegisterFirstName">First Name:</label>
                                 <input id="NoCodeRegisterFirstName" type="text" formControlName="firstName"
@@ -178,7 +181,7 @@
                                 <p *ngIf="signupForm.get('username')?.invalid && signupForm.get('username')?.touched" class="mt-1 text-xs text-red-600">Username is required.</p>
                             </div>
 
-                            <div class="mb-4">
+                            <div class="mb-4" *ngIf="!forceAgentOnboarding">
                                 <label class="font-semibold required-label" for="NoCodeRegisterPassword">Password:</label>
                                 <input id="NoCodeRegisterPassword" type="password" formControlName="password"
                                     class="form-input border mt-3"
@@ -193,7 +196,7 @@
                                 <p *ngIf="signupForm.get('password')?.errors?.['minlength'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">Password must be at least 8 characters.</p>
                             </div>
 
-                            <hr class="my-5 border-gray-200">
+                            <hr class="my-5 border-gray-200 md:col-span-2">
 
                             <div class="mb-4">
                                 <label class="font-semibold required-label" for="NoCodeAgentTitle">Agent Title:</label>
@@ -237,7 +240,7 @@
                                 <p *ngIf="areUserFieldsComplete && signupForm.get('agentDomainName')?.invalid && signupForm.get('agentDomainName')?.touched" class="mt-1 text-xs text-red-600">Domain name is required.</p>
                             </div>
 
-                            <div class="mb-4">
+                            <div class="mb-4 md:col-span-2">
                                 <label class="font-semibold required-label" for="NoCodeAgentDescription">Description:</label>
                                 <textarea id="NoCodeAgentDescription" formControlName="agentDescription" rows="3"
                                     class="form-input border mt-3"
@@ -251,11 +254,11 @@
                                 <p *ngIf="areUserFieldsComplete && signupForm.get('agentDescription')?.invalid && signupForm.get('agentDescription')?.touched" class="mt-1 text-xs text-red-600">Description is required.</p>
                             </div>
 
-                            <p class="text-sm text-slate-500" *ngIf="!areUserFieldsComplete">Complete all user fields first to enable agent details.</p>
+                            <p class="text-sm text-slate-500 md:col-span-2" *ngIf="!areUserFieldsComplete">Complete all user fields first to enable agent details.</p>
                         </div>
 
                         <!-- Step 4 (agent with code): Agent fields only -->
-                        <div *ngIf="isAgent && currentStep === 4">
+                        <div *ngIf="showAgentDetailsOnlyStep">
                             <div class="mb-4">
                                 <label class="font-semibold required-label" for="AgentTitle">Agent Title:</label>
                                 <input id="AgentTitle" type="text" formControlName="agentTitle"
@@ -324,11 +327,11 @@
                             </button>
                         </div>
 
-                        <div class="text-center">
+                        <div class="text-center" *ngIf="canLeavePageViaUi">
                             <span class="text-slate-400 me-2">Already have an account ? </span> <a [routerLink]="'/auth/login'" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null" class="text-black dark:text-white font-bold">Sign in</a>
                         </div>
 
-                        <div class="relative my-5">
+                        <div class="relative my-5" *ngIf="canLeavePageViaUi">
                             <div class="absolute inset-0 flex items-center">
                                 <span class="w-full border-t border-gray-200"></span>
                             </div>
@@ -337,18 +340,10 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 gap-3">
+                        <div class="grid grid-cols-1 gap-3" *ngIf="canLeavePageViaUi">
                             <div class="flex justify-center" (click)="handleGoogleButtonClick()">
                                 <asl-google-signin-button type="standard" size="large" text="continue_with" theme="outline"></asl-google-signin-button>
                             </div>
-                            <button
-                                type="button"
-                                (click)="socialSignIn('facebook')"
-                                [disabled]="isSocialSubmit"
-                                class="btn border border-gray-300 text-slate-700 hover:bg-gray-50 rounded-md w-full disabled:opacity-60"
-                            >
-                                Login with Facebook
-                            </button>
                         </div>
                     </div>
                 </form>
@@ -357,6 +352,6 @@
     </div>
 </section>
 
-<div class="fixed bottom-3 end-3 z-10">
+<div class="fixed bottom-3 end-3 z-10" *ngIf="canLeavePageViaUi">
     <a [routerLink]="'/'" class="back-button btn btn-icon bg-blue-600 hover:bg-blue-700 text-white !rounded-full"><i data-feather="arrow-left" class="size-4"></i></a>
 </div>

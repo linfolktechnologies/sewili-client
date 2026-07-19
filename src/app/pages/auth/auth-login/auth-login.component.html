@@ -4,7 +4,7 @@
     <div class="container relative z-3">
         <div class="flex justify-center">
             <div class="max-w-[400px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
-                <a [routerLink]="'/'"><img [src]="'assets/images/logo-icon-64.png'" class="mx-auto" alt="Sewili Realestate Logo"></a>
+                <a [routerLink]="'/'"><img [src]="'assets/images/logo-dark.png'" class="mx-auto" alt="Sewili Realestate Logo"></a>
                 <h5 class="my-6 text-xl font-semibold">Login</h5>
                 <form class="text-start" [formGroup]="loginForm" name="loginForm">
                     <div class="grid grid-cols-1">
@@ -61,14 +61,6 @@
                             <div class="flex justify-center" (click)="handleGoogleButtonClick()">
                                 <asl-google-signin-button type="standard" size="large" text="continue_with" theme="outline"></asl-google-signin-button>
                             </div>
-                            <button
-                                type="button"
-                                (click)="socialSignIn('facebook')"
-                                [disabled]="isSocialSubmit"
-                                class="btn border border-gray-300 text-slate-700 hover:bg-gray-50 rounded-md w-full disabled:opacity-60"
-                            >
-                                Login with Facebook
-                            </button>
                         </div>
 
                         <div class="text-center">

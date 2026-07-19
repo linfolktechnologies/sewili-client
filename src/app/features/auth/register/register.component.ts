@@ -143,6 +143,7 @@ export class RegisterComponent {
           );
 
           this.authService.setPendingSocialUserProfile({
+            userCode: String(response?.['user']?.['userCode'] || '').trim(),
             username: fallbackUsername,
             email: String(userData.email || '').trim(),
             firstName: firstName || '',

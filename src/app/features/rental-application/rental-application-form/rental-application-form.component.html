@@ -21,6 +21,18 @@
 
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-4" *ngIf="isLoadingExisting">Loading application...</p>
 
+      <div *ngIf="isAttachMode && !renterProfileCanAttach" class="attach-warning mt-4">
+        <div>
+          <h2>Renterprofile not exist or not complete</h2>
+          <p>Please create/update renterprofile. Minimum completion required: 80%.</p>
+          <p class="attach-warning-progress">Current completion: {{ renterProfileCompletionPercent }}%</p>
+        </div>
+
+        <a [href]="renterProfileFormUrl" target="_blank" rel="noopener noreferrer" class="btn bg-amber-500 hover:bg-amber-600 text-white rounded-md whitespace-nowrap">
+          Open Renter Profile
+        </a>
+      </div>
+
       <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6" (ngSubmit)="saveApplication()">
         <div class="md:col-span-2">
           <label class="font-medium">General Statement</label>
@@ -79,7 +91,7 @@
         </div>
 
         <div class="md:col-span-2 flex justify-end">
-          <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md" [disabled]="isSubmitting">
+          <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md" [disabled]="isSubmitting || (isAttachMode && !renterProfileCanAttach)">
             {{ isSubmitting ? (isAttachMode ? 'Attaching...' : 'Saving...') : (isAttachMode ? 'Attach Renter Profile' : 'Save Application') }}
           </button>
         </div>

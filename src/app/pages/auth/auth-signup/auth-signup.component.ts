@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as feather from 'feather-icons';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AuthLoginService } from '../../../features/auth/auth.service';
+import { AddAgentToUserRequest, AuthLoginService } from '../../../features/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { FacebookLoginProvider, GoogleSigninButtonModule, SocialAuthService, SocialUser } from '@abacritt/angularx-social-login';
@@ -29,6 +29,9 @@ export class AuthSignupComponent implements
   isSubmitting = false;
   isSocialSubmit = false;
   returnUrl = '';
+  forceAgentOnboarding = false;
+  private forceAgentUserCode = '';
+  private hasCompletedForcedOnboarding = false;
   private handledSocialUserKey: string | null = null;
   private awaitingGoogleAuth = false;
 
@@ -43,6 +46,9 @@ export class AuthSignupComponent implements
 
   ngOnInit(): void {
     this.returnUrl = String(this.route.snapshot.queryParamMap.get('returnUrl') || '').trim();
+    this.forceAgentUserCode = String(this.route.snapshot.queryParamMap.get('userCode') || '').trim();
+    const forceAgentOnboardingParam = String(this.route.snapshot.queryParamMap.get('forceAgentOnboarding') || '').trim().toLowerCase();
+    this.forceAgentOnboarding = forceAgentOnboardingParam === 'true' || forceAgentOnboardingParam === '1' || this.authService.isForceAgentOnboarding();
 
     this.signupForm = this.fb.group({
       userType: ['', Validators.required],
@@ -61,7 +67,20 @@ export class AuthSignupComponent implements
 
     this.signupForm.get('userType')?.valueChanges.subscribe(() => {
       this.applyRoleRules();
+      this.applyPrivateSellerDefaults();
       this.currentStep = 1;
+    });
+
+    this.signupForm.get('firstName')?.valueChanges.subscribe(() => {
+      this.applyPrivateSellerDefaults();
+    });
+
+    this.signupForm.get('lastName')?.valueChanges.subscribe(() => {
+      this.applyPrivateSellerDefaults();
+    });
+
+    this.signupForm.get('username')?.valueChanges.subscribe(() => {
+      this.applyPrivateSellerDefaults();
     });
 
     this.signupForm.get('noAuthCode')?.valueChanges.subscribe((checked) => {
@@ -71,6 +90,10 @@ export class AuthSignupComponent implements
     });
 
     this.applyRoleRules();
+
+    if (this.forceAgentOnboarding) {
+      this.enterForceAgentOnboardingMode();
+    }
 
     this.socialAuthService.authState.subscribe((user) => {
       if (!user || String(user.provider || '').toUpperCase() !== 'GOOGLE') {
@@ -116,11 +139,32 @@ export class AuthSignupComponent implements
   }
 
   get areUserFieldsComplete(): boolean {
-    return this.areControlsValid(['username', 'password', 'firstName', 'lastName', 'email']);
+    return this.areControlsValid(this.getRequiredUserControls());
+  }
+
+  get showUserFieldsStep(): boolean {
+    return (!this.isAgent && this.currentStep === 2)
+      || (this.isAgent && !this.isNoCodeAgentFlow && this.currentStep === 3);
+  }
+
+  get showAgentAuthCodeStep(): boolean {
+    return this.isAgent && this.currentStep === 2;
+  }
+
+  get showAgentNoCodeStep(): boolean {
+    return this.isAgent && this.isNoCodeAgentFlow && this.currentStep === 3;
+  }
+
+  get showAgentDetailsOnlyStep(): boolean {
+    return this.isAgent && this.currentStep === 4;
   }
 
   get canSubmitFromUi(): boolean {
     return this.currentStep === this.totalSteps && this.isFinalStepValid(false) && !this.isSubmitting;
+  }
+
+  get canLeavePageViaUi(): boolean {
+    return !this.forceAgentOnboarding;
   }
 
   nextStep(): void {
@@ -149,9 +193,36 @@ export class AuthSignupComponent implements
     }
 
     const formValue = this.signupForm.value;
-    const payload = {
+
+    if (this.forceAgentOnboarding) {
+      const socialPayload = this.buildSocialOnboardingPayload(formValue);
+      if (!socialPayload) {
+        return;
+      }
+
+      this.isSubmitting = true;
+      this.authService.addAgentToUser(socialPayload).subscribe({
+        next: (response) => {
+          this.hasCompletedForcedOnboarding = true;
+          this.authService.finalizeAgentOnboardingSession(response, socialPayload.tenantId || null);
+          this.authService.clearForceAgentOnboarding();
+          this.authService.clearPendingSocialUserProfile();
+          this.toastr.success('Account setup completed successfully.');
+          this.authService.redirectLoggedInUser('/home');
+        },
+        error: () => {
+          this.toastr.error('Unable to complete account setup. Please try again.');
+          this.isSubmitting = false;
+        },
+        complete: () => {
+          this.isSubmitting = false;
+        },
+      });
+      return;
+    }
+
+    const payload: any = {
       username: (formValue.username || '').trim(),
-      password: formValue.password,
       firstName: (formValue.firstName || '').trim(),
       lastName: (formValue.lastName || '').trim(),
       email: (formValue.email || '').trim(),
@@ -168,9 +239,16 @@ export class AuthSignupComponent implements
         : null,
     };
 
+    if (!this.forceAgentOnboarding) {
+      payload.password = formValue.password;
+    }
+
     this.isSubmitting = true;
     this.authService.register(payload).subscribe({
       next: () => {
+        this.hasCompletedForcedOnboarding = true;
+        this.authService.clearForceAgentOnboarding();
+        this.authService.clearPendingSocialUserProfile();
         this.toastr.success('Registration completed successfully.');
         this.router.navigate(['/auth/login'], {
           queryParams: this.returnUrl ? { returnUrl: this.returnUrl } : undefined
@@ -263,6 +341,7 @@ export class AuthSignupComponent implements
           );
 
           this.authService.setPendingSocialUserProfile({
+            userCode: String(response?.['user']?.['userCode'] || '').trim(),
             username: fallbackUsername,
             email: String(userData.email || '').trim(),
             firstName: firstName || '',
@@ -310,6 +389,17 @@ export class AuthSignupComponent implements
   }
 
   private canMoveNext(): boolean {
+    const userControls = this.getRequiredUserControls();
+
+    if (this.forceAgentOnboarding) {
+      if (this.currentStep === 3) {
+        this.touchControls(userControls);
+        return this.areControlsValid(userControls);
+      }
+
+      return this.currentStep < this.totalSteps;
+    }
+
     if (this.currentStep === 1) {
       const control = this.signupForm.get('userType');
       control?.markAsTouched();
@@ -317,8 +407,8 @@ export class AuthSignupComponent implements
     }
 
     if (!this.isAgent && this.currentStep === 2) {
-      this.touchControls(['username', 'password', 'firstName', 'lastName', 'email']);
-      return this.areControlsValid(['username', 'password', 'firstName', 'lastName', 'email']);
+      this.touchControls(userControls);
+      return this.areControlsValid(userControls);
     }
 
     if (this.isAgent && this.currentStep === 2) {
@@ -328,15 +418,15 @@ export class AuthSignupComponent implements
     }
 
     if (this.isAgent && this.currentStep === 3) {
-      this.touchControls(['username', 'password', 'firstName', 'lastName', 'email']);
-      return this.areControlsValid(['username', 'password', 'firstName', 'lastName', 'email']);
+      this.touchControls(userControls);
+      return this.areControlsValid(userControls);
     }
 
     return true;
   }
 
   private isFinalStepValid(markTouched: boolean): boolean {
-    const userControls = ['username', 'password', 'firstName', 'lastName', 'email'];
+    const userControls = this.getRequiredUserControls();
     const agentControls = ['agentTitle', 'agentName', 'agentDomainName', 'agentDescription'];
 
     if (!this.isAgent) {
@@ -389,6 +479,294 @@ export class AuthSignupComponent implements
         { emitEvent: false }
       );
     }
+  }
+
+  canDeactivate(): boolean {
+    return !this.forceAgentOnboarding || this.hasCompletedForcedOnboarding;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  handleBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.canDeactivate()) {
+      return;
+    }
+
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
+  private enterForceAgentOnboardingMode(): void {
+    this.authService.setForceAgentOnboarding(true);
+    this.signupForm.patchValue(
+      {
+        userType: 'private',
+        noAuthCode: false,
+        agentAuthCode: ''
+      },
+      { emitEvent: false }
+    );
+
+    const passwordControl = this.signupForm.get('password');
+    passwordControl?.setValue('', { emitEvent: false });
+    passwordControl?.clearValidators();
+    passwordControl?.disable({ emitEvent: false });
+    passwordControl?.updateValueAndValidity({ emitEvent: false });
+
+    const pendingProfile = this.authService.getPendingSocialUserProfile();
+    const storedProfile = this.getStoredAuthUserProfile();
+    this.forceAgentUserCode = String(
+      this.forceAgentUserCode
+      || pendingProfile?.userCode
+      || storedProfile.userCode
+      || this.getStoredAuthUserCode()
+      || ''
+    ).trim();
+    const fallbackName = this.firstNonEmptyString(storedProfile.name, pendingProfile?.name);
+    const [fallbackFirstName, ...fallbackLastNameParts] = fallbackName.split(' ').filter(Boolean);
+
+    this.signupForm.patchValue(
+      {
+        username: this.firstNonEmptyString(storedProfile.username, pendingProfile?.username),
+        email: this.firstNonEmptyString(storedProfile.email, pendingProfile?.email),
+        firstName: this.firstNonEmptyString(storedProfile.firstName, pendingProfile?.firstName) || fallbackFirstName || '',
+        lastName: this.firstNonEmptyString(storedProfile.lastName, pendingProfile?.lastName) || fallbackLastNameParts.join(' '),
+      },
+      { emitEvent: false }
+    );
+
+    this.applyRoleRules();
+    this.applyPrivateSellerDefaults();
+    this.currentStep = 1;
+  }
+
+  private buildSocialOnboardingPayload(formValue: any): AddAgentToUserRequest | null {
+    const userCode = this.resolveForceAgentUserCode();
+    if (!userCode) {
+      this.toastr.error('Missing user code. Please start social signup again.');
+      return null;
+    }
+
+    const fullName = this.buildPreferredDisplayName(formValue);
+    const isAgent = this.isAgent;
+    const authCode = String(formValue.agentAuthCode || '').trim();
+    const noAuthCode = !!formValue.noAuthCode;
+
+    if (!isAgent) {
+      return {
+        userCode,
+        isStandalone: true,
+        tenantId: null,
+        agent: {
+          title: fullName,
+          name: fullName,
+          domainName: '',
+          domainVerified: false,
+          description: 'private user',
+        },
+      };
+    }
+
+    if (!noAuthCode && authCode) {
+      if (!this.isGuidLike(authCode)) {
+        this.toastr.error('Agent auth code must be a valid identifier.');
+        return null;
+      }
+
+      return {
+        userCode,
+        isStandalone: false,
+        tenantId: authCode,
+        agent: null,
+      };
+    }
+
+    return {
+      userCode,
+      isStandalone: false,
+      tenantId: null,
+      agent: {
+        title: String(formValue.agentTitle || '').trim(),
+        name: String(formValue.agentName || '').trim(),
+        domainName: String(formValue.agentDomainName || '').trim(),
+        domainVerified: false,
+        description: String(formValue.agentDescription || '').trim(),
+      },
+    };
+  }
+
+  private isGuidLike(value: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || '').trim());
+  }
+
+  private getRequiredUserControls(): string[] {
+    if (this.forceAgentOnboarding) {
+      return ['username', 'firstName', 'lastName', 'email'];
+    }
+
+    return ['username', 'password', 'firstName', 'lastName', 'email'];
+  }
+
+  private applyPrivateSellerDefaults(): void {
+    const userType = String(this.signupForm?.get('userType')?.value || '').trim().toLowerCase();
+    if (userType !== 'private') {
+      return;
+    }
+
+    const displayName = this.buildPreferredDisplayName(this.signupForm.getRawValue());
+    this.signupForm.patchValue(
+      {
+        agentTitle: displayName,
+        agentName: displayName,
+        agentDescription: 'private user',
+        agentDomainName: '',
+        agentAuthCode: '',
+        noAuthCode: false,
+      },
+      { emitEvent: false }
+    );
+
+    if (this.currentStep > 2) {
+      this.currentStep = 2;
+    }
+  }
+
+  private buildPreferredDisplayName(source: any): string {
+    const firstName = String(source?.firstName || '').trim();
+    const lastName = String(source?.lastName || '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
+    if (fullName) {
+      return fullName;
+    }
+
+    return String(source?.username || '').trim();
+  }
+
+  private resolveForceAgentUserCode(): string {
+    const resolved = String(
+      this.forceAgentUserCode
+      || this.authService.getPendingSocialUserProfile()?.userCode
+      || this.route.snapshot.queryParamMap.get('userCode')
+      || this.getStoredAuthUserCode()
+      || ''
+    ).trim();
+
+    this.forceAgentUserCode = resolved;
+    return resolved;
+  }
+
+  private getStoredAuthUserCode(): string {
+    const parseUserCode = (raw: string | null): string => {
+      if (!raw) {
+        return '';
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        return String(parsed?.userCode || parsed?.UserCode || '').trim();
+      } catch {
+        return '';
+      }
+    };
+
+    const localValue = typeof localStorage !== 'undefined' ? parseUserCode(localStorage.getItem('authUser')) : '';
+    if (localValue) {
+      return localValue;
+    }
+
+    return typeof sessionStorage !== 'undefined'
+      ? parseUserCode(sessionStorage.getItem('authUser'))
+      : '';
+  }
+
+  private getStoredAuthUserProfile(): {
+    userCode: string;
+    username: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    name: string;
+  } {
+    const parseUser = (raw: string | null): Record<string, unknown> | null => {
+      if (!raw) {
+        return null;
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object'
+          ? (parsed as Record<string, unknown>)
+          : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const fromStorage = (key: string): string => {
+      if (typeof localStorage !== 'undefined') {
+        const value = String(localStorage.getItem(key) || '').trim();
+        if (value) {
+          return value;
+        }
+      }
+
+      if (typeof sessionStorage !== 'undefined') {
+        return String(sessionStorage.getItem(key) || '').trim();
+      }
+
+      return '';
+    };
+
+    const authUser = (typeof localStorage !== 'undefined'
+      ? parseUser(localStorage.getItem('authUser'))
+      : null)
+      || (typeof sessionStorage !== 'undefined'
+        ? parseUser(sessionStorage.getItem('authUser'))
+        : null)
+      || {};
+
+    const firstName = this.firstNonEmptyString(
+      fromStorage('firstName'),
+      authUser['firstName'],
+      authUser['given_name']
+    );
+    const lastName = this.firstNonEmptyString(
+      fromStorage('lastName'),
+      authUser['lastName'],
+      authUser['family_name']
+    );
+    const name = this.firstNonEmptyString(
+      fromStorage('fullName'),
+      [firstName, lastName].filter(Boolean).join(' '),
+      authUser['name']
+    );
+
+    return {
+      userCode: this.firstNonEmptyString(authUser['userCode'], authUser['UserCode']),
+      username: this.firstNonEmptyString(
+        fromStorage('userName'),
+        authUser['userName'],
+        authUser['username']
+      ),
+      email: this.firstNonEmptyString(
+        fromStorage('email'),
+        authUser['email'],
+        authUser['emailAddress']
+      ),
+      firstName,
+      lastName,
+      name,
+    };
+  }
+
+  private firstNonEmptyString(...values: unknown[]): string {
+    for (const value of values) {
+      const normalized = String(value ?? '').trim();
+      if (normalized) {
+        return normalized;
+      }
+    }
+
+    return '';
   }
 
   private touchControls(controlNames: string[]): void {

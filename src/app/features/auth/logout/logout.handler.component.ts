@@ -3,6 +3,8 @@ import { AuthLoginService } from "../auth.service";
 import { Router } from "@angular/router";
 import { finalize } from 'rxjs';
 import { SocialAuthService } from '@abacritt/angularx-social-login';
+import { isPlatformBrowser } from '@angular/common';
+import { Inject, PLATFORM_ID } from '@angular/core';
 
 @Component({
   standalone: true,
@@ -14,7 +16,8 @@ export class LogoutHandlerComponent implements OnInit {
   constructor(
     private authService: AuthLoginService,
     private router: Router,
-    private socialAuthService: SocialAuthService
+    private socialAuthService: SocialAuthService,
+    @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
   ngOnInit(): void {
@@ -24,7 +27,11 @@ export class LogoutHandlerComponent implements OnInit {
         finalize(() => {
           this.authService.clearClientAuthState();
           this.socialAuthService.signOut(true).catch(() => {});
-          this.router.navigate(['/auth/login'], { replaceUrl: true });
+          this.router.navigate(['/auth/login'], { replaceUrl: true }).finally(() => {
+            if (isPlatformBrowser(this.platformId)) {
+              window.location.reload();
+            }
+          });
         })
       )
       .subscribe({

@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
+import { RenterProfileSummaryDto } from '../../../shared/models/renter-profile.model';
+import { getStoredRenterProfileCode, getStoredRenterProfileCompletionPercent, getStoredRenterProfileId } from '../../user-profile/user-renter-profile/renter-profile-sections';
 import { UserService } from '../../user-profile/user.service';
 import { DialogService } from '../../../shared/services/dialog.service';
 import {
@@ -23,6 +25,7 @@ import {
   styleUrl: './rental-application-form.component.scss'
 })
 export class RentalApplicationFormComponent {
+  private readonly renterProfileMinimumCompletion = 50;
   advertId = 0;
   rentalApplicationId: number | null = null;
   invitationCode = '';
@@ -31,6 +34,11 @@ export class RentalApplicationFormComponent {
   isAttachMode = false;
   isLoadingExisting = false;
   invitedUsers: InvitedRentalApplicationUserDto[] = [];
+  renterProfileId: number | null = null;
+  renterProfileCompletionPercent = 0;
+  renterProfileCanAttach = true;
+  renterProfileRequirementMessage = '';
+  readonly renterProfileFormUrl = '/user-profile/renter-profile/personal-details';
 
   readonly form;
 
@@ -76,7 +84,41 @@ export class RentalApplicationFormComponent {
         this.isEditMode = false;
         this.toggleAttachModeControls();
       }
+
+      if (this.isAttachMode) {
+        this.hydrateAttachModeRenterProfileStatusFromStorage();
+        this.loadAttachModeRenterProfileStatus();
+      }
     });
+  }
+
+  @HostListener('window:focus')
+  onWindowFocus(): void {
+    this.refreshAttachModeStatusFromStorageAndApi();
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      this.refreshAttachModeStatusFromStorageAndApi();
+    }
+  }
+
+  @HostListener('window:storage', ['$event'])
+  onStorageChange(event: StorageEvent): void {
+    if (!this.isAttachMode) {
+      return;
+    }
+
+    if (!event.key || [
+      'renterProfileId',
+      'renterProfileCode',
+      'renterProfileCompletionPercent',
+      'renterProfileMiniForms',
+      'renterProfileProgress'
+    ].includes(event.key)) {
+      this.hydrateAttachModeRenterProfileStatusFromStorage();
+    }
   }
 
   saveApplication(): void {
@@ -139,45 +181,33 @@ export class RentalApplicationFormComponent {
       return;
     }
 
+    if (!this.renterProfileCanAttach || !this.renterProfileId) {
+      this.dialogService.warning(this.renterProfileRequirementMessage || 'Renterprofile not exist or not complete, please create/update renterprofile');
+      return;
+    }
+
     this.isSubmitting = true;
-    this.userService
-      .getRenterProfile()
-      .pipe(map((dto) => (Number.isFinite(dto.id) && dto.id > 0 ? dto.id : null)))
-      .subscribe({
-        next: (renterProfileId) => {
-          if (!renterProfileId) {
-            this.isSubmitting = false;
-            this.dialogService.warning('Renter profile not found. Please complete your renter profile first.');
-            return;
-          }
+    const payload: JoinRentalApplicationDto = {
+      InvitationCode: this.invitationCode,
+      EmailAddress: null,
+      MobilePhone: null,
+      RenterProfileId: this.renterProfileId
+    };
 
-          const payload: JoinRentalApplicationDto = {
-            InvitationCode: this.invitationCode,
-            EmailAddress: null,
-            MobilePhone: null,
-            RenterProfileId: renterProfileId
-          };
-
-          this.rentalApplicationService.joinRentalApplication(payload).subscribe({
-            next: () => {
-              this.isSubmitting = false;
-              this.toastr.success('Renter profile attached successfully.');
-              this.router.navigate(['/user-profile/applications']);
-            },
-            error: (err) => {
-              this.isSubmitting = false;
-              const message = String(
-                err?.error?.responseBody?.description || err?.error?.message || 'Failed to attach renter profile.'
-              );
-              this.dialogService.error(message);
-            }
-          });
-        },
-        error: () => {
-          this.isSubmitting = false;
-          this.dialogService.error('Failed to load renter profile. Please try again.');
-        }
-      });
+    this.rentalApplicationService.joinRentalApplication(payload).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.toastr.success('Renter profile attached successfully.');
+        this.router.navigate(['/user-profile/applications']);
+      },
+      error: (err) => {
+        this.isSubmitting = false;
+        const message = String(
+          err?.error?.responseBody?.description || err?.error?.message || 'Failed to attach renter profile.'
+        );
+        this.dialogService.error(message);
+      }
+    });
   }
 
   private loadRentalApplicationForEdit(rentalApplicationId: number): void {
@@ -230,6 +260,73 @@ export class RentalApplicationFormComponent {
     }
 
     this.form.enable({ emitEvent: false });
+  }
+
+  private loadAttachModeRenterProfileStatus(): void {
+    this.userService.getRenterProfile().subscribe({
+      next: (dto) => {
+        this.renterProfileId = Number.isFinite(dto.id) && dto.id > 0 ? dto.id : null;
+        this.renterProfileCompletionPercent = this.calculateRenterProfileCompletionPercent(dto);
+        this.applyAttachModeEligibilityState();
+      },
+      error: () => {
+        this.hydrateAttachModeRenterProfileStatusFromStorage();
+        if (!this.renterProfileId) {
+          this.renterProfileCompletionPercent = 0;
+        }
+        this.applyAttachModeEligibilityState();
+      }
+    });
+  }
+
+  private refreshAttachModeStatusFromStorageAndApi(): void {
+    if (!this.isAttachMode) {
+      return;
+    }
+
+    this.hydrateAttachModeRenterProfileStatusFromStorage();
+    this.loadAttachModeRenterProfileStatus();
+  }
+
+  private hydrateAttachModeRenterProfileStatusFromStorage(): void {
+    const storedRenterProfileId = getStoredRenterProfileId();
+    const storedCompletionPercent = getStoredRenterProfileCompletionPercent();
+    const storedRenterProfileCode = getStoredRenterProfileCode();
+
+    this.renterProfileId = storedRenterProfileId;
+    this.renterProfileCompletionPercent = storedCompletionPercent;
+    this.renterProfileCanAttach = !!storedRenterProfileId
+      && !!storedRenterProfileCode
+      && storedCompletionPercent >= this.renterProfileMinimumCompletion;
+    this.renterProfileRequirementMessage = this.renterProfileCanAttach
+      ? ''
+      : 'Renterprofile not exist or not complete, please create/update renterprofile';
+  }
+
+  private applyAttachModeEligibilityState(): void {
+    const storedRenterProfileCode = getStoredRenterProfileCode();
+    this.renterProfileCanAttach = !!this.renterProfileId
+      && !!storedRenterProfileCode
+      && this.renterProfileCompletionPercent >= this.renterProfileMinimumCompletion;
+    this.renterProfileRequirementMessage = this.renterProfileCanAttach
+      ? ''
+      : 'Renterprofile not exist or not complete, please create/update renterprofile';
+  }
+
+  private calculateRenterProfileCompletionPercent(dto: RenterProfileSummaryDto): number {
+    const checks = [
+      dto?.isBasicInforAdded,
+      dto?.isAddressHistoryAdded,
+      dto?.isEmploymentAdded,
+      dto?.isFinancesAdded,
+      dto?.isIdentityDocsAdded,
+      dto?.isEmergencyContactAdded,
+      dto?.isPeopleAdded,
+      dto?.isPetsAdded,
+    ];
+
+    const completed = checks.filter((value) => value === true).length;
+    return Math.round((completed / checks.length) * 100);
   }
 
   private toDateInput(value: unknown): string {

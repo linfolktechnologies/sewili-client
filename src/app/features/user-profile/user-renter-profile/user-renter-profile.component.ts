@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { getStoredRenterProfileData, isSectionCompleted, RENTER_PROFILE_SECTIONS, RenterProfileSection, saveProgress, syncRenterProfileSummaryToStorage } from './renter-profile-sections';
 import { UserService } from '../user.service';
+import { AuthLoginService } from '../../auth/auth.service';
 
 @Component({
   selector: 'app-user-renter-profile',
@@ -16,7 +17,10 @@ export class UserRenterProfileComponent {
   sections: RenterProfileSection[] = RENTER_PROFILE_SECTIONS;
   completedKeys = new Set<string>();
 
-  constructor(private userService: UserService) {}
+  constructor(
+    private userService: UserService,
+    private authService: AuthLoginService
+  ) {}
 
   ngOnInit(): void {
     this.loadCompletionState();
@@ -24,6 +28,10 @@ export class UserRenterProfileComponent {
   }
 
   private syncProgressFromApi(): void {
+    if (!this.authService.loggedIn()) {
+      return;
+    }
+
     this.userService.getRenterProfile().subscribe({
       next: (dto) => {
         saveProgress([

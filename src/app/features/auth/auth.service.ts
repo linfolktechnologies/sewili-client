@@ -23,6 +23,17 @@ export interface SocialLoginRequest {
   image?: string;
 }
 
+interface SocialLoginApiRequestDto {
+  IdToken: string;
+  Provider: string;
+  Email: string;
+  FirstName?: string;
+  LastName?: string;
+  Name?: string;
+  Image?: string;
+  ProfileImage?: string;
+}
+
 export interface SocialLoginResponse {
   isNewUser?: boolean | string;
   setPasswordToken?: string;
@@ -31,12 +42,26 @@ export interface SocialLoginResponse {
 }
 
 export interface PendingSocialUserProfile {
+  userCode?: string;
   username?: string;
   email?: string;
   firstName?: string;
   lastName?: string;
   name?: string;
   provider?: 'Google' | 'Facebook';
+}
+
+export interface AddAgentToUserRequest {
+  userCode: string;
+  isStandalone: boolean;
+  tenantId?: string | null;
+  agent?: {
+    title?: string;
+    name?: string;
+    domainName?: string;
+    domainVerified?: boolean;
+    description?: string;
+  } | null;
 }
 
 @Injectable({
@@ -53,6 +78,9 @@ export class AuthLoginService {
   private readonly postLoginRedirectStorageKey = 'post_login_redirect_url';
   private readonly rentalApplicationsStorageKey = 'rentalApplications';
   private readonly pendingSocialUserProfileStorageKey = 'pending_social_user_profile';
+  private readonly forceAgentOnboardingStorageKey = 'force_agent_onboarding';
+  private readonly socialOnboardingRequiredStorageKey = 'social_onboarding_required';
+  private readonly emptyTenantId = '00000000-0000-0000-0000-000000000000';
   constructor(
     private http: HttpClient,
     private httpBackend: HttpBackend,
@@ -83,8 +111,19 @@ export class AuthLoginService {
   }
 
   socialLogin(model: SocialLoginRequest): Observable<SocialLoginResponse> {
+    const payload: SocialLoginApiRequestDto = {
+      IdToken: String(model.idToken || '').trim(),
+      Provider: String(model.provider || '').trim(),
+      Email: String(model.email || '').trim(),
+      FirstName: String(model.firstName || '').trim() || undefined,
+      LastName: String(model.lastName || '').trim() || undefined,
+      Name: String(model.name || '').trim() || undefined,
+      Image: String(model.image || '').trim() || undefined,
+      ProfileImage: String(model.image || '').trim() || undefined,
+    };
+
     return this.http
-      .post<SocialLoginResponse>(this.baseUrl + 'SocialLogin', model, { withCredentials: true })
+      .post<SocialLoginResponse>(this.baseUrl + 'SocialLogin', payload, { withCredentials: true })
       .pipe(
         map((response: SocialLoginResponse) => {
           const normalizedIsNewUser = this.normalizeBooleanLike(response?.isNewUser);
@@ -112,7 +151,7 @@ export class AuthLoginService {
     name?: string;
     provider?: 'Google' | 'Facebook';
   }): Observable<any> {
-    return this.http.post(this.baseUrl + 'setPassword', model, { withCredentials: true });
+    return this.rawHttp.post(this.baseUrl + 'setPassword', model);
   }
 
   setPendingSocialUserProfile(profile: PendingSocialUserProfile | null | undefined): void {
@@ -152,6 +191,142 @@ export class AuthLoginService {
     }
 
     sessionStorage.removeItem(this.pendingSocialUserProfileStorageKey);
+  }
+
+  setForceAgentOnboarding(isRequired: boolean): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const value = isRequired ? 'true' : 'false';
+    sessionStorage.setItem(this.forceAgentOnboardingStorageKey, value);
+  }
+
+  isForceAgentOnboarding(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+
+    return sessionStorage.getItem(this.forceAgentOnboardingStorageKey) === 'true';
+  }
+
+  clearForceAgentOnboarding(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    sessionStorage.removeItem(this.forceAgentOnboardingStorageKey);
+  }
+
+  setSocialOnboardingRequired(isRequired: boolean): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    sessionStorage.setItem(this.socialOnboardingRequiredStorageKey, isRequired ? 'true' : 'false');
+  }
+
+  isSocialOnboardingRequired(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+
+    return sessionStorage.getItem(this.socialOnboardingRequiredStorageKey) === 'true';
+  }
+
+  finalizeAgentOnboardingSession(response?: unknown, fallbackTenantId?: string | null): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const storedUser = this.getStoredAuthUser() || {};
+    const tenantId = this.resolveTenantIdFromOnboardingResponse(response, fallbackTenantId);
+    const updatedUser: Record<string, unknown> = { ...storedUser };
+
+    if (tenantId && !this.isEmptyTenantId(tenantId)) {
+      updatedUser['tenantId'] = tenantId;
+      updatedUser['TenantId'] = tenantId;
+      updatedUser['tenantID'] = tenantId;
+      updatedUser['TenantID'] = tenantId;
+    }
+
+    localStorage.setItem('authUser', JSON.stringify(updatedUser));
+    sessionStorage.setItem('authUser', JSON.stringify(updatedUser));
+    localStorage.setItem('isLoggedIn', 'true');
+    sessionStorage.setItem('isLoggedIn', 'true');
+    this.markForcedLoggedOut(false);
+    this.clearForceAgentOnboarding();
+    this.setSocialOnboardingRequired(false);
+    this.emitAuthStateChanged(true);
+  }
+
+  requiresForcedAgentOnboarding(user?: unknown): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+
+    const resolvedUser = user && typeof user === 'object'
+      ? user
+      : this.getStoredAuthUser();
+    const tenantId = this.extractTenantId(resolvedUser);
+
+    if (tenantId && !this.isEmptyTenantId(tenantId)) {
+      // Self-heal stale onboarding flags once tenant is valid.
+      this.clearForceAgentOnboarding();
+      this.setSocialOnboardingRequired(false);
+      return false;
+    }
+
+    if (this.isEmptyTenantId(tenantId)) {
+      return true;
+    }
+
+    if (!this.isSocialOnboardingRequired()) {
+      return false;
+    }
+
+    if (this.isForceAgentOnboarding()) {
+      return true;
+    }
+
+    return false;
+  }
+
+  redirectToForcedAgentOnboarding(user?: unknown, returnUrl?: string | null): Promise<boolean> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return Promise.resolve(false);
+    }
+
+    const userCode = this.extractUserCode(
+      user,
+      this.getStoredAuthUser(),
+      this.getPendingSocialUserProfile()
+    );
+    const queryParams: Record<string, string> = {
+      forceAgentOnboarding: 'true',
+    };
+
+    if (userCode) {
+      queryParams['userCode'] = userCode;
+    }
+
+    const normalizedReturnUrl = String(returnUrl || '').trim();
+    if (normalizedReturnUrl) {
+      queryParams['returnUrl'] = normalizedReturnUrl;
+    }
+
+    this.setSocialOnboardingRequired(true);
+    this.setForceAgentOnboarding(true);
+    return this.router.navigate(['/auth-signup'], { queryParams });
+  }
+
+  redirectLoggedInUser(returnUrl?: string | null): Promise<boolean> {
+    if (this.requiresForcedAgentOnboarding()) {
+      return this.redirectToForcedAgentOnboarding(undefined, returnUrl || null);
+    }
+
+    const normalizedReturnUrl = String(returnUrl || '').trim();
+    return this.router.navigateByUrl(normalizedReturnUrl || '/home');
   }
 
   private handleLoginResponse(response: any, model: any): void {
@@ -203,9 +378,22 @@ export class AuthLoginService {
         localStorage.setItem('isFirstTimeLogin', String(user.isFirstTimeLogin ?? false));
       }
 
+      const loggedInTenantId = this.extractTenantId(user, response);
+      const isSocialLoginFlow = this.isSocialLoginModel(model);
+      const requiresSocialOnboarding = isSocialLoginFlow && this.isEmptyTenantId(loggedInTenantId);
+      this.setSocialOnboardingRequired(requiresSocialOnboarding);
+
+      const postLoginRedirectUrl = this.consumePostLoginRedirectUrl();
+      if (requiresSocialOnboarding || this.requiresForcedAgentOnboarding(user)) {
+        this.emitAuthStateChanged(true);
+        this.redirectToForcedAgentOnboarding(user, postLoginRedirectUrl);
+        return;
+      }
+
+      this.clearForceAgentOnboarding();
+      this.setSocialOnboardingRequired(false);
       this.emitAuthStateChanged(true);
-      const redirectUrl = this.consumePostLoginRedirectUrl() || '/home';
-      this.router.navigateByUrl(redirectUrl);
+      this.router.navigateByUrl(postLoginRedirectUrl || '/home');
       return;
     }
 
@@ -219,6 +407,10 @@ export class AuthLoginService {
 
   register(model: any) {
     return this.http.post(this.baseUrl + 'registerKC', model);
+  }
+
+  addAgentToUser(model: AddAgentToUserRequest): Observable<any> {
+    return this.http.post(this.baseUrl + 'addAgentToUser', model, { withCredentials: true });
   }
 
   loggedIn() {
@@ -285,27 +477,11 @@ export class AuthLoginService {
       return;
     }
 
+    sessionStorage.clear();
+    localStorage.clear();
     sessionStorage.setItem('isLoggedIn', 'false');
-    sessionStorage.removeItem('Availability');
     localStorage.setItem('isLoggedIn', 'false');
-    localStorage.removeItem('Availability');
     this.markForcedLoggedOut(true);
-    localStorage.removeItem('documentId');
-    localStorage.removeItem('userName');
-    localStorage.removeItem('userImage');
-    localStorage.removeItem('firstName');
-    localStorage.removeItem('lastName');
-    localStorage.removeItem('fullName');
-    localStorage.removeItem('email');
-    localStorage.removeItem('phone');
-    localStorage.removeItem('authUser');
-    localStorage.removeItem('isFirstTimeLogin');
-    localStorage.removeItem('token');
-    sessionStorage.removeItem('token');
-    localStorage.removeItem(this.rentalApplicationsStorageKey);
-    sessionStorage.removeItem(this.rentalApplicationsStorageKey);
-    localStorage.removeItem(this.postLoginRedirectStorageKey);
-    sessionStorage.removeItem(this.postLoginRedirectStorageKey);
     this.clearBrowserCookies();
     this.emitAuthStateChanged(false);
   }
@@ -518,17 +694,144 @@ export class AuthLoginService {
     return undefined;
   }
 
+  private resolveTenantIdFromOnboardingResponse(response?: unknown, fallbackTenantId?: string | null): string {
+    const fallback = String(fallbackTenantId || '').trim();
+    const responseObject = response && typeof response === 'object'
+      ? (response as Record<string, unknown>)
+      : null;
+
+    const fromResponse = this.extractTenantId(
+      responseObject,
+      responseObject?.['responseBody'],
+      responseObject?.['ResponseBody'],
+      responseObject?.['content'],
+      responseObject?.['Content'],
+      (responseObject?.['responseBody'] as Record<string, unknown> | undefined)?.['content'],
+      (responseObject?.['ResponseBody'] as Record<string, unknown> | undefined)?.['Content'],
+      responseObject?.['user'],
+      responseObject?.['User']
+    );
+
+    return fromResponse || fallback;
+  }
+
+  private isSocialLoginModel(model: any): boolean {
+    if (model == null) {
+      return true;
+    }
+
+    const normalizedProvider = String(model?.provider || '').trim().toLowerCase();
+    return normalizedProvider === 'google' || normalizedProvider === 'facebook';
+  }
+
+  private getStoredAuthUser(): Record<string, unknown> | null {
+    if (!isPlatformBrowser(this.platformId)) {
+      return null;
+    }
+
+    const parseUser = (raw: string | null): Record<string, unknown> | null => {
+      if (!raw) {
+        return null;
+      }
+
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object'
+          ? (parsed as Record<string, unknown>)
+          : null;
+      } catch {
+        return null;
+      }
+    };
+
+    return parseUser(localStorage.getItem('authUser'))
+      || parseUser(sessionStorage.getItem('authUser'));
+  }
+
+  private extractTenantId(...sources: unknown[]): string {
+    for (const source of sources) {
+      if (!source || typeof source !== 'object') {
+        continue;
+      }
+
+      const candidate = source as Record<string, unknown>;
+      const tenantId = this.firstNonEmptyString(
+        candidate['tenantId'],
+        candidate['tenantID'],
+        candidate['tenantid'],
+        candidate['TenantId'],
+        candidate['TenantID']
+      );
+
+      if (tenantId) {
+        return tenantId;
+      }
+    }
+
+    return '';
+  }
+
+  private extractUserCode(...sources: unknown[]): string {
+    for (const source of sources) {
+      if (!source || typeof source !== 'object') {
+        continue;
+      }
+
+      const candidate = source as Record<string, unknown>;
+      const userCode = this.firstNonEmptyString(
+        candidate['userCode'],
+        candidate['UserCode']
+      );
+
+      if (userCode) {
+        return userCode;
+      }
+    }
+
+    return '';
+  }
+
+  private isEmptyTenantId(tenantId: string | null | undefined): boolean {
+    return String(tenantId || '').trim().toLowerCase() === this.emptyTenantId;
+  }
+
+  private firstNonEmptyString(...values: unknown[]): string {
+    for (const value of values) {
+      const normalized = String(value ?? '').trim();
+      if (normalized) {
+        return normalized;
+      }
+    }
+
+    return '';
+  }
+
   private clearBrowserCookies(): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
+    const hostname = window.location.hostname;
+    const hostnameParts = hostname.split('.').filter(Boolean);
+    const domains: string[] = [''];
+
+    for (let index = 0; index < hostnameParts.length; index++) {
+      domains.push(`.${hostnameParts.slice(index).join('.')}`);
+      domains.push(hostnameParts.slice(index).join('.'));
+    }
+
+    const domainSet = [...new Set(domains)];
     const cookies = document.cookie ? document.cookie.split(';') : [];
     for (const cookie of cookies) {
       const equalsIndex = cookie.indexOf('=');
       const name = (equalsIndex > -1 ? cookie.slice(0, equalsIndex) : cookie).trim();
       if (name) {
-        document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`;
+        for (const domain of domainSet) {
+          const domainPart = domain ? `; domain=${domain}` : '';
+          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; path=/${domainPart}`;
+          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; path=/; SameSite=Lax${domainPart}`;
+          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; path=/; SameSite=None; Secure${domainPart}`;
+        }
       }
     }
   }

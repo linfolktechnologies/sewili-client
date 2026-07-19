@@ -89,7 +89,9 @@ export function errorInterceptor(
           break;
 
         case 404:
-          router.navigateByUrl('/notFound');
+          if (request.headers.get('x-skip-404-redirect') !== '1') {
+            router.navigateByUrl('/404');
+          }
           break;
 
         default:

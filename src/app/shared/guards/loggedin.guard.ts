@@ -13,7 +13,7 @@ export class LoggedInAuthGuard implements CanActivate {
     const serverLoggedIn = await this.authService.serverLoggedIn().catch(() => false);
 
     if (localLoggedIn || serverLoggedIn) {
-      this.router.navigate(['/home']);
+      await this.authService.redirectLoggedInUser();
       return false;
     }
 

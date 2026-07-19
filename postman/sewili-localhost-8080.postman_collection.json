@@ -1,0 +1,232 @@
+{
+  "info": {
+    "name": "Sewili Front Client APIs (localhost:8080)",
+    "_postman_id": "3d7ddf8a-4ec4-4bf6-a57f-6c4f82be96d3",
+    "description": "Collection generated from API endpoints used in the Sewili front client. All API hosts use localhost:8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "scheme", "value": "http" },
+    { "key": "host", "value": "localhost" },
+    { "key": "port", "value": "8080" },
+    { "key": "authApi", "value": "/auth-api" },
+    { "key": "advertApi", "value": "/advert-api" },
+    { "key": "propertyApi", "value": "/property-api" },
+    { "key": "addressApi", "value": "/addressbook-api" },
+    { "key": "mediaApi", "value": "/media-api" },
+    { "key": "userApi", "value": "/user-api" },
+    { "key": "culture", "value": "en" },
+    { "key": "nameid", "value": "1" },
+    { "key": "ipAddress", "value": "127.0.0.1" },
+    { "key": "token", "value": "sample-token" },
+    { "key": "email", "value": "user@example.com" },
+    { "key": "username", "value": "user@example.com" },
+    { "key": "id", "value": "1" },
+    { "key": "advertId", "value": "1" },
+    { "key": "inspectionId", "value": "1" },
+    { "key": "rentalApplicationId", "value": "1" },
+    { "key": "invitationCode", "value": "ABC123" },
+    { "key": "userId", "value": "1" },
+    { "key": "enumNumber", "value": "1" },
+    { "key": "userInfo", "value": "user@example.com" },
+    { "key": "articleType", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login KC",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/loginKC"
+          }
+        },
+        {
+          "name": "SocialLogin",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"IdToken\": \"{{token}}\",\n  \"Provider\": \"Google\",\n  \"Email\": \"{{email}}\",\n  \"FirstName\": \"First\",\n  \"LastName\": \"Last\",\n  \"Name\": \"First Last\",\n  \"Image\": \"https://example.com/avatar.jpg\",\n  \"ProfileImage\": \"https://example.com/avatar.jpg\"\n}"
+            },
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/SocialLogin"
+          }
+        },
+        {
+          "name": "Set Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"setPasswordToken\": \"{{token}}\",\n  \"newPassword\": \"Password123!\",\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/setPassword"
+          }
+        },
+        {
+          "name": "Register KC",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"Password123!\",\n  \"firstName\": \"First\",\n  \"lastName\": \"Last\",\n  \"email\": \"{{email}}\",\n  \"tenantId\": null,\n  \"isStandalone\": true,\n  \"agent\": null\n}"
+            },
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/registerKC"
+          }
+        },
+        {
+          "name": "Is Logged In",
+          "request": {
+            "method": "GET",
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/IsLoggedIn"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/Logout"
+          }
+        },
+        {
+          "name": "Get Localized NavBar",
+          "request": {
+            "method": "GET",
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/GetLocalizedNavBar/?culture={{culture}}"
+          }
+        },
+        {
+          "name": "Update First Time Login by NameId",
+          "request": {
+            "method": "GET",
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/user/updateFirstTimeLogin/{{nameid}}"
+          }
+        },
+        {
+          "name": "Get Location Info From IP",
+          "request": {
+            "method": "GET",
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/GetLocationInfoFromIP?ipAddress={{ipAddress}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "item": [
+        { "name": "Get User Roles", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/GetUserRoles" } },
+        { "name": "Get Users", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user" } },
+        {
+          "name": "Search Followings",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"filters\": {},\n  \"paging\": {\n    \"pageNo\": 1,\n    \"pageSize\": 10\n  },\n  \"sorting\": []\n}" },
+            "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/searchFollowings"
+          }
+        },
+        { "name": "Get User By Id", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/GetUserById?id={{id}}" } },
+        { "name": "Get User By Email", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/users/GetUserByEmail?email={{email}}" } },
+        { "name": "Get User By Name", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/GetUserByName?name={{username}}" } },
+        { "name": "Add Follower", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"followerId\": 1\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/addFollower" } },
+        { "name": "Remove Follower", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"followerId\": 1\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/removeFollower" } },
+        { "name": "Password Reset Send Code", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/PasswordResetSendCode?email={{email}}" } },
+        { "name": "Receive Code", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"123456\"\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/RecieveCode" } },
+        { "name": "Recover Password", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"123456\",\n  \"password\": \"Password123!\"\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/auth/RecoverPassword" } },
+        { "name": "Upload Profile Image", "request": { "method": "POST", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/UploadProfileImage" } },
+        { "name": "Upload Cover Image", "request": { "method": "POST", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/UploadCoverImage" } },
+        { "name": "Edit User", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/edit?userId={{userId}}" } },
+        { "name": "Check User Info", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/CheckUserInfo?userInfo={{userInfo}}" } },
+        { "name": "Get Reading History", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/article/GetReadingHistory?articleType={{articleType}}" } },
+        { "name": "Map To SubCategories", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/MapToSubCategories" } },
+        { "name": "Update First Time Login", "request": { "method": "POST", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/user/UpdateFirstTimeLogin" } }
+      ]
+    },
+    {
+      "name": "Renter Profile",
+      "item": [
+        { "name": "Get Renter Profile", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/getRenterProfile" } },
+        { "name": "Add Addresses", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/addAddresses" } },
+        { "name": "Add Personal Details", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/addPersonalDetails" } },
+        { "name": "Add Employment", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/addEmployment" } },
+        { "name": "Add Finances", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/addFinances" } },
+        { "name": "Add Identity Documents", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/addIdentityDocuments" } },
+        { "name": "Add People", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/addPeople" } },
+        { "name": "Save People Added Flag", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/save" } },
+        { "name": "Verify Renter Profile People", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/verifyRenterProfilePeople/{{token}}" } },
+        { "name": "Remove People", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/removePeople" } },
+        { "name": "Add Pets", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/renterProfile/addPets" } }
+      ]
+    },
+    {
+      "name": "Advert",
+      "item": [
+        { "name": "Add Advert (Adverts/add)", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/add" } },
+        { "name": "Search Adverts", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"filters\": {},\n  \"paging\": {\n    \"pageNo\": 1,\n    \"pageSize\": 10\n  },\n  \"sorting\": []\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/search" } },
+        { "name": "Get Advert", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/getAdvert?advertId={{advertId}}" } },
+        { "name": "Get Inspections", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/getInspections?advertId={{advertId}}" } },
+        { "name": "Add Favourite", "request": { "method": "POST", "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/addFavourite?advertId={{advertId}}" } },
+        { "name": "Remove Favourite", "request": { "method": "DELETE", "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/removeFavourite?advertId={{advertId}}" } },
+        { "name": "My Favourites", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/myFavourites" } },
+        { "name": "Schedule Inspections", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"AdvertId\": {{advertId}},\n  \"InspectionDates\": []\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/scheduleInspections" } },
+        { "name": "Cancel Inspection", "request": { "method": "POST", "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/Adverts/cancelInspection?inspectionId={{inspectionId}}" } },
+        { "name": "Add Advert (adverts/Add)", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{advertApi}}/adverts/Add" } }
+      ]
+    },
+    {
+      "name": "Property",
+      "item": [
+        { "name": "Search Properties", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"filters\": {},\n  \"paging\": {\n    \"pageNo\": 1,\n    \"pageSize\": 10\n  },\n  \"sorting\": []\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{propertyApi}}/properties/search" } },
+        { "name": "Get Property By Id", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{propertyApi}}/properties/get/{{id}}" } }
+      ]
+    },
+    {
+      "name": "Rental Application",
+      "item": [
+        { "name": "Add Rental Application", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/rentalApplication/addRentalApplication" } },
+        { "name": "Get Rental Application", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/rentalApplication/getRentalApplication?rentalApplicationId={{rentalApplicationId}}" } },
+        { "name": "Join Rental Application", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/rentalApplication/joinRentalApplication" } },
+        { "name": "Join Inspection", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"inspectionId\": {{inspectionId}},\n  \"advertId\": {{advertId}}\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/rentalApplication/joinInspection" } },
+        { "name": "Verify Invitation", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/rentalApplication/verifyInvitation/{{invitationCode}}" } },
+        { "name": "Get Rental Applications By User", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{userApi}}/rentalApplication/getRentalApplicationsByUser?username={{username}}" } }
+      ]
+    },
+    {
+      "name": "Location",
+      "item": [
+        { "name": "Get Provinces", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{addressApi}}/MasterLocation/GetProvinces" } },
+        { "name": "Search Districts", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{addressApi}}/MasterLocation/SearchDistricts?provinceName=Western" } },
+        { "name": "Search City", "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"Filters\": {\n    \"Province\": \"Western\",\n    \"District\": \"Colombo\"\n  },\n  \"Paging\": {\n    \"PageNo\": 1,\n    \"PageSize\": 50\n  },\n  \"Sorting\": [\n    {\n      \"ColumnName\": \"Name\",\n      \"SortOrder\": \"asc\"\n    }\n  ]\n}" }, "url": "{{scheme}}://{{host}}:{{port}}{{addressApi}}/MasterLocation/SearchCity" } }
+      ]
+    },
+    {
+      "name": "Media",
+      "item": [
+        { "name": "Upload Image Cropped", "request": { "method": "POST", "url": "{{scheme}}://{{host}}:{{port}}{{mediaApi}}/Images/UploadImageCropped" } }
+      ]
+    },
+    {
+      "name": "Common",
+      "item": [
+        { "name": "Get Enum", "request": { "method": "GET", "url": "{{scheme}}://{{host}}:{{port}}{{authApi}}/enum/GetEnum?enumNumber={{enumNumber}}" } }
+      ]
+    }
+  ]
+}

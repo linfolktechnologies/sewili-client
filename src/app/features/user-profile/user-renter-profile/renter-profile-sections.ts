@@ -155,7 +155,9 @@ export const RENTER_PROFILE_SECTIONS: RenterProfileSection[] = [
 
 // ── DB-save progress tracking ──────────────────────────────────────────────
 export const RENTER_PROFILE_CODE_KEY = 'renterProfileCode';
+export const RENTER_PROFILE_ID_KEY = 'renterProfileId';
 export const RENTER_PROFILE_PROGRESS_KEY = 'renterProfileProgress';
+export const RENTER_PROFILE_COMPLETION_KEY = 'renterProfileCompletionPercent';
 
 export function getStoredRenterProfileCode(): string | null {
   return localStorage.getItem(RENTER_PROFILE_CODE_KEY);
@@ -163,6 +165,41 @@ export function getStoredRenterProfileCode(): string | null {
 
 export function saveRenterProfileCode(code: string): void {
   localStorage.setItem(RENTER_PROFILE_CODE_KEY, code);
+}
+
+export function getStoredRenterProfileId(): number | null {
+  const raw = localStorage.getItem(RENTER_PROFILE_ID_KEY);
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? Math.trunc(value) : null;
+}
+
+export function saveRenterProfileId(id: number | null | undefined): void {
+  const value = Number(id);
+  if (!Number.isFinite(value) || value <= 0) {
+    localStorage.removeItem(RENTER_PROFILE_ID_KEY);
+    return;
+  }
+
+  localStorage.setItem(RENTER_PROFILE_ID_KEY, String(Math.trunc(value)));
+}
+
+export function getStoredRenterProfileCompletionPercent(): number {
+  const raw = localStorage.getItem(RENTER_PROFILE_COMPLETION_KEY);
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? Math.min(100, Math.max(0, Math.round(value))) : 0;
+}
+
+export function saveRenterProfileCompletionPercent(value: number): void {
+  const normalized = Number(value);
+  if (!Number.isFinite(normalized)) {
+    localStorage.removeItem(RENTER_PROFILE_COMPLETION_KEY);
+    return;
+  }
+
+  localStorage.setItem(
+    RENTER_PROFILE_COMPLETION_KEY,
+    String(Math.min(100, Math.max(0, Math.round(normalized))))
+  );
 }
 
 export interface RenterProfileProgressEntry {
@@ -211,6 +248,7 @@ export function saveRenterProfileSectionData(
   const stored = getStoredRenterProfileData();
   stored[sectionKey] = data;
   localStorage.setItem(RENTER_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+  saveRenterProfileCompletionPercent(calculateStoredRenterProfileCompletionPercent(stored));
   return stored;
 }
 
@@ -219,6 +257,8 @@ export function syncRenterProfileSummaryToStorage(
   options: { overwriteAddressesWhenEmpty?: boolean } = {}
 ): Record<string, Record<string, unknown>> {
   const stored = getStoredRenterProfileData();
+
+  saveRenterProfileId(dto.id);
 
   if (dto.renterProfileCode) {
     saveRenterProfileCode(dto.renterProfileCode);
@@ -301,7 +341,18 @@ export function syncRenterProfileSummaryToStorage(
   };
 
   localStorage.setItem(RENTER_PROFILE_STORAGE_KEY, JSON.stringify(stored));
+  saveRenterProfileCompletionPercent(calculateStoredRenterProfileCompletionPercent(stored));
   return stored;
+}
+
+function calculateStoredRenterProfileCompletionPercent(
+  stored: Record<string, Record<string, unknown>>
+): number {
+  const completedCount = RENTER_PROFILE_SECTIONS
+    .filter((section) => isSectionCompleted(section, stored[section.key]))
+    .length;
+
+  return Math.round((completedCount / RENTER_PROFILE_SECTIONS.length) * 100);
 }
 
 function mapRenterProfilePersonalDetails(dto: RenterProfileSummaryDto): Record<string, unknown> {

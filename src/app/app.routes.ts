@@ -34,6 +34,8 @@ import { AgentsComponent } from './pages/agents/agents/agents.component';
 import { AgentProfileComponent } from './pages/agents/agent-profile/agent-profile.component';
 import { AgenciesComponent } from './pages/agencies/agencies/agencies.component';
 import { AgencyProfileComponent } from './pages/agencies/agency-profile/agency-profile.component';
+import { socialAgentOnboardingCanDeactivate } from './shared/guards/social-agent-onboarding.guard';
+import { TenantOnboardingGuard } from './shared/guards/tenant-onboarding.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
@@ -58,7 +60,7 @@ export const routes: Routes = [
         (m) => m.VerifyRentalInvitationComponent
       ),
   },
-  { path: 'home', component: IndexEightComponent },
+  { path: 'home', component: IndexEightComponent, canActivate: [TenantOnboardingGuard] },
   { path: 'index-eight', redirectTo: 'home', pathMatch: 'full' },
     {'path':'buy', component:BuyComponent},
     {'path':'sell', component:SellComponent},
@@ -75,7 +77,7 @@ export const routes: Routes = [
     {'path':'pricing', component:PricingComponent},
     {'path':'faqs', component:FaqsComponent},
     {'path':'auth-login', component:AuthLoginComponent},
-    {'path':'auth-signup', component:AuthSignupComponent},
+    {'path':'auth-signup', component:AuthSignupComponent, canDeactivate: [socialAgentOnboardingCanDeactivate]},
     {'path':'auth-re-password', component:AuthRePasswordComponent},
     {'path':'auth-enter-resetcode', component:AuthEnterResetcodeComponent},
     {'path':'auth-password-recovery', component:AuthPasswordRecoveryComponent},

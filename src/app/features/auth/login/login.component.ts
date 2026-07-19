@@ -62,7 +62,7 @@ export class LoginComponent implements OnInit {
     this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
 
     if (this.authService.loggedIn()) {
-      this.router.navigateByUrl(this.returnUrl || '/home');
+      this.authService.redirectLoggedInUser(this.returnUrl || null);
       return;
     }
 
@@ -235,6 +235,7 @@ export class LoginComponent implements OnInit {
           );
 
           this.authService.setPendingSocialUserProfile({
+            userCode: String(response?.['user']?.['userCode'] || '').trim(),
             username: fallbackUsername,
             email: String(userData.email || '').trim(),
             firstName: firstName || '',

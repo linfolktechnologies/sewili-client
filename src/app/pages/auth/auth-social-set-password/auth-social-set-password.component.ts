@@ -18,6 +18,7 @@ export class AuthSocialSetPasswordComponent implements OnInit {
   returnUrl = '';
   isSubmitting = false;
   private pendingSocialProfile: {
+    userCode?: string;
     username?: string;
     email?: string;
     firstName?: string;
@@ -80,10 +81,16 @@ export class AuthSocialSetPasswordComponent implements OnInit {
 
     this.authService.setPassword(payload).subscribe({
       next: () => {
-        this.authService.clearPendingSocialUserProfile();
+        this.authService.setForceAgentOnboarding(true);
         this.toastr.success('Password has been set. Continue with account setup.');
         this.router.navigate(['/auth-signup'], {
-          queryParams: this.returnUrl ? { returnUrl: this.returnUrl } : undefined,
+          queryParams: {
+            ...(this.returnUrl ? { returnUrl: this.returnUrl } : {}),
+            forceAgentOnboarding: 'true',
+            ...(this.pendingSocialProfile?.userCode
+              ? { userCode: String(this.pendingSocialProfile.userCode).trim() }
+              : {}),
+          },
         });
       },
       error: (error) => {

@@ -1,7 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { map, Observable } from 'rxjs';
+import { catchError, map, Observable } from 'rxjs';
 import { ResponseModel } from '../../shared/models/response.mode';
 import {
   DocumentFileItemInput,
@@ -30,6 +30,19 @@ import {
 } from '../../shared/models/renter-profile.model';
 import { RequestModel } from '../../shared/models/request.model';
 import { User } from '../../shared/models/user.model';
+
+export interface UserScheduledInspectionDto {
+  advertId: number;
+  advertTitle: string;
+  coverImage: string;
+  propertyLocation: string;
+  inspectionId: number;
+  scheduledStartTime: string;
+  scheduledEndTime: string;
+  isInspectionAttended: boolean;
+  isActive: boolean;
+  isDeleted: boolean;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -149,6 +162,74 @@ export class UserService {
       this.baseUrl + 'user/UpdateFirstTimeLogin',
       null
     );
+  }
+
+  getUserScheduledInspections(userCode: string): Observable<UserScheduledInspectionDto[]> {
+    const normalizedUserCode = encodeURIComponent(String(userCode || '').trim());
+    const options = {
+      params: { userCode: normalizedUserCode },
+      headers: new HttpHeaders({ 'x-skip-404-redirect': '1' })
+    };
+
+    const primaryRequest = this.http.get<any>(
+      environment.userUrl + 'renterProfile/getUserScheduledInspections',
+      options
+    );
+    const fallbackRequest = this.http.get<any>(
+      environment.userUrl + 'RenterProfile/GetUserScheduledInspections',
+      options
+    );
+
+    return primaryRequest
+      .pipe(
+        catchError(() => fallbackRequest)
+      )
+      .pipe(
+        map((response: any) => {
+          const content = response?.responseBody?.content
+            ?? response?.ResponseBody?.Content
+            ?? response?.content
+            ?? response?.Content
+            ?? response;
+          const entities = Array.isArray(content)
+            ? content
+            : Array.isArray(content?.entities)
+              ? content.entities
+              : Array.isArray(content?.Entities)
+                ? content.Entities
+                : [];
+
+          return entities.map((item: any) => ({
+            advertId: Number(item?.advertId ?? item?.AdvertId ?? 0),
+            advertTitle: String(item?.advertTitle ?? item?.AdvertTitle ?? '').trim(),
+            coverImage: String(item?.coverImage ?? item?.CoverImage ?? '').trim(),
+            propertyLocation: String(item?.propertyLocation ?? item?.PropertyLocation ?? '').trim(),
+            inspectionId: Number(item?.inspectionId ?? item?.InspectionId ?? 0),
+            scheduledStartTime: String(item?.scheduledStartTime ?? item?.ScheduledStartTime ?? '').trim(),
+            scheduledEndTime: String(item?.scheduledEndTime ?? item?.ScheduledEndTime ?? '').trim(),
+            isInspectionAttended: this.toBoolean(item?.isInspectionAttended ?? item?.IsInspectionAttended, false),
+            isActive: this.toBoolean(item?.isActive ?? item?.IsActive, true),
+            isDeleted: this.toBoolean(item?.isDeleted ?? item?.IsDeleted, false),
+          })) as UserScheduledInspectionDto[];
+        })
+      );
+  }
+
+  private toBoolean(value: unknown, fallback: boolean): boolean {
+    if (typeof value === 'boolean') {
+      return value;
+    }
+
+    const normalized = String(value ?? '').trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') {
+      return true;
+    }
+
+    if (normalized === 'false' || normalized === '0') {
+      return false;
+    }
+
+    return fallback;
   }
 
   getRenterProfile(): Observable<RenterProfileSummaryDto> {
