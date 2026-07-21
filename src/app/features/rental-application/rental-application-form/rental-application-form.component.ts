@@ -7,7 +7,7 @@ import { ToastrService } from 'ngx-toastr';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { RenterProfileSummaryDto } from '../../../shared/models/renter-profile.model';
-import { getStoredRenterProfileCode, getStoredRenterProfileCompletionPercent, getStoredRenterProfileId } from '../../user-profile/user-renter-profile/renter-profile-sections';
+import { getStoredRenterProfileCode, getStoredRenterProfileCompletionPercent, getStoredRenterProfileId, syncRenterProfileSummaryToStorage } from '../../user-profile/user-renter-profile/renter-profile-sections';
 import { UserService } from '../../user-profile/user.service';
 import { DialogService } from '../../../shared/services/dialog.service';
 import {
@@ -265,8 +265,9 @@ export class RentalApplicationFormComponent {
   private loadAttachModeRenterProfileStatus(): void {
     this.userService.getRenterProfile().subscribe({
       next: (dto) => {
+        syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
         this.renterProfileId = Number.isFinite(dto.id) && dto.id > 0 ? dto.id : null;
-        this.renterProfileCompletionPercent = this.calculateRenterProfileCompletionPercent(dto);
+        this.renterProfileCompletionPercent = getStoredRenterProfileCompletionPercent();
         this.applyAttachModeEligibilityState();
       },
       error: () => {
@@ -311,22 +312,6 @@ export class RentalApplicationFormComponent {
     this.renterProfileRequirementMessage = this.renterProfileCanAttach
       ? ''
       : 'Renterprofile not exist or not complete, please create/update renterprofile';
-  }
-
-  private calculateRenterProfileCompletionPercent(dto: RenterProfileSummaryDto): number {
-    const checks = [
-      dto?.isBasicInforAdded,
-      dto?.isAddressHistoryAdded,
-      dto?.isEmploymentAdded,
-      dto?.isFinancesAdded,
-      dto?.isIdentityDocsAdded,
-      dto?.isEmergencyContactAdded,
-      dto?.isPeopleAdded,
-      dto?.isPetsAdded,
-    ];
-
-    const completed = checks.filter((value) => value === true).length;
-    return Math.round((completed / checks.length) * 100);
   }
 
   private toDateInput(value: unknown): string {

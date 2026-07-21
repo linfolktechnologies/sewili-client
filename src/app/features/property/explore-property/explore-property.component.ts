@@ -62,7 +62,11 @@ export class ExplorePropertyComponent implements OnInit {
 
     this.propertyService.getProperties(searchQuery).subscribe({
       next: (data) => {
-        this.properties = data?.responseBody?.content?.entities || [];
+        const entities = data?.responseBody?.content?.entities || [];
+        this.properties = entities.map((item: any, index: number) => ({
+          ...item,
+          displayImage: this.resolvePropertyImage(item, index),
+        }));
         this.updatePaginationData(data);
         this.generatePageNumbers();
         this.isLoading = false;
@@ -150,7 +154,7 @@ export class ExplorePropertyComponent implements OnInit {
     return this.isLoading || this.paginationFlags.nextPage === false || this.currentPage >= this.totalPages;
   }
 
-  getPropertyImage(item: any): string {
+  private resolvePropertyImage(item: any, index: number): string {
     if (item?.files?.length) {
       const fromFile = item.files.find((f: any) => f?.absolutePath)?.absolutePath;
       if (fromFile) {
@@ -163,7 +167,17 @@ export class ExplorePropertyComponent implements OnInit {
       return fromFields;
     }
 
-    return this.fallbackImages[Math.floor(Math.random() * this.fallbackImages.length)];
+    const fallbackIndex = this.resolveFallbackImageIndex(item, index);
+    return this.fallbackImages[fallbackIndex];
+  }
+
+  private resolveFallbackImageIndex(item: any, index: number): number {
+    const id = Number(item?.id);
+    if (Number.isFinite(id) && id > 0) {
+      return id % this.fallbackImages.length;
+    }
+
+    return index % this.fallbackImages.length;
   }
 
   getPropertyName(item: any): string {

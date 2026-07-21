@@ -139,6 +139,86 @@
 	margin: 8px 0 0;
 }
 
+.timeline-agent-card {
+	margin-top: 12px;
+	padding: 10px;
+	border: 1px solid #dbe3ef;
+	border-radius: 12px;
+	background: #ffffff;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.timeline-agent-left {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.timeline-agent-avatar {
+	width: 44px;
+	height: 44px;
+	border-radius: 9999px;
+	object-fit: cover;
+	background: #f1f5f9;
+	flex-shrink: 0;
+}
+
+.timeline-agent-avatar-fallback {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid #dbe3ef;
+	color: #64748b;
+
+	i {
+		font-size: 22px;
+	}
+}
+
+.timeline-agent-copy {
+	min-width: 0;
+}
+
+.timeline-agent-name {
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.25;
+	font-weight: 700;
+	color: #0f172a;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.timeline-agent-role {
+	margin: 2px 0 0;
+	font-size: 12px;
+	line-height: 1.25;
+	color: #64748b;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.timeline-agent-agency {
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: #0f243f;
+	color: #ffffff;
+	font-size: 12px;
+	font-weight: 700;
+	max-width: 42%;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-align: center;
+	flex-shrink: 0;
+}
+
 .listing-indicator {
 	display: flex;
 	align-items: center;
@@ -183,6 +263,33 @@
 		color: #94a3b8;
 	}
 
+	.timeline-agent-card {
+		border-color: #334155;
+		background: #0b1220;
+	}
+
+	.timeline-agent-avatar {
+		background: #1e293b;
+	}
+
+	.timeline-agent-avatar-fallback {
+		border-color: #334155;
+		color: #94a3b8;
+	}
+
+	.timeline-agent-name {
+		color: #e2e8f0;
+	}
+
+	.timeline-agent-role {
+		color: #94a3b8;
+	}
+
+	.timeline-agent-agency {
+		background: #18314f;
+		color: #dbeafe;
+	}
+
 	.timeline-wrap::before {
 		background: rgba(91, 143, 220, 0.45);
 	}
@@ -218,6 +325,15 @@
 
 	.timeline-item {
 		padding-left: 12px;
+	}
+
+	.timeline-agent-card {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.timeline-agent-agency {
+		max-width: 100%;
 	}
 }
 

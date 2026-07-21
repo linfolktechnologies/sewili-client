@@ -54,8 +54,7 @@ export class AddPropertyComponent {
   advertTypes = [
     { label: 'Rental', value: 1 },
     { label: 'Sell Auction', value: 2 },
-    { label: 'Sell Private', value: 3 },
-    { label: 'Rental Auction', value: 4 }
+    { label: 'Sell Private', value: 3 }
   ];
 
   propertyTypes = [

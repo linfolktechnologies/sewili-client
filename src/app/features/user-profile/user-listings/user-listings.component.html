@@ -1,9 +1,17 @@
 <div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
     <h5 class="text-xl font-semibold mb-6">My Properties</h5>
+
+    <div class="rounded-lg border border-blue-100 bg-blue-50 text-blue-700 px-4 py-3 mb-6" *ngIf="loading">
+        Loading your listings...
+    </div>
+
+    <div class="rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-6 text-center text-slate-500 dark:text-slate-400 mb-6" *ngIf="!loading && listings.length === 0">
+        No listings found for your account.
+    </div>
     
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-[30px]">
         <!-- Property Cards -->
-        <div *ngFor="let item of mockListings" 
+        <div *ngFor="let item of listings" 
             [routerLink]="getListingRoute(item)"
             class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gray-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto cursor-pointer">
             <div class="relative">
@@ -27,6 +35,9 @@
                     <a class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600" (click)="$event.stopPropagation()">
                         <i class="mdi mdi-heart text-[20px]"></i>
                     </a>
+                </div>
+                <div class="absolute bottom-4 start-4">
+                    <span class="advert-type-chip">{{ getAdvertTypeLabel(item) }}</span>
                 </div>
             </div>
             
@@ -54,14 +65,16 @@
                 <ul class="pt-4 flex justify-between items-center list-none mb-0">
                     <li>
                         <span class="text-slate-400">Price</span>
-                        <p class="text-lg font-medium">LKR {{item.price}}</p>
+                        <p class="text-lg font-medium">LKR {{ item.priceValue | number }}</p>
                     </li>
                     <li>
-                        <span class="text-slate-400">Rating</span>
-                        <ul class="text-lg font-medium text-amber-400 list-none mb-0">
-                            <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
-                            <li class="inline text-black dark:text-white ms-1">{{item.rating}} ({{item.reviewCount}})</li>
-                        </ul>
+                        <button
+                            type="button"
+                            class="btn listing-close-btn"
+                            [disabled]="isClosingActionLoading(item)"
+                            (click)="onMarkCompleted($event, item)">
+                            {{ isClosingActionLoading(item) ? 'Processing...' : getCloseButtonLabel(item) }}
+                        </button>
                     </li>
                 </ul>
 

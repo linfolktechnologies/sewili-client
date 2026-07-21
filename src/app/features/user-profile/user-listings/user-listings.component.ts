@@ -1,6 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AdvertService } from '../../advert/advert.service';
+import { DialogService } from '../../../shared/services/dialog.service';
 
 @Component({
   selector: 'app-user-listings',
@@ -9,53 +12,46 @@ import { RouterLink } from '@angular/router';
   templateUrl: './user-listings.component.html',
   styleUrl: './user-listings.component.scss'
 })
-export class UserListingsComponent {
-  mockListings = [
-    {
-      id: 1,
-      title: 'Luxury Villa in Colombo 7',
-      address: '123 Horton Place, Colombo',
-      price: '150,000,000',
-      area: 4500,
-      areaUnit: 'sq ft',
-      bedrooms: 5,
-      bathrooms: 4,
-      rating: 5,
-      reviewCount: 12,
-      image: 'assets/images/property/1.jpg',
-      status: 'approved'
-    },
-    {
-      id: 2,
-      title: 'Modern Apartment in Nawala',
-      address: '45 Lake Road, Nawala',
-      price: '45,000,000',
-      area: 1200,
-      areaUnit: 'sq ft',
-      bedrooms: 2,
-      bathrooms: 2,
-      rating: 4.8,
-      reviewCount: 34,
-      image: 'assets/images/property/2.jpg',
-      status: 'rejected',
-      rejectedOn: '2026-03-25',
-      rejectionSummary: 'Category mismatch and missing proof documents.'
-    },
-    {
-      id: 3,
-      title: 'Commercial Office Space',
-      address: '77 Galle Road, Colombo 3',
-      price: '210,000,000',
-      area: 8000,
-      areaUnit: 'sq ft',
-      bedrooms: 0,
-      bathrooms: 8,
-      rating: 4.5,
-      reviewCount: 8,
-      image: 'assets/images/property/3.jpg',
-      status: 'pending'
+export class UserListingsComponent implements OnInit {
+  listings: any[] = [];
+  loading = false;
+  actionLoadingIds = new Set<number>();
+  readonly fallbackImage = 'assets/images/property/1.jpg';
+
+  constructor(
+    private advertService: AdvertService,
+    private dialogService: DialogService
+  ) {}
+
+  ngOnInit(): void {
+    this.loadListings();
+  }
+
+  loadListings(): void {
+    const username = this.getCurrentUsername();
+    if (!username) {
+      this.listings = [];
+      return;
     }
-  ];
+
+    this.loading = true;
+    this.advertService
+      .getAdvertsByCreatorUsername(username)
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe({
+        next: (data) => {
+          const entities = this.extractEntities(data);
+          this.listings = entities.map((item: any) => this.mapListing(item));
+        },
+        error: (err) => {
+          console.error('Error loading creator listings:', err);
+          this.listings = [];
+          this.dialogService.error('Unable to load your listings. Please try again.', {
+            title: 'Listings unavailable'
+          });
+        }
+      });
+  }
 
   getListingRoute(item: any): any[] {
     if (item.status === 'rejected') {
@@ -69,5 +65,211 @@ export class UserListingsComponent {
     if (status === 'approved') return 'Approved';
     if (status === 'pending') return 'Pending Review';
     return 'Unknown';
+  }
+
+  getAdvertTypeLabel(item: any): string {
+    const advertType = this.toNumber(item?.advertType);
+    if (advertType === 1) return 'For Rent';
+    if (advertType === 2 || advertType === 3) return 'For Sale';
+    if (advertType === 4) return 'Rent Auction';
+    return 'Listing';
+  }
+
+  getCloseButtonLabel(item: any): string {
+    return this.isSellAdvert(item) ? 'Sold' : 'Rented';
+  }
+
+  isClosingActionLoading(item: any): boolean {
+    return this.actionLoadingIds.has(this.toNumber(item?.id));
+  }
+
+  onMarkCompleted(event: Event, item: any): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const advertId = this.toNumber(item?.id);
+    if (advertId <= 0 || this.actionLoadingIds.has(advertId)) {
+      return;
+    }
+
+    const actionLabel = this.getCloseButtonLabel(item);
+    this.dialogService.confirm(`Mark this listing as ${actionLabel.toLowerCase()}? This will remove the advert.`, {
+      title: `${actionLabel} listing`,
+      confirmText: `Yes, mark ${actionLabel.toLowerCase()}`,
+      cancelText: 'Keep listing'
+    }).then((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+
+      this.actionLoadingIds.add(advertId);
+      this.advertService
+        .deleteAdvert(advertId)
+        .pipe(finalize(() => this.actionLoadingIds.delete(advertId)))
+        .subscribe({
+          next: () => {
+            this.listings = this.listings.filter((x) => this.toNumber(x?.id) !== advertId);
+            this.dialogService.success(`Listing marked as ${actionLabel.toLowerCase()} and removed from your dashboard.`, {
+              title: 'Listing updated'
+            });
+          },
+          error: (err) => {
+            console.error('Error deleting advert:', err);
+            this.dialogService.error('Unable to update this listing right now. Please try again.', {
+              title: 'Update failed'
+            });
+          }
+        });
+    });
+  }
+
+  private getCurrentUsername(): string {
+    const normalize = (value: unknown): string => {
+      const trimmed = String(value ?? '').trim();
+      return trimmed.replace(/:+$/g, '').trim();
+    };
+
+    try {
+      const rawAuthUser = localStorage.getItem('authUser') || sessionStorage.getItem('authUser');
+      if (rawAuthUser) {
+        const parsed = JSON.parse(rawAuthUser);
+        const fromAuthUser = normalize(parsed?.userName ?? parsed?.username ?? '');
+        if (fromAuthUser) {
+          return fromAuthUser;
+        }
+      }
+    } catch {
+      // Ignore parse errors and fallback to direct key.
+    }
+
+    return normalize(localStorage.getItem('userName') || sessionStorage.getItem('userName') || '');
+  }
+
+  private extractEntities(response: any): any[] {
+    const content = response?.responseBody?.content
+      ?? response?.ResponseBody?.Content
+      ?? response?.content
+      ?? response?.Content
+      ?? response;
+
+    if (Array.isArray(content)) {
+      return content;
+    }
+
+    if (Array.isArray(content?.entities)) {
+      return content.entities;
+    }
+
+    if (Array.isArray(content?.Entities)) {
+      return content.Entities;
+    }
+
+    return [];
+  }
+
+  private mapListing(item: any): any {
+    const property = item?.property || item?.Property || {};
+    const address = property?.address || property?.Address || item?.address || item?.Address || {};
+    const image = this.pick(
+      item?.coverImage,
+      item?.CoverImage,
+      property?.coverImage,
+      property?.CoverImage,
+      property?.image,
+      this.resolveFirstFileImage(item?.files || property?.files),
+      this.fallbackImage
+    );
+
+    return {
+      ...item,
+      id: this.toNumber(item?.id ?? item?.Id),
+      title: this.pick(item?.title, item?.Title, property?.name, property?.Name, 'Property Listing'),
+      address: this.resolveAddress(address),
+      priceValue: this.toNumber(this.pick(item?.price, item?.Price, item?.minimumPrice, item?.MinimumPrice, property?.value, property?.Value, 0)),
+      area: this.toNumber(this.pick(item?.squareFeet, item?.SquareFeet, property?.squareFeet, property?.SquareFeet, 0)),
+      areaUnit: 'sq ft',
+      bedrooms: this.toNumber(this.pick(item?.bedRooms, item?.BedRooms, property?.bedRooms, property?.BedRooms, 0)),
+      bathrooms: this.toNumber(this.pick(item?.bathRooms, item?.BathRooms, property?.bathRooms, property?.BathRooms, 0)),
+      image,
+      status: this.mapStatus(item),
+      advertType: this.toNumber(item?.advertType ?? item?.AdvertType),
+      rejectionSummary: this.pick(item?.rejectionSummary, item?.RejectionSummary, 'This listing was rejected by moderation.'),
+    };
+  }
+
+  private mapStatus(item: any): string {
+    const raw = String(item?.status ?? item?.Status ?? '').trim().toLowerCase();
+    if (raw.includes('reject')) {
+      return 'rejected';
+    }
+    if (raw.includes('pending')) {
+      return 'pending';
+    }
+
+    const isActive = this.toBoolean(item?.isActive ?? item?.IsActive, true);
+    return isActive ? 'approved' : 'pending';
+  }
+
+  private resolveAddress(address: any): string {
+    const unit = String(this.pick(address?.unit, address?.Unit, '')).trim();
+    const street = String(this.pick(address?.street, address?.Street, '')).trim();
+    const city = String(this.pick(address?.cityName, address?.CityName, address?.city, address?.City, '')).trim();
+    const state = String(this.pick(address?.stateOrProvince, address?.StateOrProvince, '')).trim();
+    const country = String(this.pick(address?.country, address?.Country, '')).trim();
+    const postal = String(this.pick(address?.postalCode, address?.PostalCode, '')).trim();
+
+    const composed = `${unit ? `${unit} ` : ''}${street}${street && city ? ', ' : ''}${city}${city && state ? ', ' : ''}${state}${state && country ? ', ' : ''}${country}${postal ? ` ${postal}` : ''}`.trim();
+    return composed || 'Address not available';
+  }
+
+  private resolveFirstFileImage(files: any): string | null {
+    if (!Array.isArray(files)) {
+      return null;
+    }
+
+    for (const file of files) {
+      const candidate = this.pick(file?.absolutePath, file?.relativeUrl, file?.url, null);
+      if (candidate) {
+        return String(candidate);
+      }
+    }
+
+    return null;
+  }
+
+  private isSellAdvert(item: any): boolean {
+    const advertType = this.toNumber(item?.advertType);
+    return advertType === 2 || advertType === 3;
+  }
+
+  private pick(...values: any[]): any {
+    for (const value of values) {
+      if (value !== null && value !== undefined && value !== '') {
+        return value;
+      }
+    }
+    return null;
+  }
+
+  private toNumber(value: unknown): number {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  private toBoolean(value: unknown, fallback: boolean): boolean {
+    if (typeof value === 'boolean') {
+      return value;
+    }
+
+    const normalized = String(value ?? '').trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') {
+      return true;
+    }
+
+    if (normalized === 'false' || normalized === '0') {
+      return false;
+    }
+
+    return fallback;
   }
 }

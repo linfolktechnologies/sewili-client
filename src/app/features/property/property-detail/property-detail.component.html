@@ -50,14 +50,14 @@
                     <p class="text-slate-500 dark:text-slate-400 leading-7 whitespace-pre-line">{{ d.description }}</p>
                 </div>
 
-                <div class="details-block mt-8" *appHasRole="'Premium'">
+                <div class="details-block mt-8">
                     <h3 class="block-title">Property Timeline</h3>
                     <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">
                         Activity history and pricing movements for this property.
                     </p>
 
                     <div class="timeline-wrap">
-                        <article class="timeline-item" *ngFor="let item of timeline">
+                        <article class="timeline-item" *ngFor="let item of timeline; let idx = index">
                             <div class="timeline-dot"></div>
                             <div class="timeline-content">
                                 <div class="timeline-meta">
@@ -67,6 +67,29 @@
                                 <h4 class="timeline-title">{{ item.title }}</h4>
                                 <p class="timeline-desc">{{ item.description }}</p>
                                 <p class="timeline-price" *ngIf="item.priceLabel">{{ item.priceLabel }}</p>
+
+                                <section class="timeline-agent-card" *ngIf="idx === 0 && hasTimelineAgentCard()">
+                                    <div class="timeline-agent-left">
+                                        <img
+                                            *ngIf="getTimelineAgentAvatar(); else timelineAgentFallback"
+                                            [src]="getTimelineAgentAvatar()!"
+                                            [alt]="getTimelineAgentName()"
+                                            class="timeline-agent-avatar"
+                                        />
+                                        <ng-template #timelineAgentFallback>
+                                            <div class="timeline-agent-avatar timeline-agent-avatar-fallback">
+                                                <i class="mdi mdi-account-outline"></i>
+                                            </div>
+                                        </ng-template>
+
+                                        <div class="timeline-agent-copy">
+                                            <p class="timeline-agent-name">{{ getTimelineAgentName() }}</p>
+                                            <p class="timeline-agent-role">{{ getTimelineAgentRole() }}</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="timeline-agent-agency">{{ getTimelineAgencyLabel() }}</div>
+                                </section>
                             </div>
                         </article>
                     </div>

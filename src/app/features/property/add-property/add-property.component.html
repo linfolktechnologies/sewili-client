@@ -40,7 +40,7 @@
             <h6 class="text-lg font-semibold mb-2">Select Advert Type</h6>
             <p class="text-sm text-slate-500 mb-6">Choose how this property will be listed.</p>
 
-            <div class="grid sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <button type="button" *ngFor="let type of advertTypes" class="wizard-card"
                 [class.selected]="propertyForm.get('advertType')?.value === type.value"
                 (click)="selectAdvertType(type.value)">

@@ -31,6 +31,40 @@
 	}
 }
 
+.advert-type-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 6px 12px;
+	border-radius: 9999px;
+	font-size: 12px;
+	font-weight: 700;
+	background: rgba(15, 23, 42, 0.82);
+	color: #f8fafc;
+	border: 1px solid rgba(255, 255, 255, 0.3);
+	backdrop-filter: blur(4px);
+}
+
+.listing-close-btn {
+	padding: 8px 14px;
+	border-radius: 10px;
+	border: 1px solid #103e7b;
+	background: #103e7b;
+	color: #ffffff;
+	font-size: 13px;
+	font-weight: 700;
+	transition: background-color 0.2s ease, border-color 0.2s ease;
+
+	&:hover {
+		background: #0a2f62;
+		border-color: #0a2f62;
+	}
+
+	&:disabled {
+		opacity: 0.65;
+		cursor: not-allowed;
+	}
+}
+
 .rejection-hint {
 	display: flex;
 	align-items: flex-start;
@@ -103,6 +137,22 @@
 		.rejection-hint-text,
 		.rejection-hint-link {
 			color: #fecaca;
+		}
+	}
+
+	.advert-type-chip {
+		background: rgba(15, 23, 42, 0.86);
+		color: #e2e8f0;
+		border-color: rgba(148, 163, 184, 0.35);
+	}
+
+	.listing-close-btn {
+		background: #1d4e89;
+		border-color: #1d4e89;
+
+		&:hover {
+			background: #1e3a5f;
+			border-color: #1e3a5f;
 		}
 	}
 }

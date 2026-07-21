@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResponseModel } from '../../shared/models/response.mode';
 
@@ -41,6 +41,32 @@ export class AdvertService {
 
   getAdvertById(id: string): Observable<ResponseModel> {
     return this.http.get<ResponseModel>(this.advertUrl + "getAdvert?advertId=" + id);
+  }
+
+  getAdvertsByCreatorUsername(username: string): Observable<ResponseModel> {
+    const normalizedUsername = String(username || '').trim();
+    const options = {
+      params: { username: normalizedUsername },
+      headers: new HttpHeaders({ 'x-skip-404-redirect': '1' })
+    };
+
+    const primary = this.http.get<ResponseModel>(
+      this.advertUrl + 'getByCreatorUsername',
+      options
+    );
+
+    const fallback = this.http.get<ResponseModel>(
+      this.advertUrl + 'GetByCreatorUsername',
+      options
+    );
+
+    return primary.pipe(catchError(() => fallback));
+  }
+
+  deleteAdvert(advertId: number): Observable<ResponseModel> {
+    return this.http.delete<ResponseModel>(this.advertUrl + 'deleteAdvert', {
+      params: { advertId: String(advertId) }
+    });
   }
 
   getInspection(advertId: number): Observable<ResponseModel> {

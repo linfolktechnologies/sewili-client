@@ -17,6 +17,18 @@ interface TimelineItem {
   priceLabel: string | null;
 }
 
+interface AdvertPostedUserSummary {
+  fullName: string;
+  userName: string;
+  profileImage: string;
+  userCode: string;
+}
+
+interface AdvertAgentSummary {
+  name: string;
+  title: string;
+}
+
 @Component({
   selector: 'app-property-detail',
   standalone: true,
@@ -111,6 +123,7 @@ export class PropertyDetailComponent {
   private hydratePropertyDetails(): void {
     const p = this.property || {};
     const address = p.address || {};
+    const propertyCreator = this.mapAdvertPostedUser(p.creator || p.createdByUser || p.createdUser);
 
     this.galleryImages = this.resolveImageList(p);
     this.timeline = this.buildTimeline(p.propertyHistory || p.PropertyHistory || []);
@@ -133,7 +146,8 @@ export class PropertyDetailComponent {
       phone: this.pick(address.phone, 'Not available'),
       country: this.pick(address.country, ''),
       timelineCount: this.timeline.length,
-      activeAdvert: this.mapActiveAdvert(p.activeAdvert || p.ActiveAdvert),
+      creator: propertyCreator,
+      activeAdvert: this.mapActiveAdvert(p.activeAdvert || p.ActiveAdvert, propertyCreator),
     };
 
     this.mapEmbedUrl = this.buildMapEmbedUrl(address);
@@ -329,10 +343,56 @@ export class PropertyDetailComponent {
     return this.pick(this.details?.activeAdvert?.coverImage, null);
   }
 
-  private mapActiveAdvert(raw: any): any {
+  getTimelineAgentName(): string {
+    return this.pick(
+      this.details?.activeAdvert?.postedUser?.fullName,
+      this.details?.activeAdvert?.creator?.fullName,
+      this.details?.creator?.fullName,
+      this.details?.activeAdvert?.sellerName,
+      this.details?.activeAdvert?.ownerName,
+      'Advert Owner'
+    );
+  }
+
+  getTimelineAgentRole(): string {
+    return this.pick(
+      this.details?.activeAdvert?.agent?.title,
+      this.details?.activeAdvert?.agent?.name,
+      'Listing Agent',
+      'Sales Consultant'
+    );
+  }
+
+  getTimelineAgencyLabel(): string {
+    return this.pick(
+      this.details?.activeAdvert?.agent?.name,
+      this.details?.activeAdvert?.agent?.title,
+      this.details?.creator?.userName,
+      'Listing Agency'
+    );
+  }
+
+  getTimelineAgentAvatar(): string | null {
+    return this.pick(
+      this.details?.activeAdvert?.postedUser?.profileImage,
+      this.details?.activeAdvert?.creator?.profileImage,
+      this.details?.creator?.profileImage,
+      this.details?.activeAdvert?.sellerImage,
+      null
+    );
+  }
+
+  hasTimelineAgentCard(): boolean {
+    return Boolean(this.getTimelineAgentName() || this.getTimelineAgencyLabel() || this.getTimelineAgentAvatar());
+  }
+
+  private mapActiveAdvert(raw: any, propertyCreator?: AdvertPostedUserSummary): any {
     if (!raw) {
       return null;
     }
+
+    const creator = this.mapAdvertPostedUser(raw.creator || raw.createdByUser || raw.createdUser);
+    const postedUser = this.mapAdvertPostedUser(raw.postedUser || raw.postedByUser || raw.user);
 
     return {
       id: this.toNumber(raw.id),
@@ -343,6 +403,52 @@ export class PropertyDetailComponent {
       maximumPrice: this.toNumber(this.pick(raw.maximumPrice, raw.maximumValue)),
       isActive: raw.isActive,
       coverImage: this.pick(raw.coverImage, raw.image, null),
+      sellerName: this.pick(raw.sellerName, raw.ownerName, null),
+      sellerImage: this.pick(raw.sellerImage, raw.ownerImage, null),
+      postedUser: this.resolvePrimaryUser(postedUser, creator, propertyCreator),
+      creator,
+      agent: this.mapAdvertAgent(raw.agent || raw.agency),
+    };
+  }
+
+  private mapAdvertPostedUser(raw: any): AdvertPostedUserSummary {
+    const firstName = String(raw?.firstName ?? '').trim();
+    const lastName = String(raw?.lastName ?? '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim()
+      || String(raw?.fullName ?? '').trim()
+      || String(raw?.userName ?? raw?.username ?? '').trim();
+
+    return {
+      fullName,
+      userName: String(raw?.userName ?? raw?.username ?? '').trim(),
+      profileImage: String(raw?.profileImageRelative ?? raw?.profileImage ?? '').trim(),
+      userCode: String(raw?.userCode ?? '').trim(),
+    };
+  }
+
+  private resolvePrimaryUser(...candidates: Array<AdvertPostedUserSummary | null | undefined>): AdvertPostedUserSummary {
+    for (const user of candidates) {
+      if (!user) {
+        continue;
+      }
+
+      if (user.fullName || user.userName || user.profileImage || user.userCode) {
+        return user;
+      }
+    }
+
+    return {
+      fullName: '',
+      userName: '',
+      profileImage: '',
+      userCode: '',
+    };
+  }
+
+  private mapAdvertAgent(raw: any): AdvertAgentSummary {
+    return {
+      name: String(raw?.name ?? '').trim(),
+      title: String(raw?.title ?? '').trim(),
     };
   }
 
