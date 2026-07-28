@@ -372,14 +372,14 @@ export class AdvertDetailsComponent {
   }
 
   private resolveAddressText(address: any): string {
-    const unit = this.pick(address?.unit, address?.unitNo, '').toString().trim();
-    const street = this.pick(address?.street, '').toString().trim();
-    const city = this.pick(address?.cityName, address?.city, '').toString().trim();
-    const state = this.pick(address?.stateOrProvince, '').toString().trim();
-    const postal = this.pick(address?.postalCode, '').toString().trim();
+    const unit = this.toText(this.pick(address?.unit, address?.unitNo));
+    const street = this.toText(this.pick(address?.street));
+    const city = this.toText(this.pick(address?.cityName, address?.city));
+    const state = this.toText(this.pick(address?.stateOrProvince));
+    const postal = this.toText(this.pick(address?.postalCode));
 
     const text = `${unit ? `${unit} ` : ''}${street}${street && city ? ', ' : ''}${city}${city && state ? ', ' : ''}${state}${postal ? ` ${postal}` : ''}`.trim();
-    return text || this.mock.address;
+    return text || 'Address not available';
   }
 
   private pick(...values: any[]): any {
@@ -444,6 +444,10 @@ export class AdvertDetailsComponent {
   }
 
   private toPhone(value: any): string {
+    return String(value ?? '').trim();
+  }
+
+  private toText(value: unknown): string {
     return String(value ?? '').trim();
   }
 
@@ -683,7 +687,7 @@ export class AdvertDetailsComponent {
 
   shouldShowApplyButton(): boolean {
     const advertType = Number(this.details?.advertType || 0);
-    return advertType === 1 || advertType === 4;
+    return (advertType === 1 || advertType === 4) && !this.isAdvertOwner();
   }
 
   isApplyDisabled(): boolean {

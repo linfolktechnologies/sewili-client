@@ -211,12 +211,12 @@ export class UserListingsComponent implements OnInit {
   }
 
   private resolveAddress(address: any): string {
-    const unit = String(this.pick(address?.unit, address?.Unit, '')).trim();
-    const street = String(this.pick(address?.street, address?.Street, '')).trim();
-    const city = String(this.pick(address?.cityName, address?.CityName, address?.city, address?.City, '')).trim();
-    const state = String(this.pick(address?.stateOrProvince, address?.StateOrProvince, '')).trim();
-    const country = String(this.pick(address?.country, address?.Country, '')).trim();
-    const postal = String(this.pick(address?.postalCode, address?.PostalCode, '')).trim();
+    const unit = this.toText(this.pick(address?.unit, address?.Unit));
+    const street = this.toText(this.pick(address?.street, address?.Street));
+    const city = this.toText(this.pick(address?.cityName, address?.CityName, address?.city, address?.City));
+    const state = this.toText(this.pick(address?.stateOrProvince, address?.StateOrProvince));
+    const country = this.toText(this.pick(address?.country, address?.Country));
+    const postal = this.toText(this.pick(address?.postalCode, address?.PostalCode));
 
     const composed = `${unit ? `${unit} ` : ''}${street}${street && city ? ', ' : ''}${city}${city && state ? ', ' : ''}${state}${state && country ? ', ' : ''}${country}${postal ? ` ${postal}` : ''}`.trim();
     return composed || 'Address not available';
@@ -254,6 +254,10 @@ export class UserListingsComponent implements OnInit {
   private toNumber(value: unknown): number {
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  private toText(value: unknown): string {
+    return String(value ?? '').trim();
   }
 
   private toBoolean(value: unknown, fallback: boolean): boolean {
