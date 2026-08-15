@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { catchError, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResponseModel } from '../../shared/models/response.mode';
+import { JoinInspectionDto } from '../rental-application/rental-application.service';
 
 export interface InspectionDateRangeDto {
   StartDate: string;
@@ -14,11 +15,17 @@ export interface ScheduleAdvertInspectionsDto {
   InspectionDates: InspectionDateRangeDto[];
 }
 
+export interface CancelInspectionDto {
+  InspectionId: number;
+  AdvertId: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class AdvertService {
   private advertUrl = environment.advertUrl + "Adverts/";
+  private schedulingApiUrl = environment.schedulingUrl + 'scheduling/';
 
   constructor(private http: HttpClient) { }
 
@@ -70,9 +77,13 @@ export class AdvertService {
   }
 
   getInspection(advertId: number): Observable<ResponseModel> {
-    return this.http.get<ResponseModel>(this.advertUrl + 'getInspections', {
+    return this.http.get<ResponseModel>(this.schedulingApiUrl + 'getInspections', {
       params: { advertId: String(advertId) }
     });
+  }
+
+  getCreatedInspectionsForCalendar(): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.schedulingApiUrl + 'getCreatedInspectionsForCalendar');
   }
 
   addFavourite(advertId: number): Observable<ResponseModel> {
@@ -99,12 +110,17 @@ export class AdvertService {
   }
 
   scheduleInspections(payload: ScheduleAdvertInspectionsDto): Observable<ResponseModel> {
-    return this.http.post<ResponseModel>(this.advertUrl + 'scheduleInspections', payload);
+    return this.http.post<ResponseModel>(this.schedulingApiUrl + 'scheduleInspections', payload);
   }
 
-  cancelInspection(inspectionId: number): Observable<ResponseModel> {
-    return this.http.post<ResponseModel>(this.advertUrl + 'cancelInspection', {}, {
-      params: { inspectionId: String(inspectionId) }
+  cancelInspection(payload: CancelInspectionDto): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.schedulingApiUrl + 'cancelInspection', payload);
+  }
+
+  cancelScheduledInspectionByCreator(payload: JoinInspectionDto): Observable<ResponseModel> {
+    return this.http.delete<ResponseModel>(this.schedulingApiUrl + 'cancelScheduledInspectionByCreator', {
+      body: payload
     });
   }
+
 }

@@ -122,4 +122,18 @@ export const routes: Routes = [
             (m) => m.USER_PROFILE_ROUTES
           ),
       },
+      {
+        path: 'inspection',
+        loadChildren: () =>
+          import('./features/inspection/inspection.routes').then(
+            (m) => m.INSPECTION_ROUTES
+          ),
+      },
+      {
+        path: 'advert-media',
+        loadChildren: () =>
+          import('./features/advert-media/advert-media.routes').then(
+            (m) => m.ADVERT_MEDIA_ROUTES
+          ),
+      },
 ];

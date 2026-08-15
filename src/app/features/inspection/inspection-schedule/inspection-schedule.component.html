@@ -1,0 +1,81 @@
+<app-navbar-full />
+
+<section class="inspection-page pt-24 pb-14 md:py-24">
+  <div class="container mx-auto px-4">
+    <div class="header-card">
+      <div>
+        <p class="eyebrow">Inspections</p>
+        <h1>Inspection schedule</h1>
+        <p class="subtitle">Every inspection slot you are hosting, across all of your adverts.</p>
+      </div>
+      <a class="back-btn" routerLink="/user-profile/inspections">
+        <i class="mdi mdi-arrow-left"></i>
+        My inspections
+      </a>
+    </div>
+
+    <div class="stat-row" *ngIf="!isLoading && !loadError">
+      <div class="stat-card">
+        <span class="stat-value">{{ totalSlots }}</span>
+        <span class="stat-label">Scheduled slots</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ upcomingSlots }}</span>
+        <span class="stat-label">Upcoming</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ totalRegisteredUsers }}</span>
+        <span class="stat-label">Registered users</span>
+      </div>
+    </div>
+
+    <div *ngIf="isLoading" class="state-card">
+      <i class="mdi mdi-timer-sand text-2xl"></i>
+      <span>Loading your inspection schedule...</span>
+    </div>
+
+    <div *ngIf="!isLoading && loadError" class="state-card error">
+      <i class="mdi mdi-alert-circle-outline text-2xl"></i>
+      <span>{{ loadError }}</span>
+    </div>
+
+    <div *ngIf="!isLoading && !loadError" class="calendar-shell">
+      <div class="hint-row">
+        <p>
+          Click an inspection slot to open its details, review registered users and record attendance.
+          New slots are created from the advert's own scheduling page.
+        </p>
+      </div>
+
+      <full-calendar [options]="calendarOptions"></full-calendar>
+
+      <div *ngIf="totalSlots === 0" class="empty-state">
+        <i class="mdi mdi-calendar-blank-outline"></i>
+        <p>You have not scheduled any inspections yet.</p>
+        <a routerLink="/user-profile/listings" class="empty-cta">Go to my listings</a>
+      </div>
+    </div>
+
+    <div class="upcoming-shell" *ngIf="!isLoading && !loadError && upcomingInspections.length > 0">
+      <h2>Next up</h2>
+      <div class="upcoming-grid">
+        <article
+          class="upcoming-card"
+          *ngFor="let item of upcomingInspections; trackBy: trackByInspectionId"
+          (click)="openInspection(item.inspectionId)"
+        >
+          <div class="upcoming-head">
+            <h3>{{ getAdvertTitle(item.advertId) }}</h3>
+            <span class="upcoming-chip">{{ item.registeredUsersCount }}</span>
+          </div>
+          <p class="upcoming-date">{{ formatDate(item.startDate) }}</p>
+          <p class="upcoming-time">{{ formatTime(item.startDate) }} &ndash; {{ formatTime(item.endDate) }}</p>
+          <span class="upcoming-link">
+            View details
+            <i class="mdi mdi-arrow-right"></i>
+          </span>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>

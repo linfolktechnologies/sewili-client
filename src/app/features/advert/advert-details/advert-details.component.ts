@@ -17,6 +17,18 @@ interface InspectionSlot {
   advertId: number;
   startDate: string;
   endDate: string;
+  registeredUsersCount: number;
+  mainApplicants: InspectionApplicant[];
+}
+
+interface InspectionApplicant {
+  id: number | null;
+  fullName: string;
+  userName: string;
+  email: string;
+  profileImage: string;
+  userCode: string;
+  initials: string;
 }
 
 interface StreamingMediaItem {
@@ -70,6 +82,9 @@ export class AdvertDetailsComponent {
   isConfirmingInspection = false;
   inspectionConfirmMessage = '';
   inspectionConfirmError = '';
+  showInspectionApplicantsModal = false;
+  selectedInspectionApplicants: InspectionApplicant[] = [];
+  selectedInspectionApplicantsHeading = '';
 
   readonly advertTypeLabels: Record<number, string> = {
     1: 'Rental',
@@ -189,6 +204,21 @@ export class AdvertDetailsComponent {
     }
 
     this.router.navigate(['/advert/details', advertId, 'schedule-inspections']);
+  }
+
+  onRequestAdvertMedia(event: Event): void {
+    event.preventDefault();
+
+    if (!this.shouldShowAdvertMediaButton()) {
+      return;
+    }
+
+    const advertId = this.toNumber(this.details?.listingId);
+    if (advertId <= 0) {
+      return;
+    }
+
+    this.router.navigate(['/advert-media/select', advertId]);
   }
 
   ngOnInit() {
@@ -321,10 +351,81 @@ export class AdvertDetailsComponent {
         id: this.toNumber(item?.id ?? item?.Id),
         advertId: this.toNumber(item?.advertId ?? item?.AdvertId),
         startDate: String(item?.startDate ?? item?.StartDate ?? '').trim(),
-        endDate: String(item?.endDate ?? item?.EndDate ?? '').trim()
+        endDate: String(item?.endDate ?? item?.EndDate ?? '').trim(),
+        registeredUsersCount: this.toNumber(item?.registeredUsersCount ?? item?.RegisteredUsersCount ?? item?.registeredCount ?? item?.RegisteredCount),
+        mainApplicants: this.extractInspectionApplicants(item)
       }))
       .filter((slot: InspectionSlot) => slot.startDate !== '' && !Number.isNaN(new Date(slot.startDate).getTime()))
+      .map((slot: InspectionSlot) => ({
+        ...slot,
+        registeredUsersCount: slot.registeredUsersCount > 0 ? slot.registeredUsersCount : slot.mainApplicants.length
+      }))
       .sort((a: InspectionSlot, b: InspectionSlot) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+  }
+
+  private extractInspectionApplicants(item: any): InspectionApplicant[] {
+    const rawApplicants = this.pickApplicantArray(item);
+    return rawApplicants
+      .filter((applicant: any) => this.isMainApplicant(applicant))
+      .map((applicant: any) => this.mapInspectionApplicant(applicant))
+      .filter((applicant: InspectionApplicant) => applicant.fullName !== '' || applicant.email !== '' || applicant.userName !== '');
+  }
+
+  private pickApplicantArray(item: any): any[] {
+    const direct = item?.registeredUsers
+      ?? item?.RegisteredUsers
+      ?? item?.applicants
+      ?? item?.Applicants
+      ?? item?.joinedUsers
+      ?? item?.JoinedUsers
+      ?? item?.appliedUsers
+      ?? item?.AppliedUsers
+      ?? item?.users
+      ?? item?.Users;
+
+    if (Array.isArray(direct)) {
+      return direct;
+    }
+
+    const applications = item?.rentalApplications ?? item?.RentalApplications;
+    if (Array.isArray(applications)) {
+      return applications
+        .map((application: any) => application?.mainApplicant ?? application?.MainApplicant ?? application?.applicant ?? application?.Applicant ?? application?.user ?? application?.User ?? application)
+        .filter(Boolean);
+    }
+
+    return [];
+  }
+
+  private isMainApplicant(applicant: any): boolean {
+    const flag = applicant?.isMainApplicant ?? applicant?.IsMainApplicant ?? applicant?.mainApplicant ?? applicant?.MainApplicant;
+    return flag === undefined || flag === null ? true : Boolean(flag);
+  }
+
+  private mapInspectionApplicant(applicant: any): InspectionApplicant {
+    const firstName = String(applicant?.firstName ?? applicant?.FirstName ?? '').trim();
+    const lastName = String(applicant?.lastName ?? applicant?.LastName ?? '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim()
+      || String(applicant?.fullName ?? applicant?.FullName ?? applicant?.name ?? applicant?.Name ?? applicant?.userName ?? applicant?.UserName ?? applicant?.username ?? '').trim();
+
+    return {
+      id: this.toNullableNumber(applicant?.id ?? applicant?.Id),
+      fullName: fullName || 'Registered user',
+      userName: String(applicant?.userName ?? applicant?.UserName ?? applicant?.username ?? '').trim(),
+      email: String(applicant?.email ?? applicant?.Email ?? applicant?.emailAddress ?? applicant?.EmailAddress ?? '').trim(),
+      profileImage: String(applicant?.profileImageRelative ?? applicant?.ProfileImageRelative ?? applicant?.profileImage ?? applicant?.ProfileImage ?? '').trim(),
+      userCode: String(applicant?.userCode ?? applicant?.UserCode ?? '').trim(),
+      initials: this.buildApplicantInitials(fullName || 'Registered user')
+    };
+  }
+
+  private buildApplicantInitials(name: string): string {
+    const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
+    if (parts.length === 0) {
+      return 'RU';
+    }
+
+    return parts.map((part) => part.charAt(0).toUpperCase()).join('');
   }
 
   private buildRelatedProperties(): Array<{ title: string; location: string; price: number; typeLabel: string; image?: string }> {
@@ -724,6 +825,10 @@ export class AdvertDetailsComponent {
     return this.authService.loggedIn() && this.isAdvertOwner();
   }
 
+  shouldShowAdvertMediaButton(): boolean {
+    return this.authService.loggedIn() && this.isAdvertOwner();
+  }
+
   hasScheduledInspections(): boolean {
     return this.inspectionSlots.length > 0;
   }
@@ -784,9 +889,29 @@ export class AdvertDetailsComponent {
     this.showInspectionScheduleModal = true;
   }
 
+  openInspectionApplicantsModal(slot: InspectionSlot, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.selectedInspectionApplicants = slot.mainApplicants;
+    this.selectedInspectionApplicantsHeading = this.formatInspectionDate(slot.startDate);
+    this.showInspectionApplicantsModal = true;
+  }
+
   closeInspectionScheduleModal(): void {
     this.showInspectionScheduleModal = false;
     this.isConfirmingInspection = false;
+  }
+
+  closeInspectionApplicantsModal(): void {
+    this.showInspectionApplicantsModal = false;
+    this.selectedInspectionApplicants = [];
+    this.selectedInspectionApplicantsHeading = '';
+  }
+
+  getInspectionRegisteredUsersLabel(slot: InspectionSlot): string {
+    const count = slot.registeredUsersCount;
+    return count === 1 ? '1 registered user' : `${count} registered users`;
   }
 
   selectInspectionSlot(index: number): void {

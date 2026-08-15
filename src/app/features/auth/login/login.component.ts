@@ -118,12 +118,34 @@ export class LoginComponent implements OnInit {
       },
       error: (error: any) => {
         this.isSubmit = false;
-        // this.alertify.error(error.message);
+        const errorMessage = this.getLoginErrorMessage(error);
+        this.toastr.error(errorMessage || 'Login failed. Please try again.');
       },
       complete: () => {
         console.log('Login observable completed');
       },
     });
+  }
+
+  private getLoginErrorMessage(error: any): string {
+    const responseBody = error?.error?.ResponseBody || error?.error?.responseBody || {};
+    const responseContent = String(
+      responseBody?.Content ||
+      responseBody?.content ||
+      responseBody?.Description ||
+      responseBody?.description ||
+      ''
+    ).trim();
+    if (responseContent !== '') {
+      return responseContent;
+    }
+
+    const errorMessage = String(error?.message || '').trim();
+    if (errorMessage) {
+      return errorMessage;
+    }
+
+    return 'Login failed. Please try again.';
   }
 
   public ngOnDestroy() {

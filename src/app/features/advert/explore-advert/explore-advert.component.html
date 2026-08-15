@@ -5,7 +5,7 @@
     <div class="absolute inset-0 bg-slate-900/80"></div>
     <div class="container relative">
         <div class="grid grid-cols-1 text-center mt-10">
-            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">List View Layout
+            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">Search Adverts
             </h3>
         </div>
     </div>
@@ -31,7 +31,7 @@
                                 <div class="listing-mode-switch mt-2">
                                     <button type="button" [class.active]="isListingMode('all')" (click)="setListingMode('all')">All</button>
                                     <button type="button" [class.active]="isListingMode('rent')" (click)="setListingMode('rent')">Rent</button>
-                                    <button type="button" [class.active]="isListingMode('buy')" (click)="setListingMode('buy')">Buy</button>
+                                    <button type="button" [class.active]="isListingMode('buy')" (click)="setListingMode('buy')">Sell</button>
                                     <button type="button" [class.active]="isListingMode('auction')" (click)="setListingMode('auction')">Auction</button>
                                 </div>
                             </div>
@@ -46,67 +46,170 @@
                                 </div>
                             </div>
 
-                            <div>
-                                <div class="flex items-center justify-between mb-2">
-                                    <label class="font-medium">Property Type</label>
-                                    <button type="button" class="property-type-clear" (click)="selectPropertyType(undefined)">Clear</button>
+                            <div class="collapsible-section">
+                                <button type="button" class="section-toggle" (click)="toggleSection('propertyType')">
+                                    <span class="font-medium">Property Type</span>
+                                    <i class="mdi" [ngClass]="isSectionCollapsed('propertyType') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
+                                </button>
+
+                                <div class="section-content" *ngIf="!isSectionCollapsed('propertyType')">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="property-type-caption">Choose the property type you want to browse.</span>
+                                        <button type="button" class="property-type-clear" (click)="selectPropertyType(undefined)">Clear</button>
+                                    </div>
+
+                                    <div class="property-type-grid mt-2">
+                                        <button
+                                            type="button"
+                                            class="property-type-card"
+                                            [class.selected]="isPropertyTypeSelected(option.value)"
+                                            *ngFor="let option of getFilteredPropertyTypeOptions()"
+                                            (click)="selectPropertyType(option.value)">
+                                            <span class="property-type-icon-wrap">
+                                                <i class="mdi text-xl" [ngClass]="getPropertyTypeIcon(option.value)"></i>
+                                            </span>
+                                            <span class="property-type-label">{{ option.label }}</span>
+                                        </button>
+                                    </div>
                                 </div>
-                                <p class="property-type-caption">Choose the property type you want to browse.</p>
+                            </div>
 
-                                <div class="property-type-grid mt-3">
-                                    <button
-                                        type="button"
-                                        class="property-type-card"
-                                        [class.selected]="isPropertyTypeSelected(option.value)"
-                                        *ngFor="let option of propertyTypeOptions"
-                                        (click)="selectPropertyType(option.value)">
-                                        <span class="property-type-icon-wrap">
-                                            <i class="mdi text-xl" [ngClass]="getPropertyTypeIcon(option.value)"></i>
-                                        </span>
-                                        <span class="property-type-label">{{ option.label }}</span>
-                                    </button>
+                            <div class="collapsible-section">
+                                <button type="button" class="section-toggle" (click)="toggleSection('location')">
+                                    <span class="font-medium">Location</span>
+                                    <i class="mdi" [ngClass]="isSectionCollapsed('location') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
+                                </button>
+
+                                <div class="section-content" *ngIf="!isSectionCollapsed('location')">
+                                    <div>
+                                        <label class="font-medium">Province</label>
+                                        <ng-select [items]="provinceList" bindLabel="name" bindValue="name"
+                                            placeholder="Select Province" [(ngModel)]="filters.Province" name="province"
+                                            [loading]="provinceLoading" [typeahead]="provinceInput$" [minTermLength]="0"
+                                            (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
+                                            (change)="onProvinceChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                        </ng-select>
+                                    </div>
+
+                                    <div>
+                                        <label class="font-medium">District</label>
+                                        <ng-select [items]="districtList" bindLabel="name" bindValue="name"
+                                            placeholder="Select District" [(ngModel)]="filters.District" name="district"
+                                            [loading]="districtLoading" [typeahead]="districtInput$" [minTermLength]="0"
+                                            appendTo="body"
+                                            [disabled]="!filters.Province"
+                                            (search)="onDistrictSearch($event)"
+                                            (change)="onDistrictChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                        </ng-select>
+                                    </div>
+
+                                    <div>
+                                        <label class="font-medium">City</label>
+                                        <ng-select [items]="cityList" bindLabel="name" bindValue="name"
+                                            placeholder="Select City" [(ngModel)]="filters.City" name="city"
+                                            [loading]="cityLoading" [typeahead]="cityInput$" [minTermLength]="0"
+                                            appendTo="body"
+                                            [disabled]="!filters.Province || !filters.District"
+                                            (focus)="onCityFocus()" (search)="onCitySearch($event)" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                        </ng-select>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div>
-                                <label class="font-medium">Province</label>
-                                <ng-select [items]="provinceList" bindLabel="name" bindValue="name"
-                                    placeholder="Select Province" [(ngModel)]="filters.Province" name="province"
-                                    [loading]="provinceLoading" [typeahead]="provinceInput$" [minTermLength]="0"
-                                    (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
-                                    (change)="onProvinceChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
-                                </ng-select>
+                            <div class="price-range-filter">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="font-medium">Area Range (km)</label>
+                                    <span class="price-range-span-label">{{ getAreaRangeDisplay() }}</span>
+                                </div>
+
+                                <div class="price-range-values mt-2">
+                                    <span class="price-edge-value">0 KM</span>
+                                    <span class="price-edge-value">50 KM</span>
+                                </div>
+
+                                <div class="price-range-slider-wrap mt-3">
+                                    <div class="price-range-selected" [style.width.%]="getAreaRangePercent()"></div>
+
+                                    <input
+                                        type="range"
+                                        class="price-slider price-slider--overlay"
+                                        name="withinAreaRange"
+                                        min="0"
+                                        max="50"
+                                        step="1"
+                                        [value]="areaRangeValue"
+                                        (input)="onAreaRangeInput(+$any($event.target).value)">
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="font-medium">District</label>
-                                <ng-select [items]="districtList" bindLabel="name" bindValue="name"
-                                    placeholder="Select District" [(ngModel)]="filters.District" name="district"
-                                    [loading]="districtLoading" [typeahead]="districtInput$" [minTermLength]="0"
-                                    [disabled]="!filters.Province"
-                                    (search)="onDistrictSearch($event)"
-                                    (change)="onDistrictChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
-                                </ng-select>
+                            <div class="price-range-filter">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="font-medium">{{ getPriceRangeHeading() }}</label>
+                                    <span class="price-range-span-label">LKR</span>
+                                </div>
+
+                                <div class="price-range-values mt-2">
+                                    <span class="price-edge-value">{{ formatLkr(priceRangeMin) }}</span>
+                                    <span class="price-edge-value" *ngIf="shouldShowMaxPriceFilter()">{{ getPriceRangeMaxDisplay() }}</span>
+                                </div>
+
+                                <div class="price-range-slider-wrap mt-3">
+                                    <div
+                                        class="price-range-selected"
+                                        [style.left.%]="getPriceRangeMinPercent()"
+                                        [style.right.%]="shouldShowMaxPriceFilter() ? 100 - getPriceRangeMaxPercent() : 100 - getPriceRangeMinPercent()">
+                                    </div>
+
+                                    <input
+                                        type="range"
+                                        class="price-slider price-slider--overlay"
+                                        name="priceMinRange"
+                                        [min]="getPriceRangeMinLimit()"
+                                        [max]="getPriceRangeMaxLimit()"
+                                        step="1"
+                                        [value]="priceRangeMin"
+                                        (input)="onPriceMinInput(+$any($event.target).value)">
+
+                                    <input
+                                        *ngIf="shouldShowMaxPriceFilter()"
+                                        type="range"
+                                        class="price-slider price-slider--overlay"
+                                        name="priceMaxRange"
+                                        [min]="getPriceRangeMinLimit()"
+                                        [max]="getPriceRangeMaxLimit()"
+                                        step="1"
+                                        [value]="priceRangeMax"
+                                        (input)="onPriceMaxInput(+$any($event.target).value)">
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="font-medium">City</label>
-                                <ng-select [items]="cityList" bindLabel="name" bindValue="name"
-                                    placeholder="Select City" [(ngModel)]="filters.City" name="city"
-                                    [loading]="cityLoading" [typeahead]="cityInput$" [minTermLength]="0"
-                                    [disabled]="!filters.Province || !filters.District"
-                                    (focus)="onCityFocus()" (search)="onCitySearch($event)" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
-                                </ng-select>
+                            <div class="grid grid-cols-2 gap-2" *ngIf="showBedBathRoomsFilter()">
+                                <div>
+                                    <label class="font-medium">Bedrooms</label>
+                                    <select name="bedRooms" [(ngModel)]="filters.bedRooms"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
+                                        <option [ngValue]="undefined">Any</option>
+                                        <option [ngValue]="1">1 Bedroom</option>
+                                        <option [ngValue]="2">2 Bedrooms</option>
+                                        <option [ngValue]="3">3 Bedrooms</option>
+                                        <option [ngValue]="4">4 Bedrooms</option>
+                                        <option [ngValue]="5">5+ Bedrooms</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="font-medium">Bathrooms</label>
+                                    <select name="bathRooms" [(ngModel)]="filters.bathRooms"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
+                                        <option [ngValue]="undefined">Any</option>
+                                        <option [ngValue]="1">1 Bathroom</option>
+                                        <option [ngValue]="2">2 Bathrooms</option>
+                                        <option [ngValue]="3">3 Bathrooms</option>
+                                        <option [ngValue]="4">4+ Bathrooms</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="font-medium">Within Area (km)</label>
-                                <input name="withinArea" type="number" [(ngModel)]="filters.WithinArea"
-                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
-                                    placeholder="Area Range">
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-2 gap-2" *ngIf="showBedBathRoomsFilter()">
                                 <div>
                                     <label class="font-medium">Min Rooms</label>
                                     <input name="noOfRoomsMin" type="number" [(ngModel)]="filters.NoOfRoomsMin"
@@ -121,15 +224,7 @@
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2 mt-1">
-                                <input type="checkbox" name="roomsNoOrMore" [(ngModel)]="filters.RoomsNoOrMore"
-                                    id="roomsNoOrMore"
-                                    class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                <label for="roomsNoOrMore" class="form-check-label text-slate-400">Exact Rooms or
-                                    More</label>
-                            </div>
-
-                            <div>
+                            <div *ngIf="showNoOfStoriesFilter()">
                                 <label class="font-medium">No of Stories</label>
                                 <input name="noOfStories" type="number" [(ngModel)]="filters.NoOfStories"
                                     class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
@@ -140,6 +235,13 @@
                                         class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
                                     <label for="storiesNoOrMore" class="form-check-label text-slate-400">Or More</label>
                                 </div>
+                            </div>
+
+                            <div *ngIf="showFloorLevelFilter()">
+                                <label class="font-medium">Floor Level</label>
+                                <input name="floorLevel" type="number" [(ngModel)]="filters.floorLevel"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    placeholder="Floor level">
                             </div>
 
                             <div>
@@ -164,18 +266,174 @@
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2">
-                                <input type="checkbox" name="isAirConditioned" [(ngModel)]="filters.IsAirConditioned"
-                                    id="isAirConditioned"
-                                    class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                <label for="isAirConditioned" class="form-check-label text-slate-400">Air
-                                    Conditioned</label>
+                            <div *ngIf="showRentFields()">
+                                <label class="font-medium">Available Before</label>
+                                <input
+                                    name="availableBefore"
+                                    type="datetime-local"
+                                    [(ngModel)]="filters.AvailableBefore"
+                                    [min]="availableBeforeMinDateTime"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    placeholder="Select date and time">
                             </div>
 
-                            <div class="flex items-center gap-2">
-                                <input type="checkbox" name="isGarage" [(ngModel)]="filters.IsGarage" id="isGarage"
-                                    class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                <label for="isGarage" class="form-check-label text-slate-400">Garage</label>
+                            <div *ngIf="showRentFields()">
+                                <label class="font-medium">Minimum Rental Duration</label>
+                                <select
+                                    name="minRentalDurationOption"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    [(ngModel)]="minRentalDurationOption"
+                                    (ngModelChange)="onMinRentalDurationOptionChange($event)">
+                                    <option value="">Select duration</option>
+                                    <option *ngFor="let duration of rentalDurationOptions" [value]="duration.value">{{ duration.label }}</option>
+                                </select>
+                            </div>
+
+                            <div *ngIf="showRentFields() && minRentalDurationOption === 'custom'">
+                                <label class="font-medium">Minimum Rental Duration (Years)</label>
+                                <input
+                                    name="minRentalDurationCustom"
+                                    type="number"
+                                    min="2"
+                                    step="0.1"
+                                    [(ngModel)]="minRentalDurationCustom"
+                                    (input)="onMinRentalDurationCustomInput()"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    placeholder="Enter years (e.g. 2.5)">
+                            </div>
+
+                            <div class="collapsible-section">
+                                <button type="button" class="section-toggle" (click)="toggleSection('utilities')">
+                                    <span class="font-medium">Utilities & Amenities</span>
+                                    <i class="mdi" [ngClass]="isSectionCollapsed('utilities') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
+                                </button>
+
+                                <div class="section-content" *ngIf="!isSectionCollapsed('utilities')">
+                                    <div class="flex items-center gap-2" *ngIf="showAmenitiesFilter()">
+                                        <input type="checkbox" name="isAirConditioned" [(ngModel)]="filters.IsAirConditioned"
+                                            id="isAirConditioned"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="isAirConditioned" class="form-check-label text-slate-400">Air
+                                            Conditioned</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showHasGarageFilter()">
+                                        <input type="checkbox" name="isGarage" [(ngModel)]="filters.IsGarage" id="isGarage"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="isGarage" class="form-check-label text-slate-400">Garage</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showHasStorageCageFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="hasStorageCage"
+                                            [(ngModel)]="filters.hasStorageCage"
+                                            id="hasStorageCage"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="hasStorageCage" class="form-check-label text-slate-400">Storage Cage</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showNoOfStoriesFilter() && (filters.NoOfStories || 0) > 1">
+                                        <input
+                                            type="checkbox"
+                                            name="hasElevator"
+                                            [(ngModel)]="filters.hasElevator"
+                                            id="hasElevator"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="hasElevator" class="form-check-label text-slate-400">Elevator</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="heater"
+                                            [(ngModel)]="filters.heater"
+                                            id="heater"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="heater" class="form-check-label text-slate-400">Heater</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="dishwasher"
+                                            [(ngModel)]="filters.dishwasher"
+                                            id="dishwasher"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="dishwasher" class="form-check-label text-slate-400">Dishwasher</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="heatedWater"
+                                            [(ngModel)]="filters.heatedWater"
+                                            id="heatedWater"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="heatedWater" class="form-check-label text-slate-400">Heated Water</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter() && showRentFields()">
+                                        <input
+                                            type="checkbox"
+                                            name="petsAllowed"
+                                            [(ngModel)]="filters.petsAllowed"
+                                            id="petsAllowed"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="petsAllowed" class="form-check-label text-slate-400">Pets Allowed</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showAmenitiesFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="solar"
+                                            [(ngModel)]="filters.solar"
+                                            id="solar"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="solar" class="form-check-label text-slate-400">Solar</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showUtilityFieldsFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="hasWater"
+                                            [(ngModel)]="filters.hasWater"
+                                            id="hasWater"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="hasWater" class="form-check-label text-slate-400">Has Water</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showUtilityFieldsFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="hasOnGridElectricity"
+                                            [(ngModel)]="filters.hasOnGridElectricity"
+                                            id="hasOnGridElectricity"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="hasOnGridElectricity" class="form-check-label text-slate-400">On-Grid Electricity</label>
+                                    </div>
+
+                                    <div class="flex items-center gap-2" *ngIf="showHasCoCFilter()">
+                                        <input
+                                            type="checkbox"
+                                            name="hasCoC"
+                                            [(ngModel)]="filters.HasCoC"
+                                            id="hasCoC"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label for="hasCoC" class="form-check-label text-slate-400">CoC Available</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div *ngIf="isUserLoggedIn()">
+                                <button
+                                    type="button"
+                                    class="btn save-search-btn rounded-md w-full"
+                                    [disabled]="isSaveSearchDisabled()"
+                                    (click)="onSaveSearch()">
+                                    Save Search
+                                </button>
+                                <p class="save-search-feedback" *ngIf="saveSearchFeedback">{{ saveSearchFeedback }}</p>
                             </div>
 
                             <div>
@@ -209,9 +467,9 @@
                     <div *ngFor="let item of adverts; trackBy: trackByItemId"
                         class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl  shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto cursor-pointer"
                         [routerLink]="['/advert', 'details', item.id]" (click)="saveCurrentPageBeforeNavigation()">
-                        <div class="lg:flex">
-                            <div class="relative md:shrink-0">
-                                <img class="h-full w-full object-cover lg:w-64" [src]="getPropertyImage(item)"
+                        <div class="lg:grid lg:grid-cols-[280px_minmax(0,1fr)_260px]">
+                            <div class="relative min-h-[240px] md:min-h-[260px] lg:min-h-full md:shrink-0">
+                                <img class="h-full w-full object-cover" [src]="getPropertyImage(item)"
                                     [alt]="item.title || item.name || 'Property Image'" (error)="onImageError($event)"
                                     loading="lazy">
 
@@ -223,53 +481,136 @@
                                     </a>
                                 </div>
 
-                                <div class="absolute top-4 start-4">
+                                <div class="absolute top-4 start-4 flex flex-wrap gap-2 pr-4">
                                     <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
+                                    <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">
+                                        {{ item.area || item.squareFootage || item.sqf }} {{ item.areaUnit || 'sq ft' }}
+                                    </span>
                                 </div>
                             </div>
-                            <div class="p-6">
-                                <div class="md:pb-4 pb-6">
-                                    <span class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">
-                                        {{item.title || item.name || item.address || 'Property Address'}}
+
+                            <div class="p-6 lg:py-6 lg:px-7 min-w-0">
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <h3 class="text-lg md:text-xl hover:text-blue-600 font-semibold ease-in-out duration-500 leading-snug line-clamp-2">
+                                            {{item.title || item.name || item.address || 'Property Address'}}
+                                        </h3>
+                                        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400 flex items-start gap-2">
+                                            <i class="mdi mdi-map-marker-outline text-blue-600 text-lg mt-0.5"></i>
+                                            <span class="line-clamp-2">
+                                                {{ item.address || item.propertyLocation || item.location || 'Location details available on open' }}
+                                            </span>
+                                        </p>
+                                    </div>
+
+                                    <div class="text-end lg:hidden">
+                                        <span class="text-slate-400 text-sm">Price</span>
+                                        <p class="text-lg font-semibold leading-tight">{{ getCardPriceLabel(item) }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 flex flex-wrap gap-2">
+                                    <span class="card-mini-stat" *ngIf="item.area || item.squareFootage || item.sqf">
+                                        <i class="uil uil-compress-arrows"></i>
+                                        {{item.area || item.squareFootage || item.sqf}} {{item.areaUnit || 'sq ft'}}
+                                    </span>
+                                    <span class="card-mini-stat" *ngIf="item.bedrooms || item.beds">
+                                        <i class="uil uil-bed-double"></i>
+                                        {{item.bedrooms || item.beds}} Beds
+                                    </span>
+                                    <span class="card-mini-stat" *ngIf="item.bathrooms || item.baths">
+                                        <i class="uil uil-bath"></i>
+                                        {{item.bathrooms || item.baths}} Baths
+                                    </span>
+                                    <span class="card-mini-stat" *ngIf="item.advertType || item.AdvertType">
+                                        <i class="mdi mdi-tag-outline"></i>
+                                        {{ getListingTypeLabel(item) }}
                                     </span>
                                 </div>
 
-                                <ul
-                                    class="md:py-4 py-6 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
-                                    <li class="flex items-center me-4">
-                                        <i class="uil uil-compress-arrows text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.area || item.squareFootage || item.sqf || 'N/A'}} {{item.areaUnit
-                                            || 'sq ft'}}</span>
-                                    </li>
+                                <p class="mt-4 text-sm leading-7 text-slate-500 dark:text-slate-400 min-h-[70px] line-clamp-3">
+                                    {{ item.description || 'Modern listing with photo-rich details, location context and quick facts designed for fast comparison.' }}
+                                </p>
 
-                                    <li class="flex items-center me-4">
-                                        <i class="uil uil-bed-double text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.bedrooms || item.beds || 'N/A'}} {{item.bedrooms ? 'Beds' :
-                                            ''}}</span>
-                                    </li>
+                                <div class="mt-5 flex flex-wrap gap-2">
+                                    <span class="card-feature-pill" *ngIf="item.priceRange">
+                                        {{ item.priceRange }}
+                                    </span>
+                                    <span class="card-feature-pill" *ngIf="item.isAuction || item.IsAuction">
+                                        Auction ready
+                                    </span>
+                                    <span class="card-feature-pill" *ngIf="item.minimumPrice || item.MinimumPrice || item.price || item.Price">
+                                        Flexible pricing
+                                    </span>
+                                </div>
 
-                                    <li class="flex items-center">
-                                        <i class="uil uil-bath text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.bathrooms || item.baths || 'N/A'}} {{item.bathrooms ? 'Baths' :
-                                            ''}}</span>
-                                    </li>
-                                </ul>
+                                <div class="creator-panel mt-6">
+                                    <div class="creator-panel-label">Listed by</div>
+                                    <div class="creator-panel-body">
+                                        <div class="creator-avatar">
+                                            <ng-container *ngIf="getCreatorInfo(item).image; else creatorInitials">
+                                                <img [src]="getCreatorInfo(item).image" [alt]="getCreatorInfo(item).name" loading="lazy" (error)="onImageError($event)">
+                                            </ng-container>
+                                            <ng-template #creatorInitials>
+                                                <span>{{ getCreatorInfo(item).initials }}</span>
+                                            </ng-template>
+                                        </div>
 
-                                <ul class="md:pt-4 pt-6 flex justify-between items-center list-none">
-                                    <li>
-                                        <span class="text-slate-400">Price</span>
-                                        <p class="text-lg font-medium">
-                                            {{item.price ? '$' + item.price : item.priceRange || 'Contact for Price'}}
+                                        <div class="creator-panel-copy min-w-0">
+                                            <div class="flex items-start justify-between gap-3">
+                                                <div class="min-w-0">
+                                                    <p class="creator-name line-clamp-1">{{ getCreatorInfo(item).name }}</p>
+                                                    <p class="creator-role line-clamp-1">{{ getCreatorInfo(item).role }}</p>
+                                                </div>
+                                                <span class="creator-badge">{{ getCreatorInfo(item).badge }}</span>
+                                            </div>
+
+                                            <p class="creator-meta line-clamp-1">
+                                                {{ getCreatorInfo(item).contact }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border-t lg:border-t-0 lg:border-s border-slate-100 dark:border-gray-800 bg-slate-50/70 dark:bg-slate-950/30 p-6 flex flex-col justify-between gap-5">
+                                <div>
+                                    <div>
+                                        <span class="text-slate-400 text-sm">Price</span>
+                                        <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                                            {{ getCardPriceLabel(item) }}
                                         </p>
-                                    </li>
+                                    </div>
 
-                                    <li class="text-end">
-                                        <span class="text-slate-400">Listing Type</span>
-                                        <p class="mt-1">
-                                            <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
-                                        </p>
-                                    </li>
-                                </ul>
+                                    <div class="mt-5 grid grid-cols-2 gap-3">
+                                        <div class="summary-metric-card">
+                                            <span>Area</span>
+                                            <strong>{{item.area || item.squareFootage || item.sqf || 'N/A'}}</strong>
+                                        </div>
+                                        <div class="summary-metric-card">
+                                            <span>Beds</span>
+                                            <strong>{{item.bedrooms || item.beds || 'N/A'}}</strong>
+                                        </div>
+                                        <div class="summary-metric-card">
+                                            <span>Baths</span>
+                                            <strong>{{item.bathrooms || item.baths || 'N/A'}}</strong>
+                                        </div>
+                                        <div class="summary-metric-card">
+                                            <span>Type</span>
+                                            <strong>{{ getListingTypeLabel(item) }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="summary-callout">
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Open full listing</p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">See photos, map, and inspection details.</p>
+                                    </div>
+                                    <span class="summary-callout-arrow">
+                                        <i class="mdi mdi-arrow-top-right"></i>
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>

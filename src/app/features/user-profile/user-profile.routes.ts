@@ -11,6 +11,8 @@ import { UserApplicationsComponent } from './user-applications/user-applications
 import { UserRenterProfileSectionComponent } from './user-renter-profile-section/user-renter-profile-section.component';
 import { UserFavouritesComponent } from './user-favourites/user-favourites.component';
 import { UserInspectionsComponent } from './user-inspections/user-inspections.component';
+import { UserSavedSearchesComponent } from './user-saved-searches/user-saved-searches.component';
+import { UserOrderHistoryComponent } from './user-order-history/user-order-history.component';
 
 export const USER_PROFILE_ROUTES: Routes = [
   { 
@@ -28,7 +30,9 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: 'messages', component: UserMessagesComponent },
       { path: 'settings', component: UserSettingsComponent },
       { path: 'report', component: UserReportComponent },
-      { path: 'favourites', component: UserFavouritesComponent }
+      { path: 'favourites', component: UserFavouritesComponent },
+      { path: 'saved-searches', component: UserSavedSearchesComponent },
+      { path: 'orders', component: UserOrderHistoryComponent }
     ]
   }
 ];

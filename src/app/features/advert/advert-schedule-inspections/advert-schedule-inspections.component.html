@@ -63,3 +63,43 @@
     </form>
   </div>
 </div>
+
+<div class="modal-overlay" *ngIf="showApplicantsModal" (click)="closeApplicantsModal()">
+  <div class="modal-card modal-card--wide" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <h3>Main applicants for {{ selectedApplicantsHeading }}</h3>
+      <button type="button" class="icon-btn" (click)="closeApplicantsModal()" aria-label="Close modal">
+        <i class="mdi mdi-close"></i>
+      </button>
+    </div>
+
+    <div class="applicant-grid" *ngIf="selectedApplicants.length > 0; else emptyApplicantsState">
+      <div class="applicant-card" *ngFor="let applicant of selectedApplicants">
+        <ng-container *ngIf="applicant.profileImage; else applicantFallbackAvatar">
+          <img class="applicant-avatar" [src]="applicant.profileImage" [alt]="applicant.fullName">
+        </ng-container>
+        <ng-template #applicantFallbackAvatar>
+          <span class="applicant-avatar applicant-avatar--fallback">{{ applicant.initials }}</span>
+        </ng-template>
+
+        <div class="applicant-copy">
+          <h4>{{ applicant.fullName }}</h4>
+          <p *ngIf="applicant.userName">{{ applicant.userName }}</p>
+          <p *ngIf="!applicant.userName && applicant.email">{{ applicant.email }}</p>
+        </div>
+
+        <div class="applicant-meta">
+          <span class="applicant-chip" *ngIf="applicant.userCode">{{ applicant.userCode }}</span>
+          <span class="applicant-chip" *ngIf="!applicant.userCode">Main applicant</span>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #emptyApplicantsState>
+      <div class="empty-applicants-state">
+        <i class="mdi mdi-account-search-outline"></i>
+        <p>No main applicant profiles are available for this inspection yet.</p>
+      </div>
+    </ng-template>
+  </div>
+</div>

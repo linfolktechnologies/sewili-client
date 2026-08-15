@@ -1,0 +1,186 @@
+<app-navbar-full />
+
+<section class="media-page pt-24 pb-14 md:py-24">
+  <div class="container mx-auto px-4">
+    <div class="header-card">
+      <div>
+        <p class="eyebrow">360° Virtual Tour</p>
+        <h1>Request a 360 map for this property</h1>
+        <p class="subtitle" *ngIf="advertTitle">{{ advertTitle }}</p>
+      </div>
+      <a class="back-btn" [routerLink]="['/advert-media/select', advertId]">
+        <i class="mdi mdi-arrow-left"></i>
+        Change product
+      </a>
+    </div>
+
+    <div *ngIf="isLoading" class="state-card">
+      <i class="mdi mdi-timer-sand text-2xl"></i>
+      <span>Loading advert...</span>
+    </div>
+
+    <ng-container *ngIf="!isLoading">
+      <div class="panel hero-card">
+        <div class="hero-copy">
+          <h2>Let buyers walk through the property before they ever knock on the door</h2>
+          <p>
+            A 360 map turns your listing into a dimensionally accurate 3D model that anyone can explore
+            from a phone, tablet or headset. They move room to room, look up at the ceilings, check the
+            view from the window and measure the spaces that matter to them.
+          </p>
+          <p>
+            Photos ask people to imagine the property. A virtual tour lets them experience it, which is
+            what turns a passive scroll into a genuine enquiry.
+          </p>
+        </div>
+        <div class="hero-points">
+          <div class="hero-point" *ngFor="let step of howItWorks; let i = index">
+            <span class="hero-step">{{ i + 1 }}</span>
+            <p>{{ step }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="benefit-grid">
+        <article class="benefit-card" *ngFor="let benefit of benefits">
+          <i class="mdi" [ngClass]="benefit.icon"></i>
+          <h3>{{ benefit.title }}</h3>
+          <p>{{ benefit.copy }}</p>
+        </article>
+      </div>
+
+      <div class="panel">
+        <div class="example-head">
+          <div>
+            <h2>See a finished tour</h2>
+            <p>
+              This is a live Matterport capture, the same format your property is delivered in.
+              Drag to look around, click the floor to move, and open the dollhouse view to see the
+              whole layout at once.
+            </p>
+          </div>
+          <a class="ghost-btn" [href]="exampleTourUrl" target="_blank" rel="noopener noreferrer">
+            <i class="mdi mdi-open-in-new"></i>
+            Open full screen
+          </a>
+        </div>
+
+        <div class="example-frame">
+          <iframe
+            [src]="safeExampleTourUrl"
+            title="Example 360 virtual tour"
+            frameborder="0"
+            allowfullscreen
+            allow="xr-spatial-tracking; fullscreen"
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h2>Choose a capture package</h2>
+          <span>Pricing is per property and includes hosting of the finished tour</span>
+        </div>
+
+        <div class="package-grid">
+          <article
+            class="package-card"
+            *ngFor="let item of packages"
+            [class.is-selected]="isSelected(item.id)"
+            (click)="selectPackage(item.id)"
+          >
+            <span class="package-flag" *ngIf="item.isPopular">Most chosen</span>
+            <h3>{{ item.name }}</h3>
+            <p class="package-tagline">{{ item.tagline }}</p>
+            <p class="package-price">{{ currencySymbol }} {{ item.price | number }}</p>
+            <p class="package-meta">
+              {{ item.scope }} &middot; ready in {{ item.turnaroundDays }} days
+            </p>
+            <ul>
+              <li *ngFor="let highlight of item.highlights">
+                <i class="mdi mdi-check-circle-outline"></i>
+                {{ highlight }}
+              </li>
+            </ul>
+            <span class="package-choose">
+              <i class="mdi" [ngClass]="isSelected(item.id) ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'"></i>
+              {{ isSelected(item.id) ? 'Selected' : 'Select' }}
+            </span>
+          </article>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h2>Capture details</h2>
+          <span>Who should the scanning team contact, and when can they get in?</span>
+        </div>
+
+        <form [formGroup]="requestForm" class="media-form" (ngSubmit)="buyNow()">
+          <label>
+            Contact name
+            <input type="text" formControlName="contactName" placeholder="Who meets the scanning team" />
+            <small class="field-error" *ngIf="isInvalid('contactName')">Contact name is required.</small>
+          </label>
+
+          <label>
+            Contact phone
+            <input type="tel" formControlName="contactPhone" placeholder="Mobile number" />
+            <small class="field-error" *ngIf="isInvalid('contactPhone')">Contact phone is required.</small>
+          </label>
+
+          <label>
+            Contact email
+            <input type="email" formControlName="contactEmail" placeholder="name@example.com" />
+            <small class="field-error" *ngIf="isInvalid('contactEmail')">A valid email address is required.</small>
+          </label>
+
+          <label class="slot-field">
+            Preferred capture time
+            <button type="button" class="slot-trigger" (click)="openSlotPicker()">
+              <span *ngIf="selectedSlotLabel">{{ selectedSlotLabel }}</span>
+              <span class="slot-placeholder" *ngIf="!selectedSlotLabel">Choose from the calendar</span>
+              <i class="mdi mdi-calendar-month-outline"></i>
+            </button>
+            <small class="field-error" *ngIf="isInvalid('preferredDate')">Please pick a capture time.</small>
+            <small class="slot-hold" *ngIf="isHolding">Holding this slot...</small>
+            <small class="slot-hold ok" *ngIf="!isHolding && holdBookingId > 0 && holdMinutesLeft > 0">
+              Held for you for {{ holdMinutesLeft }} more minutes. Nobody else can book it.
+            </small>
+            <small class="field-error" *ngIf="holdError">{{ holdError }}</small>
+          </label>
+
+          <label class="full-width">
+            Access notes
+            <textarea
+              rows="3"
+              formControlName="accessNotes"
+              placeholder="Parking, lock box code, pets, tenant arrangements, rooms to skip"
+            ></textarea>
+          </label>
+
+          <p class="form-error" *ngIf="formError">{{ formError }}</p>
+
+          <div class="form-actions">
+            <div class="form-total" *ngIf="selectedPackage">
+              <span>{{ selectedPackage.name }} package</span>
+              <strong>{{ currencySymbol }} {{ selectedPackage.price | number }}</strong>
+            </div>
+            <button type="submit" class="primary-btn">
+              <i class="mdi mdi-cart-outline"></i>
+              Buy Now
+            </button>
+          </div>
+        </form>
+      </div>
+    </ng-container>
+  </div>
+</section>
+
+<app-capture-slot-picker
+  *ngIf="showSlotPicker"
+  [selectedStart]="selectedSlotStart"
+  (slotChosen)="onSlotChosen($event)"
+  (closed)="closeSlotPicker()"
+/>

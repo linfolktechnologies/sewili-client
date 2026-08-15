@@ -36,6 +36,133 @@
 	font-weight: 700;
 }
 
+.profile-completion-card {
+	padding: 18px;
+	border: 1px solid #dbeafe;
+	border-radius: 14px;
+	background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+	color: #0f172a;
+}
+
+.profile-completion-copy h2 {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 700;
+}
+
+.profile-completion-copy p {
+	margin: 6px 0 0;
+	font-size: 14px;
+	color: #475569;
+}
+
+.profile-completion-eyebrow {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #2563eb;
+}
+
+.profile-completion-heading-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 8px;
+}
+
+.profile-completion-target {
+	font-size: 12px;
+	font-weight: 700;
+	color: #1d4ed8;
+}
+
+.profile-completion-bar {
+	margin-top: 14px;
+	height: 12px;
+	border-radius: 999px;
+	overflow: hidden;
+	background: rgba(37, 99, 235, 0.15);
+}
+
+.profile-completion-fill {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, #2563eb 0%, #0ea5e9 100%);
+	transition: width 0.2s ease;
+}
+
+.selection-button-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.selection-button {
+	min-width: 48px;
+	height: 44px;
+	padding: 0 16px;
+	border: 1px solid #cbd5e1;
+	border-radius: 12px;
+	background: #ffffff;
+	color: #0f172a;
+	font-weight: 700;
+	transition: all 0.2s ease;
+}
+
+.selection-button--only-me {
+	min-width: 92px;
+}
+
+.selection-button:hover:not(:disabled) {
+	border-color: #2563eb;
+	color: #2563eb;
+}
+
+.selection-button--active {
+	border-color: #2563eb;
+	background: #2563eb;
+	color: #ffffff;
+	box-shadow: 0 10px 25px rgba(37, 99, 235, 0.18);
+}
+
+.selection-button:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.tenant-email-row {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.tenant-email-label {
+	font-size: 14px;
+}
+
+.tenant-email-input--invalid {
+	border-color: #dc2626;
+	box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.tenant-email-error {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 600;
+	color: #dc2626;
+}
+
+.tenant-only-me-note {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: #475569;
+}
+
 :host-context(.dark) .invited-row {
 	border-color: #334155;
 	background: #0f172a;
@@ -47,9 +174,63 @@
 	color: #fcd34d;
 }
 
+:host-context(.dark) .profile-completion-card {
+	border-color: #1e3a8a;
+	background: linear-gradient(135deg, rgba(30, 64, 175, 0.18) 0%, rgba(15, 23, 42, 0.95) 100%);
+	color: #e2e8f0;
+}
+
+:host-context(.dark) .profile-completion-copy p {
+	color: #cbd5e1;
+}
+
+:host-context(.dark) .profile-completion-eyebrow,
+:host-context(.dark) .profile-completion-target {
+	color: #93c5fd;
+}
+
+:host-context(.dark) .profile-completion-bar {
+	background: rgba(147, 197, 253, 0.15);
+}
+
+:host-context(.dark) .selection-button {
+	border-color: #475569;
+	background: #0f172a;
+	color: #e2e8f0;
+}
+
+:host-context(.dark) .selection-button:hover:not(:disabled) {
+	border-color: #60a5fa;
+	color: #60a5fa;
+}
+
+:host-context(.dark) .selection-button--active {
+	border-color: #60a5fa;
+	background: #2563eb;
+	color: #ffffff;
+}
+
+:host-context(.dark) .tenant-email-input--invalid {
+	border-color: #f87171;
+	box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.12);
+}
+
+:host-context(.dark) .tenant-email-error {
+	color: #fca5a5;
+}
+
+:host-context(.dark) .tenant-only-me-note {
+	color: #cbd5e1;
+}
+
 @media (max-width: 767px) {
 	.attach-warning {
 		flex-direction: column;
 		align-items: stretch;
+	}
+
+	.profile-completion-heading-row {
+		flex-direction: column;
+		align-items: flex-start;
 	}
 }

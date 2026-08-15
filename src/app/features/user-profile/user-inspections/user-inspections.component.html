@@ -1,13 +1,15 @@
 <div class="space-y-6">
   <div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
-    <h5 class="text-xl font-semibold">Scheduled Inspections</h5>
-    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Adverts where you have scheduled inspection visits.</p>
+    <h5 class="text-xl font-semibold">My Inspections</h5>
+    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">
+      Inspection visits you have scheduled and inspections you are hosting as an advert owner.
+    </p>
   </div>
 
   <section class="panel p-6">
     <div class="panel-head">
-      <h6>My Inspection Visits</h6>
-      <span>Upcoming and attended schedules</span>
+      <h6>Inspection Schedule</h6>
+      <span>Visits &amp; hosted inspections</span>
     </div>
 
     <div *ngIf="isLoading" class="inspection-state mt-5">
@@ -22,11 +24,15 @@
 
     <div *ngIf="!isLoading && !loadError && inspections.length === 0" class="inspection-state mt-5">
       <i class="mdi mdi-calendar-remove-outline text-3xl text-slate-400"></i>
-      <p>No scheduled inspections found yet.</p>
+      <p>No inspections found yet.</p>
     </div>
 
     <div *ngIf="!isLoading && !loadError && inspections.length > 0" class="inspections-grid mt-5">
-      <article class="inspection-card" *ngFor="let item of inspections; trackBy: trackByInspectionId">
+      <article
+        class="inspection-card"
+        [class.creator-card]="item.isCreatedByUser"
+        *ngFor="let item of inspections; trackBy: trackByKey"
+      >
         <img [src]="getCardImage(item)" [alt]="item.advertTitle || 'Advert inspection'">
 
         <div class="inspection-card-body">
@@ -35,23 +41,24 @@
             <span class="status-badge" [ngClass]="getStatusClass(item)">{{ getStatusLabel(item) }}</span>
           </div>
 
-          <p class="inspection-location">
+          <p *ngIf="item.isCreatedByUser" class="creator-label mt-1">
+            <i class="uil uil-user-check me-1"></i>You created this inspection
+          </p>
+
+          <p *ngIf="!item.isCreatedByUser" class="inspection-location mt-1">
             <i class="uil uil-map-marker me-1"></i>{{ item.propertyLocation || 'Location not available' }}
           </p>
 
-          <div class="inspection-time-grid mt-4">
-            <div>
-              <span class="label">Start</span>
-              <p>{{ formatDateTime(item.scheduledStartTime) }}</p>
-            </div>
-            <div>
-              <span class="label">End</span>
-              <p>{{ formatDateTime(item.scheduledEndTime) }}</p>
-            </div>
+          <div class="inspection-time mt-3">
+            <p class="time-date">{{ formatDate(item.startTime) }}</p>
+            <p class="time-range">{{ formatTime(item.startTime) }} &ndash; {{ formatTime(item.endTime) }}</p>
           </div>
 
           <div class="inspection-actions mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <a [routerLink]="['/advert', 'details', item.advertId]" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
+            <a
+              [routerLink]="['/advert', 'details', item.advertId]"
+              class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full"
+            >
               View Advert
             </a>
 
@@ -71,7 +78,7 @@
               disabled
               class="btn border border-slate-300 text-slate-400 rounded-md w-full cursor-not-allowed"
             >
-              Directions Unavailable
+              Directions N/A
             </button>
           </div>
         </div>

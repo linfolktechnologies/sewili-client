@@ -1,0 +1,96 @@
+<div class="picker-overlay" (click)="close()">
+  <div class="picker-card" (click)="$event.stopPropagation()">
+    <div class="picker-head">
+      <div>
+        <h3>Pick a capture time</h3>
+        <p>Weekdays {{ workingHoursLabel }}, in {{ availability?.slotDurationHours || 2 }} hour slots.</p>
+      </div>
+      <button type="button" class="icon-btn" (click)="close()" aria-label="Close">
+        <i class="mdi mdi-close"></i>
+      </button>
+    </div>
+
+    <div class="picker-state" *ngIf="isLoading">
+      <i class="mdi mdi-timer-sand"></i>
+      <span>Loading available dates...</span>
+    </div>
+
+    <div class="picker-state error" *ngIf="!isLoading && loadError">
+      <i class="mdi mdi-alert-circle-outline"></i>
+      <span>{{ loadError }}</span>
+    </div>
+
+    <div class="picker-state" *ngIf="!isLoading && !loadError && availability && !availability.hasCrew">
+      <i class="mdi mdi-account-clock-outline"></i>
+      <span>No capture crew is taking bookings yet. Please check back shortly.</span>
+    </div>
+
+    <ng-container *ngIf="!isLoading && !loadError && availability?.hasCrew">
+      <div class="month-bar">
+        <button type="button" class="month-nav" [disabled]="!canGoBack" (click)="previousMonth()">
+          <i class="mdi mdi-chevron-left"></i>
+        </button>
+        <strong>{{ monthLabel }}</strong>
+        <button type="button" class="month-nav" (click)="nextMonth()">
+          <i class="mdi mdi-chevron-right"></i>
+        </button>
+      </div>
+
+      <div class="weekday-row">
+        <span *ngFor="let label of weekdayLabels">{{ label }}</span>
+      </div>
+
+      <div class="day-grid">
+        <ng-container *ngFor="let cell of cells">
+          <span class="day-cell is-padding" *ngIf="cell.isPadding"></span>
+
+          <button
+            *ngIf="!cell.isPadding"
+            type="button"
+            class="day-cell"
+            [class.is-bookable]="cell.isBookable"
+            [class.is-selected]="isDaySelected(cell)"
+            [class.is-booked-slot]="isDayOfSelection(cell)"
+            [disabled]="!cell.isBookable"
+            [attr.title]="cell.day?.holidayName || null"
+            (click)="selectDay(cell)"
+          >
+            {{ cell.dayNumber }}
+            <i class="mdi mdi-circle-small" *ngIf="cell.isBookable"></i>
+          </button>
+        </ng-container>
+      </div>
+
+      <div class="slot-panel" *ngIf="activeDay">
+        <h4>{{ formatDayLabel(activeDay) }}</h4>
+
+        <p class="slot-empty" *ngIf="activeDay.slots.length === 0">
+          No slots run on this day.
+        </p>
+
+        <div class="slot-list" *ngIf="activeDay.slots.length > 0">
+          <button
+            type="button"
+            class="slot-chip"
+            *ngFor="let slot of activeDay.slots"
+            [class.is-selected]="isSlotSelected(slot)"
+            [disabled]="!slot.isAvailable"
+            (click)="selectSlot(slot)"
+          >
+            {{ slot.startTimeLabel }} &ndash; {{ slot.endTimeLabel }}
+            <small *ngIf="!slot.isAvailable">Fully booked</small>
+          </button>
+        </div>
+      </div>
+
+      <p class="slot-hint" *ngIf="!activeDay">Pick a highlighted day to see its times.</p>
+
+      <div class="picker-actions">
+        <button type="button" class="secondary" (click)="close()">Cancel</button>
+        <button type="button" class="primary" [disabled]="!pendingSlot" (click)="confirm()">
+          Use this time
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</div>

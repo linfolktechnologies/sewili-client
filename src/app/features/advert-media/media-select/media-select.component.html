@@ -1,0 +1,66 @@
+<app-navbar-full />
+
+<section class="media-page pt-24 pb-14 md:py-24">
+  <div class="container mx-auto px-4">
+    <div class="header-card">
+      <div>
+        <p class="eyebrow">Property media</p>
+        <h1>How do you want to show this property?</h1>
+        <p class="subtitle" *ngIf="advertTitle">{{ advertTitle }}</p>
+      </div>
+      <a class="back-btn" [routerLink]="['/advert/details', advertId]">
+        <i class="mdi mdi-arrow-left"></i>
+        Back to advert
+      </a>
+    </div>
+
+    <div *ngIf="isLoading" class="state-card">
+      <i class="mdi mdi-timer-sand text-2xl"></i>
+      <span>Loading advert...</span>
+    </div>
+
+    <ng-container *ngIf="!isLoading">
+      <p class="lead">
+        Both products are shot by the same crew in a single visit and published straight to this
+        advert. Pick the one that suits your buyer, or order the other one afterwards.
+      </p>
+
+      <div class="choice-grid">
+        <article class="choice-card" *ngFor="let choice of choices" (click)="choose(choice)">
+          <div class="choice-icon">
+            <i class="mdi" [ngClass]="choice.icon"></i>
+          </div>
+
+          <h2>{{ choice.name }}</h2>
+          <p class="choice-pitch">{{ choice.pitch }}</p>
+
+          <ul>
+            <li *ngFor="let point of choice.points">
+              <i class="mdi mdi-check-circle-outline"></i>
+              {{ point }}
+            </li>
+          </ul>
+
+          <div class="choice-footer">
+            <div class="choice-price">
+              <span>From</span>
+              <strong>{{ currencySymbol }} {{ getStartingPrice(choice.requestType) | number }}</strong>
+            </div>
+            <span class="primary-btn">
+              {{ choice.cta }}
+              <i class="mdi mdi-arrow-right"></i>
+            </span>
+          </div>
+        </article>
+      </div>
+
+      <div class="both-note">
+        <i class="mdi mdi-lightbulb-on-outline"></i>
+        <p>
+          Listings often run both: the video wins attention in the feed, and the 360 tour holds it
+          once the buyer clicks through to the advert.
+        </p>
+      </div>
+    </ng-container>
+  </div>
+</section>

@@ -137,7 +137,8 @@ export class UserApplicationsComponent {
   private mapToCard(item: RentalApplicationWithAdvertDto): UserApplicationCard {
     const rawItem = item as any;
     const application = (rawItem?.RentalApplication || rawItem?.rentalApplication || {}) as any;
-    const advert = (rawItem?.Advert || rawItem?.advert || {}) as any;
+    const advertRoot = (rawItem?.Advert || rawItem?.advert || {}) as any;
+    const advert = (advertRoot?.Advert || advertRoot?.advert || advertRoot) as any;
 
     const advertId =
       this.toPositiveInt(advert?.Id ?? advert?.id)
@@ -151,10 +152,10 @@ export class UserApplicationsComponent {
       advertId,
       title,
       address,
-      minPrice: this.toNullableNumber(advert?.MinimumPrice ?? advert?.minimumPrice),
-      maxPrice: this.toNullableNumber(advert?.MaximumPrice ?? advert?.maximumPrice),
-      image: this.firstNonEmptyString(advert?.CoverImage, advert?.coverImage, 'assets/images/property/1.jpg'),
-      description: this.firstNonEmptyString(advert?.Description, advert?.description, 'No advert description available.'),
+      minPrice: this.toNullableNumber(advert?.MinimumPrice ?? advert?.minimumPrice ?? advert?.MinimumValue ?? advert?.minimumValue ?? advert?.Price ?? advert?.price),
+      maxPrice: this.toNullableNumber(advert?.MaximumPrice ?? advert?.maximumPrice ?? advert?.MaximumValue ?? advert?.maximumValue),
+      image: this.firstNonEmptyString(advert?.CoverImage, advert?.coverImage, advert?.Image, advert?.image, 'assets/images/property/1.jpg'),
+      description: this.firstNonEmptyString(advert?.Description, advert?.description, advert?.Title, advert?.title, 'No advert description available.'),
       submittedOn: this.toDateLabel(application?.createdOn ?? application?.CreatedOn),
       status: this.normalizeStatus(application?.applicationStatus ?? application?.ApplicationStatus)
     };

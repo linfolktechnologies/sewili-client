@@ -1,0 +1,47 @@
+<div class="saved-searches-page bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div>
+      <h5 class="text-xl md:text-2xl font-semibold">Saved Searches</h5>
+      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Quickly revisit your saved advert filters and jump back into search.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-clear"
+      (click)="clearAll()"
+      [disabled]="savedSearches.length === 0">
+      Clear All
+    </button>
+  </div>
+
+  <div class="empty-state" *ngIf="savedSearches.length === 0">
+    <i class="mdi mdi-bookmark-off-outline"></i>
+    <h6>No saved searches yet</h6>
+    <p>Use Save Search in the advert search page to keep your preferred filters.</p>
+    <a routerLink="/advert/explore" class="btn-open-search">Go to Search Ads</a>
+  </div>
+
+  <div class="space-y-4" *ngIf="savedSearches.length > 0">
+    <article class="saved-card" *ngFor="let item of savedSearches; let idx = index">
+      <div class="card-head">
+        <span class="mode-pill">{{ getModeLabel(item.mode) }}</span>
+        <span class="saved-at">{{ formatSavedAt(item.savedAt) }}</span>
+      </div>
+
+      <div class="chip-wrap" *ngIf="getFilterEntries(item.filters).length > 0; else noFilterPreview">
+        <span class="filter-chip" *ngFor="let entry of getFilterEntries(item.filters)">
+          {{ entry.key }}: {{ entry.value }}
+        </span>
+      </div>
+
+      <ng-template #noFilterPreview>
+        <p class="text-slate-500 dark:text-slate-400 text-sm">No specific filters were captured for this search.</p>
+      </ng-template>
+
+      <div class="card-actions">
+        <button type="button" class="btn-open" (click)="openSearch(item)">Open Search</button>
+        <button type="button" class="btn-remove" (click)="removeSavedSearch(idx)">Remove</button>
+      </div>
+    </article>
+  </div>
+</div>

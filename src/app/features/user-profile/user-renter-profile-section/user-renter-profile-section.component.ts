@@ -21,6 +21,7 @@ import { MasterLocationService } from '../../../shared/services/master-location.
 import { getStoredRenterProfileCode, getStoredRenterProfileData, isSectionCompleted, markSectionDbSaved, RENTER_PROFILE_SECTIONS, RenterProfileSection, saveRenterProfileSectionData, syncRenterProfileSummaryToStorage } from '../user-renter-profile/renter-profile-sections';
 import { UserService } from '../user.service';
 import { ToastrService } from 'ngx-toastr';
+import { ImageWatermarkService } from '../../../shared/common/services/image-watermark.service';
 
 interface AddressHistoryEntry {
   id: string;
@@ -190,7 +191,8 @@ export class UserRenterProfileSectionComponent {
     private http: HttpClient,
     private masterLocationService: MasterLocationService,
     private userService: UserService,
-    private toastr: ToastrService
+    private toastr: ToastrService,
+    private imageWatermarkService: ImageWatermarkService
   ) {}
 
   ngOnInit(): void {
@@ -1273,12 +1275,16 @@ export class UserRenterProfileSectionComponent {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.formData['addressProofFileName'] = file.name;
-      this.formData['addressProofFileDataUrl'] = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
+    void this.readUploadFileWithWatermark(file)
+      .then((dataUrl) => {
+        this.formData['addressProofFileName'] = file.name;
+        this.formData['addressProofFileDataUrl'] = dataUrl;
+      })
+      .catch(() => {
+        this.formData['addressProofFileName'] = '';
+        this.formData['addressProofFileDataUrl'] = '';
+        this.toastr.error(`Unable to process ${file.name}.`);
+      });
   }
 
   onSalarySlipsSelected(event: Event): void {
@@ -1293,22 +1299,24 @@ export class UserRenterProfileSectionComponent {
     const fileList = Array.from(files);
 
     fileList.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const fileDataUrl = String(reader.result || '').trim();
-        if (fileDataUrl === '') {
-          return;
-        }
-
-        this.formData['salarySlips'] = [
-          ...this.salarySlips,
-          {
-            fileName: file.name,
-            fileDataUrl
+      void this.readUploadFileWithWatermark(file)
+        .then((fileDataUrl) => {
+          const normalizedDataUrl = String(fileDataUrl || '').trim();
+          if (normalizedDataUrl === '') {
+            return;
           }
-        ];
-      };
-      reader.readAsDataURL(file);
+
+          this.formData['salarySlips'] = [
+            ...this.salarySlips,
+            {
+              fileName: file.name,
+              fileDataUrl: normalizedDataUrl
+            }
+          ];
+        })
+        .catch(() => {
+          this.toastr.error(`Unable to process ${file.name}.`);
+        });
     });
 
     if (currentSlips.length === 0) {
@@ -1342,13 +1350,35 @@ export class UserRenterProfileSectionComponent {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.formData['identityDocumentFileName'] = file.name;
-      this.formData['identityDocumentFileDataUrl'] = String(reader.result || '');
-      this.formData['identityDocumentFileType'] = documentType;
-    };
-    reader.readAsDataURL(file);
+    void this.readUploadFileWithWatermark(file)
+      .then((dataUrl) => {
+        this.formData['identityDocumentFileName'] = file.name;
+        this.formData['identityDocumentFileDataUrl'] = dataUrl;
+        this.formData['identityDocumentFileType'] = documentType;
+      })
+      .catch(() => {
+        this.formData['identityDocumentFileName'] = '';
+        this.formData['identityDocumentFileDataUrl'] = '';
+        this.formData['identityDocumentFileType'] = '';
+        this.toastr.error(`Unable to process ${file.name}.`);
+      });
+  }
+
+  private async readUploadFileWithWatermark(file: File): Promise<string> {
+    if (this.imageWatermarkService.isImageFile(file)) {
+      return this.imageWatermarkService.toWatermarkedDataUrl(file);
+    }
+
+    return this.readFileAsDataUrl(file);
+  }
+
+  private async readFileAsDataUrl(file: File): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
   }
 
   isIdentityDocumentMissing(): boolean {

@@ -1,0 +1,92 @@
+<app-navbar-full />
+
+<section class="media-page pt-24 pb-14 md:py-24">
+  <div class="container mx-auto px-4">
+    <div *ngIf="isLoading" class="state-card">
+      <i class="mdi mdi-timer-sand text-2xl"></i>
+      <span>Confirming your payment...</span>
+    </div>
+
+    <ng-container *ngIf="!isLoading">
+      <div class="result-card" [ngClass]="{
+        'is-paid': isPaid,
+        'is-pending': isSettling,
+        'is-cancelled': outcome === 'cancelled'
+      }">
+        <ng-container *ngIf="outcome === 'success'">
+          <i class="mdi" [ngClass]="isPaid ? 'mdi-check-decagram' : 'mdi-progress-clock'"></i>
+          <h1>{{ isPaid ? 'Order placed' : 'Payment is being confirmed' }}</h1>
+          <p *ngIf="isPaid">
+            Payment received and your order is booked. The crew will be in touch to lock in the
+            appointment, and the finished work is published straight to your advert.
+          </p>
+          <p *ngIf="isSettling">
+            Stripe has taken the payment and we are finishing up on our side. This page is safe to
+            close, and your order updates on its own within a minute.
+          </p>
+        </ng-container>
+
+        <ng-container *ngIf="outcome === 'cancelled'">
+          <i class="mdi mdi-close-circle-outline"></i>
+          <h1>Payment cancelled</h1>
+          <p *ngIf="hasNothingToShow">
+            Nothing has been charged and no order was created. Your details are still filled in, so
+            you can pick up where you left off whenever you are ready.
+          </p>
+          <p *ngIf="!hasNothingToShow">
+            Nothing has been charged. Your order is held so you can pick up where you left off
+            whenever you are ready.
+          </p>
+        </ng-container>
+
+        <p class="result-error" *ngIf="loadError">{{ loadError }}</p>
+
+        <div class="result-summary" *ngIf="order">
+          <div class="summary-row">
+            <span>Order</span>
+            <strong>{{ order.orderCode }}</strong>
+          </div>
+          <div class="summary-row" *ngFor="let item of order.items">
+            <span>{{ item.productName }}<ng-container *ngIf="item.videoStyle"> &middot; {{ item.videoStyle }}</ng-container></span>
+            <strong>{{ formatMoney(item.lineTotal, item.currency) }}</strong>
+          </div>
+          <div class="summary-row total">
+            <span>{{ isPaid ? 'Paid' : 'Total due' }}</span>
+            <strong>{{ formatMoney(order.totalAmount, order.currency) }}</strong>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button
+            type="button"
+            class="primary-btn"
+            *ngIf="outcome === 'cancelled' && order && !isCancelled"
+            (click)="retryPayment()"
+          >
+            <i class="mdi mdi-credit-card-outline"></i>
+            Try the payment again
+          </button>
+
+          <a class="primary-btn" *ngIf="outcome === 'success' && advertId" [routerLink]="['/advert/details', advertId]">
+            Back to advert
+          </a>
+
+          <a
+            class="primary-btn"
+            *ngIf="hasNothingToShow && advertId"
+            [routerLink]="['/advert-media/checkout', advertId]"
+          >
+            <i class="mdi mdi-arrow-left"></i>
+            Back to checkout
+          </a>
+
+          <a class="ghost-btn" *ngIf="advertId && !hasNothingToShow" [routerLink]="['/advert-media/select', advertId]">
+            Order more media
+          </a>
+
+          <a class="ghost-btn" routerLink="/user-profile/report">My account</a>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</section>

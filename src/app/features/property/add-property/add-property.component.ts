@@ -20,6 +20,7 @@ import { CalendarOptions, EventInput } from '@fullcalendar/core';
 import interactionPlugin, { DateClickArg } from '@fullcalendar/interaction';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { FullCalendarModule } from '@fullcalendar/angular';
+import { ImageWatermarkService } from '../../../shared/common/services/image-watermark.service';
 
 @Pipe({
   name: 'fileSize',
@@ -202,7 +203,8 @@ export class AddPropertyComponent {
     private masterLocationService: MasterLocationService,
     private router: Router,
     private route: ActivatedRoute,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private imageWatermarkService: ImageWatermarkService
   ) { }
 
   ngOnInit(): void {
@@ -635,26 +637,26 @@ export class AddPropertyComponent {
         continue;
       }
 
-      this.convertFileToBase64(file);
+      void this.convertFileToBase64(file);
     }
   }
 
-  private convertFileToBase64(file: File): void {
-    const reader = new FileReader();
-    reader.onload = (e: any) => {
-      const result = e.target.result as string;
-      // Remove the data URL prefix (e.g., "data:image/jpeg;base64,")
-      const base64String = result.split(',')[1];
+  private async convertFileToBase64(file: File): Promise<void> {
+    try {
+      const watermarkedDataUrl = await this.imageWatermarkService.toWatermarkedDataUrl(file);
+      const base64String = String(watermarkedDataUrl.split(',')[1] || '').trim();
 
-      // Create preview URL for the image
-      const previewUrl = URL.createObjectURL(file);
+      if (base64String === '') {
+        this.toastr.error(`Error processing file ${file.name}.`);
+        return;
+      }
 
       this.imagesBase64.push({
         id: this.imageIdCounter++, // Use positive numbers for IDs
         file: base64String,
         description: '',
         title: '',
-        preview: previewUrl,
+        preview: watermarkedDataUrl,
         originalFile: file
       });
 
@@ -662,12 +664,10 @@ export class AddPropertyComponent {
 
       console.log('File converted to base64 and added:', file.name);
       console.log('Current imagesBase64 array length:', this.imagesBase64.length);
-    };
-    reader.onerror = (error) => {
+    } catch (error) {
       console.error('Error converting file to base64:', error);
       this.toastr.error(`Error processing file ${file.name}.`);
-    };
-    reader.readAsDataURL(file);
+    }
   }
 
   removeImage(index: number): void {

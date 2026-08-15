@@ -108,20 +108,99 @@ export class IndexEightComponent implements OnInit {
   }
 
   private mapToFeaturedProperty(item: any): FeaturedProperty {
-    const areaValue = item?.area || item?.squareFootage || item?.sqf || item?.landSize || 'N/A';
-    const areaUnit = item?.areaUnit || 'sq ft';
-    const price = item?.price ? `$${item.price}` : item?.priceRange || 'Contact for Price';
+    const advert = item?.advert ?? item?.Advert ?? {};
+    const property = item?.property ?? item?.Property ?? {};
+    const areaValue = this.pickFirst(
+      item?.area,
+      item?.Area,
+      item?.squareFootage,
+      item?.SquareFootage,
+      item?.sqf,
+      item?.landSize,
+      property?.squareFeet,
+      property?.SquareFeet,
+      'N/A'
+    );
+    const areaUnit = this.pickFirst(item?.areaUnit, item?.AreaUnit, 'sq ft');
+    const minimumPrice = this.toNullableNumber(this.pickFirst(
+      item?.minimumPrice,
+      item?.MinimumPrice,
+      advert?.minimumPrice,
+      advert?.MinimumPrice,
+      item?.minimumValue,
+      advert?.minimumValue,
+      property?.value,
+      property?.Value
+    ));
+    const maximumPrice = this.toNullableNumber(this.pickFirst(
+      item?.maximumPrice,
+      item?.MaximumPrice,
+      advert?.maximumPrice,
+      advert?.MaximumPrice,
+      item?.maximumValue,
+      advert?.maximumValue
+    ));
+    const price = this.buildPriceLabel(
+      this.toNullableNumber(this.pickFirst(item?.price, item?.Price, advert?.price, advert?.Price)),
+      minimumPrice,
+      maximumPrice,
+      this.pickFirst(item?.priceRange, item?.PriceRange)
+    );
 
     return {
       id: item?.id || 0,
       image: this.resolveImage(item),
-      name: item?.title || item?.name || item?.address || 'Property',
+      name: this.pickFirst(item?.title, item?.Title, advert?.title, advert?.Title, item?.name, property?.name, item?.address, 'Property'),
       sqf: `${areaValue} ${areaUnit}`,
-      beds: String(item?.bedrooms || item?.beds || item?.noOfRooms || 'N/A'),
-      baths: String(item?.bathrooms || item?.baths || item?.noOfBathrooms || 'N/A'),
+      beds: String(this.pickFirst(item?.bedrooms, item?.Bedrooms, item?.bedRooms, item?.BedRooms, property?.bedRooms, item?.beds, item?.noOfRooms, 'N/A')),
+      baths: String(this.pickFirst(item?.bathrooms, item?.Bathrooms, item?.bathRooms, item?.BathRooms, property?.bathRooms, item?.baths, item?.noOfBathrooms, 'N/A')),
       price,
       detailLink: ['/advert', 'details', String(item?.id || '')]
     };
+  }
+
+  private pickFirst(...values: unknown[]): any {
+    for (const value of values) {
+      if (value === null || value === undefined) {
+        continue;
+      }
+
+      if (typeof value === 'string' && value.trim() === '') {
+        continue;
+      }
+
+      return value;
+    }
+
+    return null;
+  }
+
+  private toNullableNumber(value: unknown): number | null {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private formatLkr(value: number): string {
+    return new Intl.NumberFormat('en-LK', { maximumFractionDigits: 0 }).format(value);
+  }
+
+  private buildPriceLabel(
+    price: number | null,
+    minimumPrice: number | null,
+    maximumPrice: number | null,
+    fallbackRange?: unknown
+  ): string {
+    const min = minimumPrice ?? price;
+    if (min !== null && min > 0) {
+      if (maximumPrice !== null && maximumPrice > min) {
+        return `LKR ${this.formatLkr(min)} - ${this.formatLkr(maximumPrice)}`;
+      }
+
+      return `LKR ${this.formatLkr(min)}`;
+    }
+
+    const fallback = String(fallbackRange ?? '').trim();
+    return fallback || 'Contact for Price';
   }
 
   private resolveImage(item: any): string {

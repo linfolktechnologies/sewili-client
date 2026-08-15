@@ -73,6 +73,7 @@ export interface RentalApplicationWithAdvertDto {
 })
 export class RentalApplicationService {
   private readonly baseUrl = environment.userUrl + 'rentalApplication/';
+  private readonly schedulingApiUrl = environment.schedulingUrl + 'scheduling/';
 
   constructor(private http: HttpClient) {}
 
@@ -93,7 +94,7 @@ export class RentalApplicationService {
   }
 
   joinInspection(payload: JoinInspectionDto): Observable<ResponseModel> {
-    return this.http.post<ResponseModel>(this.baseUrl + 'joinInspection', payload);
+    return this.http.post<ResponseModel>(this.schedulingApiUrl + 'joinInspection', payload);
   }
 
   verifyInvitation(invitationCode: string): Observable<ResponseModel> {

@@ -1,7 +1,6 @@
 import { Component, OnInit, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
-import { SwitcherComponent } from './components/switcher/switcher.component';
 import { DialogComponent } from './shared/widgets/dialog/dialog.component';
 
 @Component({
@@ -10,7 +9,6 @@ import { DialogComponent } from './shared/widgets/dialog/dialog.component';
   imports: [
     CommonModule, 
     RouterOutlet, 
-    SwitcherComponent,
     DialogComponent
   ],
   templateUrl: './app.component.html',

@@ -1,0 +1,150 @@
+<app-navbar-full />
+
+<section class="inspection-page pt-24 pb-14 md:py-24">
+  <div class="container mx-auto px-4">
+    <div class="header-card">
+      <div>
+        <p class="eyebrow">Inspection details</p>
+        <h1>{{ advertTitle || 'Inspection slot' }}</h1>
+        <p class="subtitle" *ngIf="inspectionCode">Reference {{ inspectionCode }}</p>
+      </div>
+      <a class="back-btn" routerLink="/inspection/schedule">
+        <i class="mdi mdi-arrow-left"></i>
+        Inspection schedule
+      </a>
+    </div>
+
+    <div *ngIf="isLoading" class="state-card">
+      <i class="mdi mdi-timer-sand text-2xl"></i>
+      <span>Loading inspection...</span>
+    </div>
+
+    <div *ngIf="!isLoading && notFound" class="state-card error">
+      <i class="mdi mdi-calendar-remove-outline text-2xl"></i>
+      <span>This inspection was not found, or you are not hosting it.</span>
+    </div>
+
+    <ng-container *ngIf="!isLoading && !notFound">
+      <div class="schedule-card">
+        <div class="schedule-main">
+          <span class="schedule-eyebrow">Scheduled for</span>
+          <h2>{{ formatDate(startDate) }}</h2>
+          <p class="schedule-time">
+            <i class="mdi mdi-clock-outline"></i>
+            {{ formatTime(startDate) }} &ndash; {{ formatTime(endDate) }}
+            <span class="schedule-duration">({{ durationLabel }})</span>
+          </p>
+          <span class="schedule-flag" [class.is-past]="isPastInspection">
+            {{ isPastInspection ? 'Completed' : 'Upcoming' }}
+          </span>
+        </div>
+
+        <div class="schedule-meta">
+          <div class="meta-tile">
+            <span class="meta-value">{{ registeredCount }}</span>
+            <span class="meta-label">Registered</span>
+          </div>
+          <div class="meta-tile">
+            <span class="meta-value">{{ attendedCount }}</span>
+            <span class="meta-label">Inspected</span>
+          </div>
+          <div class="meta-tile">
+            <span class="meta-value">{{ absentCount }}</span>
+            <span class="meta-label">Absent</span>
+          </div>
+        </div>
+
+        <div class="schedule-actions">
+          <a class="ghost-btn" *ngIf="advertId > 0" [routerLink]="['/advert/details', advertId]">
+            <i class="mdi mdi-home-city-outline"></i>
+            View advert
+          </a>
+          <button type="button" class="danger-btn" [disabled]="isCancellingSlot" (click)="cancelInspectionSlot()">
+            <i class="mdi mdi-calendar-remove-outline"></i>
+            {{ isCancellingSlot ? 'Cancelling...' : 'Cancel inspection' }}
+          </button>
+        </div>
+      </div>
+
+      <p class="status error" *ngIf="loadError">{{ loadError }}</p>
+      <p class="status success" *ngIf="statusMessage">{{ statusMessage }}</p>
+      <p class="status error" *ngIf="statusError">{{ statusError }}</p>
+
+      <div class="attendees-shell">
+        <div class="attendees-head">
+          <h2>Registered users</h2>
+          <span>Record who attended the inspection</span>
+        </div>
+
+        <div *ngIf="attendees.length === 0" class="empty-state">
+          <i class="mdi mdi-account-search-outline"></i>
+          <p>No one has registered for this inspection slot yet.</p>
+        </div>
+
+        <div class="attendee-grid" *ngIf="attendees.length > 0">
+          <article
+            class="attendee-card"
+            *ngFor="let attendee of attendees; trackBy: trackByAttendee"
+            [class.is-busy]="isPending(attendee)"
+          >
+            <div class="attendee-top">
+              <ng-container *ngIf="attendee.profileImage; else fallbackAvatar">
+                <img class="attendee-avatar" [src]="attendee.profileImage" [alt]="attendee.fullName">
+              </ng-container>
+              <ng-template #fallbackAvatar>
+                <span class="attendee-avatar attendee-avatar--fallback">{{ attendee.initials }}</span>
+              </ng-template>
+
+              <div class="attendee-copy">
+                <h3>{{ attendee.fullName }}</h3>
+                <p *ngIf="attendee.userName">{{ attendee.userName }}</p>
+                <p *ngIf="attendee.email" class="attendee-email">{{ attendee.email }}</p>
+              </div>
+
+              <span class="attendee-status" [ngClass]="getStatusClass(attendee)">
+                {{ getStatusLabel(attendee) }}
+              </span>
+            </div>
+
+            <p class="attendee-note" *ngIf="attendee.userInspectionId <= 0">
+              <i class="mdi mdi-information-outline"></i>
+              This registration cannot be updated because its record could not be identified.
+            </p>
+
+            <div class="attendee-actions">
+              <button
+                type="button"
+                class="action-btn action-btn--success"
+                [disabled]="!canActOn(attendee) || attendee.attendanceStatus === 'attended'"
+                (click)="markInspected(attendee)"
+              >
+                <i class="mdi mdi-check-circle-outline"></i>
+                Inspected
+              </button>
+
+              <button
+                type="button"
+                class="action-btn action-btn--warning"
+                [disabled]="!canActOn(attendee) || attendee.attendanceStatus === 'absent'"
+                (click)="markAbsent(attendee)"
+              >
+                <i class="mdi mdi-account-off-outline"></i>
+                Absent
+              </button>
+
+              <button
+                type="button"
+                class="action-btn action-btn--danger"
+                [disabled]="!canActOn(attendee)"
+                (click)="cancelRegistration(attendee)"
+              >
+                <i class="mdi mdi-close-circle-outline"></i>
+                Cancel
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</section>

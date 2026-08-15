@@ -1,0 +1,173 @@
+<app-navbar-full />
+
+<section class="media-page pt-24 pb-14 md:py-24">
+  <div class="container mx-auto px-4">
+    <div class="header-card">
+      <div>
+        <p class="eyebrow">Checkout</p>
+        <h1>Confirm your {{ draft?.serviceName || 'media' }} order</h1>
+        <p class="subtitle" *ngIf="draft?.advertTitle">{{ draft?.advertTitle }}</p>
+      </div>
+      <a class="back-btn" [routerLink]="editRoute">
+        <i class="mdi mdi-arrow-left"></i>
+        Edit request
+      </a>
+    </div>
+
+    <div class="placed-card" *ngIf="isPlaced">
+      <i class="mdi mdi-file-document-check-outline"></i>
+      <h2>Order placed</h2>
+      <p class="placed-ref" *ngIf="placedOrderCode">Order {{ placedOrderCode }}</p>
+      <p>
+        Your invoice is on its way to the billing email. Once it is settled the crew will confirm the
+        appointment, and the finished work is published straight to this advert.
+      </p>
+      <a class="primary-btn" [routerLink]="['/advert/details', advertId]">Back to advert</a>
+    </div>
+
+    <div class="checkout-grid" *ngIf="!isPlaced && draft && selectedPackage">
+      <div class="checkout-main">
+        <div class="panel">
+          <h2>Billing details</h2>
+
+          <form [formGroup]="checkoutForm" class="media-form" (ngSubmit)="placeOrder()">
+            <label>
+              Billed to
+              <input type="text" formControlName="billingName" placeholder="Full name or company" />
+              <small class="field-error" *ngIf="isInvalid('billingName')">Billing name is required.</small>
+            </label>
+
+            <label>
+              Billing email
+              <input type="email" formControlName="billingEmail" placeholder="name@example.com" />
+              <small class="field-error" *ngIf="isInvalid('billingEmail')">A valid billing email is required.</small>
+            </label>
+
+            <label class="full-width">
+              Billing address
+              <input type="text" formControlName="billingAddress" placeholder="Street, city, postcode" />
+              <small class="field-error" *ngIf="isInvalid('billingAddress')">Billing address is required.</small>
+            </label>
+
+            <div class="payment-block full-width">
+              <h3>Payment method</h3>
+
+              <label class="payment-option">
+                <input type="radio" formControlName="paymentMethod" value="card" />
+                <span>
+                  <strong>
+                    Pay by card
+                    <em class="stripe-chip"><i class="mdi mdi-lock-outline"></i> Secured by Stripe</em>
+                  </strong>
+                  <small>
+                    You finish the payment on Stripe's hosted checkout. Card details are never entered
+                    on this site.
+                  </small>
+                </span>
+              </label>
+
+              <label class="payment-option">
+                <input type="radio" formControlName="paymentMethod" value="invoice" />
+                <span>
+                  <strong>Pay by invoice</strong>
+                  <small>An invoice is emailed to you and is due before the booked appointment.</small>
+                </span>
+              </label>
+            </div>
+
+            <label class="terms full-width">
+              <input type="checkbox" formControlName="acceptTerms" />
+              <span>
+                I confirm I can provide access to the property on the requested date, and I accept the
+                capture and cancellation terms.
+              </span>
+            </label>
+            <small class="field-error full-width" *ngIf="isInvalid('acceptTerms')">
+              Please accept the terms to place the order.
+            </small>
+
+            <p class="form-error full-width" *ngIf="catalogError">{{ catalogError }}</p>
+            <p class="form-error full-width" *ngIf="submitError">{{ submitError }}</p>
+
+            <div class="form-actions full-width">
+              <button type="submit" class="primary-btn" [disabled]="isSubmitting || !!catalogError">
+                <i class="mdi" [ngClass]="isCardPayment ? 'mdi-credit-card-outline' : 'mdi-file-document-outline'"></i>
+                {{ payButtonLabel }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <aside class="checkout-side">
+        <div class="panel summary-panel">
+          <h2>Order summary</h2>
+
+          <div class="summary-line">
+            <div>
+              <strong>{{ selectedPackage.name }} {{ draft.serviceName }}</strong>
+              <small>{{ selectedPackage.scope }}</small>
+            </div>
+            <span>{{ currencySymbol }} {{ selectedPackage.price | number }}</span>
+          </div>
+
+          <div class="summary-line muted" *ngIf="isVideoOrder && draft.videoStyleName">
+            <div>
+              <strong>{{ draft.videoStyleName }} style</strong>
+              <small>Included</small>
+            </div>
+            <span>{{ currencySymbol }} 0</span>
+          </div>
+
+          <div class="summary-line muted" *ngIf="!isVideoOrder">
+            <div>
+              <strong>Tour hosting and publishing</strong>
+              <small>Included</small>
+            </div>
+            <span>{{ currencySymbol }} 0</span>
+          </div>
+
+          <div class="summary-total">
+            <span>Total due</span>
+            <strong>{{ currencySymbol }} {{ total | number }}</strong>
+          </div>
+
+          <div class="summary-meta">
+            <p><i class="mdi mdi-clock-outline"></i> Ready in {{ selectedPackage.turnaroundDays }} days after the visit</p>
+            <p><i class="mdi mdi-home-city-outline"></i> {{ draft.advertTitle }}</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>{{ isVideoOrder ? 'Shoot details' : 'Capture details' }}</h2>
+          <dl class="detail-list">
+            <div *ngIf="isVideoOrder && draft.videoStyleName">
+              <dt>Style</dt>
+              <dd>{{ draft.videoStyleName }}</dd>
+            </div>
+            <div>
+              <dt>Contact</dt>
+              <dd>{{ draft.contactName }}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ draft.contactPhone }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ draft.contactEmail }}</dd>
+            </div>
+            <div>
+              <dt>Capture time</dt>
+              <dd>{{ draft.preferredSlotLabel || formatDate(draft.preferredDate) }}</dd>
+            </div>
+            <div *ngIf="draft.accessNotes">
+              <dt>Notes</dt>
+              <dd>{{ draft.accessNotes }}</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>

@@ -21,6 +21,21 @@
 
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-4" *ngIf="isLoadingExisting">Loading application...</p>
 
+      <div class="profile-completion-card mt-4">
+        <div class="profile-completion-copy">
+          <p class="profile-completion-eyebrow">Renter Profile Completion</p>
+          <div class="profile-completion-heading-row">
+            <h2>{{ renterProfileCompletionPercent }}% complete</h2>
+            <span class="profile-completion-target">Target {{ renterProfileMinimumCompletionTarget }}%</span>
+          </div>
+          <p>Keep your renter profile updated so owners can review a stronger application.</p>
+        </div>
+
+        <div class="profile-completion-bar" aria-hidden="true">
+          <span class="profile-completion-fill" [style.width]="getRenterProfileCompletionProgressWidth()"></span>
+        </div>
+      </div>
+
       <div *ngIf="isAttachMode && !renterProfileCanAttach" class="attach-warning mt-4">
         <div>
           <h2>Renterprofile not exist or not complete</h2>
@@ -46,24 +61,56 @@
 
         <div>
           <label class="font-medium">Expected Rental Amount</label>
-          <input type="number" formControlName="expectedRentalAmount" class="form-input mt-1 w-full" min="0" />
+          <input
+            type="number"
+            formControlName="expectedRentalAmount"
+            class="form-input mt-1 w-full"
+            [attr.min]="minimumExpectedRentalAmount" />
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-2" *ngIf="shouldShowExpectedAmountConstraint()">
+            Advertised rent: {{ advertisedRentalAmount | number:'1.0-2' }}. Minimum allowed: {{ minimumExpectedRentalAmount | number:'1.0-2' }} (80% of advertised).
+          </p>
+          <p class="tenant-email-error mt-1" *ngIf="isExpectedRentalAmountInvalid()">
+            <span *ngIf="isExpectedRentalAmountBelowMinimum()">Expected rental amount cannot be lower than {{ minimumExpectedRentalAmount | number:'1.0-2' }}.</span>
+            <span *ngIf="!isExpectedRentalAmountBelowMinimum()">Expected rental amount is required.</span>
+          </p>
         </div>
 
         <div>
           <label class="font-medium">Expected Years of Lease</label>
-          <input type="number" formControlName="expectedYearsOfLease" class="form-input mt-1 w-full" min="0.5" step="0.5" />
+          <div class="selection-button-row mt-2">
+            <button
+              type="button"
+              *ngFor="let option of leaseYearOptions"
+              class="selection-button"
+              [class.selection-button--active]="isExpectedYearsSelected(option)"
+              [disabled]="isAttachMode"
+              (click)="setExpectedYearsOfLease(option)">
+              {{ option }}
+            </button>
+          </div>
         </div>
 
         <div>
           <label class="font-medium">No of Tenants</label>
-          <input type="number" formControlName="noOfTenants" class="form-input mt-1 w-full" min="1" />
+          <div class="selection-button-row mt-2">
+            <button
+              type="button"
+              *ngFor="let option of tenantCountOptions"
+              class="selection-button"
+              [class.selection-button--only-me]="option === 0"
+              [class.selection-button--active]="isTenantCountSelected(option)"
+              [disabled]="isAttachMode"
+              (click)="setNoOfTenants(option)">
+              {{ getTenantCountOptionLabel(option) }}
+            </button>
+          </div>
         </div>
 
         <div class="md:col-span-2 mt-4 border-t border-slate-200 dark:border-slate-700 pt-6">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 class="text-lg font-semibold">Invite Joint Tenants</h2>
-              <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Queue tenant email(s) here. They will be submitted with the application when you save.</p>
+              <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Add one required email for each selected tenant. The application cannot be saved until all email fields are valid.</p>
             </div>
 
             <span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
@@ -71,27 +118,30 @@
             </span>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
-            <input type="email" formControlName="inviteEmail" class="form-input" placeholder="tenant@example.com" />
-            <input type="text" formControlName="inviteMobile" class="form-input" placeholder="Mobile (optional)" />
-            <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md" (click)="sendInvitation()" [disabled]="isSubmitting || isAttachMode">
-              Send Invitation
-            </button>
-          </div>
-
-          <div class="mt-4" *ngIf="invitedUsers.length > 0">
-            <p class="text-sm font-medium mb-2">Queued Invitees</p>
-            <div class="space-y-2">
-              <div class="invited-row" *ngFor="let user of invitedUsers; let i = index">
-                <span>{{ user.EmailAddress || 'No email' }} <span *ngIf="user.MobilePhone">({{ user.MobilePhone }})</span></span>
-                <button type="button" class="text-red-600 hover:text-red-700" (click)="removeInvitation(i)" [disabled]="isAttachMode">Remove</button>
-              </div>
+          <div class="mt-4 space-y-3" formArrayName="tenantEmails" *ngIf="tenantEmailControls.length > 0">
+            <div class="tenant-email-row" *ngFor="let control of tenantEmailControls; let i = index">
+              <label class="font-medium tenant-email-label" [for]="'tenant-email-' + i">Tenant {{ i + 1 }} Email</label>
+              <input
+                [id]="'tenant-email-' + i"
+                type="email"
+                class="form-input w-full"
+                [class.tenant-email-input--invalid]="isTenantEmailInvalid(i)"
+                [formControl]="control"
+                placeholder="tenant{{ i + 1 }}@example.com" />
+              <p class="tenant-email-error" *ngIf="isTenantEmailInvalid(i)">
+                <span *ngIf="getTenantEmailControl(i).hasError('required')">Tenant email is required.</span>
+                <span *ngIf="!getTenantEmailControl(i).hasError('required') && getTenantEmailControl(i).hasError('email')">Enter a valid email address.</span>
+              </p>
             </div>
           </div>
+
+          <p class="tenant-only-me-note mt-4" *ngIf="tenantEmailControls.length === 0">
+            You selected Only me. No joint tenant email is required.
+          </p>
         </div>
 
         <div class="md:col-span-2 flex justify-end">
-          <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md" [disabled]="isSubmitting || (isAttachMode && !renterProfileCanAttach)">
+          <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md" [disabled]="isSaveApplicationDisabled()">
             {{ isSubmitting ? (isAttachMode ? 'Attaching...' : 'Saving...') : (isAttachMode ? 'Attach Renter Profile' : 'Save Application') }}
           </button>
         </div>

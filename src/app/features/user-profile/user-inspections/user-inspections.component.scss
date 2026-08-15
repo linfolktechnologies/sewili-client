@@ -54,6 +54,12 @@
     height: 170px;
     object-fit: cover;
   }
+
+  &.creator-card {
+    border-color: #f59e0b;
+    border-top: 3px solid #f59e0b;
+    background: #fffbeb;
+  }
 }
 
 .inspection-card-body {
@@ -73,6 +79,7 @@
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .is-scheduled {
@@ -85,30 +92,37 @@
   color: #166534;
 }
 
+.is-creator {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .inspection-location {
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 12px;
   color: #64748b;
 }
 
-.inspection-time-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+.creator-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b45309;
+}
 
-  .label {
-    display: inline-block;
-    font-size: 11px;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+.inspection-time {
+  .time-date {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
   }
 
-  p {
-    margin: 3px 0 0;
+  .time-range {
+    margin: 2px 0 0;
     font-size: 13px;
-    color: #0f172a;
-    font-weight: 600;
+    color: #475569;
+    font-weight: 500;
   }
 }
 
@@ -119,16 +133,25 @@
     background: #0f172a;
   }
 
+  .inspection-card.creator-card {
+    border-color: #d97706;
+    border-top-color: #d97706;
+    background: rgba(120, 53, 15, 0.12);
+  }
+
   .panel-head h6,
   .inspection-card-body h6,
-  .inspection-time-grid p {
+  .inspection-time .time-date {
     color: #e2e8f0;
   }
 
   .panel-head span,
   .inspection-state,
-  .inspection-location,
-  .inspection-time-grid .label {
+  .inspection-location {
+    color: #94a3b8;
+  }
+
+  .inspection-time .time-range {
     color: #94a3b8;
   }
 
@@ -145,6 +168,15 @@
   .is-attended {
     background: rgba(22, 101, 52, 0.25);
     color: #86efac;
+  }
+
+  .is-creator {
+    background: rgba(146, 64, 14, 0.25);
+    color: #fbbf24;
+  }
+
+  .creator-label {
+    color: #fbbf24;
   }
 }
 

@@ -24,14 +24,26 @@ export function errorInterceptor(
   const refreshEndpoint = `${environment.authUrl}auth/refresh`;
   const isRefreshRequest = request.url.includes('/refresh');
   const wasRefreshRetried = request.headers.has('x-refresh-retry');
+  const isLoginRequest = /loginkc|sociallogin/i.test(request.url);
+
+  // NOTE: errorInterceptor runs before TokenInterceptor, so the Authorization
+  // header has NOT been added yet at this point. Check storage instead.
+  const isUserLoggedIn =
+    localStorage.getItem('isLoggedIn') === 'true' ||
+    sessionStorage.getItem('isLoggedIn') === 'true' ||
+    !!(localStorage.getItem('token') || sessionStorage.getItem('token'));
 
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
-      console.error('Intercepted error:', error);
-
       if (error.status === 401) {
         if (isRefreshRequest || wasRefreshRetried) {
           return handleUnauthorized(router);
+        }
+
+        // Login 401s and unauthenticated requests bubble up without refresh.
+        if (isLoginRequest || !isUserLoggedIn) {
+          const message = getApiErrorMessage(error) || 'Unauthorized';
+          return throwError(() => new Error(message));
         }
 
         return rawHttp
@@ -42,9 +54,12 @@ export function errorInterceptor(
                 refreshResponse?.accessToken || ''
               ).trim();
 
-              if (refreshedAccessToken === '') {
+              if (!refreshedAccessToken) {
                 return handleUnauthorized(router);
               }
+
+              localStorage.setItem('token', refreshedAccessToken);
+              sessionStorage.setItem('token', refreshedAccessToken);
 
               const retryRequest = request.clone({
                 withCredentials: true,
@@ -54,18 +69,16 @@ export function errorInterceptor(
                 },
               });
 
-              localStorage.setItem('token', refreshedAccessToken);
-              sessionStorage.setItem('token', refreshedAccessToken);
-
               return next(retryRequest);
             }),
             catchError(() => handleUnauthorized(router))
           );
       }
 
-      if (error.error?.ResponseBody?.Content) {
-        toastr.error(error.error.ResponseBody.Content);
-        return throwError(() => new Error(error.error.ResponseBody.Content));
+      const apiErrorMessage = getApiErrorMessage(error);
+      if (apiErrorMessage) {
+        toastr.error(apiErrorMessage);
+        return throwError(() => new Error(apiErrorMessage));
       }
 
       switch (error.status) {
@@ -105,13 +118,40 @@ export function errorInterceptor(
   );
 }
 
+const AUTH_STORAGE_KEYS = [
+  'isLoggedIn', 'token', 'Availability', 'authUser',
+  'userName', 'userCode', 'documentId', 'userImage',
+  'firstName', 'lastName', 'fullName', 'email', 'phone',
+  'rentalApplications', 'isFirstTimeLogin', 'auth_state_changed_at',
+];
+
 function handleUnauthorized(router: Router) {
-  localStorage.removeItem('isLoggedIn');
-  localStorage.removeItem('Availability');
-  localStorage.removeItem('token');
-  sessionStorage.removeItem('isLoggedIn');
-  sessionStorage.removeItem('Availability');
-  sessionStorage.removeItem('token');
+  AUTH_STORAGE_KEYS.forEach(key => {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  });
   router.navigateByUrl('/unauthorized');
   return throwError(() => new Error('Unauthorized'));
+}
+
+function getApiErrorMessage(error: HttpErrorResponse): string {
+  const payload = error?.error || {};
+  const responseBody = payload?.ResponseBody || payload?.responseBody || {};
+
+  const messageCandidates = [
+    responseBody?.Content,
+    responseBody?.content,
+    responseBody?.Description,
+    responseBody?.description,
+    payload?.message,
+  ];
+
+  for (const candidate of messageCandidates) {
+    const value = String(candidate || '').trim();
+    if (value) {
+      return value;
+    }
+  }
+
+  return '';
 }

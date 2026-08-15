@@ -260,21 +260,29 @@
                     </p>
 
                     <div class="inspection-slot-grid">
-                        <button
-                            type="button"
-                            *ngFor="let slot of inspectionSlots; let i = index"
-                            class="inspection-time-btn"
-                            [disabled]="isInspectionOwner()"
-                            [attr.aria-disabled]="isInspectionOwner()"
-                            [title]="isInspectionOwner() ? 'You created this advert' : 'Join this inspection'"
-                            (click)="openInspectionModalForSlot(i, $event)">
-                            <i class="mdi mdi-calendar-clock"></i>
-                            <span class="inspection-time-info">
-                                <strong>{{ formatInspectionDate(slot.startDate) }}</strong>
-                                <small>{{ formatInspectionRange(slot) }}</small>
-                            </span>
-                            <i class="mdi" [ngClass]="isInspectionOwner() ? 'mdi-lock-outline' : 'mdi-account-check-outline'"></i>
-                        </button>
+                        <div class="inspection-slot-card" *ngFor="let slot of inspectionSlots; let i = index">
+                            <button
+                                type="button"
+                                class="inspection-time-btn"
+                                [disabled]="isInspectionOwner()"
+                                [attr.aria-disabled]="isInspectionOwner()"
+                                [title]="isInspectionOwner() ? 'You created this advert' : 'Join this inspection'"
+                                (click)="openInspectionModalForSlot(i, $event)">
+                                <i class="mdi mdi-calendar-clock"></i>
+                                <span class="inspection-time-info">
+                                    <strong>{{ formatInspectionDate(slot.startDate) }}</strong>
+                                    <small>{{ formatInspectionRange(slot) }}</small>
+                                </span>
+                                <i class="mdi" [ngClass]="isInspectionOwner() ? 'mdi-lock-outline' : 'mdi-account-check-outline'"></i>
+                            </button>
+
+                            <button
+                                type="button"
+                                class="inspection-registrations-link"
+                                (click)="openInspectionApplicantsModal(slot, $event)">
+                                {{ getInspectionRegisteredUsersLabel(slot) }}
+                            </button>
+                        </div>
                     </div>
 
                     <p class="inspection-owner-note" *ngIf="isInspectionOwner()">
@@ -312,11 +320,16 @@
                                     </span>
                                 </a>
 
-                                <a [routerLink]="[]" class="quick-action-btn quick-action-btn--offer">
-                                    <i class="mdi mdi-gavel"></i>
+                                <a
+                                    *ngIf="shouldShowAdvertMediaButton()"
+                                    [routerLink]="[]"
+                                    (click)="onRequestAdvertMedia($event)"
+                                    class="quick-action-btn quick-action-btn--mapping"
+                                    title="Request a 360 tour or a marketing video for this property">
+                                    <i class="mdi mdi-rotate-3d-variant"></i>
                                     <span>
-                                        <strong>Offer Now</strong>
-                                        <small>Send your price</small>
+                                        <strong>360 / Video</strong>
+                                        <small>Request property media</small>
                                     </span>
                                 </a>
                             </div>
@@ -584,6 +597,49 @@
                 {{ isConfirmingInspection ? 'Confirming...' : 'Agree & Confirm' }}
             </button>
         </div>
+    </div>
+</div>
+
+<div class="inspection-modal-overlay" *ngIf="showInspectionApplicantsModal" (click)="closeInspectionApplicantsModal()">
+    <div class="inspection-modal-card inspection-modal-card--wide" (click)="$event.stopPropagation()">
+        <div class="inspection-modal-head">
+            <div>
+                <p class="inspection-modal-eyebrow">Registered Users</p>
+                <h3>Main applicants for {{ selectedInspectionApplicantsHeading }}</h3>
+            </div>
+            <button type="button" class="inspection-modal-close" (click)="closeInspectionApplicantsModal()" aria-label="Close">
+                <i class="mdi mdi-close"></i>
+            </button>
+        </div>
+
+        <div class="inspection-applicant-grid" *ngIf="selectedInspectionApplicants.length > 0; else noApplicantsState">
+            <div class="inspection-applicant-card" *ngFor="let applicant of selectedInspectionApplicants">
+                <ng-container *ngIf="applicant.profileImage; else applicantFallbackAvatar">
+                    <img class="inspection-applicant-avatar" [src]="applicant.profileImage" [alt]="applicant.fullName">
+                </ng-container>
+                <ng-template #applicantFallbackAvatar>
+                    <span class="inspection-applicant-avatar inspection-applicant-avatar--fallback">{{ applicant.initials }}</span>
+                </ng-template>
+
+                <div class="inspection-applicant-copy">
+                    <h4>{{ applicant.fullName }}</h4>
+                    <p *ngIf="applicant.userName">{{ applicant.userName }}</p>
+                    <p *ngIf="!applicant.userName && applicant.email">{{ applicant.email }}</p>
+                </div>
+
+                <div class="inspection-applicant-meta">
+                    <span class="inspection-applicant-chip" *ngIf="applicant.userCode">{{ applicant.userCode }}</span>
+                    <span class="inspection-applicant-chip" *ngIf="!applicant.userCode">Main applicant</span>
+                </div>
+            </div>
+        </div>
+
+        <ng-template #noApplicantsState>
+            <div class="inspection-empty-state">
+                <i class="mdi mdi-account-search-outline"></i>
+                <p>No main applicant profiles are available for this inspection yet.</p>
+            </div>
+        </ng-template>
     </div>
 </div>
 

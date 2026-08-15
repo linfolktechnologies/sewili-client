@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
@@ -10,6 +10,7 @@ import { RenterProfileSummaryDto } from '../../../shared/models/renter-profile.m
 import { getStoredRenterProfileCode, getStoredRenterProfileCompletionPercent, getStoredRenterProfileId, syncRenterProfileSummaryToStorage } from '../../user-profile/user-renter-profile/renter-profile-sections';
 import { UserService } from '../../user-profile/user.service';
 import { DialogService } from '../../../shared/services/dialog.service';
+import { AdvertService } from '../../advert/advert.service';
 import {
   AddRentalApplicationDto,
   InvitedRentalApplicationUserDto,
@@ -26,6 +27,9 @@ import {
 })
 export class RentalApplicationFormComponent {
   private readonly renterProfileMinimumCompletion = 50;
+  readonly renterProfileMinimumCompletionTarget = this.renterProfileMinimumCompletion;
+  readonly leaseYearOptions = [1, 2, 3, 4];
+  readonly tenantCountOptions = [0, 1, 2, 3, 4];
   advertId = 0;
   rentalApplicationId: number | null = null;
   invitationCode = '';
@@ -33,11 +37,12 @@ export class RentalApplicationFormComponent {
   isEditMode = false;
   isAttachMode = false;
   isLoadingExisting = false;
-  invitedUsers: InvitedRentalApplicationUserDto[] = [];
   renterProfileId: number | null = null;
   renterProfileCompletionPercent = 0;
   renterProfileCanAttach = true;
   renterProfileRequirementMessage = '';
+  advertisedRentalAmount: number | null = null;
+  minimumExpectedRentalAmount = 0;
   readonly renterProfileFormUrl = '/user-profile/renter-profile/personal-details';
 
   readonly form;
@@ -46,6 +51,7 @@ export class RentalApplicationFormComponent {
     private fb: FormBuilder,
     private route: ActivatedRoute,
     private router: Router,
+    private advertService: AdvertService,
     private rentalApplicationService: RentalApplicationService,
     private userService: UserService,
     private dialogService: DialogService,
@@ -55,11 +61,20 @@ export class RentalApplicationFormComponent {
       generalStatement: ['', [Validators.maxLength(1000)]],
       expectedMoveInDate: [this.getTodayDateInput(), [Validators.required]],
       expectedRentalAmount: [0, [Validators.required, Validators.min(0)]],
-      expectedYearsOfLease: [1, [Validators.required, Validators.min(0.5)]],
-      noOfTenants: [1, [Validators.min(1)]],
-      inviteEmail: ['', [Validators.email]],
-      inviteMobile: ['']
+      expectedYearsOfLease: [1, [Validators.required, Validators.min(1), Validators.max(4)]],
+      noOfTenants: [1, [Validators.required, Validators.min(0), Validators.max(4)]],
+      tenantEmails: this.fb.array([])
     });
+
+    this.syncTenantEmailControls(1);
+  }
+
+  get tenantEmails(): FormArray {
+    return this.form.get('tenantEmails') as FormArray;
+  }
+
+  get tenantEmailControls(): FormControl[] {
+    return this.tenantEmails.controls as FormControl[];
   }
 
   ngOnInit(): void {
@@ -85,9 +100,13 @@ export class RentalApplicationFormComponent {
         this.toggleAttachModeControls();
       }
 
+      this.loadAdvertPricingRules();
+
+      this.hydrateAttachModeRenterProfileStatusFromStorage();
+      this.loadAttachModeRenterProfileStatus();
+
       if (this.isAttachMode) {
-        this.hydrateAttachModeRenterProfileStatusFromStorage();
-        this.loadAttachModeRenterProfileStatus();
+        this.applyAttachModeEligibilityState();
       }
     });
   }
@@ -106,10 +125,6 @@ export class RentalApplicationFormComponent {
 
   @HostListener('window:storage', ['$event'])
   onStorageChange(event: StorageEvent): void {
-    if (!this.isAttachMode) {
-      return;
-    }
-
     if (!event.key || [
       'renterProfileId',
       'renterProfileCode',
@@ -119,6 +134,73 @@ export class RentalApplicationFormComponent {
     ].includes(event.key)) {
       this.hydrateAttachModeRenterProfileStatusFromStorage();
     }
+  }
+
+  setExpectedYearsOfLease(value: number): void {
+    if (this.isAttachMode) {
+      return;
+    }
+
+    this.form.patchValue({ expectedYearsOfLease: this.clampSelectionOption(value) });
+    this.form.controls.expectedYearsOfLease.markAsTouched();
+  }
+
+  setNoOfTenants(value: number): void {
+    if (this.isAttachMode) {
+      return;
+    }
+
+    const normalized = this.clampTenantCountOption(value);
+    this.form.patchValue({ noOfTenants: normalized });
+    this.syncTenantEmailControls(normalized, this.tenantEmails.getRawValue());
+    this.form.controls.noOfTenants.markAsTouched();
+  }
+
+  isExpectedYearsSelected(value: number): boolean {
+    return Number(this.form.value.expectedYearsOfLease ?? 0) === value;
+  }
+
+  isTenantCountSelected(value: number): boolean {
+    return Number(this.form.value.noOfTenants ?? 0) === value;
+  }
+
+  getTenantCountOptionLabel(value: number): string {
+    return value === 0 ? 'Only me' : String(value);
+  }
+
+  getTenantEmailControl(index: number): FormControl<string | null> {
+    return this.tenantEmailControls[index];
+  }
+
+  isTenantEmailInvalid(index: number): boolean {
+    const control = this.getTenantEmailControl(index);
+    return !!control && control.invalid && (control.touched || control.dirty);
+  }
+
+  isSaveApplicationDisabled(): boolean {
+    if (this.isAttachMode) {
+      return this.isSubmitting || !this.renterProfileCanAttach;
+    }
+
+    return this.isSubmitting || this.advertId <= 0 || this.form.invalid;
+  }
+
+  shouldShowExpectedAmountConstraint(): boolean {
+    return Number.isFinite(this.advertisedRentalAmount ?? NaN) && (this.advertisedRentalAmount ?? 0) > 0;
+  }
+
+  isExpectedRentalAmountInvalid(): boolean {
+    const control = this.form.controls.expectedRentalAmount;
+    return control.invalid && (control.touched || control.dirty);
+  }
+
+  isExpectedRentalAmountBelowMinimum(): boolean {
+    return this.form.controls.expectedRentalAmount.hasError('min') && this.shouldShowExpectedAmountConstraint();
+  }
+
+  getRenterProfileCompletionProgressWidth(): string {
+    const normalized = Math.max(0, Math.min(100, Number(this.renterProfileCompletionPercent || 0)));
+    return `${normalized}%`;
   }
 
   saveApplication(): void {
@@ -133,46 +215,6 @@ export class RentalApplicationFormComponent {
     }
 
     this.persistRentalApplication();
-  }
-
-  sendInvitation(): void {
-    if (this.isAttachMode) {
-      return;
-    }
-
-    const inviteEmail = String(this.form.value.inviteEmail ?? '').trim();
-    const inviteMobile = String(this.form.value.inviteMobile ?? '').trim();
-
-    if (!inviteEmail && !inviteMobile) {
-      this.toastr.warning('Enter tenant email or mobile before sending invitation.');
-      return;
-    }
-
-    if (inviteEmail && this.form.controls.inviteEmail.invalid) {
-      this.form.controls.inviteEmail.markAsTouched();
-      return;
-    }
-
-    this.invitedUsers = [
-      ...this.invitedUsers,
-      {
-        EmailAddress: inviteEmail || null,
-        MobilePhone: inviteMobile || null
-      }
-    ];
-
-    this.form.patchValue({
-      inviteEmail: '',
-      inviteMobile: ''
-    });
-  }
-
-  removeInvitation(index: number): void {
-    if (this.isAttachMode) {
-      return;
-    }
-
-    this.invitedUsers = this.invitedUsers.filter((_, i) => i !== index);
   }
 
   private attachRenterProfile(): void {
@@ -227,19 +269,19 @@ export class RentalApplicationFormComponent {
           generalStatement: String(rentalApplication?.generalStatement ?? rentalApplication?.GeneralStatement ?? '').trim(),
           expectedMoveInDate: this.toDateInput(rentalApplication?.expectedMoveInDate ?? rentalApplication?.ExpectedMoveInDate),
           expectedRentalAmount: Number(rentalApplication?.expectedRentalAmount ?? rentalApplication?.ExpectedRentalAmount ?? 0),
-          expectedYearsOfLease: Number(rentalApplication?.expectedYearsOfLease ?? rentalApplication?.ExpectedYearsOfLease ?? 0),
-          noOfTenants: this.toPositiveInt(rentalApplication?.noOfTenants ?? rentalApplication?.NoOfTenants) ?? 1,
-          inviteEmail: '',
-          inviteMobile: ''
+          expectedYearsOfLease: this.clampSelectionOption(rentalApplication?.expectedYearsOfLease ?? rentalApplication?.ExpectedYearsOfLease),
+          noOfTenants: this.clampTenantCountOption(rentalApplication?.noOfTenants ?? rentalApplication?.NoOfTenants)
         });
 
         const users = rentalApplication?.users ?? rentalApplication?.Users ?? [];
-        this.invitedUsers = Array.isArray(users)
-          ? users.map((user: any) => ({
-              EmailAddress: String(user?.emailAddress ?? user?.EmailAddress ?? '').trim() || null,
-              MobilePhone: String(user?.mobilePhone ?? user?.MobilePhone ?? '').trim() || null
-            }))
+        const invitedEmails = Array.isArray(users)
+          ? users.map((user: any) => String(user?.emailAddress ?? user?.EmailAddress ?? '').trim())
           : [];
+
+        this.syncTenantEmailControls(
+          this.clampTenantCountOption(rentalApplication?.noOfTenants ?? rentalApplication?.NoOfTenants),
+          invitedEmails
+        );
 
         this.toggleAttachModeControls();
       },
@@ -281,10 +323,6 @@ export class RentalApplicationFormComponent {
   }
 
   private refreshAttachModeStatusFromStorageAndApi(): void {
-    if (!this.isAttachMode) {
-      return;
-    }
-
     this.hydrateAttachModeRenterProfileStatusFromStorage();
     this.loadAttachModeRenterProfileStatus();
   }
@@ -336,6 +374,125 @@ export class RentalApplicationFormComponent {
     return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : null;
   }
 
+  private clampSelectionOption(value: unknown): number {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) {
+      return 1;
+    }
+
+    return Math.min(4, Math.max(1, Math.trunc(parsed)));
+  }
+
+  private loadAdvertPricingRules(): void {
+    if (!Number.isFinite(this.advertId) || this.advertId <= 0) {
+      this.applyExpectedRentalAmountRules(null);
+      return;
+    }
+
+    this.advertService.getAdvertById(String(this.advertId)).subscribe({
+      next: (response) => {
+        const content = response?.responseBody?.content ?? response ?? {};
+        const advertisedAmount = this.resolveAdvertisedRentalAmount(content);
+        this.applyExpectedRentalAmountRules(advertisedAmount);
+      },
+      error: () => {
+        this.applyExpectedRentalAmountRules(null);
+      }
+    });
+  }
+
+  private resolveAdvertisedRentalAmount(content: any): number | null {
+    const advert = content?.advert ?? content?.Advert ?? content;
+    const property = advert?.property ?? advert?.Property ?? {};
+
+    const candidates = [
+      advert?.minimumPrice,
+      advert?.MinimumPrice,
+      advert?.minimumValue,
+      advert?.MinimumValue,
+      advert?.price,
+      advert?.Price,
+      property?.value,
+      property?.Value,
+      content?.minimumPrice,
+      content?.MinimumPrice,
+      content?.minimumValue,
+      content?.MinimumValue,
+      content?.price,
+      content?.Price
+    ];
+
+    for (const candidate of candidates) {
+      const numeric = this.toNullableNumber(candidate);
+      if (numeric !== null && numeric > 0) {
+        return numeric;
+      }
+    }
+
+    return null;
+  }
+
+  private applyExpectedRentalAmountRules(advertisedAmount: number | null): void {
+    this.advertisedRentalAmount = advertisedAmount;
+    this.minimumExpectedRentalAmount = advertisedAmount && advertisedAmount > 0
+      ? Number((advertisedAmount * 0.8).toFixed(2))
+      : 0;
+
+    const control = this.form.controls.expectedRentalAmount;
+    control.setValidators([
+      Validators.required,
+      Validators.min(this.minimumExpectedRentalAmount)
+    ]);
+    control.updateValueAndValidity({ emitEvent: false });
+
+    if (!this.isEditMode && advertisedAmount && advertisedAmount > 0) {
+      const currentValue = Number(control.value ?? 0);
+      if (!Number.isFinite(currentValue) || currentValue <= 0) {
+        control.setValue(advertisedAmount);
+      }
+    }
+  }
+
+  private clampTenantCountOption(value: unknown): number {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) {
+      return 0;
+    }
+
+    return Math.min(4, Math.max(0, Math.trunc(parsed)));
+  }
+
+  private syncTenantEmailControls(count: number, seededEmails: Array<string | null | undefined> = []): void {
+    const normalizedCount = this.clampTenantCountOption(count);
+    while (this.tenantEmails.length > normalizedCount) {
+      this.tenantEmails.removeAt(this.tenantEmails.length - 1);
+    }
+
+    for (let index = 0; index < normalizedCount; index += 1) {
+      const nextValue = String(seededEmails[index] ?? '').trim() || null;
+      const existingControl = this.tenantEmails.at(index) as FormControl | null;
+
+      if (existingControl) {
+        existingControl.setValue(nextValue, { emitEvent: false });
+      } else {
+        this.tenantEmails.push(this.createTenantEmailControl(nextValue));
+      }
+    }
+  }
+
+  private createTenantEmailControl(value?: string | null): FormControl {
+    return new FormControl(String(value ?? '').trim() || null, {
+      validators: [Validators.required, Validators.email]
+    });
+  }
+
+  private buildInvitedUsers(): InvitedRentalApplicationUserDto[] {
+    return this.tenantEmails.getRawValue().map((email) => ({
+      EmailAddress: String(email ?? '').trim() || null,
+      MobilePhone: null
+    }));
+  }
+
   private persistRentalApplication(): void {
     this.isSubmitting = true;
 
@@ -346,7 +503,7 @@ export class RentalApplicationFormComponent {
       ExpectedRentalAmount: Number(this.form.value.expectedRentalAmount ?? 0),
       ExpectedYearsOfLease: Number(this.form.value.expectedYearsOfLease ?? 0),
       NoOfTenants: this.toNullableInt(this.form.value.noOfTenants),
-      InvitedUsers: this.invitedUsers
+      InvitedUsers: this.buildInvitedUsers()
     };
 
     this.rentalApplicationService.addRentalApplication(payload).subscribe({
@@ -393,5 +550,10 @@ export class RentalApplicationFormComponent {
       return null;
     }
     return Math.trunc(parsed);
+  }
+
+  private toNullableNumber(value: unknown): number | null {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
   }
 }

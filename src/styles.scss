@@ -55,3 +55,17 @@ ng-select.ng-invalid.ng-touched .ng-select-container {
   border-color: #dc2626 !important;
   box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.12) !important;
 }
+
+/* Slightly wider global page wrapper */
+.container {
+  width: 100%;
+  max-width: 1320px;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 1536px) {
+  .container {
+    max-width: 1440px;
+  }
+}

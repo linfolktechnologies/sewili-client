@@ -9,6 +9,8 @@ export const environment = {
   addressUrl: 'https://api.sewili.com/addressbook-api/',
   mediaUrl: 'https://api.sewili.com/media-api/',
   userUrl: 'https://api.sewili.com/user-api/',
+  schedulingUrl: 'https://api.sewili.com/scheduling-api/',
+  paymentUrl: 'https://api.sewili.com/payment-api/',
   hubUrl: 'https://localhost:5001/hubs/',
   dockerUrl: 'https://localhost:8081/api/',
   dockerHubUrl: 'https://localhost:8081/hubs/',

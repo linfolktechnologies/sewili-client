@@ -1,7 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { UserScheduledInspectionDto, UserService } from '../user.service';
+
+export interface CombinedInspectionItem {
+  advertId: number;
+  advertTitle: string;
+  coverImage: string;
+  propertyLocation: string;
+  inspectionId: number;
+  startTime: string;
+  endTime: string;
+  isAttended: boolean;
+  isCreatedByUser: boolean;
+}
 
 @Component({
   selector: 'app-user-inspections',
@@ -10,8 +23,8 @@ import { UserScheduledInspectionDto, UserService } from '../user.service';
   templateUrl: './user-inspections.component.html',
   styleUrl: './user-inspections.component.scss'
 })
-export class UserInspectionsComponent {
-  inspections: UserScheduledInspectionDto[] = [];
+export class UserInspectionsComponent implements OnInit {
+  inspections: CombinedInspectionItem[] = [];
   isLoading = false;
   loadError = '';
 
@@ -21,82 +34,103 @@ export class UserInspectionsComponent {
     this.loadInspections();
   }
 
-  getCardImage(item: UserScheduledInspectionDto): string {
+  getCardImage(item: CombinedInspectionItem): string {
     return String(item.coverImage || '').trim() || '/assets/images/property/1.jpg';
   }
 
-  getStatusLabel(item: UserScheduledInspectionDto): string {
-    if (item.isInspectionAttended) {
-      return 'Attended';
-    }
-
-    return 'Scheduled';
+  getStatusLabel(item: CombinedInspectionItem): string {
+    if (item.isCreatedByUser) return "You're Hosting";
+    return item.isAttended ? 'Attended' : 'Scheduled';
   }
 
-  getStatusClass(item: UserScheduledInspectionDto): string {
-    return item.isInspectionAttended ? 'is-attended' : 'is-scheduled';
+  getStatusClass(item: CombinedInspectionItem): string {
+    if (item.isCreatedByUser) return 'is-creator';
+    return item.isAttended ? 'is-attended' : 'is-scheduled';
   }
 
-  hasDirections(item: UserScheduledInspectionDto): boolean {
-    return String(item?.propertyLocation || '').trim() !== '';
+  hasDirections(item: CombinedInspectionItem): boolean {
+    return String(item.propertyLocation || '').trim() !== '';
   }
 
-  getDirectionsUrl(item: UserScheduledInspectionDto): string {
-    const destination = encodeURIComponent(String(item?.propertyLocation || '').trim());
+  getDirectionsUrl(item: CombinedInspectionItem): string {
+    const destination = encodeURIComponent(String(item.propertyLocation || '').trim());
     return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
   }
 
-  formatDateTime(value: string): string {
+  formatDate(value: string): string {
     const date = new Date(String(value || '').trim());
-    if (Number.isNaN(date.getTime())) {
-      return 'N/A';
-    }
-
-    return date.toLocaleString('en-CA', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+    if (Number.isNaN(date.getTime())) return 'N/A';
+    return date.toLocaleDateString('en-GB', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
     });
   }
 
-  trackByInspectionId(index: number, item: UserScheduledInspectionDto): number {
-    return Number(item.inspectionId) || index;
+  formatTime(value: string): string {
+    const date = new Date(String(value || '').trim());
+    if (Number.isNaN(date.getTime())) return '--';
+    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  }
+
+  trackByKey(index: number, item: CombinedInspectionItem): string {
+    return `${item.isCreatedByUser ? 'own' : 'joined'}-${item.inspectionId || index}`;
   }
 
   private loadInspections(): void {
-    const userCode = this.resolveCurrentUserCode();
-    if (!userCode) {
-      this.loadError = 'Unable to identify user. Please sign in again.';
-      return;
-    }
+    const authUser = this.readStoredAuthUser();
+    const userCode = this.resolveCurrentUserCode(authUser);
 
     this.isLoading = true;
     this.loadError = '';
 
-    this.userService.getUserScheduledInspections(userCode).subscribe({
-      next: (items) => {
-        this.inspections = Array.isArray(items)
-          ? items.filter((item) => item && item.isDeleted !== true && item.isActive !== false)
-          : [];
+    const inspections$ = userCode
+      ? this.userService.getUserScheduledInspections(userCode).pipe(catchError(() => of([])))
+      : of([]);
+
+    inspections$.subscribe({
+      next: (inspections) => {
+        const items: CombinedInspectionItem[] = (Array.isArray(inspections) ? inspections : [])
+          .filter((i: UserScheduledInspectionDto) => i && i.isDeleted !== true && i.isActive !== false)
+          .map((i: UserScheduledInspectionDto): CombinedInspectionItem => ({
+            advertId: Number(i.advertId),
+            advertTitle: String(i.advertTitle || 'Advert'),
+            coverImage: String(i.coverImage || ''),
+            propertyLocation: String(i.propertyLocation || ''),
+            inspectionId: Number(i.inspectionId),
+            startTime: String(i.scheduledStartTime || ''),
+            endTime: String(i.scheduledEndTime || ''),
+            isAttended: Boolean(i.isInspectionAttended),
+            isCreatedByUser: this.isCreatorOfSchedule(i)
+          }));
+
+        this.inspections = items.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
         this.isLoading = false;
       },
-      error: (error) => {
+      error: () => {
         this.isLoading = false;
-        this.inspections = [];
-        this.loadError = String(
-          error?.error?.responseBody?.description?.[0]
-          ?? error?.error?.message
-          ?? 'Failed to load scheduled inspections.'
-        ).trim();
+        this.loadError = 'Failed to load inspections.';
       }
     });
   }
 
-  private resolveCurrentUserCode(): string | null {
-    const authUser = this.readStoredAuthUser();
+  private isCreatorOfSchedule(item: UserScheduledInspectionDto): boolean {
+    const raw = item?.isHost;
+    if (typeof raw === 'boolean') {
+      return raw;
+    }
+
+    const normalized = String(raw ?? '').trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') {
+      return true;
+    }
+
+    if (normalized === 'false' || normalized === '0') {
+      return false;
+    }
+
+    return false;
+  }
+
+  private resolveCurrentUserCode(authUser: any): string | null {
     const candidates = [
       authUser?.userCode,
       authUser?.UserCode,
@@ -104,27 +138,16 @@ export class UserInspectionsComponent {
       localStorage.getItem('userCode'),
       sessionStorage.getItem('userCode')
     ];
-
-    for (const candidate of candidates) {
-      const normalized = String(candidate || '').trim();
-      if (normalized) {
-        return normalized;
-      }
+    for (const c of candidates) {
+      const v = String(c || '').trim();
+      if (v) return v;
     }
-
     return null;
   }
 
   private readStoredAuthUser(): any {
     const raw = localStorage.getItem('authUser') || sessionStorage.getItem('authUser');
-    if (!raw) {
-      return null;
-    }
-
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch { return null; }
   }
 }

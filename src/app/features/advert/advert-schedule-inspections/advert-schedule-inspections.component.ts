@@ -9,10 +9,30 @@ import { FullCalendarModule } from '@fullcalendar/angular';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import {
   AdvertService,
+  CancelInspectionDto,
   ScheduleAdvertInspectionsDto
 } from '../advert.service';
 import { AuthLoginService } from '../../auth/auth.service';
 import { DialogService } from '../../../shared/services/dialog.service';
+
+interface InspectionApplicant {
+  id: number | null;
+  fullName: string;
+  userName: string;
+  email: string;
+  profileImage: string;
+  userCode: string;
+  initials: string;
+}
+
+interface ScheduledInspectionItem {
+  id: number;
+  advertId: number;
+  startDate: string;
+  endDate: string;
+  registeredUsersCount: number;
+  mainApplicants: InspectionApplicant[];
+}
 
 @Component({
   selector: 'app-advert-schedule-inspections',
@@ -27,9 +47,13 @@ export class AdvertScheduleInspectionsComponent {
   isLoading = true;
   ownerAuthorized = false;
   isScheduling = false;
+  isCancelling = false;
   showModal = false;
+  showApplicantsModal = false;
   statusMessage = '';
   statusError = '';
+  selectedApplicants: InspectionApplicant[] = [];
+  selectedApplicantsHeading = '';
 
   scheduledEvents: EventInput[] = [];
 
@@ -101,6 +125,12 @@ export class AdvertScheduleInspectionsComponent {
     this.scheduleForm.reset();
   }
 
+  closeApplicantsModal(): void {
+    this.showApplicantsModal = false;
+    this.selectedApplicants = [];
+    this.selectedApplicantsHeading = '';
+  }
+
   scheduleInspection(): void {
     this.scheduleForm.markAllAsTouched();
     if (this.scheduleForm.invalid || this.advertId <= 0) {
@@ -129,6 +159,12 @@ export class AdvertScheduleInspectionsComponent {
       return;
     }
 
+    if (this.hasOverlapWithExistingSlots(startDate, endDate)) {
+      this.statusError = 'This slot overlaps with an existing inspection. Please choose a different time range.';
+      this.statusMessage = '';
+      return;
+    }
+
     this.isScheduling = true;
     this.statusError = '';
     this.statusMessage = '';
@@ -144,9 +180,9 @@ export class AdvertScheduleInspectionsComponent {
     };
 
     this.advertService.scheduleInspections(payload).subscribe({
-      next: (response) => {
-        const items = this.extractScheduledInspections(response?.responseBody?.content);
-        this.applyScheduledInspections(items);
+      next: () => {
+        // Refresh from source of truth in case the API returns only the latest item.
+        this.loadExistingInspections();
 
         this.isScheduling = false;
         this.statusMessage = 'Inspection slot scheduled successfully.';
@@ -222,7 +258,7 @@ export class AdvertScheduleInspectionsComponent {
   }
 
   private loadExistingInspections(): void {
-    this.advertService.getInspection(this.advertId).subscribe({
+    this.advertService.getCreatedInspectionsForCalendar().subscribe({
       next: (response) => {
         const items = this.extractScheduledInspections(response?.responseBody?.content);
         this.applyScheduledInspections(items);
@@ -234,7 +270,7 @@ export class AdvertScheduleInspectionsComponent {
     });
   }
 
-  private applyScheduledInspections(items: Array<{ id: number; startDate: string; endDate: string }>): void {
+  private applyScheduledInspections(items: ScheduledInspectionItem[]): void {
     this.scheduledEvents = items
       .filter((item) => item.startDate)
       .map((item) => ({
@@ -242,6 +278,12 @@ export class AdvertScheduleInspectionsComponent {
         title: 'Inspection Slot',
         start: item.startDate,
         end: item.endDate || item.startDate,
+        extendedProps: {
+          advertId: item.advertId,
+          registeredUsersCount: item.registeredUsersCount,
+          mainApplicants: item.mainApplicants,
+          slotHeading: this.formatSlotHeading(item.startDate)
+        },
         classNames: ['inspection-event']
       }));
 
@@ -268,6 +310,25 @@ export class AdvertScheduleInspectionsComponent {
 
     body.appendChild(timeEl);
     body.appendChild(titleEl);
+
+    const countBtn = document.createElement('button');
+    const registeredUsersCount = Number(arg.event.extendedProps?.registeredUsersCount ?? 0);
+    countBtn.type = 'button';
+    countBtn.className = 'inspection-event-count';
+    countBtn.textContent = registeredUsersCount === 1 ? '1 registered user' : `${registeredUsersCount} registered users`;
+    if (registeredUsersCount <= 0) {
+      countBtn.disabled = true;
+    } else {
+      countBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.openApplicantsModal(
+          Array.isArray(arg.event.extendedProps?.['mainApplicants']) ? arg.event.extendedProps?.['mainApplicants'] : [],
+          String(arg.event.extendedProps?.['slotHeading'] || '')
+        );
+      });
+    }
+    body.appendChild(countBtn);
     wrapper.appendChild(body);
 
     // Owner-only cancel button (red cross, top right).
@@ -281,7 +342,10 @@ export class AdvertScheduleInspectionsComponent {
       cancelBtn.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        this.cancelInspection(Number(arg.event.id));
+        this.cancelInspection(
+          Number(arg.event.id),
+          this.resolveCancelAdvertId(arg.event.extendedProps?.['advertId'])
+        );
       });
       wrapper.appendChild(cancelBtn);
     }
@@ -289,8 +353,14 @@ export class AdvertScheduleInspectionsComponent {
     return { domNodes: [wrapper] };
   }
 
-  cancelInspection(inspectionId: number): void {
-    if (!this.isOwner() || !Number.isFinite(inspectionId) || inspectionId <= 0) {
+  cancelInspection(inspectionId: number, advertId: number): void {
+    if (!this.isOwner() || this.isCancelling) {
+      return;
+    }
+
+    if (!this.toPositiveInt(inspectionId) || !this.toPositiveInt(advertId)) {
+      this.statusMessage = '';
+      this.statusError = 'Unable to identify this inspection slot. Please refresh and try again.';
       return;
     }
 
@@ -303,11 +373,18 @@ export class AdvertScheduleInspectionsComponent {
         return;
       }
 
+      this.isCancelling = true;
       this.statusMessage = '';
       this.statusError = '';
 
-      this.advertService.cancelInspection(inspectionId).subscribe({
+      const payload: CancelInspectionDto = {
+        InspectionId: inspectionId,
+        AdvertId: advertId
+      };
+
+      this.advertService.cancelInspection(payload).subscribe({
         next: () => {
+          this.isCancelling = false;
           this.scheduledEvents = this.scheduledEvents.filter((event) => String(event.id) !== String(inspectionId));
           this.calendarOptions = {
             ...this.calendarOptions,
@@ -317,6 +394,7 @@ export class AdvertScheduleInspectionsComponent {
           this.statusError = '';
         },
         error: (error) => {
+          this.isCancelling = false;
           this.statusError = String(
             error?.error?.responseBody?.description?.[0]
             ?? error?.error?.message
@@ -405,9 +483,17 @@ export class AdvertScheduleInspectionsComponent {
     }
   }
 
-  private extractScheduledInspections(content: any): Array<{ id: number; startDate: string; endDate: string }> {
+  private extractScheduledInspections(content: any): ScheduledInspectionItem[] {
     const list = Array.isArray(content)
       ? content
+      : Array.isArray(content?.createdInspectionsForCalendar)
+        ? content.createdInspectionsForCalendar
+        : Array.isArray(content?.CreatedInspectionsForCalendar)
+          ? content.CreatedInspectionsForCalendar
+          : Array.isArray(content?.createdInspections)
+            ? content.createdInspections
+            : Array.isArray(content?.CreatedInspections)
+              ? content.CreatedInspections
       : Array.isArray(content?.inspectionSlots)
         ? content.inspectionSlots
         : Array.isArray(content?.InspectionSlots)
@@ -419,10 +505,164 @@ export class AdvertScheduleInspectionsComponent {
               : [];
 
     return list.map((item: any) => ({
-      id: Number(item?.inspectionId ?? item?.InspectionId ?? item?.id ?? item?.Id ?? 0),
+      // `id` is the numeric inspection PK the cancel/join endpoints expect. `inspectionId`
+      // on ScheduledInspectionDto is a string reference code, so it is only a last resort.
+      id: this.toPositiveInt(item?.id)
+        ?? this.toPositiveInt(item?.Id)
+        ?? this.toPositiveInt(item?.inspectionId)
+        ?? this.toPositiveInt(item?.InspectionId)
+        ?? 0,
+      advertId: Number(
+        item?.advertId
+        ?? item?.AdvertId
+        ?? item?.adId
+        ?? item?.AdId
+        ?? item?.advertID
+        ?? item?.AdvertID
+        ?? item?.listingId
+        ?? item?.ListingId
+        ?? item?.propertyId
+        ?? item?.PropertyId
+        ?? 0
+      ),
       startDate: String(item?.startDate ?? item?.StartDate ?? ''),
-      endDate: String(item?.endDate ?? item?.EndDate ?? '')
+      endDate: String(item?.endDate ?? item?.EndDate ?? ''),
+      registeredUsersCount: Number(item?.registeredUsersCount ?? item?.RegisteredUsersCount ?? item?.registeredCount ?? item?.RegisteredCount ?? 0),
+      mainApplicants: this.extractInspectionApplicants(item)
     }));
+  }
+
+  private resolveCancelAdvertId(value: unknown): number {
+    const parsed = this.toPositiveInt(value);
+    if (parsed !== null) {
+      return parsed;
+    }
+
+    return this.toPositiveInt(this.advertId) ?? 0;
+  }
+
+  private extractInspectionApplicants(item: any): InspectionApplicant[] {
+    const rawApplicants = this.pickApplicantArray(item);
+    return rawApplicants
+      .filter((applicant: any) => this.isMainApplicant(applicant))
+      .map((applicant: any) => this.mapInspectionApplicant(applicant))
+      .filter((applicant: InspectionApplicant) => applicant.fullName !== '' || applicant.email !== '' || applicant.userName !== '');
+  }
+
+  private pickApplicantArray(item: any): any[] {
+    const direct = item?.registeredUsers
+      ?? item?.RegisteredUsers
+      ?? item?.applicants
+      ?? item?.Applicants
+      ?? item?.joinedUsers
+      ?? item?.JoinedUsers
+      ?? item?.appliedUsers
+      ?? item?.AppliedUsers
+      ?? item?.users
+      ?? item?.Users;
+
+    if (Array.isArray(direct)) {
+      return direct;
+    }
+
+    const applications = item?.rentalApplications ?? item?.RentalApplications;
+    if (Array.isArray(applications)) {
+      return applications
+        .map((application: any) => application?.mainApplicant ?? application?.MainApplicant ?? application?.applicant ?? application?.Applicant ?? application?.user ?? application?.User ?? application)
+        .filter(Boolean);
+    }
+
+    return [];
+  }
+
+  private isMainApplicant(applicant: any): boolean {
+    const flag = applicant?.isMainApplicant ?? applicant?.IsMainApplicant ?? applicant?.mainApplicant ?? applicant?.MainApplicant;
+    return flag === undefined || flag === null ? true : Boolean(flag);
+  }
+
+  private mapInspectionApplicant(applicant: any): InspectionApplicant {
+    const firstName = String(applicant?.firstName ?? applicant?.FirstName ?? '').trim();
+    const lastName = String(applicant?.lastName ?? applicant?.LastName ?? '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim()
+      || String(applicant?.fullName ?? applicant?.FullName ?? applicant?.name ?? applicant?.Name ?? applicant?.userName ?? applicant?.UserName ?? applicant?.username ?? '').trim();
+
+    return {
+      id: this.toNullableNumber(applicant?.id ?? applicant?.Id),
+      fullName: fullName || 'Registered user',
+      userName: String(applicant?.userName ?? applicant?.UserName ?? applicant?.username ?? '').trim(),
+      email: String(applicant?.email ?? applicant?.Email ?? applicant?.emailAddress ?? applicant?.EmailAddress ?? '').trim(),
+      profileImage: String(applicant?.profileImageRelative ?? applicant?.ProfileImageRelative ?? applicant?.profileImage ?? applicant?.ProfileImage ?? '').trim(),
+      userCode: String(applicant?.userCode ?? applicant?.UserCode ?? '').trim(),
+      initials: this.buildApplicantInitials(fullName || 'Registered user')
+    };
+  }
+
+  private buildApplicantInitials(name: string): string {
+    const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
+    if (parts.length === 0) {
+      return 'RU';
+    }
+
+    return parts.map((part) => part.charAt(0).toUpperCase()).join('');
+  }
+
+  private openApplicantsModal(applicants: InspectionApplicant[], heading: string): void {
+    this.selectedApplicants = applicants;
+    this.selectedApplicantsHeading = heading;
+    this.showApplicantsModal = true;
+  }
+
+  private formatSlotHeading(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return 'this inspection';
+    }
+
+    return date.toLocaleDateString('en-GB', {
+      weekday: 'short',
+      month: 'short',
+      day: '2-digit'
+    });
+  }
+
+  private toNullableNumber(value: any): number | null {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  private hasOverlapWithExistingSlots(startDate: Date, endDate: Date): boolean {
+    const startTime = startDate.getTime();
+    const endTime = endDate.getTime();
+
+    return this.scheduledEvents.some((event) => {
+      const existingStart = new Date(String(event.start || '')).getTime();
+      const existingEndRaw = String(event.end || event.start || '');
+      const existingEnd = new Date(existingEndRaw).getTime();
+
+      if (!Number.isFinite(existingStart) || !Number.isFinite(existingEnd)) {
+        return false;
+      }
+
+      return startTime < existingEnd && endTime > existingStart;
+    });
+  }
+
+  private getExistingInspectionDateRanges(): Array<{ StartDate: string; EndDate: string }> {
+    return this.scheduledEvents
+      .map((event) => ({
+        startDate: String(event.start || '').trim(),
+        endDate: String(event.end || event.start || '').trim()
+      }))
+      .filter((item) => item.startDate !== '' && item.endDate !== '')
+      .filter((item) => {
+        const startMs = new Date(item.startDate).getTime();
+        const endMs = new Date(item.endDate).getTime();
+        return Number.isFinite(startMs) && Number.isFinite(endMs);
+      })
+      .map((item) => ({
+        StartDate: new Date(item.startDate).toISOString(),
+        EndDate: new Date(item.endDate).toISOString()
+      }));
   }
 
   get minDateTime(): string {

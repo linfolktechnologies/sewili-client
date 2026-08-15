@@ -40,8 +40,37 @@ export interface UserScheduledInspectionDto {
   scheduledStartTime: string;
   scheduledEndTime: string;
   isInspectionAttended: boolean;
+  isHost?: boolean;
   isActive: boolean;
   isDeleted: boolean;
+}
+
+export interface OwnInspectionDto {
+  userInspectionId: number;
+  inspectionId: number;
+  advertId: number;
+  advertTitle: string;
+  coverImage: string;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  isDeleted: boolean;
+}
+
+export interface AddUserSavedSearchDto {
+  Name: string;
+  Email: string;
+  SavedSearch: string;
+}
+
+export interface UserSavedSearchDto {
+  id: number;
+  name: string;
+  email: string;
+  userId: number;
+  savedSearch: string;
+  createdOn: string;
+  createdBy: number;
 }
 
 @Injectable({
@@ -166,24 +195,16 @@ export class UserService {
 
   getUserScheduledInspections(userCode: string): Observable<UserScheduledInspectionDto[]> {
     const normalizedUserCode = encodeURIComponent(String(userCode || '').trim());
+    const schedulingApiUrl = environment.schedulingUrl + 'scheduling/';
     const options = {
       params: { userCode: normalizedUserCode },
       headers: new HttpHeaders({ 'x-skip-404-redirect': '1' })
     };
 
-    const primaryRequest = this.http.get<any>(
-      environment.userUrl + 'renterProfile/getUserScheduledInspections',
+    return this.http.get<any>(
+      schedulingApiUrl + 'getUserScheduledInspections',
       options
-    );
-    const fallbackRequest = this.http.get<any>(
-      environment.userUrl + 'RenterProfile/GetUserScheduledInspections',
-      options
-    );
-
-    return primaryRequest
-      .pipe(
-        catchError(() => fallbackRequest)
-      )
+    )
       .pipe(
         map((response: any) => {
           const content = response?.responseBody?.content
@@ -208,11 +229,39 @@ export class UserService {
             scheduledStartTime: String(item?.scheduledStartTime ?? item?.ScheduledStartTime ?? '').trim(),
             scheduledEndTime: String(item?.scheduledEndTime ?? item?.ScheduledEndTime ?? '').trim(),
             isInspectionAttended: this.toBoolean(item?.isInspectionAttended ?? item?.IsInspectionAttended, false),
+            isHost: this.toBoolean(item?.isHost ?? item?.IsHost ?? item?.isCreator ?? item?.isCreatorOfSchedule, false),
             isActive: this.toBoolean(item?.isActive ?? item?.IsActive, true),
             isDeleted: this.toBoolean(item?.isDeleted ?? item?.IsDeleted, false),
           })) as UserScheduledInspectionDto[];
         })
       );
+  }
+
+  getOwnInspections(): Observable<OwnInspectionDto[]> {
+    const schedulingApiUrl = environment.schedulingUrl + 'scheduling/';
+    const url = schedulingApiUrl + 'getOwnInspections';
+    const options = { headers: new HttpHeaders({ 'x-skip-404-redirect': '1' }) };
+
+    return this.http.get<any>(url, options).pipe(
+      map((response: any) => {
+        const content = response?.responseBody?.content
+          ?? response?.ResponseBody?.Content
+          ?? response?.content
+          ?? response;
+        const raw: any[] = Array.isArray(content) ? content : [];
+        return raw.map((item: any): OwnInspectionDto => ({
+          userInspectionId: Number(item?.userInspectionId ?? item?.UserInspectionId ?? 0),
+          inspectionId: Number(item?.inspectionId ?? item?.InspectionId ?? 0),
+          advertId: Number(item?.advertId ?? item?.AdvertId ?? 0),
+          advertTitle: String(item?.advertTitle ?? item?.AdvertTitle ?? '').trim(),
+          coverImage: String(item?.coverImage ?? item?.CoverImage ?? '').trim(),
+          startDate: String(item?.startDate ?? item?.StartDate ?? '').trim(),
+          endDate: String(item?.endDate ?? item?.EndDate ?? '').trim(),
+          isActive: this.toBoolean(item?.isActive ?? item?.IsActive, true),
+          isDeleted: this.toBoolean(item?.isDeleted ?? item?.IsDeleted, false),
+        }));
+      })
+    );
   }
 
   private toBoolean(value: unknown, fallback: boolean): boolean {
@@ -314,6 +363,57 @@ export class UserService {
     return this.http.post<any>(
       userUrl + 'renterProfile/addPets',
       this.mapSavePetsRequest(input)
+    );
+  }
+
+  addUserSavedSearch(input: AddUserSavedSearchDto): Observable<any> {
+    const userUrl = environment.userUrl;
+    return this.http.post<any>(
+      userUrl + 'renterProfile/addUserSavedSearch',
+      {
+        Name: String(input?.Name || '').trim(),
+        Email: String(input?.Email || '').trim(),
+        SavedSearch: String(input?.SavedSearch || '').trim()
+      }
+    );
+  }
+
+  getUserSavedSearches(): Observable<UserSavedSearchDto[]> {
+    const userUrl = environment.userUrl;
+    return this.http.get<any>(userUrl + 'renterProfile/getUserSavedSearches').pipe(
+      map((response: any) => {
+        const content = response?.responseBody?.content
+          ?? response?.ResponseBody?.Content
+          ?? response?.content
+          ?? response?.Content
+          ?? response;
+
+        const entities = Array.isArray(content)
+          ? content
+          : Array.isArray(content?.entities)
+            ? content.entities
+            : Array.isArray(content?.Entities)
+              ? content.Entities
+              : [];
+
+        return entities.map((item: any): UserSavedSearchDto => ({
+          id: Number(item?.id ?? item?.Id ?? 0),
+          name: String(item?.name ?? item?.Name ?? '').trim(),
+          email: String(item?.email ?? item?.Email ?? '').trim(),
+          userId: Number(item?.userId ?? item?.UserId ?? 0),
+          savedSearch: String(item?.savedSearch ?? item?.SavedSearch ?? '').trim(),
+          createdOn: String(item?.createdOn ?? item?.CreatedOn ?? '').trim(),
+          createdBy: Number(item?.createdBy ?? item?.CreatedBy ?? 0)
+        }));
+      })
+    );
+  }
+
+  deleteUserSavedSearch(savedSearchId: number): Observable<any> {
+    const userUrl = environment.userUrl;
+    const normalizedId = Number(savedSearchId) || 0;
+    return this.http.delete<any>(
+      userUrl + 'renterProfile/deleteUserSavedSearch/' + normalizedId
     );
   }
 
