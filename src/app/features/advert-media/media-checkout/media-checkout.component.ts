@@ -145,11 +145,29 @@ export class MediaCheckoutComponent implements OnInit {
   placeOrder(): void {
     this.checkoutForm.markAllAsTouched();
 
-    if (this.checkoutForm.invalid || !this.draft || !this.selectedPackage || this.isSubmitting) {
+    if (this.isSubmitting) {
+      return;
+    }
+
+    // Each of these used to return silently, so a blocked checkout looked like a
+    // dead button with nothing to go on. Say which one stopped it instead.
+    if (this.checkoutForm.invalid) {
+      this.submitError = 'Please complete the billing details above.';
+      return;
+    }
+
+    if (!this.draft) {
+      this.submitError = 'This order was lost, probably by a refresh. Please choose the package again.';
+      return;
+    }
+
+    if (!this.selectedPackage) {
+      this.submitError = `The ${this.draft.serviceName || 'selected'} package could not be matched (${this.draft.packageId}).`;
       return;
     }
 
     if (this.catalogError) {
+      this.submitError = this.catalogError;
       return;
     }
 
