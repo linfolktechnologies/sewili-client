@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, OnInit } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AppNotification, NotificationService } from '../../../shared/services/notification.service';
 
 @Component({
   selector: 'app-user-notifications',
@@ -9,41 +10,70 @@ import { RouterLink } from '@angular/router';
   templateUrl: './user-notifications.component.html',
   styleUrl: './user-notifications.component.scss'
 })
-export class UserNotificationsComponent {
-  notifications = [
-    {
-      id: 1,
-      type: 'rejection',
-      title: 'Listing Rejected by Moderator',
-      message: 'Modern Apartment in Nawala was rejected. Category should be Business Property.',
-      time: '2h ago',
-      read: false,
-      route: ['/user-profile', 'listings', 'rejection', 2],
-      icon: 'mdi-close-octagon-outline'
-    },
-    {
-      id: 2,
-      type: 'message',
-      title: 'Someone messaged you',
-      message: 'New inquiry about Luxury Villa in Colombo 7.',
-      time: '10m ago',
-      read: false,
-      route: ['/user-profile', 'messages'],
-      icon: 'mdi-message-text-outline'
-    },
-    {
-      id: 3,
-      type: 'system',
-      title: 'Ad Performance Weekly Summary',
-      message: 'Your ad views increased by 18.6% this week compared with previous week.',
-      time: '1d ago',
-      read: true,
-      route: ['/user-profile', 'report'],
-      icon: 'mdi-chart-line'
-    }
-  ];
+export class UserNotificationsComponent implements OnInit {
+  constructor(
+    private notificationService: NotificationService,
+    private router: Router
+  ) { }
+
+  ngOnInit(): void {
+    // Safe to call repeatedly: the service ignores a second start while a
+    // stream is already open.
+    this.notificationService.start();
+    this.notificationService.refresh();
+  }
+
+  get notifications(): AppNotification[] {
+    return this.notificationService.items();
+  }
 
   get unreadCount(): number {
-    return this.notifications.filter(item => !item.read).length;
+    return this.notificationService.unreadCount();
+  }
+
+
+  iconFor(item: AppNotification): string {
+    if (item.type?.includes('advert-moderated')) return 'mdi-close-octagon-outline';
+    if (item.type?.includes('application-submitted')) return 'mdi-file-document-outline';
+    if (item.type?.includes('advert-submitted')) return 'mdi-clipboard-check-outline';
+    if (item.type?.includes('order-paid')) return 'mdi-camera-outline';
+    return 'mdi-bell-outline';
+  }
+
+  /** Drives the existing icon colours: rejection, message or system. */
+  toneFor(item: AppNotification): string {
+    if (item.type?.includes('advert-moderated')) return 'rejection';
+    if (item.type?.includes('application-submitted')) return 'message';
+    return 'system';
+  }
+
+  timeAgo(value: string): string {
+    const then = new Date(value).getTime();
+
+    if (!Number.isFinite(then)) {
+      return '';
+    }
+
+    const minutes = Math.max(0, Math.floor((Date.now() - then) / 60000));
+
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes}m ago`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+
+    return `${Math.floor(hours / 24)}d ago`;
+  }
+
+  /** Same destination rule as the navbar pane, so the two never disagree. */
+  open(item: AppNotification): void {
+    this.notificationService.markReadLocally(item);
+
+    const target = this.notificationService.routeFor(item);
+    this.router.navigate(target.path, { queryParams: target.queryParams });
+  }
+
+  markAllRead(): void {
+    this.notificationService.markAllRead();
   }
 }

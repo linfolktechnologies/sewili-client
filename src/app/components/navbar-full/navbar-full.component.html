@@ -28,35 +28,45 @@
                 <span class="nav-tooltip">Messages</span>
             </li>
             <li *ngIf="isLoggedIn" class="inline mb-0 relative group nav-quick-icon">
-                <a [routerLink]="['/user-profile', 'notifications']" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 relative inline-flex items-center justify-center">
+                <a href="#" (click)="toggleNotifications($event)" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 relative inline-flex items-center justify-center">
                     <i class="mdi mdi-bell-outline text-[20px]"></i>
                     <span class="notify-dot" *ngIf="unreadNotificationsCount > 0">{{ unreadNotificationsCount }}</span>
                 </a>
                 <span class="nav-tooltip">Notifications</span>
 
-                <div class="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden notification-menu">
+                <div class="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 transition-all duration-300 z-50 overflow-hidden notification-menu"
+                     [class.opacity-0]="!notificationsOpen"
+                     [class.invisible]="!notificationsOpen"
+                     [class.opacity-100]="notificationsOpen"
+                     [class.visible]="notificationsOpen">
                     <div class="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
                         <h6 class="font-semibold text-sm">Notifications</h6>
                         <span class="text-xs text-blue-600 font-medium">{{ unreadNotificationsCount }} new</span>
                     </div>
                     <ul class="max-h-80 overflow-auto">
                         <li *ngFor="let item of notifications">
-                            <a [routerLink]="item.route" class="notification-item block px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 transition">
+                            <a href="#" (click)="$event.preventDefault(); openNotification(item)"
+                               class="notification-item block px-4 py-3 hover:bg-gray-50 dark:hover:bg-slate-800 transition"
+                               [class.opacity-60]="item.isRead">
                                 <div class="flex items-start gap-3">
-                                    <span class="notification-icon" [ngClass]="item.type === 'rejection' ? 'rejection' : 'message'">
-                                        <i class="mdi" [ngClass]="item.icon"></i>
+                                    <span class="notification-icon" [ngClass]="notificationTone(item)">
+                                        <i class="mdi" [ngClass]="notificationIcon(item)"></i>
                                     </span>
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{{ item.title }}</p>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{{ item.message }}</p>
-                                        <p class="text-[11px] text-slate-400 mt-1">{{ item.time }}</p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{{ item.body }}</p>
+                                        <p class="text-[11px] text-slate-400 mt-1">{{ timeAgo(item.createdOn) }}</p>
                                     </div>
+                                    <span class="mt-1 h-2 w-2 rounded-full bg-blue-600" *ngIf="!item.isRead"></span>
                                 </div>
                             </a>
                         </li>
+                        <li *ngIf="notifications.length === 0">
+                            <p class="px-4 py-6 text-center text-xs text-slate-400">No notifications yet.</p>
+                        </li>
                     </ul>
                     <div class="px-4 py-2 border-t border-gray-100 dark:border-slate-800">
-                        <a [routerLink]="['/user-profile', 'notifications']" class="text-xs text-blue-600 hover:text-blue-700 font-medium">View all notifications</a>
+                        <a [routerLink]="['/user-profile', 'notifications']" (click)="closeNotifications()" class="text-xs text-blue-600 hover:text-blue-700 font-medium">View all notifications</a>
                     </div>
                 </div>
             </li>

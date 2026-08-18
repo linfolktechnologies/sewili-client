@@ -1,4 +1,5 @@
 import { Component, OnDestroy } from '@angular/core';
+import { AppNotification, NotificationService } from '../../shared/services/notification.service';
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -21,31 +22,77 @@ export class NavbarFullComponent implements OnDestroy {
   userDisplayName = 'User';
   userAvatar = '/assets/images/client/01.jpg';
   userEmail = '';
-  notifications = [
-    {
-      id: 1,
-      type: 'rejection',
-      title: 'Listing Rejected by Moderator',
-      message: 'Modern Apartment in Nawala was rejected. Tap to review reasons.',
-      time: '2h ago',
-      read: false,
-      route: ['/user-profile', 'listings', 'rejection', 2],
-      icon: 'mdi-close-octagon-outline'
-    },
-    {
-      id: 2,
-      type: 'message',
-      title: 'Someone messaged you',
-      message: 'New inquiry about Luxury Villa in Colombo 7.',
-      time: '10m ago',
-      read: false,
-      route: ['/user-profile', 'messages'],
-      icon: 'mdi-message-text-outline'
+  /** Live, from the notification stream rather than a hardcoded list. */
+  get notifications() {
+    return this.notificationService.items();
+  }
+
+  get unreadNotificationsCount(): number {
+    return this.notificationService.unreadCount();
+  }
+
+  /**
+   * Navigates rather than relying on routerLink, so the click can mark the
+   * notification read, carry query params and close the pane in one step.
+   */
+  openNotification(item: AppNotification): void {
+    this.notificationService.markReadLocally(item);
+
+    const target = this.notificationService.routeFor(item);
+    this.notificationsOpen = false;
+
+    this.router.navigate(target.path, { queryParams: target.queryParams });
+  }
+
+  /** The pane is click-toggled so it also works on touch, not hover only. */
+  notificationsOpen = false;
+
+  toggleNotifications(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.notificationsOpen = !this.notificationsOpen;
+  }
+
+  closeNotifications(): void {
+    this.notificationsOpen = false;
+  }
+
+  notificationIcon(item: AppNotification): string {
+    if (item.type?.includes('advert-moderated')) return 'mdi-close-octagon-outline';
+    if (item.type?.includes('application-submitted')) return 'mdi-file-document-outline';
+    if (item.type?.includes('advert-submitted')) return 'mdi-clipboard-check-outline';
+    if (item.type?.includes('order-paid')) return 'mdi-camera-outline';
+    return 'mdi-bell-outline';
+  }
+
+  /** Rejections read as a problem; everything else is neutral. */
+  notificationTone(item: AppNotification): string {
+    return item.type?.includes('advert-moderated') ? 'rejection' : 'message';
+  }
+
+  timeAgo(value: string): string {
+    const then = new Date(value).getTime();
+
+    if (!Number.isFinite(then)) {
+      return '';
     }
-  ];
+
+    const minutes = Math.max(0, Math.floor((Date.now() - then) / 60000));
+
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes}m ago`;
+
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+
+    return `${Math.floor(hours / 24)}d ago`;
+  }
+
+
   constructor(
     private router : Router,
     private loginService: AuthLoginService,
+    private notificationService: NotificationService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) { }
 
@@ -56,15 +103,17 @@ export class NavbarFullComponent implements OnDestroy {
       this.setAdminState();
       this.hydrateUserInfo();
       this.registerAuthStateListeners();
+
+      // Only a signed in user has notifications, and the stream authenticates
+      // with their session cookie.
+      if (this.isLoggedIn) {
+        this.notificationService.start();
+      }
   }
   ngAfterViewInit() {
     feather.replace();
     this.activateMenu();
     this.setAdminState();
-  }
-
-  get unreadNotificationsCount(): number {
-    return this.notifications.filter(item => !item.read).length;
   }
 
   status: boolean = false;

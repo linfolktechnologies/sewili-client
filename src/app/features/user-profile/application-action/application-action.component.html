@@ -1,0 +1,155 @@
+<div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 action-wrap">
+  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h5 class="text-xl font-semibold">Application review</h5>
+      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1" *ngIf="application">
+        {{ application.advertTitle }}
+        <span *ngIf="application.advertAddress"> &middot; {{ application.advertAddress }}</span>
+      </p>
+    </div>
+    <a [routerLink]="['/user-profile', 'applicants']" class="btn-outline">
+      <i class="mdi mdi-arrow-left me-1"></i> All applicants
+    </a>
+  </div>
+
+  <div *ngIf="isLoading" class="py-10 text-center text-sm text-slate-500">Loading application...</div>
+  <p *ngIf="loadError" class="notice-error">{{ loadError }}</p>
+  <p *ngIf="notice" class="notice-ok">{{ notice }}</p>
+
+  <ng-container *ngIf="!isLoading && application">
+    <!-- Where the application stands, so the next step is obvious. -->
+    <ol class="timeline">
+      <li *ngFor="let step of timeline" [ngClass]="step.state">
+        <span class="dot"></span>
+        <span class="label">{{ step.name }}</span>
+      </li>
+    </ol>
+
+    <div class="grid md:grid-cols-3 gap-5 mt-5">
+      <!-- Applicant and their application -->
+      <section class="panel md:col-span-2">
+        <h6 class="panel-title">Applicant</h6>
+
+        <dl class="facts">
+          <div><dt>Name</dt><dd>{{ application.applicantName || 'Not provided' }}</dd></div>
+          <div><dt>Email</dt><dd>{{ application.applicantEmail || 'Not provided' }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ application.applicantPhone || 'Not provided' }}</dd></div>
+          <div><dt>Applied</dt><dd>{{ formatDate(application.submittedOn) }}</dd></div>
+          <div><dt>Tenants</dt><dd>{{ application.noOfTenants || 'Not stated' }}</dd></div>
+          <div><dt>Offered rent</dt><dd>{{ formatMoney(application.expectedRentalAmount) }}</dd></div>
+          <div><dt>Lease</dt><dd>{{ application.expectedYearsOfLease || 'Not stated' }} years</dd></div>
+          <div><dt>Move in</dt><dd>{{ formatDate(application.expectedMoveInDate) }}</dd></div>
+        </dl>
+
+        <div class="statement" *ngIf="application.generalStatement">
+          <p class="label">Their statement</p>
+          <p class="mb-0">{{ application.generalStatement }}</p>
+        </div>
+
+        <div class="mt-4" *ngIf="people.length > 1">
+          <p class="label">Everyone on this application</p>
+          <ul class="people">
+            <li *ngFor="let person of people">
+              <span class="font-medium">{{ person.name || person.emailAddress || 'Invited person' }}</span>
+              <span class="badge" *ngIf="person.isPrimary">Primary</span>
+              <span class="badge muted" *ngIf="!person.isActivated">Not yet joined</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- The decision -->
+      <section class="panel">
+        <h6 class="panel-title">Decision</h6>
+
+        <p class="current-status">
+          Currently
+          <span class="status-pill" [ngClass]="statusTone(application.statusName)">{{ application.statusName }}</span>
+        </p>
+
+        <!-- A finished application stays finished; the API refuses changes too. -->
+        <div *ngIf="isLocked" class="locked-note">
+          <i class="mdi mdi-lock-outline"></i>
+          This application is {{ application.statusName }} and can no longer be changed.
+          <p class="mt-2 mb-0" *ngIf="application.rejectionReason">
+            <strong>Reason given:</strong> {{ application.rejectionReason }}
+          </p>
+        </div>
+
+        <ng-container *ngIf="!isLocked">
+          <label class="field">
+            Move to
+            <select [(ngModel)]="selectedStatus" name="status">
+              <option *ngFor="let status of allowedStatuses" [value]="status">{{ status }}</option>
+            </select>
+            <small class="hint">An application only moves forward, so this cannot be undone.</small>
+          </label>
+
+          <label class="field">
+            Note to the applicant<span *ngIf="isNoteRequired"> (required)</span>
+            <textarea rows="4" [(ngModel)]="note" name="note"
+              placeholder="Explain the decision. This is sent to the applicant."></textarea>
+          </label>
+
+          <p *ngIf="actionError" class="notice-error">{{ actionError }}</p>
+
+          <button type="button" class="btn-primary w-full" [disabled]="isSaving || !selectedStatus"
+            (click)="applyStatus()">
+            {{ isSaving ? 'Saving...' : 'Update and notify applicant' }}
+          </button>
+        </ng-container>
+      </section>
+    </div>
+
+    <!-- Renter profile, the substance of the review -->
+    <section class="panel mt-5">
+      <h6 class="panel-title">Renter profile</h6>
+
+      <p *ngIf="!renterProfile" class="text-sm text-slate-500 mb-0">
+        This applicant has not completed a renter profile.
+      </p>
+
+      <ng-container *ngIf="renterProfile">
+        <dl class="facts">
+          <div><dt>Full name</dt><dd>{{ renterProfile.fullName || 'Not provided' }}</dd></div>
+          <div><dt>Occupation</dt><dd>{{ renterProfile.occupation || 'Not provided' }}</dd></div>
+          <div><dt>Employer</dt><dd>{{ renterProfile.employerName || 'Not provided' }}</dd></div>
+          <div><dt>Job title</dt><dd>{{ renterProfile.jobTitle || 'Not provided' }}</dd></div>
+          <div><dt>Monthly income</dt><dd>{{ formatMoney(renterProfile.monthlyIncome) }}</dd></div>
+          <div><dt>Savings</dt><dd>{{ formatMoney(renterProfile.savings) }}</dd></div>
+          <div><dt>Phone</dt><dd>{{ renterProfile.phoneNumber || 'Not provided' }}</dd></div>
+          <div><dt>Email</dt><dd>{{ renterProfile.emailAddress || 'Not provided' }}</dd></div>
+        </dl>
+
+        <div class="statement" *ngIf="renterProfile.aboutMe">
+          <p class="label">About them</p>
+          <p class="mb-0">{{ renterProfile.aboutMe }}</p>
+        </div>
+
+        <div class="mt-4" *ngIf="renterProfile.references?.length">
+          <p class="label">References</p>
+          <ul class="people">
+            <li *ngFor="let reference of renterProfile.references">
+              <span class="font-medium">{{ reference.name || reference.fullName || 'Reference' }}</span>
+              <span class="text-slate-500 text-xs">{{ reference.emailAddress || reference.phoneNumber }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="mt-4">
+          <p class="label">Attachments</p>
+          <p *ngIf="attachments.length === 0" class="text-sm text-slate-500 mb-0">No documents were attached.</p>
+
+          <ul class="attachments" *ngIf="attachments.length > 0">
+            <li *ngFor="let file of attachments">
+              <i class="mdi mdi-file-document-outline"></i>
+              <span class="min-w-0 flex-1 truncate">{{ file.fileName || file.name || 'Document' }}</span>
+              <a *ngIf="file.url || file.absolutePath" [href]="file.url || file.absolutePath"
+                 target="_blank" rel="noopener" class="btn-outline small">View</a>
+            </li>
+          </ul>
+        </div>
+      </ng-container>
+    </section>
+  </ng-container>
+</div>

@@ -1117,7 +1117,20 @@ export class AdvertDetailsComponent {
   }
 
   getStatusLabel(): string {
+    if (this.isAwaitingApproval()) {
+      return 'Pending Approval';
+    }
+
     return this.details?.isActive ? 'Active Listing' : 'Inactive Listing';
+  }
+
+  /**
+   * An unpublished advert the signed in user owns is waiting on a moderator,
+   * not switched off. Only the owner is told that: to anyone else the advert
+   * simply is not listed.
+   */
+  isAwaitingApproval(): boolean {
+    return this.details?.isActive === false && this.isAdvertOwner();
   }
 
   formatListingDate(value: unknown): string {

@@ -49,6 +49,9 @@ export class AddPropertyComponent {
   currentStep = 1;
   isPhotoStep = false;
   isEditMode = false;
+
+  /** True when the owner is answering a rejection, not just editing. */
+  isResubmission = false;
   editingAdvertId: number | null = null;
   isEditLoading = false;
 
@@ -423,6 +426,10 @@ export class AddPropertyComponent {
       this.isEditMode = mode === 'edit' && id > 0;
       this.editingAdvertId = this.isEditMode ? id : null;
 
+      // Arriving from the rejection screen means this edit is an answer to a
+      // moderator, so the action is a resubmission rather than a plain update.
+      this.isResubmission = (params.get('from') || '').toLowerCase() === 'rejection' && this.isEditMode;
+
       if (this.isEditMode && this.editingAdvertId) {
         this.loadAdvertForEdit(this.editingAdvertId);
       }
@@ -688,6 +695,22 @@ export class AddPropertyComponent {
     if (target) {
       target.style.display = 'none';
     }
+  }
+
+  /**
+   * A resubmission goes back into the moderation queue, so the button says so
+   * rather than implying the change is published straight away.
+   */
+  get submitButtonLabel(): string {
+    if (this.isSubmitting) {
+      return this.isResubmission ? 'Resubmitting...' : 'Saving...';
+    }
+
+    if (this.isResubmission) {
+      return 'Resubmit for Approval';
+    }
+
+    return this.isEditMode ? 'Update Advert' : 'Submit Advert';
   }
 
   onSubmit(): void {

@@ -1,0 +1,78 @@
+<div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 applicants-wrap">
+  <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h5 class="text-xl font-semibold">Applicants</h5>
+      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">
+        People who applied to rent your properties. Newest first.
+      </p>
+    </div>
+    <a [routerLink]="['/user-profile', 'listings']"
+       class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md">
+      <i class="mdi mdi-home-city-outline me-1"></i>
+      My Listings
+    </a>
+  </div>
+
+  <div *ngIf="isLoading" class="py-10 text-center text-sm text-slate-500">Loading applicants...</div>
+  <p *ngIf="loadError" class="notice-error">{{ loadError }}</p>
+
+  <div *ngIf="!isLoading && !loadError && applicants.length === 0" class="empty-state">
+    <i class="mdi mdi-account-search-outline"></i>
+    <p class="font-medium mt-2 mb-1">No applications yet</p>
+    <p class="text-sm text-slate-500 mb-0">
+      When someone applies for one of your properties, they appear here and you are notified.
+    </p>
+  </div>
+
+  <div class="applicant-list" *ngIf="!isLoading && applicants.length > 0">
+    <article class="applicant-card" *ngFor="let item of applicants" [class.highlighted]="isHighlighted(item)">
+      <img [src]="item.image" [alt]="item.propertyTitle" class="applicant-image" />
+
+      <div class="applicant-body">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h6 class="applicant-name">{{ item.applicantName }}</h6>
+            <p class="applicant-property">
+              applied for <strong>{{ item.propertyTitle }}</strong>
+            </p>
+            <p class="applicant-address" *ngIf="item.address">{{ item.address }}</p>
+          </div>
+
+          <span class="status-pill" [ngClass]="statusTone(item.status)">{{ item.status }}</span>
+        </div>
+
+        <dl class="applicant-facts">
+          <div>
+            <dt>Tenants</dt>
+            <dd>{{ item.applicantCount || 'Not stated' }}</dd>
+          </div>
+          <div>
+            <dt>Offered rent</dt>
+            <dd>{{ formatRent(item.expectedRent) }}</dd>
+          </div>
+          <div>
+            <dt>Move in</dt>
+            <dd>{{ formatDate(item.moveInDate) }}</dd>
+          </div>
+          <div>
+            <dt>Applied</dt>
+            <dd>{{ formatDate(item.submittedOn) }}</dd>
+          </div>
+        </dl>
+
+        <p class="applicant-statement" *ngIf="item.statement">{{ item.statement }}</p>
+
+        <div class="applicant-actions">
+          <a [routerLink]="['/user-profile', 'applicants', item.applicationId]" class="btn-primary">
+            <i class="mdi mdi-clipboard-text-search-outline me-1"></i>
+            Review application
+          </a>
+          <a [routerLink]="['/advert', 'details', item.advertId]" class="btn-outline">
+            <i class="mdi mdi-eye-outline me-1"></i>
+            View property
+          </a>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>

@@ -101,6 +101,33 @@ export class RentalApplicationService {
     return this.http.get<ResponseModel>(this.baseUrl + 'verifyInvitation/' + encodeURIComponent(invitationCode));
   }
 
+  /**
+   * Applications other people sent for the signed in user's properties.
+   * Ownership is resolved server side, so there is nothing to pass.
+   */
+  /** One application in full for review: applicant, renter profile, attachments. */
+  getApplicationForReview(applicationId: number): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.baseUrl + 'getApplicationForReview', {
+      params: { applicationId: String(applicationId) }
+    });
+  }
+
+  /**
+   * Moves the application on. The API rejects anything that is not a forward
+   * move, so the UI offers only what it returned as allowed.
+   */
+  updateApplicationStatus(applicationId: number, status: string, note?: string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'updateApplicationStatus', {
+      ApplicationId: applicationId,
+      Status: status,
+      Note: note ?? null
+    });
+  }
+
+  getReceivedApplications(): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.baseUrl + 'getReceivedApplications');
+  }
+
   getRentalApplicationsByUser(username: string): Observable<ResponseModel> {
     return this.http.get<ResponseModel>(this.baseUrl + 'getRentalApplicationsByUser', {
       params: {

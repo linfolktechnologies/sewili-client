@@ -77,6 +77,15 @@
             </div>
           </div>
 
+          <div *ngIf="isResubmission"
+               class="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 dark:bg-amber-500/10 dark:border-amber-500/40">
+            <p class="font-semibold text-amber-800 dark:text-amber-300 mb-1">Answering a rejection</p>
+            <p class="text-sm text-amber-800/80 dark:text-amber-200/80 mb-0">
+              Make the suggested changes and resubmit. Your listing goes back to a moderator for
+              approval, and we will email you with the outcome.
+            </p>
+          </div>
+
           <form class="wizard-panel" *ngIf="currentStep === 3" [formGroup]="propertyForm" (ngSubmit)="onSubmit()" [class.form-submitted]="submitted">
             <div class="transition-panel" *ngIf="!isPhotoStep">
               <h6 class="text-lg font-semibold mb-2">Property Details</h6>
@@ -533,7 +542,7 @@
               <div class="flex justify-between mt-8">
                 <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToDetailsStep()">Back</button>
                 <button type="submit" class="btn bg-blue-600 text-white rounded-md px-8 py-3" [disabled]="isSubmitting">
-                  {{ isEditMode ? 'Update Advert' : 'Submit Advert' }}
+                  {{ submitButtonLabel }}
                 </button>
               </div>
             </div>

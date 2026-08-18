@@ -13,21 +13,21 @@
   <div class="space-y-3">
     <a
       *ngFor="let item of notifications"
-      [routerLink]="item.route"
+      href="#" (click)="$event.preventDefault(); open(item)"
       class="notification-row"
-      [class.read]="item.read"
+      [class.read]="item.isRead"
     >
-      <div class="notification-icon" [ngClass]="item.type">
-        <i class="mdi" [ngClass]="item.icon"></i>
+      <div class="notification-icon" [ngClass]="toneFor(item)">
+        <i class="mdi" [ngClass]="iconFor(item)"></i>
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between gap-3">
           <h6 class="notification-title">{{ item.title }}</h6>
-          <span class="notification-time">{{ item.time }}</span>
+          <span class="notification-time">{{ timeAgo(item.createdOn) }}</span>
         </div>
-        <p class="notification-text">{{ item.message }}</p>
+        <p class="notification-text">{{ item.body }}</p>
       </div>
-      <span class="unread-dot" *ngIf="!item.read"></span>
+      <span class="unread-dot" *ngIf="!item.isRead"></span>
     </a>
   </div>
 </div>

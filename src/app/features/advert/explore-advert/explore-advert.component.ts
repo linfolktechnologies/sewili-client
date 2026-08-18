@@ -637,11 +637,22 @@ export class AdvertComponent implements OnInit, OnDestroy {
   }
 
   getPriceRangeMaxDisplay(): string {
-    const max = this.getPriceRangeMaxLimit();
-    if (this.isRentalListingMode() && this.priceRangeMax >= max) {
-      return this.formatLkr(max) + '+';
+    // At the far edge the slider stops being an upper bound and becomes
+    // "and above", so the label has to say so rather than implying a cap.
+    if (this.isPriceMaxUnbounded()) {
+      return this.formatLkr(this.getPriceRangeMaxLimit()) + '+';
     }
+
     return this.formatLkr(this.priceRangeMax);
+  }
+
+  /**
+   * True when the max handle sits at the top of the track. The search then has
+   * no upper limit, so a property above the slider's ceiling is still found
+   * instead of being silently excluded.
+   */
+  isPriceMaxUnbounded(): boolean {
+    return this.priceRangeMax >= this.getPriceRangeMaxLimit();
   }
 
   getPriceRangeSelectionPercent(): number {
@@ -928,9 +939,17 @@ export class AdvertComponent implements OnInit, OnDestroy {
     this.copyBooleanFilter(filters, 'ac', this.filters.ac);
 
     filters['minPrice'] = this.priceRangeMin;
-    filters['maxPrice'] = this.priceRangeMax;
     filters['MinimumValue'] = this.priceRangeMin;
-    filters['MaximumValue'] = this.priceRangeMax;
+
+    // Handle at the top of the track means "no maximum". Sending the ceiling
+    // would hide everything priced above it.
+    if (this.isPriceMaxUnbounded()) {
+      delete filters['maxPrice'];
+      delete filters['MaximumValue'];
+    } else {
+      filters['maxPrice'] = this.priceRangeMax;
+      filters['MaximumValue'] = this.priceRangeMax;
+    }
 
     if (this.areaRangeValue > 0) {
       filters['WithinArea'] = this.areaRangeValue;
@@ -1356,9 +1375,13 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   private updatePriceFilters(): void {
     this.filters.minPrice = this.priceRangeMin;
-    this.filters.maxPrice = this.priceRangeMax;
     this.filters.MinimumValue = this.priceRangeMin;
-    this.filters.MaximumValue = this.priceRangeMax;
+
+    // Undefined rather than the ceiling, so "50,000,000+" really is open ended.
+    const max = this.isPriceMaxUnbounded() ? undefined : this.priceRangeMax;
+
+    this.filters.maxPrice = max;
+    this.filters.MaximumValue = max;
   }
 
   private handleApiResponse(data: any): void {
