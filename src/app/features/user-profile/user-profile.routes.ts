@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AuthGuard } from '../../shared/guards/auth.guard';
 import { UserProfileComponent } from './user-profile/user-profile.component';
 import { UserListingsComponent } from './user-listings/user-listings.component';
 import { UserSettingsComponent } from './user-settings/user-settings.component';
@@ -17,8 +18,19 @@ import { UserSavedSearchesComponent } from './user-saved-searches/user-saved-sea
 import { UserOrderHistoryComponent } from './user-order-history/user-order-history.component';
 
 export const USER_PROFILE_ROUTES: Routes = [
-  { 
-    path: '', 
+  {
+    path: '',
+
+    // Signed in, or nowhere near this page.
+    //
+    // These routes had no guard at all, so /user-profile rendered for anybody
+    // who typed it - an anonymous visitor got the shell, the sidebar and a
+    // banner reading "Welcome back". Nothing real leaked, because the figures
+    // on it are the component's own placeholders, but a page that greets a
+    // stranger as a member is not something to leave standing while working
+    // out how they arrived.
+    canActivate: [AuthGuard],
+
     component: UserProfileComponent,
     children: [
       { path: '', redirectTo: 'report', pathMatch: 'full' },
@@ -36,7 +48,12 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: 'report', component: UserReportComponent },
       { path: 'favourites', component: UserFavouritesComponent },
       { path: 'saved-searches', component: UserSavedSearchesComponent },
-      { path: 'orders', component: UserOrderHistoryComponent }
+      { path: 'orders', component: UserOrderHistoryComponent },
+
+      // The agency console moved out of the profile into its own full-page tab.
+      // Kept as a redirect rather than removed, so links and bookmarks that
+      // predate the move still land somewhere.
+      { path: 'agent', redirectTo: '/agent', pathMatch: 'full' }
     ]
   }
 ];

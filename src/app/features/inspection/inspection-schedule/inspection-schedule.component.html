@@ -4,7 +4,7 @@
   <div class="container mx-auto px-4">
     <div class="header-card">
       <div>
-        <p class="eyebrow">Inspections</p>
+        <p class="eyebrow">{{ 'profile.inspections' | t }}</p>
         <h1>Inspection schedule</h1>
         <p class="subtitle">Every inspection slot you are hosting, across all of your adverts.</p>
       </div>
@@ -71,7 +71,7 @@
           <p class="upcoming-date">{{ formatDate(item.startDate) }}</p>
           <p class="upcoming-time">{{ formatTime(item.startDate) }} &ndash; {{ formatTime(item.endDate) }}</p>
           <span class="upcoming-link">
-            View details
+            {{ 'advert.viewDetails' | t }}
             <i class="mdi mdi-arrow-right"></i>
           </span>
         </article>

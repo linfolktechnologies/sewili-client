@@ -18,6 +18,11 @@
         </div>
 
         <ul class="buy-button list-none mb-0">
+            <!-- Before the account controls: a visitor who cannot read the page
+                 needs this first, not after a sign-in button they cannot read. -->
+            <li class="inline mb-0 align-middle">
+                <app-language-switcher></app-language-switcher>
+            </li>
             <li *ngIf="!isLoggedIn" class="inline mb-0">
                 <a [routerLink]="'/auth/login'" class="btn btn-icon bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
             </li>
@@ -25,14 +30,14 @@
                 <a [routerLink]="['/user-profile', 'messages']" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400">
                     <i class="mdi mdi-message-outline text-[20px]"></i>
                 </a>
-                <span class="nav-tooltip">Messages</span>
+                <span class="nav-tooltip">{{ 'nav.messages' | t }}</span>
             </li>
             <li *ngIf="isLoggedIn" class="inline mb-0 relative group nav-quick-icon">
                 <a href="#" (click)="toggleNotifications($event)" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 relative inline-flex items-center justify-center">
                     <i class="mdi mdi-bell-outline text-[20px]"></i>
                     <span class="notify-dot" *ngIf="unreadNotificationsCount > 0">{{ unreadNotificationsCount }}</span>
                 </a>
-                <span class="nav-tooltip">Notifications</span>
+                <span class="nav-tooltip">{{ 'nav.notifications' | t }}</span>
 
                 <div class="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 transition-all duration-300 z-50 overflow-hidden notification-menu"
                      [class.opacity-0]="!notificationsOpen"
@@ -40,7 +45,7 @@
                      [class.opacity-100]="notificationsOpen"
                      [class.visible]="notificationsOpen">
                     <div class="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                        <h6 class="font-semibold text-sm">Notifications</h6>
+                        <h6 class="font-semibold text-sm">{{ 'nav.notifications' | t }}</h6>
                         <span class="text-xs text-blue-600 font-medium">{{ unreadNotificationsCount }} new</span>
                     </div>
                     <ul class="max-h-80 overflow-auto">
@@ -62,11 +67,11 @@
                             </a>
                         </li>
                         <li *ngIf="notifications.length === 0">
-                            <p class="px-4 py-6 text-center text-xs text-slate-400">No notifications yet.</p>
+                            <p class="px-4 py-6 text-center text-xs text-slate-400">{{ 'nav.noNotifications' | t }}</p>
                         </li>
                     </ul>
                     <div class="px-4 py-2 border-t border-gray-100 dark:border-slate-800">
-                        <a [routerLink]="['/user-profile', 'notifications']" (click)="closeNotifications()" class="text-xs text-blue-600 hover:text-blue-700 font-medium">View all notifications</a>
+                        <a [routerLink]="['/user-profile', 'notifications']" (click)="closeNotifications()" class="text-xs text-blue-600 hover:text-blue-700 font-medium">{{ 'nav.viewAllNotifications' | t }}</a>
                     </div>
                 </div>
             </li>
@@ -76,75 +81,75 @@
                 </button>
                 <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden">
                     <div class="px-4 py-2 border-b border-gray-100 dark:border-slate-800">
-                        <p class="text-xs text-slate-400">Signed in as</p>
+                        <p class="text-xs text-slate-400">{{ 'nav.signedInAs' | t }}</p>
                         <p class="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{{ userDisplayName }}</p>
                         <p class="text-xs text-slate-400 truncate" *ngIf="userEmail">{{ userEmail }}</p>
                     </div>
                     <ul class="py-2 text-sm text-gray-700 dark:text-gray-200">
                         <li>
-                            <a [routerLink]="'/user-profile'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition">Dashboard</a>
+                            <a [routerLink]="'/user-profile'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition">{{ 'nav.dashboard' | t }}</a>
                         </li>
                         <li>
-                            <a [routerLink]="'/auth/logout'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition text-red-600">Logout</a>
+                            <a [routerLink]="'/auth/logout'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition text-red-600">{{ 'nav.logout' | t }}</a>
                         </li>
                     </ul>
                 </div>
             </li>
             <li *ngIf="!isLoggedIn"  class="sm:inline ps-1 mb-0 hidden">
-                <a [routerLink]="'/auth/register'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full">Signup</a>
+                <a [routerLink]="'/auth/register'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full">{{ 'nav.signup' | t }}</a>
             </li>
         </ul>
 
         <div id="navigation" [style]="status  ? 'display: block;' : 'display: none;'">
             <ul class="navigation-menu justify-center">
                 <li class="has-submenu parent-menu-item">
-                    <a [routerLink]="'/home'" class="sub-menu-item">Home</a>
+                    <a [routerLink]="'/home'" class="sub-menu-item">{{ 'nav.home' | t }}</a>
                 </li>
         
-                <li><a [routerLink]="'/advert/explore'" class="sub-menu-item">Search Ads</a></li>
+                <li><a [routerLink]="'/advert/explore'" class="sub-menu-item">{{ 'nav.searchAds' | t }}</a></li>
 
                 <li class="has-submenu parent-parent-menu-item">
-                    <a [routerLink]="['/property', 'add']" >Add a Post</a>
+                    <a [routerLink]="['/property', 'add']" >{{ 'nav.addPost' | t }}</a>
                 </li>
 
                 <li class="has-submenu parent-parent-menu-item" *ngIf="isAdmin">
-                    <a [routerLink]="[]" (click)="subManu('property-item')">Pages</a><span class="menu-arrow"></span>
+                    <a [routerLink]="[]" (click)="subManu('property-item')">{{ 'nav.pages' | t }}</a><span class="menu-arrow"></span>
                     <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth/login','/auth/register','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404'].includes(manuOpen) ? 'open' : ''">
-                        <li><a [routerLink]="'/aboutus'" class="sub-menu-item">About Us</a></li>
-                        <li><a [routerLink]="'/features'" class="sub-menu-item">Features</a></li>
-                        <li><a [routerLink]="'/pricing'" class="sub-menu-item">Pricing</a></li>
-                        <li><a [routerLink]="'/faqs'" class="sub-menu-item">Faqs</a></li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('auth-item')"> Auth Pages </a><span class="submenu-arrow"></span>
+                        <li><a [routerLink]="'/aboutus'" class="sub-menu-item">{{ 'nav.aboutUs' | t }}</a></li>
+                        <li><a [routerLink]="'/features'" class="sub-menu-item">{{ 'nav.features' | t }}</a></li>
+                        <li><a [routerLink]="'/pricing'" class="sub-menu-item">{{ 'nav.pricing' | t }}</a></li>
+                        <li><a [routerLink]="'/faqs'" class="sub-menu-item">{{ 'nav.faqs' | t }}</a></li>
+                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('auth-item')"> {{ 'nav.authPages' | t }} </a><span class="submenu-arrow"></span>
                             <ul class="submenu" [ngClass]="['auth-item','/auth/login','/auth/register','/auth-re-password'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/auth/login'" class="sub-menu-item">Login</a></li>
-                                <li><a [routerLink]="'/auth/register'" class="sub-menu-item">Signup</a></li>
-                                <li><a [routerLink]="'/auth-re-password'" class="sub-menu-item">Reset Password</a></li>
+                                <li><a [routerLink]="'/auth/login'" class="sub-menu-item">{{ 'nav.login' | t }}</a></li>
+                                <li><a [routerLink]="'/auth/register'" class="sub-menu-item">{{ 'nav.signup' | t }}</a></li>
+                                <li><a [routerLink]="'/auth-re-password'" class="sub-menu-item">{{ 'nav.resetPassword' | t }}</a></li>
                             </ul>  
                         </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('utility-item')"> Utility </a><span class="submenu-arrow"></span>
+                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('utility-item')"> {{ 'nav.utility' | t }} </a><span class="submenu-arrow"></span>
                             <ul class="submenu" [ngClass]="['utility-item','/terms','/privacy'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/terms'" class="sub-menu-item">Terms of Services</a></li>
-                                <li><a [routerLink]="'/privacy'" class="sub-menu-item">Privacy Policy</a></li>
+                                <li><a [routerLink]="'/terms'" class="sub-menu-item">{{ 'nav.terms' | t }}</a></li>
+                                <li><a [routerLink]="'/privacy'" class="sub-menu-item">{{ 'nav.privacy' | t }}</a></li>
                             </ul>  
                         </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('blog-item')"> Blog </a><span class="submenu-arrow"></span>
+                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('blog-item')"> {{ 'nav.blog' | t }} </a><span class="submenu-arrow"></span>
                             <ul class="submenu" [ngClass]="['blog-item','/blogs','/blog-sidebar','/blog-detail'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/blogs'" class="sub-menu-item"> Blogs</a></li>
-                                <li><a [routerLink]="'/blog-sidebar'" class="sub-menu-item"> Blog Sidebar</a></li>
-                                <li><a [routerLink]="'/blog-detail'" class="sub-menu-item"> Blog Detail</a></li>
+                                <li><a [routerLink]="'/blogs'" class="sub-menu-item"> {{ 'nav.blogs' | t }}</a></li>
+                                <li><a [routerLink]="'/blog-sidebar'" class="sub-menu-item"> {{ 'nav.blogSidebar' | t }}</a></li>
+                                <li><a [routerLink]="'/blog-detail'" class="sub-menu-item"> {{ 'nav.blogDetail' | t }}</a></li>
                             </ul> 
                         </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('special-item')"> Special </a><span class="submenu-arrow"></span>
+                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('special-item')"> {{ 'nav.special' | t }} </a><span class="submenu-arrow"></span>
                             <ul class="submenu" [ngClass]="['special-item','/comingsoon','/maintenance','/404'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/comingsoon'" class="sub-menu-item">Comingsoon</a></li>
-                                <li><a [routerLink]="'/maintenance'" class="sub-menu-item">Maintenance</a></li>
-                                <li><a [routerLink]="'/404'" class="sub-menu-item">404! Error</a></li>
+                                <li><a [routerLink]="'/comingsoon'" class="sub-menu-item">{{ 'nav.comingSoon' | t }}</a></li>
+                                <li><a [routerLink]="'/maintenance'" class="sub-menu-item">{{ 'nav.maintenance' | t }}</a></li>
+                                <li><a [routerLink]="'/404'" class="sub-menu-item">{{ 'nav.error404' | t }}</a></li>
                             </ul>  
                         </li>
                     </ul>
                 </li>
         
-                <li><a routerLink="/contact" class="sub-menu-item">Contact</a></li>
+                <li><a routerLink="/contact" class="sub-menu-item">{{ 'nav.contact' | t }}</a></li>
             </ul>
         </div>
     </div>

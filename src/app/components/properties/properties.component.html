@@ -44,7 +44,7 @@
                     </li>
 
                     <li *ngIf="!compactMode">
-                        <span class="text-slate-400">Rating</span>
+                        <span class="text-slate-400">{{ 'agency.rating' | t }}</span>
                         <ul class="text-lg font-medium text-amber-400 list-none">
                             <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
                             <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
@@ -68,7 +68,7 @@
 
     <div *ngIf="moreOption === true" class="md:flex justify-center text-center mt-6">
         <div class="md:w-full">
-            <a [routerLink]="'/grid'" class="btn btn-link text-blue-600 hover:text-blue-600 after:bg-blue-600 transition duration-500">View More Properties <i class="uil uil-arrow-right ms-1"></i></a>
+            <a [routerLink]="'/grid'" class="btn btn-link text-blue-600 hover:text-blue-600 after:bg-blue-600 transition duration-500">{{ 'agency.viewMoreProperties' | t }} <i class="uil uil-arrow-right ms-1"></i></a>
         </div>
     </div>
 </div>

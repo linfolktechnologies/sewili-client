@@ -7,6 +7,7 @@ import { LightgalleryModule } from 'lightgallery/angular';
 import { BeforeSlideDetail } from 'lightgallery/lg-events';
 import { RouterLink } from '@angular/router';
 import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-full.component';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 
 @Component({
@@ -17,7 +18,7 @@ import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-f
     CommonModule, 
     NavbarFullComponent, 
     FooterComponent, 
-    LightgalleryModule],
+    LightgalleryModule, TranslatePipe],
   templateUrl: './property-detail.component.html',
 })
 export class PropertyDetailComponent implements OnInit{

@@ -5,11 +5,12 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { Subject, takeUntil, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-add-advert',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgSelectModule],
+  imports: [CommonModule, FormsModule, NgSelectModule, TranslatePipe],
   templateUrl: './add-advert.component.html',
   styleUrl: './add-advert.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

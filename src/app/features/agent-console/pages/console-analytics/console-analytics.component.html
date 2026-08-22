@@ -1,0 +1,150 @@
+<div class="toolbar">
+  <button type="button" class="chip-btn" *ngFor="let window of windows"
+          [class.on]="days === window" (click)="setWindow(window)">
+    {{ 'agent.lastDays' | t: { days: window } }}
+  </button>
+</div>
+
+<p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
+<div class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</div>
+
+<ng-container *ngIf="!isLoading && analytics">
+  <div class="grid-cards">
+    <div class="metric feature">
+      <div class="metric-label">
+        {{ 'agent.views' | t }}
+        <i class="mdi mdi-eye-outline"></i>
+      </div>
+      <div class="metric-value">{{ analytics.totalViews }}</div>
+      <div class="metric-note">{{ 'agent.lastDays' | t: { days: analytics.daysCovered } }}</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">
+        {{ 'agent.applications' | t }}
+        <i class="mdi mdi-file-document-outline"></i>
+      </div>
+      <div class="metric-value">{{ analytics.totalApplications }}</div>
+      <!-- The single most useful figure on the page: a listing seen a thousand
+           times with no applications has a different problem from one nobody
+           sees at all. -->
+      <div class="metric-note">
+        {{ 'agent.viewsPerApplication' | t: { value: analytics.viewsPerApplication } }}
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">
+        {{ 'agent.inspections' | t }}
+        <i class="mdi mdi-calendar-check-outline"></i>
+      </div>
+      <div class="metric-value">{{ analytics.totalInspections }}</div>
+      <div class="metric-note">{{ 'agent.inspectionsHint' | t }}</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">
+        {{ 'agent.liveAdverts' | t }}
+        <i class="mdi mdi-home-city-outline"></i>
+      </div>
+      <div class="metric-value">{{ analytics.activeAdverts }}</div>
+      <div class="metric-note">{{ 'agent.liveAdvertsHint' | t }}</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.viewsByDay' | t }}</h2>
+          <p>{{ 'agent.viewsByDayHint' | t }}</p>
+        </div>
+      </div>
+
+      <!-- Every day in the window, quiet ones included. Skipping empty days
+           would draw a gap as if it were activity. -->
+      <div class="chart">
+        <div class="chart-bar" *ngFor="let point of analytics.viewsByDay"
+             [class.empty]="point.value === 0"
+             [style.height]="barHeight(point.value)"
+             [title]="pointTitle(point)"></div>
+      </div>
+
+      <div class="chart-axis">
+        <span>{{ firstDay | date: 'MMM d' }}</span>
+        <span>{{ lastDay | date: 'MMM d' }}</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.byStatus' | t }}</h2>
+          <p>{{ 'agent.byStatusHint' | t }}</p>
+        </div>
+      </div>
+
+      <p class="state" *ngIf="analytics.statusBreakdown.length === 0">{{ 'agent.noAdverts' | t }}</p>
+
+      <div class="breakdown">
+        <div class="breakdown-row" *ngFor="let slice of analytics.statusBreakdown">
+          <span class="truncate">{{ slice.label }}</span>
+          <span class="breakdown-track">
+            <span class="breakdown-fill" [style.width]="sliceWidth(slice.value)"></span>
+          </span>
+          <strong class="text-right">{{ slice.value }}</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="two-col mt-4">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.topAdverts' | t }}</h2>
+          <p>{{ 'agent.topAdvertsHint' | t }}</p>
+        </div>
+      </div>
+
+      <p class="state" *ngIf="analytics.topAdverts.length === 0">{{ 'agent.noFigures' | t }}</p>
+
+      <ul class="row-list">
+        <li *ngFor="let advert of analytics.topAdverts">
+          <div class="min-w-0">
+            <strong class="truncate">{{ advert.title }}</strong>
+            <span class="row-sub">{{ advert.statusName }}</span>
+          </div>
+          <div class="row-figures">
+            <span><i class="mdi mdi-eye-outline"></i> {{ advert.views }}</span>
+            <span><i class="mdi mdi-file-document-outline"></i> {{ advert.applications }}</span>
+            <span><i class="mdi mdi-calendar-check-outline"></i> {{ advert.inspections }}</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.needsAttention' | t }}</h2>
+          <p>{{ 'agent.needsAttentionHint' | t }}</p>
+        </div>
+      </div>
+
+      <p class="state" *ngIf="analytics.needsAttention.length === 0">{{ 'agent.allSeen' | t }}</p>
+
+      <ul class="row-list">
+        <li *ngFor="let advert of analytics.needsAttention">
+          <div class="min-w-0">
+            <strong class="truncate">{{ advert.title }}</strong>
+            <span class="row-sub">
+              {{ 'agent.listedOn' | t: { date: (advert.createdOn | date: 'mediumDate') ?? '' } }}
+            </span>
+          </div>
+          <span class="pill danger">{{ 'agent.noViews' | t }}</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+</ng-container>

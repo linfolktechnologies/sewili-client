@@ -14,8 +14,8 @@
                                 <form class="relative max-w-lg md:ms-auto">
                                     <label for="subcribe" class="sr-only required-label">Email Address</label>
                                     <input type="email" id="subcribe" name="email" class="rounded-full bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700" placeholder="Enter your email :">
-                                    <p class="field-hint">Required field.</p>
-                                    <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white !rounded-full">Subscribe</button>
+                                    <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                    <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white !rounded-full">{{ 'footer.subscribe' | t }}</button>
                                 </form>
                             </div>
                         </div>
@@ -40,23 +40,23 @@
                         </div>
                 
                         <div class="lg:col-span-2 md:col-span-4">
-                            <h5 class="tracking-[1px] text-black dark:text-white font-semibold">Company</h5>
+                            <h5 class="tracking-[1px] text-black dark:text-white font-semibold">{{ 'footer.company' | t }}</h5>
                             <ul class="list-none footer-list mt-6">
-                                <li><a [routerLink]="'/aboutus'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> About us</a></li>
+                                <li><a [routerLink]="'/aboutus'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> {{ 'agency.aboutUs' | t }}</a></li>
                                 <li class="mt-[10px] ms-0"><a [routerLink]="'/features'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Services</a></li>
-                                <li class="mt-[10px] ms-0"><a [routerLink]="'/pricing'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Pricing</a></li>
-                                <li class="mt-[10px] ms-0"><a [routerLink]="'/blog'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Blog</a></li>
-                                <li class="mt-[10px] ms-0"><a [routerLink]="'/auth-login'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Login</a></li>
+                                <li class="mt-[10px] ms-0"><a [routerLink]="'/pricing'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> {{ 'nav.pricing' | t }}</a></li>
+                                <li class="mt-[10px] ms-0"><a [routerLink]="'/blog'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> {{ 'nav.blog' | t }}</a></li>
+                                <li class="mt-[10px] ms-0"><a [routerLink]="'/auth-login'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> {{ 'nav.login' | t }}</a></li>
                             </ul>
                         </div>
                 
                         <div class="lg:col-span-3 md:col-span-4">
                             <h5 class="tracking-[1px] text-black dark:text-white font-semibold">Usefull Links</h5>
                             <ul class="list-none footer-list mt-6">
-                                <li><a [routerLink]="'/terms'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Terms of Services</a></li>
-                                <li class="mt-[10px] ms-0"><a [routerLink]="'/privacy'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Privacy Policy</a></li>
+                                <li><a [routerLink]="'/terms'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> {{ 'nav.terms' | t }}</a></li>
+                                <li class="mt-[10px] ms-0"><a [routerLink]="'/privacy'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> {{ 'nav.privacy' | t }}</a></li>
                                 <li class="mt-[10px] ms-0"><a [routerLink]="'/listing-one'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Listing</a></li>
-                                <li class="mt-[10px] ms-0"><a [routerLink]="'/contact'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> Contact</a></li>
+                                <li class="mt-[10px] ms-0"><a [routerLink]="'/contact'" class="text-slate-400 hover:text-slate-500 dark:text-slate-300 dark:hover:text-slate-400 duration-500 ease-in-out"><i class="uil uil-angle-right-b me-1"></i> {{ 'nav.contact' | t }}</a></li>
                             </ul>
                         </div>
 
@@ -68,7 +68,7 @@
                                 <i data-feather="map-pin" class="size-5 text-blue-600 me-3"></i>
                                 <div class="">
                                     <h6 class="text-slate-400 mb-2">155 Grandvista Boulevard, <br> Werribee 3030, <br> Victoria, Australia</h6>
-                                    <a href="https://www.google.com/maps/place/155+Grandvista+Boulevard,+Werribee+VIC+3030/" target="_blank" class="text-blue-600 hover:text-blue-700 duration-500 ease-in-out lightbox">View on Google map</a>
+                                    <a href="https://www.google.com/maps/place/155+Grandvista+Boulevard,+Werribee+VIC+3030/" target="_blank" class="text-blue-600 hover:text-blue-700 duration-500 ease-in-out lightbox">{{ 'contact.viewOnMap' | t }}</a>
                                 </div>
                             </div>
 

@@ -13,6 +13,8 @@ import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
 import { AuthLoginService } from '../../auth/auth.service';
 import { UserService } from '../../user-profile/user.service';
+import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 
 interface Property {
   id: number;
@@ -82,7 +84,7 @@ export interface Filters {
 @Component({
   selector: 'app-grid',
   standalone: true,
-  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink, NavbarFullComponent, FormsModule],
+  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink, NavbarFullComponent, FormsModule, PlaceLinePipe, TranslatePipe],
   templateUrl: './explore-advert.component.html',
   styleUrl: './explore-advert.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -173,6 +175,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
     private authService: AuthLoginService,
     private userService: UserService,
     private masterLocationService: MasterLocationService,
+    private i18n: I18nService,
     private route: ActivatedRoute,
     private router: Router,
     private cdr: ChangeDetectorRef
@@ -633,7 +636,12 @@ export class AdvertComponent implements OnInit, OnDestroy {
   }
 
   getPriceRangeHeading(): string {
-    return this.isRentalListingMode() ? 'Rent Price Range (LKR)' : 'Selling Price Range (LKR)';
+    // Built here rather than in the template because it depends on the listing
+    // mode, so it has to go through the dictionary by hand - a template pipe
+    // cannot reach a string assembled in code.
+    return this.isRentalListingMode()
+      ? this.i18n.t('advert.rentPriceRange')
+      : this.i18n.t('advert.sellingPriceRange');
   }
 
   getPriceRangeMaxDisplay(): string {
@@ -1704,6 +1712,80 @@ export class AdvertComponent implements OnInit, OnDestroy {
       badge,
       initials: this.buildCreatorInitials(fullName),
     };
+  }
+
+  /**
+   * The agency's mark for a card, or empty.
+   *
+   * Empty for a private seller: registration gives every seller an Agent row,
+   * so its presence says nothing on its own - only the standalone flag does.
+   */
+  getAgencyLogo(item: any): string {
+    const agency = item?.agent ?? item?.Agent;
+
+    if (!agency || agency.isStandalone || agency.IsStandalone) {
+      return '';
+    }
+
+    return this.firstNonEmptyString(
+      agency.logoImage,
+      agency.LogoImage,
+      agency.profileImage,
+      agency.ProfileImage
+    );
+  }
+
+  getAgencyName(item: any): string {
+    const agency = item?.agent ?? item?.Agent;
+    return this.firstNonEmptyString(agency?.name, agency?.Name);
+  }
+
+  /**
+   * The agency's own colour, as set on its settings page.
+   *
+   * Falls back to the site navy rather than to nothing: a strip that appears
+   * for some listings and not others reads as a rendering fault, where a strip
+   * in a default colour just reads as a listing from an agency that has not
+   * picked one yet.
+   */
+  getAgencyColour(item: any): string {
+    const agency = item?.agent ?? item?.Agent;
+
+    if (!agency || agency.isStandalone || agency.IsStandalone) {
+      return '';
+    }
+
+    const colour = this.firstNonEmptyString(agency.colorCode, agency.ColorCode).trim();
+
+    return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colour) ? colour : '#103e7b';
+  }
+
+  /** Whether this listing carries an agency's branding at all. */
+  hasAgencyBrand(item: any): boolean {
+    return this.getAgencyColour(item).length > 0;
+  }
+
+  /**
+   * Whether a brand colour is light enough that white text on it would not be
+   * readable. Standard relative-luminance test, so an agency that picks pale
+   * yellow still gets a legible name.
+   */
+  isLightColour(hex: string): boolean {
+    const value = (hex || '').replace('#', '');
+
+    if (value.length !== 3 && value.length !== 6) {
+      return false;
+    }
+
+    const full = value.length === 3
+      ? value.split('').map((c) => c + c).join('')
+      : value;
+
+    const r = parseInt(full.slice(0, 2), 16);
+    const g = parseInt(full.slice(2, 4), 16);
+    const b = parseInt(full.slice(4, 6), 16);
+
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.65;
   }
 
   private pickCreatorSource(item: any): any {

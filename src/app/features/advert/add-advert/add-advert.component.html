@@ -3,7 +3,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
             <label class="font-medium block mb-2">Province</label>
-            <ng-select [items]="provinceList" bindLabel="name" bindValue="name" placeholder="Select Province"
+            <ng-select [items]="provinceList" bindLabel="name" bindValue="nameEn" placeholder="Select Province"
                 [(ngModel)]="selectedProvince" name="province" [loading]="provinceLoading" [typeahead]="provinceInput$"
                 [minTermLength]="0" (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
                 (change)="onProvinceChange()" class="form-input block w-full focus:ring-0 border !border-gray-200 dark:!border-gray-800">
@@ -11,8 +11,8 @@
         </div>
 
         <div>
-            <label class="font-medium block mb-2">District</label>
-            <ng-select [items]="districtList" bindLabel="name" bindValue="name" placeholder="Select District"
+            <label class="font-medium block mb-2">{{ 'form.district' | t }}</label>
+            <ng-select [items]="districtList" bindLabel="name" bindValue="nameEn" placeholder="Select District"
                 [(ngModel)]="selectedDistrict" name="district" [loading]="districtLoading" [typeahead]="districtInput$"
                 [minTermLength]="0" [disabled]="!selectedProvince" (search)="onDistrictSearch($event)"
                 (change)="onDistrictChange()" class="form-input block w-full focus:ring-0 border !border-gray-200 dark:!border-gray-800">
@@ -21,7 +21,7 @@
 
         <div>
             <label class="font-medium block mb-2">City</label>
-            <ng-select [items]="cityList" bindLabel="name" bindValue="name" placeholder="Select City"
+            <ng-select [items]="cityList" bindLabel="name" bindValue="nameEn" placeholder="Select City"
                 [(ngModel)]="selectedCity" name="city" [loading]="cityLoading" [typeahead]="cityInput$"
                 [minTermLength]="0" [disabled]="!selectedProvince || !selectedDistrict" (focus)="onCityFocus()"
                 (search)="onCitySearch($event)" class="form-input block w-full focus:ring-0 border !border-gray-200 dark:!border-gray-800">

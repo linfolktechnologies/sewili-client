@@ -1,0 +1,76 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="pricing-page">
+  <div class="container">
+    <header class="pricing-head">
+      <h1>{{ 'agency.pricingTitle' | t }}</h1>
+      <p>{{ 'agency.pricingIntro' | t }}</p>
+    </header>
+
+    <!-- One thing, two cadences - so the choice is how often you pay, not what
+         you get. A toggle says that; two competing cards would not. -->
+    <div class="interval-toggle" *ngIf="!isLoading && plans.length > 1">
+      <button type="button" [class.on]="interval === 'Monthly'" (click)="choose('Monthly')">
+        {{ 'agency.monthly' | t }}
+      </button>
+      <button type="button" [class.on]="interval === 'Yearly'" (click)="choose('Yearly')">
+        {{ 'agency.yearly' | t }}
+        <span class="saving" *ngIf="yearly && yearly.savingPercent > 0">
+          {{ 'agency.savePercent' | t: { percent: yearly.savingPercent } }}
+        </span>
+      </button>
+    </div>
+
+    <p class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</p>
+    <p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
+
+    <div class="plan-card" *ngIf="shown as plan">
+      <span class="plan-kicker">{{ 'agency.planName' | t }}</span>
+
+      <p class="plan-price">
+        <strong>{{ plan.totalPrice | number: '1.2-2' }}</strong>
+        <span>{{ plan.currency }}</span>
+      </p>
+
+      <p class="plan-cadence">
+        <ng-container *ngIf="plan.billingInterval === 'Monthly'">{{ 'agency.perMonth' | t }}</ng-container>
+        <ng-container *ngIf="plan.billingInterval === 'Yearly'">{{ 'agency.perYear' | t }}</ng-container>
+      </p>
+
+      <!-- The yearly plan's monthly equivalent, so the two are comparable
+           without doing the division yourself. -->
+      <p class="plan-equivalent" *ngIf="plan.equivalentMonthly > 0">
+        {{ 'agency.worksOutAt' | t: { amount: (plan.equivalentMonthly | number: '1.2-2') ?? '', currency: plan.currency } }}
+      </p>
+
+      <p class="plan-tax">
+        {{ plan.unitPrice | number: '1.2-2' }} + {{ plan.taxRatePercent | number: '1.0-2' }}% {{ 'agency.tax' | t }}
+      </p>
+
+      <ul class="plan-included">
+        <li *ngFor="let feature of included">
+          <i class="mdi mdi-check-circle-outline"></i> {{ feature | t }}
+        </li>
+      </ul>
+
+      <button type="button" class="btn-buy" [disabled]="isStarting" (click)="start()">
+        {{ isStarting ? ('agency.opening' | t) : ('agency.startNow' | t) }}
+      </button>
+
+      <p class="plan-smallprint">{{ 'agency.cancelAnytime' | t }}</p>
+    </div>
+
+    <!-- Seats are a different purchase and people conflate them, so the
+         difference is stated here rather than discovered on a bill. -->
+    <div class="pricing-note">
+      <i class="mdi mdi-information-outline"></i>
+      <p>{{ 'agency.seatsNote' | t }}</p>
+    </div>
+
+    <p class="pricing-back">
+      <a routerLink="/user-profile">{{ 'agency.backToProfile' | t }}</a>
+    </p>
+  </div>
+</section>
+
+<app-footer></app-footer>

@@ -9,6 +9,8 @@ import { DialogService } from '../../../shared/services/dialog.service';
 import { tns } from 'tiny-slider/src/tiny-slider';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthLoginService } from '../../auth/auth.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { AdvertViewService } from '../../../shared/services/advert-view.service';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -56,12 +58,18 @@ interface AgentSummary {
   domainName: string;
   description: string;
   domainVerified: boolean;
+
+  /** True when the "agency" is really the private seller who posted this. */
+  isStandalone: boolean;
+
+  /** Shown on the listing itself, so the agency behind it is visible at a glance. */
+  logoImage: string;
 }
 
 @Component({
   selector: 'app-advert-details',
   standalone: true,
-  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink],
+  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, TranslatePipe],
   templateUrl: './advert-details.component.html',
   styleUrl: './advert-details.component.scss'
 })
@@ -157,7 +165,8 @@ export class AdvertDetailsComponent {
     private advertService: AdvertService,
     private rentalApplicationService: RentalApplicationService,
     private dialogService: DialogService,
-    private sanitizer: DomSanitizer
+    private sanitizer: DomSanitizer,
+    private advertViews: AdvertViewService
   ) { }
 
   onBookNow(event: Event): void {
@@ -238,6 +247,10 @@ export class AdvertDetailsComponent {
       const id = params['id'];
       if (id) {
         this.getAdvert(id);
+
+        // Reported on open, not on load of the data: a page somebody opened is
+        // a view whether or not the advert came back.
+        this.advertViews.track(id);
       }
     });
   }
@@ -579,7 +592,28 @@ export class AdvertDetailsComponent {
       domainName: String(agent?.domainName ?? '').trim(),
       description: String(agent?.description ?? '').trim(),
       domainVerified: Boolean(agent?.domainVerified),
+      isStandalone: Boolean(agent?.isStandalone),
+
+      // Falls back to the profile picture: an agency that set one but never got
+      // round to a separate logo still gets its own face on the listing.
+      logoImage: String(agent?.logoImage ?? agent?.profileImage ?? '').trim(),
     };
+  }
+
+  /**
+   * The agency mark to put on this listing, if there is one.
+   *
+   * Empty for a private seller: registration gives every seller an Agent row,
+   * so the presence of one says nothing on its own.
+   */
+  getAgentLogo(): string {
+    const agent = this.details?.agent;
+
+    if (!agent || agent.isStandalone) {
+      return '';
+    }
+
+    return agent.logoImage;
   }
 
   private toNullableNumber(value: any): number | null {

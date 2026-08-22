@@ -4,6 +4,7 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 import blog from '../../../data/blog.json'
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface Blog {
   id: number
@@ -20,8 +21,7 @@ interface Blog {
     CommonModule,
     NavbarFullComponent,
     FooterComponent,
-    RouterLink
-  ],
+    RouterLink, TranslatePipe],
   templateUrl: './blog-sidebar.component.html',
   styleUrl: './blog-sidebar.component.scss'
 })

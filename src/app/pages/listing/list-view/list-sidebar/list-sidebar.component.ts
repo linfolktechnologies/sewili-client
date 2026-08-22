@@ -4,6 +4,7 @@ import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-f
 import { FooterComponent } from '../../../../components/footer/footer.component';
 import PropertyData from '../../../../data/property.json'
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 interface Property {
   id:number
@@ -22,8 +23,7 @@ interface Property {
     RouterLink,
     CommonModule, 
     NavbarFullComponent,
-    FooterComponent
-  ],
+    FooterComponent, TranslatePipe],
   templateUrl: './list-sidebar.component.html',
   styleUrl: './list-sidebar.component.scss'
 })

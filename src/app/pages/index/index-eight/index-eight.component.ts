@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { AdvertService } from '../../../features/advert/advert.service';
 import { RequestModel } from '../../../shared/models/request.model';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface FeaturedProperty {
   id: number;
@@ -63,8 +64,7 @@ interface NeighborhoodSignal {
     ClientsComponent,
     TeamComponent,
     GetInTouchComponent,
-    FooterComponent
-  ],
+    FooterComponent, TranslatePipe],
   templateUrl: './index-eight.component.html',
   styleUrl: './index-eight.component.scss'
 })

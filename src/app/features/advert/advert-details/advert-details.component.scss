@@ -1325,3 +1325,32 @@
 	}
 }
 
+/* The agency's mark, over its own listing photograph. Given a light plate
+   behind it because a logo drawn straight onto a photograph is legible on
+   about half of them. */
+.advert-agent-logo {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  max-width: 116px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 14px rgba(10, 33, 72, 0.18);
+
+  img {
+    max-height: 34px;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
+
+.agent-chip-logo {
+  height: 18px;
+  max-width: 60px;
+  object-fit: contain;
+}
+

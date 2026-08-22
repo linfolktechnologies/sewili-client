@@ -1,0 +1,279 @@
+:host {
+  --ink: #0a2148;
+  --ink-soft: #475569;
+  --ink-faint: #94a3b8;
+  --line: #e2e8f0;
+  --brand: #103e7b;
+  --brand-tint: #f0f6ff;
+}
+
+.pricing-page {
+  padding: 7rem 0 5rem;
+  background: #f8fafc;
+  min-height: 100vh;
+}
+
+.pricing-head {
+  text-align: center;
+  max-width: 620px;
+  margin: 0 auto 2rem;
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 0.6rem;
+  }
+
+  p {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin: 0;
+  }
+}
+
+/* A segmented control, not two cards: the same thing is being bought either
+   way, and only the cadence changes. */
+.interval-toggle {
+  display: flex;
+  gap: 0.25rem;
+  width: fit-content;
+  margin: 0 auto 1.75rem;
+  padding: 0.25rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    padding: 0.5rem 1.3rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    cursor: pointer;
+
+    &.on {
+      background: var(--brand);
+      color: #fff;
+    }
+  }
+}
+
+/* The saving rides on the yearly option itself, where the decision is made. */
+.saving {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.interval-toggle button.on .saving {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.plan-card {
+  max-width: 420px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(10, 33, 72, 0.08);
+}
+
+.plan-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand);
+  background: var(--brand-tint);
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+}
+
+.plan-price {
+  margin: 1rem 0 0;
+
+  strong {
+    font-size: 3rem;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  span {
+    font-size: 0.95rem;
+    color: var(--ink-faint);
+    margin-left: 0.3rem;
+  }
+}
+
+.plan-cadence {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  margin: 0.3rem 0 0;
+}
+
+.plan-equivalent {
+  font-size: 0.82rem;
+  color: #15803d;
+  font-weight: 700;
+  margin: 0.4rem 0 0;
+}
+
+.plan-tax {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  margin: 0.3rem 0 1.4rem;
+}
+
+.plan-included {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.6rem;
+  text-align: left;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.87rem;
+    color: var(--ink-soft);
+    padding: 0.35rem 0;
+
+    i { color: #16a34a; font-size: 1.05rem; }
+  }
+}
+
+.btn-buy {
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1.5rem;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+
+  &:hover { background: #0d2e5c; }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.plan-smallprint {
+  font-size: 0.73rem;
+  color: var(--ink-faint);
+  margin: 0.8rem 0 0;
+}
+
+/* Seats and the agency plan get confused, so the difference is said here
+   rather than discovered on a bill. */
+.pricing-note {
+  display: flex;
+  gap: 0.6rem;
+  max-width: 420px;
+  margin: 1.25rem auto 0;
+  padding: 0.85rem 1rem;
+  background: var(--brand-tint);
+  border: 1px solid #c7dffe;
+  border-radius: 12px;
+
+  i { color: var(--brand); font-size: 1.1rem; }
+
+  p {
+    margin: 0;
+    font-size: 0.79rem;
+    color: #0d2e5c;
+    line-height: 1.6;
+  }
+}
+
+.pricing-back {
+  text-align: center;
+  margin-top: 1.5rem;
+
+  a {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    text-decoration: underline;
+  }
+}
+
+.state,
+.notice-error {
+  text-align: center;
+  font-size: 0.9rem;
+  margin: 1rem auto;
+  max-width: 420px;
+}
+
+.notice-error {
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+}
+
+/* The setup form reuses the plan card, so it needs left-aligned fields. */
+.setup-card { text-align: left; }
+
+.setup-field {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-bottom: 1rem;
+
+  .req { color: #dc2626; }
+
+  input,
+  textarea {
+    width: 100%;
+    margin-top: 0.35rem;
+    border: 1px solid #cbd5f5;
+    border-radius: 10px;
+    padding: 0.6rem 0.8rem;
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--ink);
+    background: #fff;
+  }
+
+  textarea { resize: vertical; }
+
+  input:focus,
+  textarea:focus {
+    outline: 2px solid rgba(16, 62, 123, 0.25);
+    border-color: var(--brand);
+  }
+
+  small {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--ink-faint);
+    line-height: 1.5;
+  }
+}
+
+.agency-done {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0.8rem 0 0.4rem;
+}
+

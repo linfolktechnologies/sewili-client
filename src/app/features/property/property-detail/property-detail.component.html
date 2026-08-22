@@ -14,7 +14,7 @@
                     <div *ngIf="galleryImages.length === 0" class="h-[420px] details-hero-fallback flex items-center justify-center">
                         <div class="text-center text-white/90">
                             <i class="mdi mdi-home-city-outline text-6xl"></i>
-                            <p class="mt-3 text-sm">Preview image unavailable</p>
+                            <p class="mt-3 text-sm">{{ 'detail.previewUnavailable' | t }}</p>
                         </div>
                     </div>
                 </div>
@@ -46,14 +46,14 @@
                 </ul>
 
                 <div class="details-block mt-2">
-                    <h3 class="block-title">Property Description</h3>
+                    <h3 class="block-title">{{ 'property.description' | t }}</h3>
                     <p class="text-slate-500 dark:text-slate-400 leading-7 whitespace-pre-line">{{ d.description }}</p>
                 </div>
 
                 <div class="details-block mt-8">
-                    <h3 class="block-title">Property Timeline</h3>
+                    <h3 class="block-title">{{ 'property.timeline' | t }}</h3>
                     <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">
-                        Activity history and pricing movements for this property.
+                        {{ 'property.timelineHint' | t }}
                     </p>
 
                     <div class="timeline-wrap">
@@ -96,7 +96,7 @@
                 </div>
 
                 <div class="w-full leading-[0] border-0 mt-8 details-block" *ngIf="mapEmbedUrl">
-                    <h3 class="block-title">Location</h3>
+                    <h3 class="block-title">{{ 'search.location' | t }}</h3>
                     <iframe
                         [src]="mapEmbedUrl"
                         style="border:0"
@@ -110,7 +110,7 @@
             <div class="lg:col-span-4 md:col-span-5">
                 <div class="sticky top-24 space-y-5">
                     <div class="rounded-xl bg-slate-50 dark:bg-slate-800 shadow-sm shadow-gray-200 dark:shadow-gray-700 p-6">
-                        <h5 class="text-xl font-semibold">Listing Status</h5>
+                        <h5 class="text-xl font-semibold">{{ 'property.listingStatus' | t }}</h5>
 
                         <div class="listing-indicator mt-4" [class.inactive]="!hasActiveAdvert()">
                             <i class="mdi" [ngClass]="hasActiveAdvert() ? 'mdi-check-decagram' : 'mdi-alert-circle-outline'"></i>
@@ -124,7 +124,7 @@
 
                             <div class="flex items-start justify-between gap-3">
                                 <div>
-                                    <p class="text-xs uppercase tracking-wider text-slate-400">Active Advert</p>
+                                    <p class="text-xs uppercase tracking-wider text-slate-400">{{ 'property.activeAdvert' | t }}</p>
                                     <p class="text-base font-semibold text-slate-900 dark:text-white leading-6 mt-1">{{ getActiveAdvertTitle() }}</p>
                                 </div>
                                 <span class="bg-blue-600/10 text-blue-600 text-xs px-3 py-1 rounded-full">{{ getActiveAdvertTypeLabel() }}</span>
@@ -134,28 +134,28 @@
 
                             <div class="mt-4" *ngIf="d.activeAdvert?.id > 0">
                                 <a [routerLink]="['/advert', 'details', d.activeAdvert.id]" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
-                                    View Live Listing
+                                    {{ 'property.viewLiveListing' | t }}
                                 </a>
                             </div>
                         </div>
 
                         <ng-template #outOfMarketCard>
                             <div class="mt-4 rounded-xl border border-amber-200 dark:border-amber-700/40 bg-amber-50 dark:bg-amber-900/20 p-4">
-                                <p class="text-sm text-amber-700 dark:text-amber-300">No active advert is linked to this property right now.</p>
+                                <p class="text-sm text-amber-700 dark:text-amber-300">{{ 'property.noActiveAdvert' | t }}</p>
                             </div>
                         </ng-template>
 
                         <ul class="list-none mt-5 space-y-2 text-sm">
                             <li class="flex justify-between items-center">
-                                <span class="text-slate-400">Property ID</span>
+                                <span class="text-slate-400">{{ 'property.propertyId' | t }}</span>
                                 <span class="font-medium">#{{ d.id }}</span>
                             </li>
                             <li class="flex justify-between items-center">
-                                <span class="text-slate-400">Property Status</span>
+                                <span class="text-slate-400">{{ 'property.propertyStatus' | t }}</span>
                                 <span class="font-medium">{{ getStatusLabel() }}</span>
                             </li>
                             <li class="flex justify-between items-center">
-                                <span class="text-slate-400">Address Phone</span>
+                                <span class="text-slate-400">{{ 'property.addressPhone' | t }}</span>
                                 <span class="font-medium">{{ d.phone }}</span>
                             </li>
                             <li class="flex justify-between items-center">
@@ -167,24 +167,24 @@
                                 <span class="font-medium">{{ formatDateLabel(d.updatedOn) }}</span>
                             </li>
                             <li class="flex justify-between items-center">
-                                <span class="text-slate-400">Timeline Events</span>
+                                <span class="text-slate-400">{{ 'property.timelineEvents' | t }}</span>
                                 <span class="font-medium">{{ d.timelineCount }}</span>
                             </li>
                         </ul>
                     </div>
 
                     <div class="rounded-xl border border-blue-100 dark:border-slate-700 p-6 bg-white dark:bg-slate-900">
-                        <h6 class="text-lg font-semibold">Actions</h6>
-                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-2">Get in touch with the team for inspection or listing updates.</p>
+                        <h6 class="text-lg font-semibold">{{ 'property.actions' | t }}</h6>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mt-2">{{ 'property.getInTouchTeam' | t }}</p>
 
                         <div class="mt-4 grid grid-cols-2 gap-2">
-                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Book Now</a>
-                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Notify Me</a>
+                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">{{ 'property.bookNow' | t }}</a>
+                            <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">{{ 'property.notifyMe' | t }}</a>
                         </div>
 
                         <div class="mt-4">
                             <a [routerLink]="'/contact'" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
-                                <i class="uil uil-phone align-middle me-2"></i> Contact us
+                                <i class="uil uil-phone align-middle me-2"></i> {{ 'site.contactUs' | t }}
                             </a>
                         </div>
                     </div>

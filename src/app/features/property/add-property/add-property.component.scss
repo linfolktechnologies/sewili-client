@@ -451,3 +451,89 @@ input[type="file"] {
   }
 }
 
+
+// ---------- promotion step ----------
+
+// Cards rather than a dropdown: the difference between these is what each one
+// does, which needs a sentence to explain, and a list of names in a select
+// hides exactly the part somebody is choosing on.
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.feature-card {
+  position: relative;
+  text-align: left;
+  padding: 1.15rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover { border-color: #93c5fd; }
+
+  // Chosen state is a border and a tint, not a tick alone: on a grid of four
+  // the selected one has to be obvious from across the card, not from one
+  // corner of it.
+  &.chosen {
+    border-color: #1e40af;
+    box-shadow: 0 0 0 1px #1e40af inset;
+    background: #f8fafc;
+  }
+
+  h6 { font-size: 1rem; font-weight: 600; margin-bottom: 0.15rem; }
+}
+
+.feature-tagline {
+  font-size: 0.82rem;
+  color: #64748b;
+  margin-bottom: 0.75rem;
+}
+
+.feature-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+
+  strong { font-size: 1.15rem; color: #0f172a; }
+  span { font-size: 0.78rem; color: #64748b; }
+}
+
+.feature-description {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.feature-popular {
+  position: absolute;
+  top: -0.6rem;
+  right: 0.9rem;
+  background: #1e40af;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.feature-chosen-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e40af;
+}
+
+:host-context(.dark) {
+  .feature-card { background: #0f172a; border-color: #1e293b; }
+  .feature-card.chosen { background: #16233c; }
+  .feature-price strong { color: #e2e8f0; }
+  .feature-description { color: #94a3b8; }
+}

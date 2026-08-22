@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RentalApplicationService } from '../../rental-application/rental-application.service';
+import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 /** Mirrors sewili.data.domain.Enums.ApplicationStatus. */
 const STATUS_ORDER = ['None', 'Submitted', 'OnReview', 'Progressing', 'Rejected', 'Successful'];
@@ -10,7 +11,7 @@ const STATUS_ORDER = ['None', 'Submitted', 'OnReview', 'Progressing', 'Rejected'
 @Component({
   selector: 'app-application-action',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, PlaceLinePipe, TranslatePipe],
   templateUrl: './application-action.component.html',
   styleUrl: './application-action.component.scss'
 })
@@ -118,6 +119,124 @@ export class ApplicationActionComponent implements OnInit {
       if (index === currentIndex) return { name, state: 'current' as const };
       return { name, state: 'todo' as const };
     });
+  }
+
+  /**
+   * Documents gathered under the part of the renter profile they belong to.
+   * A flat list of filenames tells a reviewer nothing about what they are
+   * looking at; the identity document type is the section the applicant filed
+   * it under.
+   */
+  get documentSections(): { title: string; files: any[] }[] {
+    const sections = new Map<string, any[]>();
+
+    for (const file of this.attachments) {
+      const title = this.sectionTitle(file);
+      const bucket = sections.get(title) ?? [];
+
+      bucket.push(file);
+      sections.set(title, bucket);
+    }
+
+    // Identity papers first, anything uncategorised last.
+    return Array.from(sections.entries())
+      .map(([title, files]) => ({ title, files }))
+      .sort((a, b) => {
+        if (a.title === 'Other documents') return 1;
+        if (b.title === 'Other documents') return -1;
+        return a.title.localeCompare(b.title);
+      });
+  }
+
+  private sectionTitle(file: any): string {
+    const type = String(file?.identityDocumentTypeName ?? file?.identityDocumentType ?? '').trim();
+
+    switch (type) {
+      case 'NationalId':
+      case '1': return 'National ID';
+      case 'Passport':
+      case '2': return 'Passport';
+      case 'DrivingLicense':
+      case '3': return 'Driving licence';
+      case 'StudentCard':
+      case '4': return 'Student card';
+      default: return 'Other documents';
+    }
+  }
+
+  /** Which file is currently being fetched, so its button can show progress. */
+  downloadingId = 0;
+  downloadError = '';
+
+  /**
+   * Pulls the file through the API and hands it to the browser to save. The
+   * bucket URL never reaches the client.
+   */
+  download(file: any): void {
+    const documentId = Number(file?.id ?? 0);
+
+    if (!documentId || this.downloadingId) {
+      return;
+    }
+
+    this.downloadingId = documentId;
+    this.downloadError = '';
+
+    this.rentalApplicationService
+      .downloadDocument(this.application?.applicationId ?? 0, documentId)
+      .subscribe({
+        next: (response) => {
+          this.downloadingId = 0;
+
+          const blob = response.body;
+
+          if (!blob) {
+            this.downloadError = 'That document came back empty.';
+            return;
+          }
+
+          // The server names the file in Content-Disposition; fall back to the
+          // label shown on screen so the save dialog is never called "blob".
+          const suggested = this.fileNameFrom(response.headers.get('content-disposition'))
+            ?? this.fileLabel(file);
+
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+
+          link.href = url;
+          link.download = suggested;
+          link.click();
+
+          // Revoked once the browser has taken it, or the blob leaks.
+          URL.revokeObjectURL(url);
+        },
+        error: () => {
+          this.downloadingId = 0;
+          this.downloadError = 'That document could not be downloaded.';
+        }
+      });
+  }
+
+  private fileNameFrom(header: string | null): string | null {
+    if (!header) {
+      return null;
+    }
+
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  fileLabel(file: any): string {
+    const description = String(file?.description ?? '').trim();
+
+    if (description) {
+      return description;
+    }
+
+    const path = String(file?.relativePath ?? file?.absolutePath ?? '').trim();
+    const name = path.split('/').pop() ?? '';
+
+    return name || 'Document';
   }
 
   formatDate(value: string): string {

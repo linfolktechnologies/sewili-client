@@ -3,6 +3,7 @@ import { Component, } from '@angular/core';
 import { NavbarFullComponent } from '../../components/navbar-full/navbar-full.component';
 import { FooterComponent } from '../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-faqs',
@@ -11,8 +12,7 @@ import { RouterLink } from '@angular/router';
     CommonModule,
     NavbarFullComponent,
     FooterComponent,
-    RouterLink
-  ],
+    RouterLink, TranslatePipe],
   templateUrl: './faqs.component.html',
   styleUrl: './faqs.component.scss'
 })

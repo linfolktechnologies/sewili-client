@@ -1,0 +1,22 @@
+<div class="lang-switcher">
+  <button type="button" class="lang-trigger" (click)="toggle($event)"
+          [attr.aria-expanded]="isOpen" aria-haspopup="listbox"
+          [attr.aria-label]="'Language: ' + active.englishName">
+    <i class="mdi mdi-translate"></i>
+    <span class="lang-code">{{ activeShortCode }}</span>
+    <i class="mdi mdi-chevron-down lang-caret" [class.open]="isOpen"></i>
+  </button>
+
+  <div class="lang-menu" *ngIf="isOpen" role="listbox">
+    <button type="button" class="lang-option" *ngFor="let language of languages"
+            [class.active]="isActive(language)" role="option"
+            [attr.aria-selected]="isActive(language)"
+            (click)="select(language, $event)">
+      <!-- lang= so the browser picks the right font for each script, whatever
+           language the surrounding page is in. -->
+      <span class="lang-native" [attr.lang]="language.code">{{ language.nativeName }}</span>
+      <span class="lang-english">{{ language.englishName }}</span>
+      <i class="mdi mdi-check lang-tick" *ngIf="isActive(language)"></i>
+    </button>
+  </div>
+</div>

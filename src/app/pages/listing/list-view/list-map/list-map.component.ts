@@ -6,6 +6,7 @@ import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-f
 
 import PropertyData from '../../../../data/property.json'
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 interface Property {
   id:number
@@ -24,8 +25,7 @@ interface Property {
     RouterLink,
     NgSelectModule, 
     CommonModule, 
-    NavbarFullComponent
-  ],
+    NavbarFullComponent, TranslatePipe],
   templateUrl: './list-map.component.html',
   styleUrl: './list-map.component.scss'
 })

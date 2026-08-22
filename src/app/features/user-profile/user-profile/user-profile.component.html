@@ -29,15 +29,15 @@
                 <div class="flex gap-4 pb-4">
                     <div class="text-center px-4 py-2 bg-white dark:bg-slate-900 rounded-xl shadow">
                         <p class="text-xl font-bold text-blue-600">{{agent.activeListings}}</p>
-                        <p class="text-xs text-slate-400">Listings</p>
+                        <p class="text-xs text-slate-400">{{ 'profile.listings' | t }}</p>
                     </div>
                     <div class="text-center px-4 py-2 bg-white dark:bg-slate-900 rounded-xl shadow">
                         <p class="text-xl font-bold text-blue-600">{{agent.propertiesSold}}</p>
-                        <p class="text-xs text-slate-400">Sold</p>
+                        <p class="text-xs text-slate-400">{{ 'profile.sold' | t }}</p>
                     </div>
                     <div class="text-center px-4 py-2 bg-white dark:bg-slate-900 rounded-xl shadow">
                         <p class="text-xl font-bold text-blue-600">{{agent.totalViews}}</p>
-                        <p class="text-xs text-slate-400">Views</p>
+                        <p class="text-xs text-slate-400">{{ 'listing.views' | t }}</p>
                     </div>
                 </div>
             </div>
@@ -51,7 +51,7 @@
 
         <!-- Mobile Hamburger Toggle -->
         <div class="md:hidden flex justify-between items-center mb-4 bg-white dark:bg-slate-900 p-4 rounded-xl shadow">
-            <h5 class="text-lg font-semibold">Menu</h5>
+            <h5 class="text-lg font-semibold">{{ 'profile.menu' | t }}</h5>
             <button (click)="toggleSidebar()" class="text-gray-500 hover:text-blue-600 focus:outline-none">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                     xmlns="http://www.w3.org/2000/svg">
@@ -67,15 +67,32 @@
             <aside class="md:col-span-1" [ngClass]="{'hidden md:block': !isSidebarOpen, 'block': isSidebarOpen}">
                 <div class="bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 sticky top-24">
                     <div class="p-6 border-b border-gray-100 dark:border-gray-800 text-center">
-                        <img [src]="agent.avatar"
-                            class="h-24 w-24 rounded-full shadow-md mx-auto block mb-4 border-4 border-white dark:border-slate-900 object-cover"
-                            alt="" onerror="this.onerror=null;this.src='/assets/images/client/01.jpg';">
+                        <!-- The picture, and the way to change it. The control
+                             sits on the image itself rather than somewhere in
+                             settings, because that is where people look for it. -->
+                        <div class="avatar-wrap mx-auto mb-4">
+                            <img [src]="agent.avatar"
+                                class="h-24 w-24 rounded-full shadow-md block border-4 border-white dark:border-slate-900 object-cover"
+                                alt="" onerror="this.onerror=null;this.src='/assets/images/client/01.jpg';">
+
+                            <button type="button" class="avatar-edit" (click)="openPicture()"
+                                    [title]="'profile.changePicture' | t"
+                                    [attr.aria-label]="'profile.changePicture' | t">
+                                <i class="mdi mdi-camera"></i>
+                            </button>
+                        </div>
                         <h5 class="text-xl font-semibold mb-1">{{agent.name}}</h5>
                         <p class="text-slate-400 text-sm">{{agent.role}}</p>
                         <p class="text-slate-400 text-xs mt-1" *ngIf="agent.email">{{agent.email}}</p>
                         <p class="text-slate-400 text-xs" *ngIf="agent.phone">{{agent.phone}}</p>
-                        <p class="text-slate-400 text-xs mt-1" *ngIf="agent.name !== 'User'">Welcome back</p>
+                        <p class="text-slate-400 text-xs mt-1" *ngIf="agent.name !== 'User'">{{ 'profile.welcomeBack' | t }}</p>
                         <p class="text-blue-600 text-xs font-medium mt-1">{{agent.company.name}}</p>
+                        <!-- The branding above is the verified employer's, and
+                             saying only that would imply it is the only place
+                             this person trades. It is allowed not to be. -->
+                        <p class="text-slate-400 text-xs" *ngIf="employerName && worksElsewhereToo">
+                            and other agencies
+                        </p>
                         <p class="text-blue-600 text-sm font-semibold mt-2">{{agent.activeListings}} Active Listings</p>
                     </div>
 
@@ -84,42 +101,42 @@
                             <a routerLink="/user-profile/report"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-dashboard"></i></span> Dashboard
+                                <span class="me-2 text-[18px]"><i class="uil uil-dashboard"></i></span> {{ 'nav.dashboard' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/favourites"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-heart-alt"></i></span> Favourites
+                                <span class="me-2 text-[18px]"><i class="uil uil-heart-alt"></i></span> {{ 'profile.favourites' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/saved-searches"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-bookmark"></i></span> Saved Searches
+                                <span class="me-2 text-[18px]"><i class="uil uil-bookmark"></i></span> {{ 'profile.savedSearches' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/listings"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-estate"></i></span> Listings
+                                <span class="me-2 text-[18px]"><i class="uil uil-estate"></i></span> {{ 'profile.listings' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/renter-profile"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-user-check"></i></span> Renter Profile
+                                <span class="me-2 text-[18px]"><i class="uil uil-user-check"></i></span> {{ 'profile.renterProfile' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/applications"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-file-search-alt"></i></span> Applications
+                                <span class="me-2 text-[18px]"><i class="uil uil-file-search-alt"></i></span> {{ 'listing.applications' | t }}
                             </a>
                         </li>
                         <!-- Applications the user sent sit above; this is the
@@ -128,55 +145,101 @@
                             <a routerLink="/user-profile/applicants"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-users-alt"></i></span> Applicants
+                                <span class="me-2 text-[18px]"><i class="uil uil-users-alt"></i></span> {{ 'profile.applicants' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/inspections"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-calendar-alt"></i></span> Inspections
+                                <span class="me-2 text-[18px]"><i class="uil uil-calendar-alt"></i></span> {{ 'profile.inspections' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/inspection/schedule"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-schedule"></i></span> Inspection Schedule
+                                <span class="me-2 text-[18px]"><i class="uil uil-schedule"></i></span> {{ 'detail.inspectionSchedule' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/messages"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-message"></i></span> Messages
+                                <span class="me-2 text-[18px]"><i class="uil uil-message"></i></span> {{ 'nav.messages' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/notifications"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-bell"></i></span> Notifications
+                                <span class="me-2 text-[18px]"><i class="uil uil-bell"></i></span> {{ 'nav.notifications' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/orders"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-bill"></i></span> Order History
+                                <span class="me-2 text-[18px]"><i class="uil uil-bill"></i></span> {{ 'profile.orderHistory' | t }}
+                            </a>
+                        </li>
+                        <!-- The one thing on this menu that is a purchase, so it
+                             is set apart rather than sitting among the pages.
+                             Offered only to a private seller: staff of an agency
+                             have nothing to upgrade. -->
+                        <li class="navbar-item account-menu mb-2" *ngIf="canUpgradeToAgency">
+                            <a routerLink="/pricing"
+                                class="upgrade-link flex items-center py-2 px-4 rounded-md font-medium transition-all duration-300">
+                                <span class="me-2 text-[18px]"><i class="uil uil-arrow-up-right"></i></span>
+                                <span class="flex-1">
+                                    {{ hasUnfinishedAgencyPlan
+                                        ? ('agency.finishSetup' | t)
+                                        : ('agency.upgradeToAgent' | t) }}
+                                </span>
+                                <span class="upgrade-pill" *ngIf="!hasUnfinishedAgencyPlan">
+                                    {{ 'agency.upgradePill' | t }}
+                                </span>
+                            </a>
+                        </li>
+
+                        <!-- Only for someone who actually administers an agency.
+                             Shown with a lock so it reads as a door rather than
+                             a page that failed to load. -->
+                        <li class="navbar-item account-menu mb-2" *ngIf="canEnterAgency && !agencyNeedsPlan">
+                            <a href="/agent" target="_blank" rel="noopener"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
+                                <span class="me-2 text-[18px]"><i class="uil uil-shield-check"></i></span>
+                                {{ 'agent.title' | t }}
+                                <i class="mdi mdi-open-in-new ms-auto text-[14px] text-slate-400"
+                                   [title]="'agent.opensInNewTab' | t"></i>
+                            </a>
+                        </li>
+
+                        <!-- Same entry, for an agency that has not been paid
+                             for. Shown rather than hidden: the person's role
+                             entitles them to this console, and what is missing
+                             is a plan they can buy - so it points at the price
+                             list and says why. The API refuses the elevation
+                             regardless of what this menu does. -->
+                        <li class="navbar-item account-menu mb-2" *ngIf="canEnterAgency && agencyNeedsPlan">
+                            <a routerLink="/pricing"
+                                class="upgrade-link flex items-center py-2 px-4 rounded-md font-medium transition-all duration-300">
+                                <span class="me-2 text-[18px]"><i class="uil uil-shield-check"></i></span>
+                                <span class="flex-1">{{ 'agent.title' | t }}</span>
+                                <span class="upgrade-pill">{{ 'agency.planPill' | t }}</span>
                             </a>
                         </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/settings"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-setting"></i></span> Settings
+                                <span class="me-2 text-[18px]"><i class="uil uil-setting"></i></span> {{ 'profile.settings' | t }}
                             </a>
                         </li>
                         <li class="navbar-item account-menu">
                             <a routerLink="/auth/logout"
                                 class="navbar-link flex items-center py-2 px-4 rounded-md font-medium text-red-600 hover:text-white hover:bg-red-600 transition-all duration-300">
-                                <span class="me-2 text-[18px]"><i class="uil uil-sign-out-alt"></i></span> Logout
+                                <span class="me-2 text-[18px]"><i class="uil uil-sign-out-alt"></i></span> {{ 'nav.logout' | t }}
                             </a>
                         </li>
                     </ul>
@@ -198,3 +261,35 @@
 
 <!-- Footer -->
 <app-footer></app-footer>
+
+<!-- Changing the profile picture. Kept out of the sidebar markup so the dialog
+     is not nested inside a positioned, scrolling column. -->
+<div class="picture-backdrop" *ngIf="isPictureOpen" (click)="closePicture()">
+  <div class="picture-modal" (click)="$event.stopPropagation()">
+    <h5>{{ 'profile.changePicture' | t }}</h5>
+
+    <div class="picture-preview">
+      <img [src]="picturePreview || agent.avatar" alt=""
+           onerror="this.onerror=null;this.src='/assets/images/client/01.jpg';">
+    </div>
+
+    <label class="picture-pick">
+      <input type="file" accept="image/*" (change)="pickPicture($event)" hidden>
+      <i class="mdi mdi-image-outline"></i>
+      {{ picturePreview ? ('profile.choosePictureAgain' | t) : ('profile.choosePicture' | t) }}
+    </label>
+
+    <p class="picture-hint">{{ 'profile.pictureHint' | t }}</p>
+    <p class="picture-error" *ngIf="pictureError">{{ pictureError }}</p>
+
+    <div class="picture-actions">
+      <button type="button" class="btn-cancel" (click)="closePicture()" [disabled]="isSavingPicture">
+        {{ 'common.cancel' | t }}
+      </button>
+      <button type="button" class="btn-save" (click)="savePicture()"
+              [disabled]="!picturePreview || isSavingPicture">
+        {{ isSavingPicture ? ('common.saving' | t) : ('common.save' | t) }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -11,6 +11,7 @@ import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validator
 import { HttpClient } from '@angular/common/http';
 import { PropertyService } from '../property.service';
 import { ToastrService } from 'ngx-toastr';
+import { AdvertFeatureOption, AdvertFeatureService } from '../../advert/advert-feature.service';
 import { Subject, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
@@ -21,6 +22,9 @@ import interactionPlugin, { DateClickArg } from '@fullcalendar/interaction';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { ImageWatermarkService } from '../../../shared/common/services/image-watermark.service';
+import { AgencyBrandingService } from '../../../shared/services/agency-branding.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { I18nService } from '../../../shared/i18n/i18n.service';
 
 @Pipe({
   name: 'fileSize',
@@ -41,7 +45,7 @@ export class FileSizePipe implements PipeTransform {
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule],
+  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule, TranslatePipe],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })
@@ -55,13 +59,25 @@ export class AddPropertyComponent {
   editingAdvertId: number | null = null;
   isEditLoading = false;
 
-  advertTypes = [
+  /**
+   * The wizard cards come from reference data rather than a list here.
+   *
+   * These are AdvertType and PropertyType enum members, already mirrored into
+   * the lookup table and translated into every language. A second copy in this
+   * file would have to be kept in step by hand - and was not: the labels here
+   * stayed English while the same options read Sinhala everywhere else on the
+   * site.
+   *
+   * The hard-coded fallbacks below are only for the first paint on a cold load,
+   * before the bundle has arrived. They are never shown once it has.
+   */
+  private readonly advertTypeFallback = [
     { label: 'Rental', value: 1 },
     { label: 'Sell Auction', value: 2 },
     { label: 'Sell Private', value: 3 }
   ];
 
-  propertyTypes = [
+  private readonly propertyTypeFallback = [
     { label: 'None', value: 0 },
     { label: 'House', value: 1 },
     { label: 'Apartment', value: 2 },
@@ -75,6 +91,30 @@ export class AddPropertyComponent {
     { label: 'Room', value: 10 },
     { label: 'Studio Apartment', value: 11 }
   ];
+
+  get advertTypes(): { label: string; value: number }[] {
+    return this.fromReference('AdvertType', this.advertTypeFallback);
+  }
+
+  get propertyTypes(): { label: string; value: number }[] {
+    return this.fromReference('PropertyType', this.propertyTypeFallback);
+  }
+
+  /**
+   * One lookup group as {label, value}. Rows with no numeric value cannot be
+   * posted back, so they are dropped rather than rendered as a dead card.
+   */
+  private fromReference(group: string, fallback: { label: string; value: number }[]) {
+    const items = this.i18n.list(group);
+
+    if (!items.length) {
+      return fallback;
+    }
+
+    return items
+      .filter((item) => item.value !== null && item.value !== undefined)
+      .map((item) => ({ label: item.label, value: item.value as number }));
+  }
 
   rentalDurationOptions = [
     { label: '6 months', value: '0.5' },
@@ -150,6 +190,16 @@ export class AddPropertyComponent {
   addressLoading = false;
   searchAddressInput$ = new Subject<string>();
   imagesBase64: Array<{ file: string, id: number, description?: string, title?: string, preview?: string, originalFile?: File }> = [];
+
+  /**
+   * Photos already on the advert being edited.
+   *
+   * Separate from imagesBase64, which holds files picked in this session and
+   * encoded for upload. These are already in storage and have no base64 to
+   * carry around; mixing the two would mean re-uploading every existing photo
+   * on every edit.
+   */
+  existingImages: Array<{ url: string; title?: string }> = [];
   addAddressManually: boolean = false;
   selectedAddress: any = null;
   selectedCityId: number | null = null;
@@ -202,15 +252,23 @@ export class AddPropertyComponent {
     private propertyService: PropertyService,
     private advertService: AdvertService,
     private toastr: ToastrService,
+    private advertFeatures: AdvertFeatureService,
     private http: HttpClient,
     private masterLocationService: MasterLocationService,
+    private i18n: I18nService,
     private router: Router,
     private route: ActivatedRoute,
     private sanitizer: DomSanitizer,
-    private imageWatermarkService: ImageWatermarkService
+    private imageWatermarkService: ImageWatermarkService,
+    private agencyBranding: AgencyBrandingService
   ) { }
 
   ngOnInit(): void {
+    // Fetched up front rather than when the first photograph is picked: the
+    // agency's mark has to be ready before anything is stamped, and waiting on
+    // a request mid-upload would either stall it or let one photo through bare.
+    this.agencyBranding.load().subscribe();
+
     this.propertyForm = this.fb.group({
       advertType: [0, [Validators.required, Validators.min(1)]],
       title: ['', Validators.required],
@@ -441,13 +499,28 @@ export class AddPropertyComponent {
     this.advertService.getAdvertById(String(advertId)).subscribe({
       next: (res: any) => {
         this.isEditLoading = false;
-        const advert = res?.responseBody?.content || {};
+        const advert = res?.responseBody?.content;
+
+        // The API answers 200 with a null body for an advert that does not
+        // exist, so "not found" used to fall through to patching every field
+        // with an empty default - an empty form, and no hint why.
+        if (!advert || !advert.id) {
+          this.isEditMode = false;
+          this.editingAdvertId = null;
+          this.toastr.error(
+            `Advert ${advertId} could not be found. It may have been removed.`);
+          return;
+        }
+
         const property = advert?.property || advert;
         const address = property?.address || {};
 
         const advertType = this.parseAdvertTypeValue(advert?.advertType ?? property?.advertType);
         const propertyType = this.parsePropertyTypeValue(property?.propertyType ?? advert?.propertyType);
-        const minRentalDurationValue = this.toNullableFloat(advert?.minRentalDuration ?? property?.minRentalDuration);
+        // The advert calls this MinimumRentalPeriod on the way out and
+        // minRentalDuration on the way in, so both are read.
+        const minRentalDurationValue = this.toNullableFloat(
+          advert?.minimumRentalPeriod ?? advert?.minRentalDuration ?? property?.minRentalDuration);
 
         let minRentalDurationOption = '';
         let minRentalDurationCustom: number | null = null;
@@ -467,17 +540,17 @@ export class AddPropertyComponent {
           title: advert?.title ?? property?.title ?? '',
           description: advert?.description ?? property?.description ?? '',
           featuredVideoUrl: advert?.featuredVideoUrl ?? advert?.FeaturedVideoUrl ?? property?.featuredVideoUrl ?? property?.FeaturedVideoUrl ?? '',
-          lat: advert?.lat ?? property?.lat ?? '51.3896',
-          long: advert?.long ?? property?.long ?? '0.4527',
+          lat: address?.lat ?? advert?.lat ?? '51.3896',
+          long: address?.long ?? advert?.long ?? '0.4527',
           unitNo: advert?.unitNo ?? address?.unit ?? address?.unitNo ?? '',
           street: advert?.street ?? address?.street ?? '',
           city: advert?.city ?? address?.city ?? address?.cityName ?? '',
           stateOrProvince: advert?.stateOrProvince ?? address?.stateOrProvince ?? '',
           postalCode: advert?.postalCode ?? address?.postalCode ?? '',
-          phone: advert?.phone ?? property?.phone ?? '',
-          minimumValue: advert?.minimumValue ?? property?.minimumValue ?? '',
-          maximumValue: advert?.maximumValue ?? property?.maximumValue ?? '',
-          price: advert?.price ?? property?.price ?? '',
+          phone: address?.phone ?? advert?.phone ?? '',
+          minimumValue: advert?.minimumPrice ?? advert?.minimumValue ?? '',
+          maximumValue: advert?.maximumPrice ?? advert?.maximumValue ?? '',
+          price: property?.value ?? advert?.price ?? '',
           corporateFees: advert?.corporateFees ?? property?.corporateFees ?? '',
           minRentalDuration: minRentalDurationValue,
           minRentalDurationOption,
@@ -514,6 +587,8 @@ export class AddPropertyComponent {
           addAddressManually: true,
         }, { emitEvent: true });
 
+        this.existingImages = this.readExistingImages(advert);
+
         this.currentStep = 3;
         this.isPhotoStep = false;
         this.submitted = false;
@@ -524,6 +599,32 @@ export class AddPropertyComponent {
         this.toastr.error('Failed to load advert for editing.');
       }
     });
+  }
+
+  /**
+   * The photos already on an advert, from whichever shape the API used.
+   *
+   * Files come back with an absolute path; the cover is a published URL. Both
+   * are taken, deduplicated, so an advert with one photo does not show it
+   * twice.
+   */
+  private readExistingImages(advert: any): Array<{ url: string; title?: string }> {
+    const files = Array.isArray(advert?.files) ? advert.files : [];
+
+    const fromFiles = files
+      .map((file: any) => ({
+        url: String(file?.absolutePath ?? file?.url ?? '').trim(),
+        title: file?.title ?? undefined
+      }))
+      .filter((image: { url: string }) => image.url.length > 0);
+
+    const cover = String(advert?.coverImage ?? '').trim();
+
+    if (cover.length > 0 && !fromFiles.some((image: { url: string }) => image.url === cover)) {
+      fromFiles.unshift({ url: cover, title: undefined });
+    }
+
+    return fromFiles;
   }
 
   private parseAdvertTypeValue(value: any): number {
@@ -650,7 +751,11 @@ export class AddPropertyComponent {
 
   private async convertFileToBase64(file: File): Promise<void> {
     try {
-      const watermarkedDataUrl = await this.imageWatermarkService.toWatermarkedDataUrl(file);
+      // The agency's own mark when it has one; the Sewili wordmark otherwise.
+      const watermarkedDataUrl = await this.imageWatermarkService.toWatermarkedDataUrl(
+        file,
+        this.agencyBranding.watermark()
+      );
       const base64String = String(watermarkedDataUrl.split(',')[1] || '').trim();
 
       if (base64String === '') {
@@ -898,6 +1003,7 @@ export class AddPropertyComponent {
           hasElevator: false,
         });
         this.imagesBase64 = [];
+        this.existingImages = [];
         this.selectedAddress = null;
         this.selectedCityId = null;
         this.submitted = false;
@@ -923,6 +1029,12 @@ export class AddPropertyComponent {
           };
           this.inspectionStatusMessage = '';
           this.inspectionStatusError = '';
+
+          // Promotion first, scheduling after. Somebody deciding whether to pay
+          // to promote a listing wants to do it while the listing is fresh in
+          // mind, not after they have been through a calendar - and it is
+          // optional either way.
+          this.loadFeatureOptions();
           this.currentStep = 4;
           this.isPhotoStep = false;
           if (typeof window !== 'undefined') {
@@ -1574,6 +1686,60 @@ export class AddPropertyComponent {
 
   private toNullableFloat(value: unknown): number | null {
     return this.toNullableNumber(value);
+  }
+
+  // ---------- promotion (step 4) ----------
+
+  /**
+   * What the seller can buy for this advert.
+   *
+   * Loaded once the advert exists, because until then there is nothing to
+   * promote. Empty when the price list could not be read, and the step then
+   * offers only to carry on - a pricing panel that failed to load must not
+   * block somebody finishing their listing.
+   */
+  featureOptions: AdvertFeatureOption[] = [];
+  isLoadingFeatures = false;
+  selectedFeatureCode: string | null = null;
+
+  private loadFeatureOptions(): void {
+    this.isLoadingFeatures = true;
+
+    this.advertFeatures.getOptions().subscribe((options) => {
+      this.isLoadingFeatures = false;
+      this.featureOptions = options;
+    });
+  }
+
+  /** Tapping the chosen card again clears it, so the choice can be undone. */
+  chooseFeature(option: AdvertFeatureOption): void {
+    this.selectedFeatureCode =
+      this.selectedFeatureCode === option.productCode ? null : option.productCode;
+  }
+
+  get selectedFeature(): AdvertFeatureOption | null {
+    return this.featureOptions.find((o) => o.productCode === this.selectedFeatureCode) ?? null;
+  }
+
+  /**
+   * On to scheduling, with or without a promotion.
+   *
+   * Nothing is granted here. A promotion starts when its payment lands, so
+   * choosing one and moving on leaves the advert exactly as it was - which is
+   * why the button says what it does rather than implying the listing is now
+   * promoted.
+   */
+  continueFromFeatures(): void {
+    this.currentStep = 5;
+
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  skipFeatures(): void {
+    this.selectedFeatureCode = null;
+    this.continueFromFeatures();
   }
 
   private extractCreatedAdvertId(response: any): number | string | null {

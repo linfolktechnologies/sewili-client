@@ -14,6 +14,7 @@ import {
 } from '../advert.service';
 import { AuthLoginService } from '../../auth/auth.service';
 import { DialogService } from '../../../shared/services/dialog.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface InspectionApplicant {
   id: number | null;
@@ -37,7 +38,7 @@ interface ScheduledInspectionItem {
 @Component({
   selector: 'app-advert-schedule-inspections',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FullCalendarModule, RouterLink, NavbarFullComponent],
+  imports: [CommonModule, ReactiveFormsModule, FullCalendarModule, RouterLink, NavbarFullComponent, TranslatePipe],
   templateUrl: './advert-schedule-inspections.component.html',
   styleUrl: './advert-schedule-inspections.component.scss'
 })

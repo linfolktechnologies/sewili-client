@@ -4,6 +4,7 @@ import { tns } from 'tiny-slider/src/tiny-slider';
 
 import PropertyData from '../../data/property.json'
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 interface Property {
   id:number
   image:string
@@ -19,8 +20,7 @@ interface Property {
   standalone: true,
   imports: [
     RouterLink,
-    CommonModule
-  ],
+    CommonModule, TranslatePipe],
   templateUrl: './properties-two.component.html',
   styleUrl: './properties-two.component.scss'
 })

@@ -1,20 +1,20 @@
 <div class="space-y-6">
   <div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
-    <h5 class="text-xl font-semibold">My Inspections</h5>
+    <h5 class="text-xl font-semibold">{{ 'inspections.title' | t }}</h5>
     <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">
-      Inspection visits you have scheduled and inspections you are hosting as an advert owner.
+      {{ 'inspections.subtitle' | t }}
     </p>
   </div>
 
   <section class="panel p-6">
     <div class="panel-head">
-      <h6>Inspection Schedule</h6>
+      <h6>{{ 'detail.inspectionSchedule' | t }}</h6>
       <span>Visits &amp; hosted inspections</span>
     </div>
 
     <div *ngIf="isLoading" class="inspection-state mt-5">
       <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      <p>Loading inspections...</p>
+      <p>{{ 'common.loading' | t }}</p>
     </div>
 
     <div *ngIf="!isLoading && loadError" class="inspection-state error mt-5">
@@ -24,7 +24,7 @@
 
     <div *ngIf="!isLoading && !loadError && inspections.length === 0" class="inspection-state mt-5">
       <i class="mdi mdi-calendar-remove-outline text-3xl text-slate-400"></i>
-      <p>No inspections found yet.</p>
+      <p>{{ 'inspections.empty' | t }}</p>
     </div>
 
     <div *ngIf="!isLoading && !loadError && inspections.length > 0" class="inspections-grid mt-5">
@@ -42,7 +42,7 @@
           </div>
 
           <p *ngIf="item.isCreatedByUser" class="creator-label mt-1">
-            <i class="uil uil-user-check me-1"></i>You created this inspection
+            <i class="uil uil-user-check me-1"></i>{{ 'inspections.youCreated' | t }}
           </p>
 
           <p *ngIf="!item.isCreatedByUser" class="inspection-location mt-1">
@@ -59,7 +59,7 @@
               [routerLink]="['/advert', 'details', item.advertId]"
               class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full"
             >
-              View Advert
+              {{ 'inspections.viewAdvert' | t }}
             </a>
 
             <a
@@ -69,7 +69,7 @@
               rel="noopener noreferrer"
               class="btn border border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-md w-full"
             >
-              Directions
+              {{ 'inspections.directions' | t }}
             </a>
 
             <button

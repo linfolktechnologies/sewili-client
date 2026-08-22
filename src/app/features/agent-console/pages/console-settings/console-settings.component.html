@@ -1,0 +1,150 @@
+<div class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</div>
+
+<p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
+<p class="notice-error" *ngIf="uploadError">{{ uploadError }}</p>
+<p class="notice-ok" *ngIf="notice">{{ notice }}</p>
+
+<ng-container *ngIf="!isLoading && profile">
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>{{ 'agent.basicInfo' | t }}</h2>
+        <p>{{ 'agent.basicInfoHint' | t }}</p>
+      </div>
+      <span class="pill" [ngClass]="profile.domainVerified ? 'ok' : 'warn'">
+        {{ profile.domainVerified ? ('agent.verified' | t) : ('agent.unverifiedShort' | t) }}
+      </span>
+    </div>
+
+    <div class="form-grid">
+      <label class="field">
+        {{ 'agent.agencyName' | t }}
+        <input type="text" name="name" [(ngModel)]="profile.name" />
+      </label>
+
+      <label class="field">
+        {{ 'agent.tagline' | t }}
+        <input type="text" name="title" [(ngModel)]="profile.title" />
+      </label>
+
+      <!-- Verification is a platform decision, so the domain is shown but not
+           editable here: changing it would silently invalidate the check. -->
+      <label class="field">
+        {{ 'agent.domain' | t }}
+        <input type="text" name="domainName" [ngModel]="profile.domainName" disabled />
+      </label>
+
+      <label class="field">
+        {{ 'agent.brandColour' | t }}
+        <input type="text" name="colorCode" [(ngModel)]="profile.colorCode" placeholder="#103e7b" />
+      </label>
+    </div>
+
+    <label class="field">
+      {{ 'agent.about' | t }}
+      <textarea name="description" [(ngModel)]="profile.description"
+                [placeholder]="'agent.aboutHint' | t"></textarea>
+    </label>
+  </section>
+
+  <section class="card mt-4">
+    <div class="card-head">
+      <div>
+        <h2>{{ 'agent.branding' | t }}</h2>
+        <p>{{ 'agent.brandingHint' | t }}</p>
+      </div>
+    </div>
+
+    <div class="image-grid">
+
+      <!-- Each slot says where its image ends up, because "logo" and
+           "watermark" are indistinguishable until you know what each is for. -->
+      <div class="image-slot">
+        <h3>{{ 'agent.profileImage' | t }}</h3>
+        <p>{{ 'agent.profileImageHint' | t }}</p>
+
+        <div class="image-preview">
+          <img *ngIf="imageOf('profile')" [src]="imageOf('profile')" alt="" />
+          <span *ngIf="!imageOf('profile')">{{ 'agent.noImage' | t }}</span>
+        </div>
+
+        <div class="image-actions">
+          <label class="btn-outline small file-btn">
+            {{ uploading === 'profile' ? ('agent.uploading' | t) : ('agent.chooseImage' | t) }}
+            <input type="file" accept="image/*" (change)="choose('profile', $event)"
+                   [disabled]="uploading !== ''" />
+          </label>
+          <button type="button" class="btn-outline small danger" *ngIf="imageOf('profile')"
+                  (click)="clear('profile')">{{ 'common.remove' | t }}</button>
+        </div>
+      </div>
+
+      <div class="image-slot">
+        <h3>{{ 'agent.coverImage' | t }}</h3>
+        <p>{{ 'agent.coverImageHint' | t }}</p>
+
+        <div class="image-preview">
+          <img *ngIf="imageOf('cover')" [src]="imageOf('cover')" alt="" />
+          <span *ngIf="!imageOf('cover')">{{ 'agent.noImage' | t }}</span>
+        </div>
+
+        <div class="image-actions">
+          <label class="btn-outline small file-btn">
+            {{ uploading === 'cover' ? ('agent.uploading' | t) : ('agent.chooseImage' | t) }}
+            <input type="file" accept="image/*" (change)="choose('cover', $event)"
+                   [disabled]="uploading !== ''" />
+          </label>
+          <button type="button" class="btn-outline small danger" *ngIf="imageOf('cover')"
+                  (click)="clear('cover')">{{ 'common.remove' | t }}</button>
+        </div>
+      </div>
+
+      <div class="image-slot">
+        <h3>{{ 'agent.logoImage' | t }}</h3>
+        <p>{{ 'agent.logoImageHint' | t }}</p>
+
+        <div class="image-preview">
+          <img *ngIf="imageOf('logo')" [src]="imageOf('logo')" alt="" />
+          <span *ngIf="!imageOf('logo')">{{ 'agent.noImage' | t }}</span>
+        </div>
+
+        <div class="image-actions">
+          <label class="btn-outline small file-btn">
+            {{ uploading === 'logo' ? ('agent.uploading' | t) : ('agent.chooseImage' | t) }}
+            <input type="file" accept="image/*" (change)="choose('logo', $event)"
+                   [disabled]="uploading !== ''" />
+          </label>
+          <button type="button" class="btn-outline small danger" *ngIf="imageOf('logo')"
+                  (click)="clear('logo')">{{ 'common.remove' | t }}</button>
+        </div>
+      </div>
+
+      <div class="image-slot">
+        <h3>{{ 'agent.watermarkImage' | t }}</h3>
+        <p>{{ 'agent.watermarkImageHint' | t }}</p>
+
+        <div class="image-preview">
+          <img *ngIf="imageOf('watermark')" [src]="imageOf('watermark')" alt="" />
+          <span *ngIf="!imageOf('watermark')">{{ 'agent.noImage' | t }}</span>
+        </div>
+
+        <div class="image-actions">
+          <label class="btn-outline small file-btn">
+            {{ uploading === 'watermark' ? ('agent.uploading' | t) : ('agent.chooseImage' | t) }}
+            <input type="file" accept="image/*" (change)="choose('watermark', $event)"
+                   [disabled]="uploading !== ''" />
+          </label>
+          <button type="button" class="btn-outline small danger" *ngIf="imageOf('watermark')"
+                  (click)="clear('watermark')">{{ 'common.remove' | t }}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sticky-save">
+    <button type="button" class="btn-primary" [disabled]="isSaving" (click)="save()">
+      {{ isSaving ? ('common.saving' | t) : ('common.save' | t) }}
+    </button>
+  </div>
+</ng-container>

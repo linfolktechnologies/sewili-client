@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import * as feather from 'feather-icons';
 import { UserService } from '../../../features/user-profile/user.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-auth-re-password',
@@ -12,8 +13,7 @@ import { UserService } from '../../../features/user-profile/user.service';
   imports: [
     RouterLink,
     CommonModule,
-    ReactiveFormsModule
-  ],
+    ReactiveFormsModule, TranslatePipe],
   templateUrl: './auth-re-password.component.html',
   styleUrl: './auth-re-password.component.scss'
 })

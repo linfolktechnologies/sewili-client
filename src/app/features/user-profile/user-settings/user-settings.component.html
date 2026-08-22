@@ -1,7 +1,7 @@
 <div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
 	<div class="mb-6">
-		<h5 class="text-xl font-semibold">User Settings</h5>
-		<p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Customize your language, dimensions, visual theme, and privacy defaults.</p>
+		<h5 class="text-xl font-semibold">{{ 'settings.title' | t }}</h5>
+		<p class="text-slate-500 dark:text-slate-400 text-sm mt-1">{{ 'settings.subtitle' | t }}</p>
 	</div>
 
 	<form class="space-y-6" (ngSubmit)="saveSettings()">
@@ -9,15 +9,19 @@
 			<div class="setting-head">
 				<i class="mdi mdi-translate text-blue-600"></i>
 				<div>
-					<h6>Language Settings</h6>
-					<p>Select the language of the site interface.</p>
+					<h6>{{ 'settings.language' | t }}</h6>
+					<p>{{ 'settings.languageHint' | t }}</p>
 				</div>
 			</div>
 
 			<div class="mt-4">
-				<label class="font-medium text-sm">Interface Language</label>
+				<label class="font-medium text-sm">{{ 'settings.language' | t }}</label>
 				<select [(ngModel)]="settings.language" name="language" class="form-input mt-2">
-					<option *ngFor="let item of languageOptions" [value]="item.value">{{ item.label }}</option>
+					<!-- Native name first: the point of this dropdown is to be
+					     usable by someone who cannot read the current language. -->
+					<option *ngFor="let item of languageOptions" [value]="item.code">
+						{{ item.nativeName }} &mdash; {{ item.englishName }}
+					</option>
 				</select>
 			</div>
 		</section>
@@ -85,10 +89,13 @@
 			</div>
 		</section>
 
+		<p *ngIf="saveNotice" class="save-notice ok">{{ saveNotice }}</p>
+		<p *ngIf="saveError" class="save-notice error">{{ saveError }}</p>
+
 		<div class="flex justify-end">
 			<button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-8" [disabled]="isSaving">
 				<i class="mdi mdi-content-save-outline me-1"></i>
-				{{ isSaving ? 'Saving...' : 'Save Preferences' }}
+				{{ isSaving ? ('settings.saving' | t) : ('settings.save' | t) }}
 			</button>
 		</div>
 	</form>

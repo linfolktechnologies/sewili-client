@@ -12,11 +12,12 @@ import {
   InspectionUserActionDto,
   UpdateInspectionAttendanceDto
 } from '../inspection.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-inspection-details',
   standalone: true,
-  imports: [CommonModule, RouterLink, NavbarFullComponent],
+  imports: [CommonModule, RouterLink, NavbarFullComponent, TranslatePipe],
   templateUrl: './inspection-details.component.html',
   styleUrl: './inspection-details.component.scss'
 })

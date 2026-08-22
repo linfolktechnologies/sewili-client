@@ -1,0 +1,111 @@
+.lang-switcher {
+  position: relative;
+  display: inline-block;
+}
+
+.lang-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 36px;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  border: 0;
+  background: #fff;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  cursor: pointer;
+
+  &:hover {
+    color: #1c7ed6;
+  }
+
+  i {
+    font-size: 1rem;
+  }
+}
+
+.lang-caret {
+  font-size: 0.9rem !important;
+  transition: transform 0.2s ease;
+
+  &.open {
+    transform: rotate(180deg);
+  }
+}
+
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 60;
+  min-width: 190px;
+  padding: 0.35rem;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+
+.lang-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+
+  &.active {
+    background: #e0f2fe;
+  }
+}
+
+.lang-native {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #1f2937;
+
+  // Sinhala and Tamil glyphs sit taller than Latin ones; without room the
+  // descenders of one row touch the next.
+  line-height: 1.7;
+}
+
+.lang-english {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.lang-tick {
+  margin-left: auto;
+  color: #1c7ed6;
+  align-self: center;
+}
+
+:host-context(.dark) {
+  .lang-trigger {
+    background: #0f172a;
+    color: #cbd5e1;
+  }
+
+  .lang-menu {
+    background: #0f172a;
+    border-color: #1e293b;
+  }
+
+  .lang-option {
+    &:hover { background: #1e293b; }
+    &.active { background: #1e3a5f; }
+  }
+
+  .lang-native { color: #e2e8f0; }
+}

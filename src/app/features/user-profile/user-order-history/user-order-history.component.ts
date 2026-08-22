@@ -2,6 +2,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OrderDto, OrderItemDto, OrderStatusCode, PaymentService, ProductTypeCode } from '../../../shared/services/payment.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface OrderHistoryItem {
   id: number;
@@ -18,7 +19,7 @@ interface OrderHistoryItem {
 @Component({
   selector: 'app-user-order-history',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslatePipe],
   templateUrl: './user-order-history.component.html',
   styleUrl: './user-order-history.component.scss',
   providers: [DatePipe]

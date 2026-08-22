@@ -5,7 +5,7 @@
     <div class="absolute inset-0 bg-slate-900/80"></div>
     <div class="container relative">
         <div class="grid grid-cols-1 text-center mt-10">
-            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">Search Properties
+            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">{{ 'search.searchProperties' | t }}
             </h3>
         </div>
     </div>
@@ -27,7 +27,7 @@
                     <form (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
                             <div>
-                                <label for="searchname" class="font-medium">Search Properties</label>
+                                <label for="searchname" class="font-medium">{{ 'search.searchProperties' | t }}</label>
                                 <div class="relative mt-2">
                                     <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
                                     <input name="search" id="searchname" type="text"
@@ -49,7 +49,7 @@
                             </div>
 
                             <div>
-                                <label class="font-medium">Location</label>
+                                <label class="font-medium">{{ 'search.location' | t }}</label>
                                 <select
                                     class="form-select form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
                                     <option value="NY">New York</option>
@@ -112,7 +112,7 @@
                                     </li>
 
                                     <li>
-                                        <span class="text-slate-400">Rating</span>
+                                        <span class="text-slate-400">{{ 'agency.rating' | t }}</span>
                                         <ul class="text-lg font-medium text-amber-400 list-none">
                                             <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>
                                             <li class="inline mx-0.5"><i class="mdi mdi-star"></i></li>

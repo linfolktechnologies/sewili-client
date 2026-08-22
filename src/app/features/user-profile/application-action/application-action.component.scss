@@ -243,3 +243,19 @@
   .locked-note { background: #1e293b; border-color: #334155; color: #cbd5e1; }
   .field select, .field textarea { background: #0f172a; border-color: #334155; color: #e2e8f0; }
 }
+
+
+.doc-section {
+  margin-top: 0.8rem;
+
+  &:first-of-type { margin-top: 0.4rem; }
+}
+
+.doc-section-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  margin: 0 0 0.15rem;
+}
+
+:host-context(.dark) .doc-section-title { color: #cbd5e1; }

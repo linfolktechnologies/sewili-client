@@ -5,6 +5,7 @@ import PropertyData from '../../../data/property.json'
 import { RouterLink } from '@angular/router';
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 interface Property {
   id: number
   image: string
@@ -21,8 +22,7 @@ interface Property {
     CommonModule,
     NavbarFullComponent,
     RouterLink,
-    FooterComponent
-  ],
+    FooterComponent, TranslatePipe],
   templateUrl: './agent-profile.component.html',
   styleUrl: './agent-profile.component.scss'
 })

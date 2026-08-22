@@ -3,6 +3,7 @@ import { Component, Input } from '@angular/core';
 
 import PropertyData from '../../data/property.json'
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 interface Property {
   id:number
   image:string
@@ -18,8 +19,7 @@ interface Property {
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink
-  ],
+    RouterLink, TranslatePipe],
   templateUrl: './properties.component.html',
   styleUrl: './properties.component.scss'
 })

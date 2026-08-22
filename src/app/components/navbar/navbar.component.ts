@@ -3,14 +3,14 @@ import { AfterViewInit, Component, Input, OnDestroy, OnInit  } from '@angular/co
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
 import { AuthLoginService } from '../../features/auth/auth.service';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
   imports: [
     RouterLink, 
-    CommonModule
-  ],
+    CommonModule, TranslatePipe],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss'
 })

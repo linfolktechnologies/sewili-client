@@ -10,7 +10,6 @@ import { ListMapComponent } from './pages/listing/list-view/list-map/list-map.co
 import { PropertyDetailComponent } from './pages/listing/property-detail/property-detail/property-detail.component';
 import { AboutusComponent } from './pages/aboutus/aboutus.component';
 import { FeaturesComponent } from './pages/features/features.component';
-import { PricingComponent } from './pages/pricing/pricing.component';
 import { FaqsComponent } from './pages/faqs/faqs.component';
 import { AuthLoginComponent } from './pages/auth/auth-login/auth-login.component';
 import { AuthSignupComponent } from './pages/auth/auth-signup/auth-signup.component';
@@ -74,7 +73,6 @@ export const routes: Routes = [
     {'path':'property-detail-two', component:PropertyDetailTwoComponent},
     {'path':'aboutus', component:AboutusComponent},
     {'path':'features', component:FeaturesComponent},
-    {'path':'pricing', component:PricingComponent},
     {'path':'faqs', component:FaqsComponent},
     {'path':'auth-login', component:AuthLoginComponent},
     {'path':'auth-signup', component:AuthSignupComponent, canDeactivate: [socialAgentOnboardingCanDeactivate]},
@@ -92,6 +90,27 @@ export const routes: Routes = [
     {'path':'unauthorized', component:UnauthorizedComponent},
     {'path':'404', component:ErrorComponent},
     {'path':'contact', component:ContactComponent},
+    // Buying an agency, and describing the one you bought. Public rather than
+    // guarded: the pricing page is a sales page, and the setup page redirects
+    // anybody without a paid plan back to it.
+    //
+    // This was declared twice. The theme's own pricing page - three invented
+    // tiers at $19, $39 and $99, with Get Started buttons wired to
+    // [routerLink]="[]", which navigates to the page you are already on - was
+    // registered first and won every match, so /pricing showed prices Sewili
+    // does not charge and buttons that could not do anything. The real one was
+    // unreachable. That route and its import are gone; the component file is
+    // still there, unused.
+    {
+      path: 'pricing',
+      loadComponent: () =>
+        import('./features/agency-plan/pricing.component').then((m) => m.PricingComponent)
+    },
+    {
+      path: 'agency/setup',
+      loadComponent: () =>
+        import('./features/agency-plan/agency-setup.component').then((m) => m.AgencySetupComponent)
+    },
     {'path':'agents', component:AgentsComponent},
     {'path':'agent-profile', component:AgentProfileComponent},
     {'path':'agencies', component:AgenciesComponent},
@@ -120,6 +139,15 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/user-profile/user-profile.routes').then(
             (m) => m.USER_PROFILE_ROUTES
+          ),
+      },
+      // Its own tab, its own shell. Not nested under user-profile: the console
+      // replaces the page rather than sitting inside the profile layout.
+      {
+        path: 'agent',
+        loadChildren: () =>
+          import('./features/agent-console/agent-console.routes').then(
+            (m) => m.AGENT_CONSOLE_ROUTES
           ),
       },
       {

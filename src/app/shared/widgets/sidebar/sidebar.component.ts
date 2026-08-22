@@ -11,11 +11,12 @@ import SimpleBar from 'simplebar';
 import * as feather from 'feather-icons';
 import { SHARED_IMPORTS } from '../../imports/shared-standalone-imports';
 import { TopbarComponent } from '../topbar/topbar.component';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, ...SHARED_IMPORTS],
+  imports: [CommonModule, RouterLink, ...SHARED_IMPORTS, TranslatePipe],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
 })

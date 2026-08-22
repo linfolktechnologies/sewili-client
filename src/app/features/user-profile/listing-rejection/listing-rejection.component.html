@@ -1,13 +1,13 @@
 <div class="bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 p-6 md:p-8">
   <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
-      <h5 class="text-xl md:text-2xl font-semibold">Listing Rejection Summary</h5>
-      <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">Review moderator notes and resubmit your listing after corrections.</p>
+      <h5 class="text-xl md:text-2xl font-semibold">{{ 'rejection.title' | t }}</h5>
+      <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">{{ 'rejection.subtitle' | t }}</p>
     </div>
 
     <a [routerLink]="['/user-profile', 'listings']" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md">
       <i class="mdi mdi-arrow-left me-1"></i>
-      Back to Listings
+      {{ 'rejection.backToListings' | t }}
     </a>
   </div>
 
@@ -25,16 +25,16 @@
         <h6 class="text-lg font-semibold">{{ data.listing.title }}</h6>
 
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          <i class="uil uil-map-marker me-1"></i>{{ data.listing.address }}
+          <i class="uil uil-map-marker me-1"></i>{{ data.listing.address | placeLine }}
         </p>
 
         <div class="meta-grid mt-4">
           <div class="meta-item">
-            <span>Submitted Category</span>
+            <span>{{ 'rejection.submittedCategory' | t }}</span>
             <strong>{{ data.listing.category }}</strong>
           </div>
           <div class="meta-item">
-            <span>Advert Type</span>
+            <span>{{ 'wizard.stepAdvertType' | t }}</span>
             <strong>{{ data.listing.advertType }}</strong>
           </div>
           <div class="meta-item">
@@ -46,17 +46,17 @@
             <strong>{{ data.listing.area }}</strong>
           </div>
           <div class="meta-item">
-            <span>Submitted On</span>
+            <span>{{ 'rejection.submittedOn' | t }}</span>
             <strong>{{ data.listing.submittedOn }}</strong>
           </div>
           <div class="meta-item">
-            <span>Reviewed On</span>
+            <span>{{ 'rejection.reviewedOn' | t }}</span>
             <strong>{{ data.moderator.reviewedOn }}</strong>
           </div>
         </div>
 
         <div class="description-box mt-4">
-          <p class="label">Your submitted description</p>
+          <p class="label">{{ 'rejection.yourDescription' | t }}</p>
           <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 mb-0">{{ data.listing.description }}</p>
         </div>
 
@@ -67,7 +67,7 @@
             class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full"
           >
             <i class="mdi mdi-pencil-outline me-1"></i>
-            Edit Property
+            {{ 'rejection.editProperty' | t }}
           </a>
         </div>
       </div>
@@ -76,8 +76,8 @@
     <section class="reasons-card">
       <div class="reasons-header">
         <div>
-          <h6 class="text-lg font-semibold">Moderator Rejection Reasons</h6>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Actionable notes to correct and resubmit.</p>
+          <h6 class="text-lg font-semibold">{{ 'rejection.reasons' | t }}</h6>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ 'rejection.reasonsHint' | t }}</p>
         </div>
         <span class="moderator-chip">
           <i class="mdi mdi-shield-alert-outline"></i>
@@ -92,7 +92,7 @@
             <h6>{{ reason.title }}</h6>
             <p>{{ reason.detail }}</p>
             <div class="suggestion-box">
-              <span class="suggestion-label">Suggestion</span>
+              <span class="suggestion-label">{{ 'rejection.suggestion' | t }}</span>
               <p>{{ reason.suggestion }}</p>
             </div>
           </div>
@@ -102,8 +102,8 @@
       <div class="resubmit-hint mt-6">
         <i class="mdi mdi-lightbulb-on-outline"></i>
         <div>
-          <p class="font-semibold mb-1">Next Step</p>
-          <p class="text-sm mb-0">Update the listing with these suggestions, then submit again from your Listings dashboard.</p>
+          <p class="font-semibold mb-1">{{ 'rejection.nextStep' | t }}</p>
+          <p class="text-sm mb-0">{{ 'rejection.nextStepHint' | t }}</p>
         </div>
       </div>
     </section>

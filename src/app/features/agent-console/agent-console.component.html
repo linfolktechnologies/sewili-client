@@ -1,0 +1,198 @@
+<!-- Checking. Nothing is drawn yet, because either state below would flash. -->
+<div class="console-checking" *ngIf="isChecking">
+  <div class="spinner"></div>
+</div>
+
+<!-- No agency, or not an administrator of one. -->
+<div class="console-locked" *ngIf="!isChecking && status && !canEnter">
+  <div class="lock-card">
+    <i class="mdi mdi-shield-off-outline"></i>
+    <h1>{{ 'agent.title' | t }}</h1>
+    <!-- Which condition is missing, not just that one is. -->
+    <p *ngIf="!status.belongsToAgency">{{ 'agent.notInAgency' | t }}</p>
+    <p *ngIf="status.belongsToAgency && !status.isAgency">{{ 'agent.notAnAgency' | t }}</p>
+    <p *ngIf="status.belongsToAgency && status.isAgency && !status.isTenantAdmin && !status.roleNeedsNewSession">
+      {{ 'agent.notAdmin' | t }}
+    </p>
+
+    <!-- The one refusal with a fix the person can carry out themselves, so it
+         says what to do rather than what went wrong. -->
+    <p *ngIf="status.roleNeedsNewSession">{{ 'agent.signInAgain' | t }}</p>
+
+    <a class="btn-primary" *ngIf="status.roleNeedsNewSession" href="/auth/logout">
+      {{ 'agent.signOut' | t }}
+    </a>
+    <a class="btn-primary" *ngIf="!status.roleNeedsNewSession" routerLink="/user-profile">
+      {{ 'agent.backToSite' | t }}
+    </a>
+  </div>
+</div>
+
+<!-- Locked: the password is the only thing on this page. -->
+<div class="console-locked" *ngIf="!isChecking && canEnter && !isElevated">
+  <form class="lock-card" (ngSubmit)="confirm()">
+    <i class="mdi mdi-shield-lock-outline"></i>
+    <h1>{{ 'agent.title' | t }}</h1>
+    <p>{{ 'agent.confirmIntro' | t }}</p>
+
+    <label class="field">
+      {{ 'form.password' | t }}
+      <input type="password" name="password" autocomplete="current-password"
+             [(ngModel)]="password" [disabled]="isConfirming" autofocus />
+    </label>
+
+    <p class="notice-error" *ngIf="confirmError">{{ confirmError }}</p>
+
+    <button type="submit" class="btn-primary block" [disabled]="isConfirming">
+      {{ isConfirming ? ('agent.confirming' | t) : ('agent.confirmButton' | t) }}
+    </button>
+
+    <small>{{ 'agent.confirmHint' | t }}</small>
+  </form>
+</div>
+
+<!-- The console. -->
+<div class="console" *ngIf="!isChecking && isElevated" [class.nav-open]="isNavOpen">
+  <aside class="console-nav">
+    <div class="brand">
+      <span class="brand-mark">{{ initials }}</span>
+      <div class="min-w-0">
+        <strong class="truncate">{{ agentName }}</strong>
+        <span class="brand-sub">{{ 'agent.title' | t }}</span>
+      </div>
+    </div>
+
+    <p class="nav-heading">{{ 'agent.navMenu' | t }}</p>
+    <nav>
+      <a *ngFor="let section of sections"
+         [routerLink]="['/agent', section.path]"
+         routerLinkActive="active"
+         (click)="isNavOpen = false">
+        <i class="mdi" [ngClass]="section.icon"></i>
+        <span>{{ section.label | t }}</span>
+      </a>
+    </nav>
+
+    <div class="nav-foot">
+      <!-- The window is finite and the number is the point, so it is shown
+           rather than left to expire without warning. -->
+      <div class="session">
+        <i class="mdi mdi-shield-check-outline"></i>
+        <span>{{ 'agent.openFor' | t: { minutes: minutesRemaining } }}</span>
+      </div>
+      <button type="button" class="nav-link-btn" (click)="endSession()">
+        <i class="mdi mdi-lock-outline"></i> {{ 'agent.endSession' | t }}
+      </button>
+      <a class="nav-link-btn" routerLink="/home">
+        <i class="mdi mdi-arrow-left"></i> {{ 'agent.backToSite' | t }}
+      </a>
+    </div>
+  </aside>
+
+  <div class="console-body">
+    <header class="console-top">
+      <button type="button" class="nav-toggle" (click)="isNavOpen = !isNavOpen" aria-label="Menu">
+        <i class="mdi mdi-menu"></i>
+      </button>
+
+      <div class="min-w-0">
+        <h1 class="truncate">{{ agentName }}</h1>
+        <p>{{ 'agent.subtitle' | t }}</p>
+      </div>
+
+      <!-- Verification decides whether this agency publishes its own adverts,
+           so it belongs where it is always visible - and, while it is missing,
+           where it can be acted on rather than only read. -->
+      <!-- Read by everyone, acted on by an administrator. Verifying a domain
+           is behind Tenant.Admin, so for an approver the chip states where the
+           agency stands and does nothing when pressed - rather than opening a
+           dialog whose every call is refused. -->
+      <button type="button" class="verify-chip" *ngIf="context"
+              [class.ok]="context.domainVerified"
+              [class.actionable]="!context.domainVerified && isTenantAdmin"
+              [disabled]="context.domainVerified || !isTenantAdmin"
+              [title]="context.domainVerified ? '' : ('agent.unverified' | t)"
+              (click)="openDomain()">
+        <i class="mdi" [ngClass]="context.domainVerified ? 'mdi-check-decagram' : 'mdi-alert-outline'"></i>
+        {{ context.domainVerified ? ('agent.verified' | t) : ('agent.unverifiedShort' | t) }}
+        <i class="mdi mdi-chevron-right" *ngIf="!context.domainVerified"></i>
+      </button>
+    </header>
+
+    <main class="console-main">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+
+  <!-- Closes the drawer on small screens without stealing clicks on large ones. -->
+  <div class="nav-scrim" *ngIf="isNavOpen" (click)="isNavOpen = false"></div>
+
+  <!-- Domain verification. Two steps in one dialog, because they are one
+       errand: prove you can read mail at the domain you claim. -->
+  <div class="modal-scrim" *ngIf="isDomainOpen" (click)="closeDomain()">
+    <div class="modal-card wide" (click)="$event.stopPropagation()">
+
+      <ng-container *ngIf="domain?.domainVerified">
+        <i class="mdi mdi-check-decagram ok"></i>
+        <h2>{{ 'agent.domainVerifiedTitle' | t }}</h2>
+        <p>{{ domainNotice || ('agent.domainVerifiedBody' | t: { domain: domain?.domainName ?? '' }) }}</p>
+        <button type="button" class="btn-primary" (click)="closeDomain()">{{ 'common.close' | t }}</button>
+      </ng-container>
+
+      <ng-container *ngIf="domain && !domain.domainVerified">
+        <i class="mdi mdi-shield-search"></i>
+        <h2>{{ 'agent.verifyDomain' | t }}</h2>
+
+        <!-- Step one: which mailbox. -->
+        <ng-container *ngIf="!domain.awaitingCode">
+          <p>{{ 'agent.verifyDomainIntro' | t: { domain: domain.domainName ?? '' } }}</p>
+
+          <label class="field">
+            {{ 'agent.workEmail' | t }}
+            <input type="email" name="domainEmail" autocomplete="email"
+                   [(ngModel)]="domainEmail" [disabled]="isSendingCode"
+                   [placeholder]="'you@' + (domain.domainName || 'youragency.com')" />
+          </label>
+
+          <p class="hint">{{ 'agent.workEmailHint' | t }}</p>
+
+          <p class="notice-error" *ngIf="domainError">{{ domainError }}</p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-outline" (click)="closeDomain()">{{ 'common.cancel' | t }}</button>
+            <button type="button" class="btn-primary" [disabled]="isSendingCode || !domainEmail"
+                    (click)="sendDomainCode()">
+              {{ isSendingCode ? ('agent.sendingCode' | t) : ('agent.sendCode' | t) }}
+            </button>
+          </div>
+        </ng-container>
+
+        <!-- Step two: the code from that mailbox. -->
+        <ng-container *ngIf="domain.awaitingCode">
+          <p>{{ 'agent.codeSentTo' | t: { email: domain.sentTo ?? '' } }}</p>
+          <p class="hint">{{ 'agent.codeSentHint' | t }}</p>
+
+          <label class="field">
+            {{ 'agent.verificationCode' | t }}
+            <input type="text" name="domainCode" inputmode="latin" autocomplete="one-time-code"
+                   maxlength="8" class="code-input"
+                   [(ngModel)]="domainCode" [disabled]="isCheckingCode" placeholder="A1B2C3D4" />
+          </label>
+
+          <p class="notice-ok" *ngIf="domainNotice && !domainError">{{ domainNotice }}</p>
+          <p class="notice-error" *ngIf="domainError">{{ domainError }}</p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-outline" (click)="useAnotherEmail()">
+              {{ 'agent.useAnotherEmail' | t }}
+            </button>
+            <button type="button" class="btn-primary" [disabled]="isCheckingCode || !domainCode"
+                    (click)="confirmDomainCode()">
+              {{ isCheckingCode ? ('agent.checkingCode' | t) : ('agent.verifyCode' | t) }}
+            </button>
+          </div>
+        </ng-container>
+      </ng-container>
+    </div>
+  </div>
+</div>

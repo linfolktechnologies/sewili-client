@@ -17,37 +17,37 @@
             <div class="lg:col-span-5 md:col-span-6">
                 <div class="lg:me-5">
                     <div class="bg-white dark:bg-slate-900 rounded-md shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6">
-                        <h3 class="mb-6 text-2xl leading-normal font-medium">Get in touch !</h3>
+                        <h3 class="mb-6 text-2xl leading-normal font-medium">{{ 'contact.getInTouch' | t }}</h3>
 
                         <form>
                             <div class="grid lg:grid-cols-12 lg:gap-6">
                                 <div class="lg:col-span-6 mb-5">
-                                    <label for="name" class="font-medium required-label">Your Name:</label>
+                                    <label for="name" class="font-medium required-label">{{ 'contact.yourName' | t }}</label>
                                     <input name="name" id="name" type="text" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2" placeholder="Name :">
-                                    <p class="field-hint">Required field.</p>
+                                    <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                                 </div>
 
                                 <div class="lg:col-span-6 mb-5">
-                                    <label for="email" class="font-medium required-label">Your Email:</label>
+                                    <label for="email" class="font-medium required-label">{{ 'contact.yourEmail' | t }}</label>
                                     <input name="email" id="email" type="email" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2" placeholder="Email :">
-                                    <p class="field-hint">Required field.</p>
+                                    <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1">
                                 <div class="mb-5">
-                                    <label for="subject" class="font-medium required-label">Your Question:</label>
+                                    <label for="subject" class="font-medium required-label">{{ 'contact.yourQuestion' | t }}</label>
                                     <input name="subject" id="subject" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2" placeholder="Subject :">
-                                    <p class="field-hint">Required field.</p>
+                                    <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                                 </div>
 
                                 <div class="mb-5">
-                                    <label for="comments" class="font-medium required-label">Your Comment:</label>
+                                    <label for="comments" class="font-medium required-label">{{ 'contact.yourComment' | t }}</label>
                                     <textarea name="comments" id="comments" class="form-input border !border-gray-200 dark:!border-gray-800 mt-2 textarea h-28" placeholder="Message :"></textarea>
-                                    <p class="field-hint">Required field.</p>
+                                    <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                                 </div>
                             </div>
-                            <button type="submit" id="submit" name="send" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md">Send Message</button>
+                            <button type="submit" id="submit" name="send" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md">{{ 'contact.sendMessage' | t }}</button>
                         </form>
                     </div>
                 </div>
@@ -102,12 +102,12 @@
                 </div>
 
                 <div class="content mt-7">
-                    <h5 class="title h5 text-xl font-medium">Location</h5>
+                    <h5 class="title h5 text-xl font-medium">{{ 'search.location' | t }}</h5>
                     <p class="text-slate-400 mt-3">155 Grandvista Boulevard, <br> Werribee 3030, <br> Victoria, Australia</p>
                     
                     <div class="mt-5">
                         <a href="https://www.google.com/maps/place/155+Grandvista+Boulevard,+Werribee+VIC+3030/"
-                        target="_blank" class="video-play-icon read-more lightbox btn btn-link text-blue-600 hover:text-blue-600 after:bg-blue-600 transition duration-500">View on Google map</a>
+                        target="_blank" class="video-play-icon read-more lightbox btn btn-link text-blue-600 hover:text-blue-600 after:bg-blue-600 transition duration-500">{{ 'contact.viewOnMap' | t }}</a>
                     </div>
                 </div>
             </div>

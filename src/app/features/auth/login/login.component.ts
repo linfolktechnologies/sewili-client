@@ -18,6 +18,7 @@ import {
 } from '@abacritt/angularx-social-login';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../../../environments/environment';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-login',
@@ -25,8 +26,7 @@ import { environment } from '../../../../environments/environment';
   imports: [
     CommonModule,ReactiveFormsModule,
     GoogleSigninButtonModule,
-    RouterLink
-  ],
+    RouterLink, TranslatePipe],
   styleUrls: ['./login.component.css'],
 })
 export class LoginComponent implements OnInit {

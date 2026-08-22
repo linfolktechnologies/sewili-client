@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { PlaceLinePipe } from '../../../shared/i18n/translate.pipe';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-listing-rejection',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PlaceLinePipe, TranslatePipe],
   templateUrl: './listing-rejection.component.html',
   styleUrl: './listing-rejection.component.scss'
 })

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import PropertyData from '../../../data/property.json'
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-agency-profile',
@@ -13,8 +14,7 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
     CommonModule,
     NavbarFullComponent,
     RouterLink,
-    FooterComponent
-  ],
+    FooterComponent, TranslatePipe],
   templateUrl: './agency-profile.component.html',
   styleUrl: './agency-profile.component.scss'
 })

@@ -3,6 +3,7 @@ import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { UserSavedSearchDto, UserService } from '../user.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface SavedSearchItem {
   id: number;
@@ -20,7 +21,7 @@ interface SavedSearchItem {
 @Component({
   selector: 'app-user-saved-searches',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslatePipe],
   templateUrl: './user-saved-searches.component.html',
   styleUrl: './user-saved-searches.component.scss'
 })

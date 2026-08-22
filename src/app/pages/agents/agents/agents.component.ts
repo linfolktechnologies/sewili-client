@@ -4,11 +4,12 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 import { RouterLink } from '@angular/router';
 import { GetInTouchComponent } from '../../../components/get-in-tuch/get-in-touch.component';
 import { FooterComponent } from '../../../components/footer/footer.component';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-agents',
   standalone: true,
-  imports: [CommonModule, NavbarFullComponent, RouterLink, GetInTouchComponent, FooterComponent],
+  imports: [CommonModule, NavbarFullComponent, RouterLink, GetInTouchComponent, FooterComponent, TranslatePipe],
   templateUrl: './agents.component.html',
   styleUrl: './agents.component.scss'
 })

@@ -7,8 +7,13 @@ import {
   RentalApplicationService,
   RentalApplicationWithAdvertDto
 } from '../../rental-application/rental-application.service';
+import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
-type ApplicationStatusKey = 'submitted' | 'rejected' | 'successful';
+/**
+ * The states an application can be in, mirroring
+ * sewili.data.domain.Enums.ApplicationStatus.
+ */
+type ApplicationStatusKey = 'submitted' | 'onreview' | 'progressing' | 'rejected' | 'successful';
 
 interface UserApplicationCard {
   id: number;
@@ -26,7 +31,7 @@ interface UserApplicationCard {
 @Component({
   selector: 'app-user-applications',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PlaceLinePipe, TranslatePipe],
   templateUrl: './user-applications.component.html',
   styleUrl: './user-applications.component.scss'
 })
@@ -42,16 +47,19 @@ export class UserApplicationsComponent {
   }
 
   getStatusLabel(status: ApplicationStatusKey): string {
-    if (status === 'submitted') return 'Submitted';
-    if (status === 'rejected') return 'Rejected';
+    if (status === 'onreview') return 'Under review';
+    if (status === 'progressing') return 'Progressing';
+    if (status === 'rejected') return 'Not successful';
     if (status === 'successful') return 'Successful';
     return 'Submitted';
   }
 
   getStatusIcon(status: ApplicationStatusKey): string {
-    if (status === 'submitted') return 'mdi-timer-sand';
+    if (status === 'onreview') return 'mdi-file-search-outline';
+    if (status === 'progressing') return 'mdi-progress-clock';
     if (status === 'rejected') return 'mdi-close-circle-outline';
-    return 'mdi-check-circle-outline';
+    if (status === 'successful') return 'mdi-check-circle-outline';
+    return 'mdi-timer-sand';
   }
 
   getDisplayPrice(item: UserApplicationCard): string {
@@ -157,7 +165,10 @@ export class UserApplicationsComponent {
       image: this.firstNonEmptyString(advert?.CoverImage, advert?.coverImage, advert?.Image, advert?.image, 'assets/images/property/1.jpg'),
       description: this.firstNonEmptyString(advert?.Description, advert?.description, advert?.Title, advert?.title, 'No advert description available.'),
       submittedOn: this.toDateLabel(application?.createdOn ?? application?.CreatedOn),
-      status: this.normalizeStatus(application?.applicationStatus ?? application?.ApplicationStatus)
+      status: this.normalizeStatus(
+        application?.applicationStatusName ?? application?.ApplicationStatusName,
+        application?.applicationStatus ?? application?.ApplicationStatus
+      )
     };
   }
 
@@ -177,21 +188,33 @@ export class UserApplicationsComponent {
     }
   }
 
-  private normalizeStatus(value: unknown): ApplicationStatusKey {
-    const numeric = Number(value);
-    if (Number.isFinite(numeric)) {
-      if (numeric === 2) return 'rejected';
-      if (numeric === 3) return 'successful';
-      return 'submitted';
+  /**
+   * The name is what the API is asked for; the number is only a fallback for a
+   * response that predates it. Reading the number alone is what made a rejected
+   * application show as "Submitted": the enum gained OnReview and Progressing
+   * in the middle, so Rejected moved from 2 to 4 and every case fell through to
+   * the default.
+   */
+  private normalizeStatus(name: unknown, numeric: unknown): ApplicationStatusKey {
+    const normalized = String(name || '').trim().toLowerCase();
+
+    if (normalized) {
+      if (normalized.includes('reject')) return 'rejected';
+      if (normalized.includes('success') || normalized.includes('approve') || normalized.includes('accepted')) {
+        return 'successful';
+      }
+      if (normalized.includes('review')) return 'onreview';
+      if (normalized.includes('progress')) return 'progressing';
+      if (normalized.includes('submit')) return 'submitted';
     }
 
-    const normalized = String(value || '').trim().toLowerCase();
-    if (normalized.includes('reject')) return 'rejected';
-    if (normalized.includes('success') || normalized.includes('approve') || normalized.includes('accepted')) {
-      return 'successful';
+    switch (Number(numeric)) {
+      case 2: return 'onreview';
+      case 3: return 'progressing';
+      case 4: return 'rejected';
+      case 5: return 'successful';
+      default: return 'submitted';
     }
-
-    return 'submitted';
   }
 
   private compactAddress(advert: any): string {

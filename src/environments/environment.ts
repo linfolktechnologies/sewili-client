@@ -14,6 +14,9 @@ export const environment = {
   mediaUrl: 'http://localhost:8080/media-api/',
   userUrl: 'http://localhost:8080/user-api/',
   schedulingUrl: 'http://localhost:8080/scheduling-api/',
+  // The agency console endpoints live behind the admin API, which the
+  // public site now reaches for the agent dashboard section.
+  adminUrl: 'http://localhost:8080/admin-api/',
   paymentUrl: 'http://localhost:8080/payment-api/',
   hubUrl: 'https://localhost:5001/hubs/',
   dockerUrl: 'https://localhost:8081/api/',

@@ -4,11 +4,13 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AdvertService } from '../../advert/advert.service';
 import { DialogService } from '../../../shared/services/dialog.service';
+import { PlaceLinePipe } from '../../../shared/i18n/translate.pipe';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-user-listings',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PlaceLinePipe, TranslatePipe],
   templateUrl: './user-listings.component.html',
   styleUrl: './user-listings.component.scss'
 })

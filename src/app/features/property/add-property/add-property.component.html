@@ -6,7 +6,7 @@
       <div class="container relative">
         <div class="max-w-5xl mx-auto rounded-xl shadow dark:shadow-gray-700 p-6 md:p-8 bg-white dark:bg-slate-900">
           <div class="mb-6">
-            <h5 class="text-xl font-semibold">{{ isEditMode ? 'Edit Property Advert' : 'Create Property Advert' }}</h5>
+            <h5 class="text-xl font-semibold">{{ (isEditMode ? 'wizard.editAdvert' : 'wizard.createAdvert') | t }}</h5>
             <p class="text-sm text-slate-500 mt-1">{{ isEditMode ? 'You are updating an existing listing using the same form.' : 'Finish all steps to publish your advert.' }}</p>
             <div class="mt-3 rounded-md border border-blue-200 bg-blue-50 text-blue-700 px-3 py-2 text-sm" *ngIf="isEditMode">
               <i class="mdi mdi-pencil-outline me-1"></i>
@@ -17,12 +17,12 @@
           <div class="wizard-progress mb-8">
             <div class="wizard-step" [class.active]="currentStep === 1" [class.done]="currentStep > 1">
               <span>1</span>
-              <p>Advert Type</p>
+              <p>{{ 'wizard.stepAdvertType' | t }}</p>
             </div>
             <div class="wizard-line" [class.done]="currentStep > 1"></div>
             <div class="wizard-step" [class.active]="currentStep === 2" [class.done]="currentStep > 2">
               <span>2</span>
-              <p>Property Type</p>
+              <p>{{ 'wizard.stepPropertyType' | t }}</p>
             </div>
             <div class="wizard-line" [class.done]="currentStep > 2"></div>
             <div class="wizard-step" [class.active]="currentStep === 3" [class.done]="currentStep > 3">
@@ -30,15 +30,20 @@
               <p>{{ isPhotoStep ? 'Photos' : 'Details' }}</p>
             </div>
             <div class="wizard-line" [class.done]="currentStep > 3"></div>
-            <div class="wizard-step" [class.active]="currentStep === 4">
+            <div class="wizard-step" [class.active]="currentStep === 4" [class.done]="currentStep > 4">
               <span>4</span>
-              <p>Inspection</p>
+              <p>{{ 'wizard.stepPromote' | t }}</p>
+            </div>
+            <div class="wizard-line" [class.done]="currentStep > 4"></div>
+            <div class="wizard-step" [class.active]="currentStep === 5">
+              <span>5</span>
+              <p>{{ 'wizard.stepInspection' | t }}</p>
             </div>
           </div>
 
           <div class="wizard-panel" *ngIf="currentStep === 1">
-            <h6 class="text-lg font-semibold mb-2">Select Advert Type</h6>
-            <p class="text-sm text-slate-500 mb-6">Choose how this property will be listed.</p>
+            <h6 class="text-lg font-semibold mb-2">{{ 'wizard.selectAdvertType' | t }}</h6>
+            <p class="text-sm text-slate-500 mb-6">{{ 'wizard.advertTypeHint' | t }}</p>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <button type="button" *ngFor="let type of advertTypes" class="wizard-card"
@@ -49,16 +54,16 @@
               </button>
             </div>
 
-            <p class="text-danger margin-sm-top" *ngIf="submitted && !isAdvertTypeSelected()">Advert Type is required.</p>
+            <p class="text-danger margin-sm-top" *ngIf="submitted && !isAdvertTypeSelected()">{{ 'wizard.advertTypeRequired' | t }}</p>
 
             <div class="flex justify-end mt-8">
-              <button type="button" class="btn bg-blue-600 text-white rounded-md px-6 py-2" (click)="goToStep2()">Next</button>
+              <button type="button" class="btn bg-blue-600 text-white rounded-md px-6 py-2" (click)="goToStep2()">{{ 'common.next' | t }}</button>
             </div>
           </div>
 
           <div class="wizard-panel" *ngIf="currentStep === 2">
-            <h6 class="text-lg font-semibold mb-2">Select Property Type</h6>
-            <p class="text-sm text-slate-500 mb-6">Choose the property category.</p>
+            <h6 class="text-lg font-semibold mb-2">{{ 'wizard.selectPropertyType' | t }}</h6>
+            <p class="text-sm text-slate-500 mb-6">{{ 'wizard.propertyTypeHint' | t }}</p>
 
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <button type="button" *ngFor="let propertyType of selectablePropertyTypes" class="wizard-card"
@@ -69,17 +74,17 @@
               </button>
             </div>
 
-            <p class="text-danger margin-sm-top" *ngIf="submitted && (propertyForm.get('propertyType')?.value || 0) <= 0">Property Type is required.</p>
+            <p class="text-danger margin-sm-top" *ngIf="submitted && (propertyForm.get('propertyType')?.value || 0) <= 0">{{ 'wizard.propertyTypeRequired' | t }}</p>
 
             <div class="flex justify-between mt-8">
-              <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToStep1()">Back</button>
-              <button type="button" class="btn bg-blue-600 text-white rounded-md px-6 py-2" (click)="goToStep3()">Next</button>
+              <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToStep1()">{{ 'common.back' | t }}</button>
+              <button type="button" class="btn bg-blue-600 text-white rounded-md px-6 py-2" (click)="goToStep3()">{{ 'common.next' | t }}</button>
             </div>
           </div>
 
           <div *ngIf="isResubmission"
                class="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 dark:bg-amber-500/10 dark:border-amber-500/40">
-            <p class="font-semibold text-amber-800 dark:text-amber-300 mb-1">Answering a rejection</p>
+            <p class="font-semibold text-amber-800 dark:text-amber-300 mb-1">{{ 'wizard.answeringRejection' | t }}</p>
             <p class="text-sm text-amber-800/80 dark:text-amber-200/80 mb-0">
               Make the suggested changes and resubmit. Your listing goes back to a moderator for
               approval, and we will email you with the outcome.
@@ -88,35 +93,35 @@
 
           <form class="wizard-panel" *ngIf="currentStep === 3" [formGroup]="propertyForm" (ngSubmit)="onSubmit()" [class.form-submitted]="submitted">
             <div class="transition-panel" *ngIf="!isPhotoStep">
-              <h6 class="text-lg font-semibold mb-2">Property Details</h6>
-              <p class="text-sm text-slate-500 mb-6">Fill details first, then continue to photo upload.</p>
+              <h6 class="text-lg font-semibold mb-2">{{ 'detail.propertyDetails' | t }}</h6>
+              <p class="text-sm text-slate-500 mb-6">{{ 'wizard.detailsFirst' | t }}</p>
 
               <div class="grid grid-cols-12 gap-5">
 
                 <!-- Title -->
                 <div class="col-span-12">
-                  <label class="font-medium required-label">Title:</label>
-                  <input formControlName="title" type="text" class="form-input mt-2" placeholder="Property Title:" />
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('title')">Title required</span>
+                  <label class="font-medium required-label">{{ 'form.title' | t }}</label>
+                  <input formControlName="title" type="text" class="form-input mt-2" [placeholder]="'form.title' | t" />
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('title')">{{ 'validation.titleRequired' | t }}</span>
                 </div>
 
                 <!-- Description -->
                 <div class="col-span-12">
-                  <label class="font-medium required-label">Description:</label>
-                  <textarea formControlName="description" class="form-input mt-2" placeholder="Property Description:"></textarea>
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('description')">Description required</span>
+                  <label class="font-medium required-label">{{ 'form.description' | t }}</label>
+                  <textarea formControlName="description" class="form-input mt-2" [placeholder]="'form.description' | t"></textarea>
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('description')">{{ 'validation.descriptionRequired' | t }}</span>
                 </div>
 
                 <div class="col-span-12">
-                  <label class="font-medium">Featured Video URL:</label>
+                  <label class="font-medium">{{ 'form.featuredVideoUrl' | t }}</label>
                   <input formControlName="featuredVideoUrl" type="url" class="form-input mt-2"
                     placeholder="https://www.youtube.com/watch?v=... or https://vimeo.com/..." />
-                  <p class="field-hint">Optional. Add one or more URLs separated by commas or new lines.</p>
+                  <p class="field-hint">{{ 'wizard.videoUrlHint' | t }}</p>
 
                   <div class="mt-3 rounded-lg border border-slate-200 dark:border-slate-700 p-3" *ngIf="featuredVideoPreview">
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">Video Preview</p>
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">{{ 'wizard.videoPreview' | t }}</p>
 
                     <div class="aspect-video rounded-md overflow-hidden bg-slate-900" *ngIf="featuredVideoPreviewType === 'youtube' || featuredVideoPreviewType === 'vimeo'">
                       <iframe
@@ -131,7 +136,7 @@
 
                     <video class="w-full rounded-md bg-black" controls preload="metadata" *ngIf="featuredVideoPreviewType === 'direct'">
                       <source [src]="featuredVideoPreview" />
-                      Your browser does not support this video format.
+                      {{ 'detail.videoUnsupported' | t }}
                     </video>
                   </div>
 
@@ -142,137 +147,137 @@
 
                 <!-- ─── Location ─── -->
                 <div class="col-span-12 flex items-center gap-3 mt-2">
-                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Location</span>
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">{{ 'search.location' | t }}</span>
                   <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                 </div>
 
                 <div class="col-span-12" *ngIf="!propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium required-label">Search Address:</label>
+                  <label class="font-medium required-label">{{ 'form.searchAddress' | t }}</label>
                   <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="addressResults" bindLabel="fullAddress" bindValue="fullAddress"
                     formControlName="searchAddress" [typeahead]="searchAddressInput$" [loading]="addressLoading"
-                    [searchable]="true" placeholder="Search Address:" (search)="onSearchAddress($event)" (change)="onSelectAddress($event)">
+                    [searchable]="true" [placeholder]="'form.searchAddress' | t" (search)="onSearchAddress($event)" (change)="onSelectAddress($event)">
                   </ng-select>
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="submitted && !propertyForm.get('addAddressManually')?.value && !selectedAddress">Search Address required</span>
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="submitted && !propertyForm.get('addAddressManually')?.value && !selectedAddress">{{ 'validation.addressRequired' | t }}</span>
                 </div>
 
                 <div class="col-span-12 flex items-center mb-2">
                   <input type="checkbox" id="addAddressManually" formControlName="addAddressManually" class="mr-2" />
-                  <label for="addAddressManually" class="font-medium cursor-pointer">Add address manually</label>
+                  <label for="addAddressManually" class="font-medium cursor-pointer">{{ 'wizard.addAddressManually' | t }}</label>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium required-label">Unit/House No:</label>
-                  <input formControlName="unitNo" type="text" class="form-input ps-11" placeholder="Unit/House No:" />
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('unitNo')">Unit/House No required</span>
+                  <label class="font-medium required-label">{{ 'form.unitHouseNo' | t }}</label>
+                  <input formControlName="unitNo" type="text" class="form-input ps-11" [placeholder]="'form.unitHouseNo' | t" />
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('unitNo')">{{ 'validation.unitRequired' | t }}</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium required-label">Province:</label>
-                  <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="provinceList" bindLabel="name" bindValue="name"
+                  <label class="font-medium required-label">{{ 'form.province' | t }}</label>
+                  <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="provinceList" bindLabel="name" bindValue="nameEn"
                     formControlName="stateOrProvince" [typeahead]="provinceInput$" [loading]="provinceLoading"
-                    [searchable]="true" placeholder="Province:" [clearable]="true" (focus)="onProvinceFocus()" (open)="onProvinceFocus()" (search)="onProvinceSearch($event)">
+                    [searchable]="true" [placeholder]="'form.province' | t" [clearable]="true" (focus)="onProvinceFocus()" (open)="onProvinceFocus()" (search)="onProvinceSearch($event)">
                   </ng-select>
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('stateOrProvince')">Province required</span>
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('stateOrProvince')">{{ 'validation.provinceRequired' | t }}</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value && propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium">District:</label>
-                  <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="districtList" bindLabel="name" bindValue="name"
+                  <label class="font-medium">{{ 'form.district' | t }}</label>
+                  <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="districtList" bindLabel="name" bindValue="nameEn"
                     formControlName="district" [typeahead]="districtInput$" [loading]="districtLoading"
-                    [searchable]="true" placeholder="District:" [clearable]="true" (open)="onDistrictFocus()" (search)="onDistrictSearch($event)">
+                    [searchable]="true" [placeholder]="'form.district' | t" [clearable]="true" (open)="onDistrictFocus()" (search)="onDistrictSearch($event)">
                   </ng-select>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('district')?.value && propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium required-label">City:</label>
-                  <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="cityList" bindLabel="name" bindValue="name"
+                  <label class="font-medium required-label">{{ 'form.city' | t }}</label>
+                  <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="cityList" bindLabel="name" bindValue="nameEn"
                     formControlName="city" [typeahead]="cityInput$" [loading]="cityLoading" [searchable]="true"
-                    placeholder="City:" [clearable]="true" (focus)="onCityFocus()" (open)="onCityFocus()" (search)="onCitySearch($event)" (change)="onCitySelectionChange($event)">
+                    [placeholder]="'form.city' | t" [clearable]="true" (focus)="onCityFocus()" (open)="onCityFocus()" (search)="onCitySearch($event)" (change)="onCitySelectionChange($event)">
                   </ng-select>
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('city')">City required</span>
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('city')">{{ 'validation.cityRequired' | t }}</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium required-label">Street:</label>
-                  <input formControlName="street" type="text" class="form-input ps-11" placeholder="Street:" />
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('street')">Street required</span>
+                  <label class="font-medium required-label">{{ 'form.street' | t }}</label>
+                  <input formControlName="street" type="text" class="form-input ps-11" [placeholder]="'form.street' | t" />
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('street')">{{ 'validation.streetRequired' | t }}</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
-                  <label class="font-medium required-label">Postal Code:</label>
-                  <input formControlName="postalCode" type="text" class="form-input ps-11" placeholder="Postal Code:" />
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('postalCode')">Postal Code required</span>
+                  <label class="font-medium required-label">{{ 'form.postalCode' | t }}</label>
+                  <input formControlName="postalCode" type="text" class="form-input ps-11" [placeholder]="'form.postalCode' | t" />
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('postalCode')">{{ 'validation.postalCodeRequired' | t }}</span>
                 </div>
 
                 <div class="col-span-12">
-                  <label class="font-medium required-label">Phone:</label>
-                  <input formControlName="phone" type="text" class="form-input ps-11" placeholder="Phone Number:" />
-                  <p class="field-hint">Required field.</p>
-                  <span class="field-error" *ngIf="shouldShowRequiredError('phone')">Phone required</span>
+                  <label class="font-medium required-label">{{ 'form.phone' | t }}</label>
+                  <input formControlName="phone" type="text" class="form-input ps-11" [placeholder]="'form.phone' | t" />
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                  <span class="field-error" *ngIf="shouldShowRequiredError('phone')">{{ 'validation.phoneRequired' | t }}</span>
                 </div>
 
                 <!-- ─── Pricing ─── -->
                 <div class="col-span-12 flex items-center gap-3 mt-2">
-                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Pricing</span>
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">{{ 'nav.pricing' | t }}</span>
                   <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                 </div>
 
                 <div class="col-span-12">
                   <label class="font-medium required-label">{{ isRentalOnly() ? 'Rent Price:' : 'Min Price:' }}</label>
                   <input formControlName="minimumValue" type="number" class="form-input ps-11" [placeholder]="isRentalOnly() ? 'Rent Price:' : 'Min Price:'" />
-                  <p class="field-hint">Required field.</p>
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                   <span class="field-error" *ngIf="shouldShowRequiredError('minimumValue')">{{ isRentalOnly() ? 'Rent Price required' : 'Min Price required' }}</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="shouldShowMaxPrice()">
-                  <label class="font-medium">Max Price:</label>
-                  <input formControlName="maximumValue" type="number" class="form-input ps-11" placeholder="Max Price:" />
+                  <label class="font-medium">{{ 'form.maximumPrice' | t }}</label>
+                  <input formControlName="maximumValue" type="number" class="form-input ps-11" [placeholder]="'form.maximumPrice' | t" />
                 </div>
 
                 <div class="col-span-12">
-                  <label class="font-medium">Listing Price:</label>
-                  <input formControlName="price" type="number" class="form-input ps-11" placeholder="Asking / Listing Price:" />
+                  <label class="font-medium">{{ 'form.listingPrice' | t }}</label>
+                  <input formControlName="price" type="number" class="form-input ps-11" [placeholder]="'form.listingPrice' | t" />
                 </div>
 
                 <div class="col-span-12" *ngIf="showCorporateFees()">
-                  <label class="font-medium">Corporate / Strata Fees:</label>
-                  <input formControlName="corporateFees" type="number" class="form-input ps-11" placeholder="Body Corporate Fees:" />
+                  <label class="font-medium">{{ 'form.corporateFees' | t }}</label>
+                  <input formControlName="corporateFees" type="number" class="form-input ps-11" [placeholder]="'form.corporateFees' | t" />
                 </div>
 
                 <div class="col-span-12" *ngIf="isRentalType()">
-                  <label class="font-medium required-label">Minimum Rental Duration:</label>
+                  <label class="font-medium required-label">{{ 'search.minRentalDuration' | t }}</label>
                   <select formControlName="minRentalDurationOption" class="form-input mt-2">
-                    <option value="">Select duration</option>
+                    <option value="">{{ 'search.selectDuration' | t }}</option>
                     <option *ngFor="let duration of rentalDurationOptions" [value]="duration.value">{{ duration.label }}</option>
                   </select>
-                  <p class="field-hint">Required field.</p>
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                   <span class="field-error" *ngIf="shouldShowRequiredError('minRentalDurationOption')">Minimum Rental Duration required</span>
                 </div>
 
                 <div class="col-span-12" *ngIf="isRentalType() && propertyForm.get('minRentalDurationOption')?.value === 'custom'">
-                  <label class="font-medium required-label">Minimum Rental Duration (Years):</label>
+                  <label class="font-medium required-label">{{ 'search.minRentalYears' | t }}</label>
                   <input formControlName="minRentalDurationCustom" type="number" step="0.1" min="2"
                     class="form-input ps-11" placeholder="Enter years (e.g. 2.5)" (input)="onCustomRentalDurationInput()" />
-                  <p class="field-hint">Required field.</p>
+                  <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                   <span class="field-error" *ngIf="shouldShowRequiredError('minRentalDurationCustom')">Minimum Rental Duration (Years) required</span>
                 </div>
 
                 <!-- ─── Property Stats ─── -->
                 <div class="col-span-12 flex items-center gap-3 mt-2">
-                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Property Stats</span>
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">{{ 'wizard.propertyStats' | t }}</span>
                   <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                 </div>
 
                 <div class="col-span-6" *ngIf="showBedBathRooms()">
-                  <label class="font-medium">Bedrooms:</label>
+                  <label class="font-medium">{{ 'search.bedrooms' | t }}</label>
                   <select formControlName="bedRooms" class="form-input mt-2">
-                    <option value="">Select bedrooms</option>
+                    <option value="">{{ 'form.selectBedrooms' | t }}</option>
                     <option value="1">1 Bedroom</option>
                     <option value="2">2 Bedrooms</option>
                     <option value="3">3 Bedrooms</option>
@@ -282,9 +287,9 @@
                 </div>
 
                 <div class="col-span-6" *ngIf="showBedBathRooms()">
-                  <label class="font-medium">Bathrooms:</label>
+                  <label class="font-medium">{{ 'search.bathrooms' | t }}</label>
                   <select formControlName="bathRooms" class="form-input mt-2">
-                    <option value="">Select bathrooms</option>
+                    <option value="">{{ 'form.selectBathrooms' | t }}</option>
                     <option value="1">1 Bathroom</option>
                     <option value="2">2 Bathrooms</option>
                     <option value="3">3 Bathrooms</option>
@@ -293,54 +298,54 @@
                 </div>
 
                 <div class="col-span-6" *ngIf="showSizeFields()">
-                  <label class="font-medium">Square Feet:</label>
+                  <label class="font-medium">{{ 'form.squareFeet' | t }}</label>
                   <input formControlName="squareFeet" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 1200" />
                 </div>
 
                 <div class="col-span-6" *ngIf="showSizeFields()">
-                  <label class="font-medium">Square Meter:</label>
+                  <label class="font-medium">{{ 'form.squareMeter' | t }}</label>
                   <input formControlName="squareMeter" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 111" />
                 </div>
 
                 <div class="col-span-6" *ngIf="showYearBuilt()">
-                  <label class="font-medium">Year Built:</label>
+                  <label class="font-medium">{{ 'form.yearBuilt' | t }}</label>
                   <input formControlName="yearBuilt" type="number" class="form-input mt-2" placeholder="e.g. 2005" />
                 </div>
 
                 <div class="col-span-6" *ngIf="showNoOfStories()">
-                  <label class="font-medium">No. of Stories:</label>
+                  <label class="font-medium">{{ 'form.stories' | t }}</label>
                   <input formControlName="noOfStories" type="number" min="1" class="form-input mt-2" placeholder="e.g. 2" />
                 </div>
 
                 <div class="col-span-6" *ngIf="showFloorLevel()">
-                  <label class="font-medium">Floor Level:</label>
+                  <label class="font-medium">{{ 'search.floorLevel' | t }}</label>
                   <input formControlName="floorLevel" type="number" min="0" class="form-input mt-2" placeholder="e.g. 3" />
                 </div>
 
                 <!-- ─── Land Details ─── -->
                 <ng-container *ngIf="showLandSize() || showLandOnlyFields()">
                   <div class="col-span-12 flex items-center gap-3 mt-2">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Land Details</span>
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">{{ 'wizard.landDetails' | t }}</span>
                     <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                   </div>
 
                   <div class="col-span-12" *ngIf="showLandSize()">
-                    <label class="font-medium">Land Size (m²):</label>
-                    <input formControlName="landSize" type="number" step="0.1" class="form-input mt-2" placeholder="Land area in square metres:" />
+                    <label class="font-medium">{{ 'form.landSize' | t }}</label>
+                    <input formControlName="landSize" type="number" step="0.1" class="form-input mt-2" [placeholder]="'form.landSize' | t" />
                   </div>
 
                   <div class="col-span-6" *ngIf="showLandOnlyFields()">
-                    <label class="font-medium">Land Shape:</label>
+                    <label class="font-medium">{{ 'form.landShape' | t }}</label>
                     <select formControlName="landShape" class="form-input mt-2">
-                      <option value="">Select shape</option>
+                      <option value="">{{ 'form.selectShape' | t }}</option>
                       <option *ngFor="let opt of landShapeOptions" [value]="opt.value">{{ opt.label }}</option>
                     </select>
                   </div>
 
                   <div class="col-span-6" *ngIf="showLandOnlyFields()">
-                    <label class="font-medium">Zoning Type:</label>
+                    <label class="font-medium">{{ 'form.zoningType' | t }}</label>
                     <select formControlName="zoningType" class="form-input mt-2">
-                      <option value="">Select zoning</option>
+                      <option value="">{{ 'form.selectZoning' | t }}</option>
                       <option *ngFor="let opt of zoningTypeOptions" [value]="opt.value">{{ opt.label }}</option>
                     </select>
                   </div>
@@ -348,41 +353,41 @@
 
                 <!-- ─── Building Specifics ─── -->
                 <div class="col-span-6" *ngIf="showCeilingHeight()">
-                  <label class="font-medium">Ceiling Height (m):</label>
+                  <label class="font-medium">{{ 'form.ceilingHeight' | t }}</label>
                   <input formControlName="ceilingHeight" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 3.0" />
                 </div>
 
                 <div class="col-span-6" *ngIf="showBalconySize()">
-                  <label class="font-medium">Balcony Size (m²):</label>
+                  <label class="font-medium">{{ 'form.balconySize' | t }}</label>
                   <input formControlName="balconySize" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 12" />
                 </div>
 
                 <!-- ─── Features ─── -->
                 <ng-container *ngIf="showFeaturesSection()">
                   <div class="col-span-12 flex items-center gap-3 mt-2">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Features</span>
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">{{ 'nav.features' | t }}</span>
                     <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                   </div>
                   <div class="col-span-12">
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       <div class="feature-toggle" *ngIf="showHasGarage()" [class.active]="propertyForm.get('hasGarage')?.value" (click)="toggleCheckbox('hasGarage')">
                         <i class="mdi mdi-garage text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Garage</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.garage' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasGarage')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showHasStorageCage()" [class.active]="propertyForm.get('hasStorageCage')?.value" (click)="toggleCheckbox('hasStorageCage')">
                         <i class="mdi mdi-archive-outline text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Storage Cage</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.storageCage' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasStorageCage')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showHasElevator()" [class.active]="propertyForm.get('hasElevator')?.value" (click)="toggleCheckbox('hasElevator')">
                         <i class="mdi mdi-elevator text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Elevator</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.elevator' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasElevator')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showLandOnlyFields()" [class.active]="propertyForm.get('isLandApproved')?.value" (click)="toggleCheckbox('isLandApproved')">
                         <i class="mdi mdi-check-decagram text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Land Approved</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'detail.landApproved' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('isLandApproved')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                     </div>
@@ -392,50 +397,50 @@
                 <!-- ─── Amenities ─── -->
                 <ng-container *ngIf="showAmenities()">
                   <div class="col-span-12 flex items-center gap-3 mt-2">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Amenities</span>
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">{{ 'detail.amenities' | t }}</span>
                     <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                   </div>
                   <div class="col-span-12">
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       <div class="feature-toggle" [class.active]="propertyForm.get('ac')?.value" (click)="toggleCheckbox('ac')">
                         <i class="mdi mdi-air-conditioner text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Air Conditioning</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'detail.airConditioning' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('ac')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" [class.active]="propertyForm.get('heater')?.value" (click)="toggleCheckbox('heater')">
                         <i class="mdi mdi-radiator text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Heater</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.heater' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('heater')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showResidentialAmenities()" [class.active]="propertyForm.get('heatedWater')?.value" (click)="toggleCheckbox('heatedWater')">
                         <i class="mdi mdi-water-boiler text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Heated Water</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.heatedWater' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('heatedWater')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showResidentialAmenities()" [class.active]="propertyForm.get('dishwasher')?.value" (click)="toggleCheckbox('dishwasher')">
                         <i class="mdi mdi-dishwasher text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Dishwasher</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.dishwasher' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('dishwasher')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showResidentialAmenities() && isRentalType()" [class.active]="propertyForm.get('petsAllowed')?.value" (click)="toggleCheckbox('petsAllowed')">
                         <i class="mdi mdi-paw text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Pets Allowed</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.petsAllowed' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('petsAllowed')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                     </div>
                   </div>
                   <!-- AC sub-fields -->
                   <div class="col-span-6" *ngIf="showAcSubFields()">
-                    <label class="font-medium">AC Type:</label>
+                    <label class="font-medium">{{ 'form.acType' | t }}</label>
                     <select formControlName="acType" class="form-input mt-2">
-                      <option value="">Select AC type</option>
+                      <option value="">{{ 'form.selectAcType' | t }}</option>
                       <option *ngFor="let opt of acTypeOptions" [value]="opt.value">{{ opt.label }}</option>
                     </select>
                   </div>
                   <div class="col-span-6" *ngIf="showAcSubFields()">
-                    <label class="font-medium">AC Installation:</label>
+                    <label class="font-medium">{{ 'form.acInstallation' | t }}</label>
                     <select formControlName="acInstallationType" class="form-input mt-2">
-                      <option value="">Select installation</option>
+                      <option value="">{{ 'form.selectInstallation' | t }}</option>
                       <option *ngFor="let opt of acInstallationTypeOptions" [value]="opt.value">{{ opt.label }}</option>
                     </select>
                   </div>
@@ -444,7 +449,7 @@
                 <!-- ─── Energy & Utilities ─── -->
                 <ng-container *ngIf="showEnergySection()">
                   <div class="col-span-12 flex items-center gap-3 mt-2">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">Energy &amp; Utilities</span>
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest whitespace-nowrap">{{ 'wizard.energyUtilities' | t }}</span>
                     <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                   </div>
                   <div class="col-span-12">
@@ -456,26 +461,26 @@
                       </div>
                       <div class="feature-toggle" *ngIf="showUtilityFields()" [class.active]="propertyForm.get('hasWater')?.value" (click)="toggleCheckbox('hasWater')">
                         <i class="mdi mdi-water-pump text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Has Water</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.hasWater' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasWater')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showUtilityFields()" [class.active]="propertyForm.get('hasOnGridElectricity')?.value" (click)="toggleCheckbox('hasOnGridElectricity')">
                         <i class="mdi mdi-transmission-tower text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">On-Grid Electricity</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.onGridElectricity' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasOnGridElectricity')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                       <div class="feature-toggle" *ngIf="showHasCoC()" [class.active]="propertyForm.get('hasCoC')?.value" (click)="toggleCheckbox('hasCoC')">
                         <i class="mdi mdi-certificate-outline text-lg"></i>
-                        <span class="flex-1 text-sm font-medium">Cert. of Compliance</span>
+                        <span class="flex-1 text-sm font-medium">{{ 'form.certOfCompliance' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasCoC')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
                     </div>
                   </div>
                   <!-- Solar type sub-field -->
                   <div class="col-span-12" *ngIf="showSolarType()">
-                    <label class="font-medium">Solar Type:</label>
+                    <label class="font-medium">{{ 'form.solarType' | t }}</label>
                     <select formControlName="solarType" class="form-input mt-2">
-                      <option value="">Select solar type</option>
+                      <option value="">{{ 'form.selectSolarType' | t }}</option>
                       <option *ngFor="let opt of solarTypeOptions" [value]="opt.value">{{ opt.label }}</option>
                     </select>
                   </div>
@@ -483,9 +488,9 @@
 
                 <!-- ─── Flooring ─── -->
                 <div class="col-span-12" *ngIf="showFlooringType()">
-                  <label class="font-medium">Flooring Type:</label>
+                  <label class="font-medium">{{ 'form.flooringType' | t }}</label>
                   <select formControlName="flooringType" class="form-input mt-2">
-                    <option value="">Select flooring</option>
+                    <option value="">{{ 'form.selectFlooring' | t }}</option>
                     <option *ngFor="let opt of flooringTypeOptions" [value]="opt.value">{{ opt.label }}</option>
                   </select>
                 </div>
@@ -493,27 +498,41 @@
               </div>
 
               <div class="flex justify-between mt-8">
-                <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToStep2()">Back</button>
-                <button type="button" class="btn bg-blue-600 text-white rounded-md px-6 py-2" (click)="goToPhotoStep()">Next</button>
+                <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToStep2()">{{ 'common.back' | t }}</button>
+                <button type="button" class="btn bg-blue-600 text-white rounded-md px-6 py-2" (click)="goToPhotoStep()">{{ 'common.next' | t }}</button>
               </div>
             </div>
 
             <div class="transition-panel" *ngIf="isPhotoStep">
-              <h6 class="text-lg font-semibold mb-2">Upload Photos</h6>
-              <p class="text-sm text-slate-500 mb-6">Upload at least one image to submit your advert.</p>
+              <h6 class="text-lg font-semibold mb-2">{{ 'wizard.uploadPhotos' | t }}</h6>
+              <p class="text-sm text-slate-500 mb-6">{{ 'wizard.uploadHint' | t }}</p>
 
               <div class="upload-area border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors duration-200" [class.drag-over]="isDragOver">
                 <div class="mb-4">
                   <i class="mdi mdi-cloud-upload text-4xl text-gray-400 upload-icon"></i>
                 </div>
-                <h4 class="text-lg font-medium text-gray-700 mb-2">Drop files here or click to upload</h4>
-                <p class="text-sm text-gray-500 mb-4">Maximum 5 images, 200MB each</p>
+                <h4 class="text-lg font-medium text-gray-700 mb-2">{{ 'wizard.dropFiles' | t }}</h4>
+                <p class="text-sm text-gray-500 mb-4">{{ 'wizard.maxImages' | t }}</p>
 
                 <input type="file" multiple accept="image/*" class="hidden" (change)="onFileInputChange($event)" #fileInput id="fileInput" />
                 <label for="fileInput" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors duration-200">
                   <i class="mdi mdi-plus mr-2"></i>
-                  Choose Files
+                  {{ 'wizard.chooseFiles' | t }}
                 </label>
+              </div>
+
+              <!-- What is already on the advert. Shown so an edit does not look
+                   like it lost the photos, and read only: these live in storage
+                   and are not re-uploaded. -->
+              <div class="mt-6" *ngIf="isEditMode && existingImages.length > 0">
+                <h5 class="font-medium text-gray-700 mb-3">
+                  Photos already on this advert ({{ existingImages.length }})
+                </h5>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <img *ngFor="let image of existingImages" [src]="image.url" [alt]="image.title || ''"
+                       class="h-24 w-full object-cover rounded-lg border"
+                       onerror="this.style.display='none'" />
+                </div>
               </div>
 
               <div class="mt-6" *ngIf="imagesBase64.length > 0">
@@ -537,10 +556,10 @@
                 </div>
               </div>
 
-              <p class="text-danger margin-sm-top" *ngIf="submitted && imagesBase64.length === 0">At least one image is required.</p>
+              <p class="text-danger margin-sm-top" *ngIf="submitted && imagesBase64.length === 0">{{ 'wizard.imageRequired' | t }}</p>
 
               <div class="flex justify-between mt-8">
-                <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToDetailsStep()">Back</button>
+                <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToDetailsStep()">{{ 'common.back' | t }}</button>
                 <button type="submit" class="btn bg-blue-600 text-white rounded-md px-8 py-3" [disabled]="isSubmitting">
                   {{ submitButtonLabel }}
                 </button>
@@ -548,17 +567,81 @@
             </div>
           </form>
 
+          <!-- Step 4: promotion. Optional, and skippable in one click - the
+               advert is already live by the time anybody reaches this. -->
           <div class="wizard-panel" *ngIf="currentStep === 4">
+            <div class="mb-6">
+              <h6 class="text-lg font-semibold mb-1">{{ 'wizard.promoteHeading' | t }}</h6>
+              <p class="text-sm text-slate-500">{{ 'wizard.promoteIntro' | t }}</p>
+            </div>
+
+            <div class="text-center py-8 text-slate-500" *ngIf="isLoadingFeatures">
+              <i class="mdi mdi-loading mdi-spin text-2xl"></i>
+            </div>
+
+            <div class="feature-grid" *ngIf="!isLoadingFeatures && featureOptions.length">
+              <button type="button" class="feature-card"
+                      *ngFor="let option of featureOptions"
+                      [class.chosen]="selectedFeatureCode === option.productCode"
+                      (click)="chooseFeature(option)">
+                <span class="feature-popular" *ngIf="option.isPopular">
+                  {{ 'wizard.promoteMostChosen' | t }}
+                </span>
+
+                <h6>{{ option.name }}</h6>
+                <p class="feature-tagline">{{ option.tagline }}</p>
+
+                <div class="feature-price">
+                  <strong>{{ option.currency }} {{ option.price | number:'1.0-0' }}</strong>
+                  <span>{{ option.runsForDays }} {{ 'wizard.promoteDays' | t }}</span>
+                </div>
+
+                <p class="feature-description">{{ option.description }}</p>
+
+                <span class="feature-chosen-mark" *ngIf="selectedFeatureCode === option.productCode">
+                  <i class="mdi mdi-check-circle"></i> {{ 'wizard.promoteSelected' | t }}
+                </span>
+              </button>
+            </div>
+
+            <!-- The price list could not be read. Said plainly rather than
+                 showing an empty panel, and it does not block the wizard. -->
+            <div class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700"
+                 *ngIf="!isLoadingFeatures && !featureOptions.length">
+              {{ 'wizard.promoteUnavailable' | t }}
+            </div>
+
+            <!-- What pressing continue actually does. Nothing is charged here,
+                 and the advert is not promoted until it is paid for. -->
+            <p class="text-xs text-slate-500 mt-4" *ngIf="selectedFeature">
+              {{ 'wizard.promotePaymentNote' | t }}
+            </p>
+
+            <div class="flex flex-wrap gap-3 mt-6">
+              <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md"
+                      (click)="continueFromFeatures()">
+                {{ selectedFeature
+                    ? ('wizard.promoteContinueWith' | t)
+                    : ('wizard.promoteContinue' | t) }}
+              </button>
+              <button type="button" class="btn bg-transparent border border-slate-200 text-slate-600 rounded-md"
+                      (click)="skipFeatures()" *ngIf="selectedFeature">
+                {{ 'wizard.promoteSkip' | t }}
+              </button>
+            </div>
+          </div>
+
+          <div class="wizard-panel" *ngIf="currentStep === 5">
             <div class="flex items-start justify-between gap-4 flex-wrap mb-2">
               <div>
-                <h6 class="text-lg font-semibold mb-1">Schedule inspection times</h6>
+                <h6 class="text-lg font-semibold mb-1">{{ 'wizard.scheduleInspections' | t }}</h6>
                 <p class="text-sm text-slate-500">
                   Your advert is live. Click a time slot below to add inspection windows, or skip and add them later.
                 </p>
               </div>
               <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-semibold">
                 <i class="mdi mdi-check-circle-outline"></i>
-                Advert created
+                {{ 'wizard.advertCreated' | t }}
               </span>
             </div>
 
@@ -576,10 +659,10 @@
 
             <div class="flex justify-between items-center mt-8 gap-3 flex-wrap">
               <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="skipInspectionStep()">
-                Skip for now
+                {{ 'wizard.skipForNow' | t }}
               </button>
               <button type="button" class="btn bg-blue-600 text-white rounded-md px-8 py-3" (click)="finishInspectionStep()">
-                Done
+                {{ 'wizard.done' | t }}
               </button>
             </div>
           </div>
@@ -589,7 +672,7 @@
       <div class="modal-overlay" *ngIf="showInspectionModal" (click)="closeInspectionModal()">
         <div class="modal-card" (click)="$event.stopPropagation()">
           <div class="modal-head">
-            <h3>Create inspection slot</h3>
+            <h3>{{ 'wizard.createInspectionSlot' | t }}</h3>
             <button type="button" class="icon-btn" (click)="closeInspectionModal()" aria-label="Close modal">
               <i class="mdi mdi-close"></i>
             </button>
@@ -597,17 +680,17 @@
 
           <form [formGroup]="inspectionForm" (ngSubmit)="scheduleInspection()" class="modal-form">
             <label>
-              Start date and time
+              {{ 'wizard.startDateTime' | t }}
               <input type="datetime-local" formControlName="startDateTime" [min]="inspectionMinDateTime" />
             </label>
 
             <label>
-              End date and time
+              {{ 'wizard.endDateTime' | t }}
               <input type="datetime-local" formControlName="endDateTime" [min]="inspectionMinDateTime" />
             </label>
 
             <div class="modal-actions">
-              <button type="button" class="secondary" (click)="closeInspectionModal()">Cancel</button>
+              <button type="button" class="secondary" (click)="closeInspectionModal()">{{ 'common.cancel' | t }}</button>
               <button type="submit" class="primary" [disabled]="isSchedulingInspection">
                 {{ isSchedulingInspection ? 'Scheduling...' : 'Schedule' }}
               </button>
@@ -619,8 +702,8 @@
       <div *ngIf="isSubmitting" class="fixed inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center">
         <div class="text-center p-8 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
           <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mb-4"></div>
-          <h3 class="text-xl font-medium text-gray-800 dark:text-gray-200">Processing Your Request...</h3>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Please wait while we add your property to the listings.</p>
+          <h3 class="text-xl font-medium text-gray-800 dark:text-gray-200">{{ 'wizard.processing' | t }}</h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">{{ 'wizard.processingHint' | t }}</p>
         </div>
       </div>
     </div>

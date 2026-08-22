@@ -6,51 +6,113 @@
             <div class="max-w-[900px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
                 <a [routerLink]="'/'"><img src="assets/images/logo-dark.png" class="mx-auto" alt="Sewili Realestate Logo"></a>
                 <h5 class="my-6 text-xl font-semibold">Signup</h5>
-                <p class="text-slate-500 mb-6">Step {{ currentStep }} of {{ totalSteps }}</p>
+                <!-- An invited person has one step, so a counter across it is
+                     noise; the banner tells them what they are joining instead. -->
+                <p class="text-slate-500 mb-6" *ngIf="!isInvited">Step {{ currentStep }} of {{ totalSteps }}</p>
+
+                <!-- Joining an account that already exists. Shown instead of the
+                     form, which for these people could only ever be refused. -->
+                <div class="invite-banner" *ngIf="isJoining">
+                  <i class="mdi mdi-account-arrow-right-outline"></i>
+                  <div>
+                    <strong>Joining {{ invitation?.agentName }}…</strong>
+                    <p>Your account already exists, so there is nothing to fill in.</p>
+                  </div>
+                </div>
+
+                <div class="invite-banner" *ngIf="isInvited && !isJoining">
+                  <i class="mdi mdi-account-multiple-plus-outline"></i>
+                  <div>
+                    <strong>{{ invitation?.agentName }} invited you to join them.</strong>
+                    <p>
+                      Fill in your details and your account joins {{ invitation?.agentName }} as an employee.
+                      There is no agency to set up.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- A dead link falls back to an ordinary signup rather than
+                     leaving the visitor stuck on a page that cannot proceed. -->
+                <div class="invite-banner dead" *ngIf="invitation && !invitation.isValid">
+                  <i class="mdi mdi-link-variant-off"></i>
+                  <div>
+                    <strong>That invitation is no longer valid.</strong>
+                    <p>{{ invitation.reason }} You can still create an ordinary account below.</p>
+                  </div>
+                </div>
                 <p class="mb-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700" *ngIf="forceAgentOnboarding">
                     Select account type and complete setup to finish onboarding. You cannot leave this page until you submit the form.
                 </p>
 
-                <form class="text-start" [formGroup]="signupForm" (ngSubmit)="submit()">
+                <!-- autocomplete="off" throughout: this form creates an account, it never
+                     signs in to one. Without it the browser matches the origin's saved
+                     credential and fills somebody else's username and password into it. -->
+                <form class="text-start" *ngIf="!isJoining" [formGroup]="signupForm" (ngSubmit)="submit()" autocomplete="off">
                     <div class="grid grid-cols-1">
 
+                        <!-- Settled by the invitation, so it is stated rather
+                             than asked. Leaving the chooser on screen let an
+                             invited person pick "private seller" and land in a
+                             flow the link had already decided against. -->
+                        <div class="mb-6" *ngIf="isInvited">
+                            <label class="font-semibold">{{ 'signup.agentOrSeller' | t }}</label>
+                            <div class="locked-choice mt-3">
+                                <i class="mdi mdi-office-building-outline"></i>
+                                <div>
+                                    <strong>{{ 'signup.realEstateAgent' | t }}</strong>
+                                    <span>{{ 'signup.setByInvitation' | t }}</span>
+                                </div>
+                                <i class="mdi mdi-lock-outline ms-auto"></i>
+                            </div>
+                        </div>
+
                         <!-- Step 1: User type -->
-                        <div class="mb-6" *ngIf="currentStep === 1">
-                            <label class="font-semibold required-label">Are you a real estate agent or private seller?</label>
+                        <div class="mb-6" *ngIf="currentStep === 1 && !isInvited">
+                            <label class="font-semibold required-label">{{ 'signup.agentOrSeller' | t }}</label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                                 <label class="border border-gray-200 rounded-md p-4 cursor-pointer" [class.border-blue-600]="signupForm.get('userType')?.value === 'agent'">
                                     <input type="radio" class="me-2" formControlName="userType" value="agent">
-                                    Real estate agent
+                                    {{ 'signup.realEstateAgent' | t }}
                                 </label>
                                 <label class="border border-gray-200 rounded-md p-4 cursor-pointer" [class.border-blue-600]="signupForm.get('userType')?.value === 'private'">
                                     <input type="radio" class="me-2" formControlName="userType" value="private">
-                                    Private seller
+                                    {{ 'signup.privateSeller' | t }}
                                 </label>
                             </div>
-                            <p class="field-hint">Required field.</p>
-                            <p *ngIf="signupForm.get('userType')?.invalid && signupForm.get('userType')?.touched" class="mt-2 text-xs text-red-600">Please select your account type to continue.</p>
+                            <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                            <p *ngIf="signupForm.get('userType')?.invalid && signupForm.get('userType')?.touched" class="mt-2 text-xs text-red-600">{{ 'signup.selectAccountType' | t }}</p>
+
+                            <!-- Said before they fill anything in, not after.
+                                 Signing up is free and creates the agency; what
+                                 costs money is the console that administers it,
+                                 and finding either out at the end of a form is
+                                 how people abandon them. -->
+                            <div class="agency-notice" *ngIf="wantsAgency">
+                              <i class="mdi mdi-information-outline"></i>
+                              <p>{{ 'signup.agencyPlanNote' | t }}</p>
+                            </div>
                         </div>
 
                         <!-- Step 2 (agent): Auth code -->
                         <div class="mb-6" *ngIf="showAgentAuthCodeStep">
                             <div *ngIf="!signupForm.get('noAuthCode')?.value">
-                                <label class="font-semibold" for="AgentAuthCode">Auth Code (optional if you have no code)</label>
+                                <label class="font-semibold" for="AgentAuthCode">{{ 'signup.authCode' | t }}</label>
                                 <input id="AgentAuthCode" type="text" formControlName="agentAuthCode" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Enter auth code">
-                                <p class="field-hint">Only required if you are joining with an agent auth code.</p>
+                                <p class="field-hint">{{ 'signup.authCodeHint' | t }}</p>
                             </div>
 
                             <div class="flex items-center mt-4">
                                 <input class="form-checkbox size-4 appearance-none rounded border border-gray-200 dark:border-gray-800 accent-blue-600 checked:appearance-auto focus:ring-0 me-2" type="checkbox" formControlName="noAuthCode" id="NoAuthCode">
-                                <label class="text-slate-500" for="NoAuthCode">I have no code, add as a new agent</label>
+                                <label class="text-slate-500" for="NoAuthCode">{{ 'signup.noCode' | t }}</label>
                             </div>
 
-                            <p class="text-sm text-amber-600 mt-2" *ngIf="!signupForm.get('noAuthCode')?.value && !signupForm.get('agentAuthCode')?.value">Provide an auth code or select "I have no code" to continue.</p>
+                            <p class="text-sm text-amber-600 mt-2" *ngIf="!signupForm.get('noAuthCode')?.value && !signupForm.get('agentAuthCode')?.value">{{ 'signup.codeOrNoCode' | t }}</p>
                         </div>
 
                         <!-- Step 2 (private) or Step 3 (agent with code): User fields -->
                         <div *ngIf="showUserFieldsStep">
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="RegisterFirstName">First Name:</label>
+                                <label class="font-semibold required-label" for="RegisterFirstName">{{ 'form.firstName' | t }}</label>
                                 <input id="RegisterFirstName" type="text" formControlName="firstName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -59,12 +121,12 @@
                                         'dark:!border-gray-800': !(signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched)
                                     }"
                                     placeholder="Jane">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched" class="mt-1 text-xs text-red-600">First name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.firstNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="RegisterLastName">Last Name:</label>
+                                <label class="font-semibold required-label" for="RegisterLastName">{{ 'form.lastName' | t }}</label>
                                 <input id="RegisterLastName" type="text" formControlName="lastName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -73,13 +135,13 @@
                                         'dark:!border-gray-800': !(signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched)
                                     }"
                                     placeholder="Doe">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched" class="mt-1 text-xs text-red-600">Last name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.lastNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="RegisterEmail">Email Address:</label>
-                                <input id="RegisterEmail" type="email" formControlName="email"
+                                <label class="font-semibold required-label" for="RegisterEmail">{{ 'form.email' | t }}</label>
+                                <input id="RegisterEmail" type="email" formControlName="email" autocomplete="off"
                                     class="form-input border mt-3"
                                     [ngClass]="{
                                         '!border-red-500': signupForm.get('email')?.invalid && signupForm.get('email')?.touched,
@@ -87,14 +149,19 @@
                                         'dark:!border-gray-800': !(signupForm.get('email')?.invalid && signupForm.get('email')?.touched)
                                     }"
                                     placeholder="name@example.com">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('email')?.errors?.['required'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">Email address is required.</p>
-                                <p *ngIf="signupForm.get('email')?.errors?.['email'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">Please enter a valid email address.</p>
+                                <p class="field-hint" *ngIf="!isEmailLocked">{{ 'validation.requiredField' | t }}</p>
+                                <!-- Already proved, by an invitation or by the
+                                     provider they signed in with, so it is shown
+                                     rather than asked for. -->
+                                <p class="field-hint" *ngIf="isInvited">{{ 'signup.emailFromInvitation' | t }}</p>
+                                <p class="field-hint" *ngIf="isEmailLocked && !isInvited">{{ 'signup.emailFromProvider' | t }}</p>
+                                <p *ngIf="signupForm.get('email')?.errors?.['required'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.emailRequired' | t }}</p>
+                                <p *ngIf="signupForm.get('email')?.errors?.['email'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.invalidEmail' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="RegisterUsername">Username:</label>
-                                <input id="RegisterUsername" type="text" formControlName="username"
+                                <label class="font-semibold required-label" for="RegisterUsername">{{ 'form.username' | t }}</label>
+                                <input id="RegisterUsername" type="text" formControlName="username" autocomplete="off"
                                     class="form-input border mt-3"
                                     [ngClass]="{
                                         '!border-red-500': signupForm.get('username')?.invalid && signupForm.get('username')?.touched,
@@ -102,13 +169,13 @@
                                         'dark:!border-gray-800': !(signupForm.get('username')?.invalid && signupForm.get('username')?.touched)
                                     }"
                                     placeholder="janedoe_agent">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('username')?.invalid && signupForm.get('username')?.touched" class="mt-1 text-xs text-red-600">Username is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('username')?.invalid && signupForm.get('username')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.usernameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4" *ngIf="!forceAgentOnboarding">
-                                <label class="font-semibold required-label" for="RegisterPassword">Password:</label>
-                                <input id="RegisterPassword" type="password" formControlName="password"
+                                <label class="font-semibold required-label" for="RegisterPassword">{{ 'form.password' | t }}</label>
+                                <input id="RegisterPassword" type="password" formControlName="password" autocomplete="new-password"
                                     class="form-input border mt-3"
                                     [ngClass]="{
                                         '!border-red-500': signupForm.get('password')?.invalid && signupForm.get('password')?.touched,
@@ -116,16 +183,47 @@
                                         'dark:!border-gray-800': !(signupForm.get('password')?.invalid && signupForm.get('password')?.touched)
                                     }"
                                     placeholder="StrongPassword!2026">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('password')?.errors?.['required'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">Password is required.</p>
-                                <p *ngIf="signupForm.get('password')?.errors?.['minlength'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">Password must be at least 8 characters.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('password')?.errors?.['required'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.passwordRequired' | t }}</p>
+                                <p *ngIf="signupForm.get('password')?.errors?.['minlength'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.passwordMinLength' | t }}</p>
                             </div>
+
+                            <!-- The agency itself. Asked for here because signing
+                                 up as one now creates one: only the name is
+                                 required, and everything else is editable in the
+                                 console afterwards. -->
+                            <ng-container *ngIf="showAgencyFields">
+                                <hr class="my-5 border-gray-200 dark:border-slate-700">
+
+                                <div class="mb-4">
+                                    <label class="font-semibold required-label" for="RegisterAgencyName">{{ 'form.agentName' | t }}</label>
+                                    <input id="RegisterAgencyName" type="text" formControlName="agentName"
+                                        class="form-input border mt-3"
+                                        [ngClass]="{
+                                            '!border-red-500': signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched,
+                                            '!border-gray-200': !(signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched),
+                                            'dark:!border-gray-800': !(signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched)
+                                        }"
+                                        placeholder="Bakers Street Homes">
+                                    <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                    <p *ngIf="signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched"
+                                       class="mt-1 text-xs text-red-600">{{ 'validation.agentNameRequired' | t }}</p>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="font-semibold" for="RegisterAgencyDomain">{{ 'form.domainName' | t }}</label>
+                                    <input id="RegisterAgencyDomain" type="text" formControlName="agentDomainName"
+                                        class="form-input border mt-3"
+                                        placeholder="bakersstreethomes.lk">
+                                    <p class="field-hint">{{ 'signup.agencyDomainOptional' | t }}</p>
+                                </div>
+                            </ng-container>
                         </div>
 
                         <!-- Step 3 (no-code agent): User fields + Agent fields -->
                         <div class="grid grid-cols-1 md:grid-cols-2 md:gap-x-4" *ngIf="showAgentNoCodeStep">
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="NoCodeRegisterFirstName">First Name:</label>
+                                <label class="font-semibold required-label" for="NoCodeRegisterFirstName">{{ 'form.firstName' | t }}</label>
                                 <input id="NoCodeRegisterFirstName" type="text" formControlName="firstName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -134,12 +232,12 @@
                                         'dark:!border-gray-800': !(signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched)
                                     }"
                                     placeholder="Jane">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched" class="mt-1 text-xs text-red-600">First name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('firstName')?.invalid && signupForm.get('firstName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.firstNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="NoCodeRegisterLastName">Last Name:</label>
+                                <label class="font-semibold required-label" for="NoCodeRegisterLastName">{{ 'form.lastName' | t }}</label>
                                 <input id="NoCodeRegisterLastName" type="text" formControlName="lastName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -148,13 +246,13 @@
                                         'dark:!border-gray-800': !(signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched)
                                     }"
                                     placeholder="Doe">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched" class="mt-1 text-xs text-red-600">Last name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('lastName')?.invalid && signupForm.get('lastName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.lastNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="NoCodeRegisterEmail">Email Address:</label>
-                                <input id="NoCodeRegisterEmail" type="email" formControlName="email"
+                                <label class="font-semibold required-label" for="NoCodeRegisterEmail">{{ 'form.email' | t }}</label>
+                                <input id="NoCodeRegisterEmail" type="email" formControlName="email" autocomplete="off"
                                     class="form-input border mt-3"
                                     [ngClass]="{
                                         '!border-red-500': signupForm.get('email')?.invalid && signupForm.get('email')?.touched,
@@ -162,14 +260,14 @@
                                         'dark:!border-gray-800': !(signupForm.get('email')?.invalid && signupForm.get('email')?.touched)
                                     }"
                                     placeholder="name@example.com">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('email')?.errors?.['required'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">Email address is required.</p>
-                                <p *ngIf="signupForm.get('email')?.errors?.['email'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">Please enter a valid email address.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('email')?.errors?.['required'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.emailRequired' | t }}</p>
+                                <p *ngIf="signupForm.get('email')?.errors?.['email'] && signupForm.get('email')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.invalidEmail' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="NoCodeRegisterUsername">Username:</label>
-                                <input id="NoCodeRegisterUsername" type="text" formControlName="username"
+                                <label class="font-semibold required-label" for="NoCodeRegisterUsername">{{ 'form.username' | t }}</label>
+                                <input id="NoCodeRegisterUsername" type="text" formControlName="username" autocomplete="off"
                                     class="form-input border mt-3"
                                     [ngClass]="{
                                         '!border-red-500': signupForm.get('username')?.invalid && signupForm.get('username')?.touched,
@@ -177,13 +275,13 @@
                                         'dark:!border-gray-800': !(signupForm.get('username')?.invalid && signupForm.get('username')?.touched)
                                     }"
                                     placeholder="janedoe_agent">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('username')?.invalid && signupForm.get('username')?.touched" class="mt-1 text-xs text-red-600">Username is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('username')?.invalid && signupForm.get('username')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.usernameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4" *ngIf="!forceAgentOnboarding">
-                                <label class="font-semibold required-label" for="NoCodeRegisterPassword">Password:</label>
-                                <input id="NoCodeRegisterPassword" type="password" formControlName="password"
+                                <label class="font-semibold required-label" for="NoCodeRegisterPassword">{{ 'form.password' | t }}</label>
+                                <input id="NoCodeRegisterPassword" type="password" formControlName="password" autocomplete="new-password"
                                     class="form-input border mt-3"
                                     [ngClass]="{
                                         '!border-red-500': signupForm.get('password')?.invalid && signupForm.get('password')?.touched,
@@ -191,15 +289,15 @@
                                         'dark:!border-gray-800': !(signupForm.get('password')?.invalid && signupForm.get('password')?.touched)
                                     }"
                                     placeholder="StrongPassword!2026">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('password')?.errors?.['required'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">Password is required.</p>
-                                <p *ngIf="signupForm.get('password')?.errors?.['minlength'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">Password must be at least 8 characters.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('password')?.errors?.['required'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.passwordRequired' | t }}</p>
+                                <p *ngIf="signupForm.get('password')?.errors?.['minlength'] && signupForm.get('password')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.passwordMinLength' | t }}</p>
                             </div>
 
                             <hr class="my-5 border-gray-200 md:col-span-2">
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="NoCodeAgentTitle">Agent Title:</label>
+                                <label class="font-semibold required-label" for="NoCodeAgentTitle">{{ 'form.agentTitle' | t }}</label>
                                 <input id="NoCodeAgentTitle" type="text" formControlName="agentTitle"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -208,12 +306,12 @@
                                         'dark:!border-gray-800': !(areUserFieldsComplete && signupForm.get('agentTitle')?.invalid && signupForm.get('agentTitle')?.touched)
                                     }"
                                     placeholder="Broker" [disabled]="!areUserFieldsComplete">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentTitle')?.invalid && signupForm.get('agentTitle')?.touched" class="mt-1 text-xs text-red-600">Agent title is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentTitle')?.invalid && signupForm.get('agentTitle')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.agentTitleRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="NoCodeAgentName">Agent Name:</label>
+                                <label class="font-semibold required-label" for="NoCodeAgentName">{{ 'form.agentName' | t }}</label>
                                 <input id="NoCodeAgentName" type="text" formControlName="agentName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -222,12 +320,12 @@
                                         'dark:!border-gray-800': !(areUserFieldsComplete && signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched)
                                     }"
                                     placeholder="Jane Doe Realty" [disabled]="!areUserFieldsComplete">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched" class="mt-1 text-xs text-red-600">Agent name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.agentNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="NoCodeAgentDomainName">Domain Name:</label>
+                                <label class="font-semibold required-label" for="NoCodeAgentDomainName">{{ 'form.domainName' | t }}</label>
                                 <input id="NoCodeAgentDomainName" type="text" formControlName="agentDomainName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -236,8 +334,8 @@
                                         'dark:!border-gray-800': !(areUserFieldsComplete && signupForm.get('agentDomainName')?.invalid && signupForm.get('agentDomainName')?.touched)
                                     }"
                                     placeholder="janedoerealty.com" [disabled]="!areUserFieldsComplete">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentDomainName')?.invalid && signupForm.get('agentDomainName')?.touched" class="mt-1 text-xs text-red-600">Domain name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentDomainName')?.invalid && signupForm.get('agentDomainName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.domainNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4 md:col-span-2">
@@ -250,17 +348,17 @@
                                         'dark:!border-gray-800': !(areUserFieldsComplete && signupForm.get('agentDescription')?.invalid && signupForm.get('agentDescription')?.touched)
                                     }"
                                     placeholder="Commercial real estate broker." [disabled]="!areUserFieldsComplete"></textarea>
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentDescription')?.invalid && signupForm.get('agentDescription')?.touched" class="mt-1 text-xs text-red-600">Description is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="areUserFieldsComplete && signupForm.get('agentDescription')?.invalid && signupForm.get('agentDescription')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.descriptionRequiredDot' | t }}</p>
                             </div>
 
-                            <p class="text-sm text-slate-500 md:col-span-2" *ngIf="!areUserFieldsComplete">Complete all user fields first to enable agent details.</p>
+                            <p class="text-sm text-slate-500 md:col-span-2" *ngIf="!areUserFieldsComplete">{{ 'signup.completeUserFields' | t }}</p>
                         </div>
 
                         <!-- Step 4 (agent with code): Agent fields only -->
                         <div *ngIf="showAgentDetailsOnlyStep">
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="AgentTitle">Agent Title:</label>
+                                <label class="font-semibold required-label" for="AgentTitle">{{ 'form.agentTitle' | t }}</label>
                                 <input id="AgentTitle" type="text" formControlName="agentTitle"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -269,12 +367,12 @@
                                         'dark:!border-gray-800': !(signupForm.get('agentTitle')?.invalid && signupForm.get('agentTitle')?.touched)
                                     }"
                                     placeholder="Broker">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('agentTitle')?.invalid && signupForm.get('agentTitle')?.touched" class="mt-1 text-xs text-red-600">Agent title is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('agentTitle')?.invalid && signupForm.get('agentTitle')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.agentTitleRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="AgentName">Agent Name:</label>
+                                <label class="font-semibold required-label" for="AgentName">{{ 'form.agentName' | t }}</label>
                                 <input id="AgentName" type="text" formControlName="agentName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -283,12 +381,12 @@
                                         'dark:!border-gray-800': !(signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched)
                                     }"
                                     placeholder="Jane Doe Realty">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched" class="mt-1 text-xs text-red-600">Agent name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('agentName')?.invalid && signupForm.get('agentName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.agentNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
-                                <label class="font-semibold required-label" for="AgentDomainName">Domain Name:</label>
+                                <label class="font-semibold required-label" for="AgentDomainName">{{ 'form.domainName' | t }}</label>
                                 <input id="AgentDomainName" type="text" formControlName="agentDomainName"
                                     class="form-input border mt-3"
                                     [ngClass]="{
@@ -297,8 +395,8 @@
                                         'dark:!border-gray-800': !(signupForm.get('agentDomainName')?.invalid && signupForm.get('agentDomainName')?.touched)
                                     }"
                                     placeholder="janedoerealty.com">
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('agentDomainName')?.invalid && signupForm.get('agentDomainName')?.touched" class="mt-1 text-xs text-red-600">Domain name is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('agentDomainName')?.invalid && signupForm.get('agentDomainName')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.domainNameRequired' | t }}</p>
                             </div>
 
                             <div class="mb-4">
@@ -311,8 +409,8 @@
                                         'dark:!border-gray-800': !(signupForm.get('agentDescription')?.invalid && signupForm.get('agentDescription')?.touched)
                                     }"
                                     placeholder="Commercial real estate broker."></textarea>
-                                <p class="field-hint">Required field.</p>
-                                <p *ngIf="signupForm.get('agentDescription')?.invalid && signupForm.get('agentDescription')?.touched" class="mt-1 text-xs text-red-600">Description is required.</p>
+                                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                                <p *ngIf="signupForm.get('agentDescription')?.invalid && signupForm.get('agentDescription')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.descriptionRequiredDot' | t }}</p>
                             </div>
                         </div>
 
@@ -328,19 +426,24 @@
                         </div>
 
                         <div class="text-center" *ngIf="canLeavePageViaUi">
-                            <span class="text-slate-400 me-2">Already have an account ? </span> <a [routerLink]="'/auth/login'" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null" class="text-black dark:text-white font-bold">Sign in</a>
+                            <span class="text-slate-400 me-2">{{ 'signup.alreadyHaveAccount' | t }} </span> <a [routerLink]="'/auth/login'" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null" class="text-black dark:text-white font-bold">{{ 'auth.loginTitle' | t }}</a>
                         </div>
 
-                        <div class="relative my-5" *ngIf="canLeavePageViaUi">
+                        <div class="relative my-5" *ngIf="canLeavePageViaUi && !isInvited">
                             <div class="absolute inset-0 flex items-center">
                                 <span class="w-full border-t border-gray-200"></span>
                             </div>
                             <div class="relative flex justify-center text-xs uppercase">
-                                <span class="bg-white px-3 text-slate-400 dark:bg-slate-900">Or continue with</span>
+                                <span class="bg-white px-3 text-slate-400 dark:bg-slate-900">{{ 'auth.orContinueWith' | t }}</span>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 gap-3" *ngIf="canLeavePageViaUi">
+                        <!-- No social signup on an invited page. The invitation names one address
+                             and the account must be that address; signing in with
+                             Google offers a different one, and whichever the person
+                             picked would then disagree with the invitation the whole
+                             page is built around. Username and password only. -->
+                        <div class="grid grid-cols-1 gap-3" *ngIf="canLeavePageViaUi && !isInvited">
                             <div class="flex justify-center" (click)="handleGoogleButtonClick()">
                                 <asl-google-signin-button type="standard" size="large" text="continue_with" theme="outline"></asl-google-signin-button>
                             </div>

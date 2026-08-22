@@ -1,12 +1,12 @@
 <div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
-    <h5 class="text-xl font-semibold mb-6">My Properties</h5>
+    <h5 class="text-xl font-semibold mb-6">{{ 'listing.myProperties' | t }}</h5>
 
     <div class="rounded-lg border border-blue-100 bg-blue-50 text-blue-700 px-4 py-3 mb-6" *ngIf="loading">
-        Loading your listings...
+        {{ 'listing.loading' | t }}
     </div>
 
     <div class="rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-6 text-center text-slate-500 dark:text-slate-400 mb-6" *ngIf="!loading && listings.length === 0">
-        No listings found for your account.
+        {{ 'listing.emptyAccount' | t }}
     </div>
     
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-[30px]">
@@ -44,7 +44,7 @@
             <div class="p-6">
                 <div class="pb-4">
                     <span class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{item.title}}</span>
-                    <p class="text-sm text-slate-400 mt-1"><i class="uil uil-map-marker me-1"></i>{{item.address}}</p>
+                    <p class="text-sm text-slate-400 mt-1"><i class="uil uil-map-marker me-1"></i>{{item.address | placeLine}}</p>
                 </div>
 
                 <ul class="py-4 border-y border-slate-100 dark:border-gray-800 flex items-center list-none mb-0">
@@ -83,9 +83,9 @@
                         <i class="mdi mdi-alert-circle-outline"></i>
                     </div>
                     <div>
-                        <p class="rejection-hint-title">Listing rejected by moderator</p>
+                        <p class="rejection-hint-title">{{ 'listing.rejectedByModerator' | t }}</p>
                         <p class="rejection-hint-text">{{ item.rejectionSummary }}</p>
-                        <p class="rejection-hint-link">Click to view full rejection details</p>
+                        <p class="rejection-hint-link">{{ 'listing.clickForRejection' | t }}</p>
                     </div>
                 </div>
             </div>

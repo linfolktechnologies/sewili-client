@@ -2,11 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgClickOutsideDirective } from 'ng-click-outside2';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, NgClickOutsideDirective, RouterLink],
+  imports: [CommonModule, NgClickOutsideDirective, RouterLink, TranslatePipe],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss',
 })

@@ -130,7 +130,7 @@
                 placeholder="tenant{{ i + 1 }}@example.com" />
               <p class="tenant-email-error" *ngIf="isTenantEmailInvalid(i)">
                 <span *ngIf="getTenantEmailControl(i).hasError('required')">Tenant email is required.</span>
-                <span *ngIf="!getTenantEmailControl(i).hasError('required') && getTenantEmailControl(i).hasError('email')">Enter a valid email address.</span>
+                <span *ngIf="!getTenantEmailControl(i).hasError('required') && getTenantEmailControl(i).hasError('email')">{{ 'validation.invalidEmail' | t }}</span>
               </p>
             </div>
           </div>

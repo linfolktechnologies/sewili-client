@@ -7,6 +7,7 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 import { PropertyService } from '../property.service';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { HasRoleDirective } from '../../../shared/common/directives/has.role.directive';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface TimelineItem {
   id: number;
@@ -32,7 +33,7 @@ interface AdvertAgentSummary {
 @Component({
   selector: 'app-property-detail',
   standalone: true,
-  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, HasRoleDirective],
+  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, HasRoleDirective, TranslatePipe],
   templateUrl: './property-detail.component.html',
   styleUrl: './property-detail.component.scss',
 })

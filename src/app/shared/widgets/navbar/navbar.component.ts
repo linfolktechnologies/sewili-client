@@ -10,11 +10,12 @@ import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
 import { SHARED_IMPORTS } from '../../imports/shared-standalone-imports';
 import { AuthLoginService } from '../../../features/auth/auth.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [...SHARED_IMPORTS, RouterLink],
+  imports: [...SHARED_IMPORTS, RouterLink, TranslatePipe],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
   encapsulation: ViewEncapsulation.None,

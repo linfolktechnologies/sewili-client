@@ -1,0 +1,84 @@
+
+/* An invitation changes what the whole page is for, so it is stated up front
+   rather than left implicit in which fields happen to be missing. */
+.invite-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  border-radius: 12px;
+  margin-bottom: 1.4rem;
+
+  i {
+    font-size: 1.35rem;
+    color: #1d4ed8;
+    line-height: 1.2;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.9rem;
+    color: #1e3a8a;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: #475569;
+  }
+
+  &.dead {
+    border-color: #fed7aa;
+    background: #fff7ed;
+
+    i { color: #c2410c; }
+    strong { color: #9a3412; }
+  }
+}
+
+/* The account type an invitation already settled. Rendered as a statement
+   rather than a disabled radio pair, which reads as something broken. */
+.locked-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid #c7dffe;
+  background: #f0f6ff;
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+  color: #0d2e5c;
+
+  strong { display: block; font-size: 0.92rem; }
+
+  span {
+    display: block;
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+
+  > i:first-child { font-size: 1.3rem; color: #103e7b; }
+  > i:last-child { color: #94a3b8; }
+}
+
+/* An account that costs money should say so where the choice is made. */
+.agency-notice {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  padding: 0.8rem 1rem;
+  background: #f0f6ff;
+  border: 1px solid #c7dffe;
+  border-radius: 10px;
+
+  i { color: #103e7b; font-size: 1.1rem; }
+
+  p {
+    margin: 0;
+    font-size: 0.79rem;
+    line-height: 1.6;
+    color: #0d2e5c;
+  }
+}
+

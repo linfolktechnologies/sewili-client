@@ -10,6 +10,9 @@ export const environment = {
   mediaUrl: 'https://api.sewili.com/media-api/',
   userUrl: 'https://api.sewili.com/user-api/',
   schedulingUrl: 'https://api.sewili.com/scheduling-api/',
+  // The agency console endpoints live behind the admin API, which the
+  // public site now reaches for the agent dashboard section.
+  adminUrl: 'https://api.sewili.com/admin-api/',
   paymentUrl: 'https://api.sewili.com/payment-api/',
   hubUrl: 'https://localhost:5001/hubs/',
   dockerUrl: 'https://localhost:8081/api/',

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject, Injector } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { DeviceInfo, SocialLoginModel } from '../../shared/models/login.model';
 import { HttpBackend, HttpClient } from '@angular/common/http';
@@ -12,6 +12,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { IpServiceService } from '../../shared/common/ip-service';
+import { UserPreferenceService } from '../../shared/i18n/user-preference.service';
 
 export interface SocialLoginRequest {
   idToken: string;
@@ -81,6 +82,15 @@ export class AuthLoginService {
   private readonly forceAgentOnboardingStorageKey = 'force_agent_onboarding';
   private readonly socialOnboardingRequiredStorageKey = 'social_onboarding_required';
   private readonly emptyTenantId = '00000000-0000-0000-0000-000000000000';
+  /**
+   * Resolved when it is needed rather than injected in the constructor. This
+   * service is constructed very early in the login path, and pulling in a
+   * dependency that itself depends on HttpClient's interceptor chain from the
+   * constructor risks a circular resolution; asking for it at call time does
+   * not.
+   */
+  private readonly injector = inject(Injector);
+
   constructor(
     private http: HttpClient,
     private httpBackend: HttpBackend,
@@ -376,6 +386,11 @@ export class AuthLoginService {
         localStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
         sessionStorage.setItem(this.rentalApplicationsStorageKey, JSON.stringify(rentalApplications));
         localStorage.setItem('isFirstTimeLogin', String(user.isFirstTimeLogin ?? false));
+
+        // The account's language now outranks whatever this browser guessed.
+        // Read from the API rather than the login payload so it stays correct
+        // even for a login response that does not carry preferences.
+        this.injector.get(UserPreferenceService).loadAndApply().subscribe();
       }
 
       const loggedInTenantId = this.extractTenantId(user, response);
@@ -403,6 +418,40 @@ export class AuthLoginService {
       }
       (<any>this.router).navigate(['/userinfo']);
     }
+  }
+
+
+  /**
+   * Describes an agency invitation before there is an account to authenticate.
+   * Anonymous by necessity: the recipient does not exist yet.
+   */
+  previewInvitation(token: string): Observable<any> {
+    return this.rawHttp
+      .get<any>(`${environment.authUrl}invitations/${encodeURIComponent(token)}`)
+      .pipe(map((response: any) => response?.responseBody?.content ?? null));
+  }
+
+  /**
+   * Joins an account that already exists to the agency that invited it.
+   *
+   * Anonymous, like the preview: the token was emailed to the address on the
+   * account, so holding it is the proof - the same standard a password reset
+   * relies on.
+   */
+  acceptInvitation(token: string): Observable<any> {
+    return this.rawHttp
+      .post<any>(`${environment.authUrl}invitations/${encodeURIComponent(token)}/accept`, {})
+      .pipe(map((response: any) => response?.responseBody?.content ?? null));
+  }
+
+  /**
+   * Creates the agency somebody has already paid for.
+   *
+   * The API refuses without an active, unspent plan - that check is the
+   * paywall, not the pricing page, which anybody can skip.
+   */
+  createAgency(model: { Name: string; Title?: string; DomainName?: string; Description?: string }): Observable<any> {
+    return this.http.post<any>(this.baseUrl + 'createAgency', model);
   }
 
   register(model: any) {

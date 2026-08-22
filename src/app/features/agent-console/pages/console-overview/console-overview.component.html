@@ -1,0 +1,125 @@
+<div class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</div>
+
+<p class="notice-error" *ngIf="!isLoading && loadError">{{ loadError }}</p>
+
+<ng-container *ngIf="!isLoading && context">
+
+  <!-- What is waiting. Above the counts, because a number nobody has to act on
+       is background and this is not. -->
+  <div class="grid-cards">
+    <div class="metric feature">
+      <div class="metric-label">
+        {{ 'agent.awaiting' | t }}
+        <i class="mdi mdi-clock-outline"></i>
+      </div>
+      <div class="metric-value">{{ context.pendingAdvertCount }}</div>
+      <div class="metric-note">
+        <a routerLink="/agent/adverts" class="underline">{{ 'agent.reviewThem' | t }}</a>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">
+        {{ 'agent.adverts' | t }}
+        <i class="mdi mdi-home-city-outline"></i>
+      </div>
+      <div class="metric-value">{{ context.advertCount }}</div>
+      <div class="metric-note">{{ 'agent.liveNow' | t: { count: analytics?.activeAdverts ?? 0 } }}</div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">
+        {{ 'agent.people' | t }}
+        <i class="mdi mdi-account-group-outline"></i>
+      </div>
+      <div class="metric-value">{{ context.employeeCount }}</div>
+      <div class="metric-note">
+        <a routerLink="/agent/team" class="underline">{{ 'agent.manageTeam' | t }}</a>
+      </div>
+    </div>
+
+    <div class="metric">
+      <div class="metric-label">
+        {{ 'agent.views30' | t }}
+        <i class="mdi mdi-eye-outline"></i>
+      </div>
+      <div class="metric-value">{{ analytics?.totalViews ?? 0 }}</div>
+      <div class="metric-note">
+        {{ 'agent.applicationsCount' | t: { count: analytics?.totalApplications ?? 0 } }}
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+
+    <!-- Waiting on a decision. -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.pendingAdverts' | t }}</h2>
+          <p>{{ 'agent.pendingAdvertsHint' | t }}</p>
+        </div>
+        <a class="btn-outline small" routerLink="/agent/adverts">{{ 'common.viewAll' | t }}</a>
+      </div>
+
+      <p class="state" *ngIf="pending.length === 0">{{ 'agent.nothingPending' | t }}</p>
+
+      <ul class="row-list" *ngIf="pending.length > 0">
+        <li *ngFor="let advert of pending.slice(0, 5)">
+          <div class="min-w-0">
+            <strong class="truncate">{{ advert.title }}</strong>
+            <span class="row-sub truncate">{{ advert.address }}</span>
+          </div>
+          <span class="pill warn">{{ advert.statusName }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Live and unseen. The one list here that is a to-do rather than a report. -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.needsAttention' | t }}</h2>
+          <p>{{ 'agent.needsAttentionHint' | t }}</p>
+        </div>
+        <a class="btn-outline small" routerLink="/agent/analytics">{{ 'agent.navAnalytics' | t }}</a>
+      </div>
+
+      <p class="state" *ngIf="needsAttention.length === 0">{{ 'agent.allSeen' | t }}</p>
+
+      <ul class="row-list" *ngIf="needsAttention.length > 0">
+        <li *ngFor="let advert of needsAttention">
+          <div class="min-w-0">
+            <strong class="truncate">{{ advert.title }}</strong>
+            <span class="row-sub">{{ advert.createdOn | date: 'mediumDate' }}</span>
+          </div>
+          <span class="pill danger">{{ 'agent.noViews' | t }}</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- Doing best. Kept last: useful to know, nothing to do about it. -->
+  <section class="card mt-4" *ngIf="topAdverts.length > 0">
+    <div class="card-head">
+      <div>
+        <h2>{{ 'agent.topAdverts' | t }}</h2>
+        <p>{{ 'agent.lastDays' | t: { days: analytics?.daysCovered ?? 30 } }}</p>
+      </div>
+    </div>
+
+    <ul class="row-list">
+      <li *ngFor="let advert of topAdverts">
+        <div class="min-w-0">
+          <strong class="truncate">{{ advert.title }}</strong>
+          <span class="row-sub">{{ advert.statusName }}</span>
+        </div>
+        <div class="row-figures">
+          <span><i class="mdi mdi-eye-outline"></i> {{ advert.views }}</span>
+          <span><i class="mdi mdi-file-document-outline"></i> {{ advert.applications }}</span>
+          <span><i class="mdi mdi-calendar-check-outline"></i> {{ advert.inspections }}</span>
+        </div>
+      </li>
+    </ul>
+  </section>
+</ng-container>

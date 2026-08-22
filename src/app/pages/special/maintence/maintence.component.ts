@@ -1,13 +1,13 @@
 import { Component, AfterViewInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import * as feather from 'feather-icons';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-maintence',
   standalone: true,
   imports: [
-    RouterLink,
-  ],
+    RouterLink, TranslatePipe],
   templateUrl: './maintence.component.html',
   styleUrl: './maintence.component.scss'
 })

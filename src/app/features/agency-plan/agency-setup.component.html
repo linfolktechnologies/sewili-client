@@ -1,0 +1,59 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="pricing-page">
+  <div class="container">
+    <p class="state" *ngIf="isChecking">{{ 'agency.confirmingPayment' | t }}</p>
+
+    <!-- Done. Signing out again is the last step, not a hiccup: the role that
+         opens the console was granted after this session began. -->
+    <div class="plan-card" *ngIf="createdAgency">
+      <span class="plan-kicker">{{ 'agency.ready' | t }}</span>
+      <h2 class="agency-done">{{ createdAgency.name }}</h2>
+      <p class="plan-cadence">{{ 'agency.readyBody' | t }}</p>
+      <p class="plan-smallprint">{{ 'agency.readySignIn' | t }}</p>
+      <button type="button" class="btn-buy" (click)="finish()">{{ 'agency.openDashboard' | t }}</button>
+    </div>
+
+    <ng-container *ngIf="!isChecking && !createdAgency">
+      <header class="pricing-head">
+        <h1>{{ 'agency.setupTitle' | t }}</h1>
+        <p>{{ 'agency.setupIntro' | t }}</p>
+      </header>
+
+      <div class="plan-card setup-card">
+        <label class="setup-field">
+          {{ 'agency.agencyName' | t }} <span class="req">*</span>
+          <input type="text" name="agencyName" [(ngModel)]="name" [disabled]="isSaving"
+                 placeholder="Bakers Street Homes" />
+        </label>
+
+        <label class="setup-field">
+          {{ 'agency.tagline' | t }}
+          <input type="text" name="agencyTitle" [(ngModel)]="title" [disabled]="isSaving"
+                 [placeholder]="'agency.taglinePlaceholder' | t" />
+        </label>
+
+        <label class="setup-field">
+          {{ 'agency.domain' | t }}
+          <input type="text" name="agencyDomain" [(ngModel)]="domainName" [disabled]="isSaving"
+                 placeholder="bakersstreet.com" />
+          <!-- Typing a domain claims it; proving it is a separate step with an
+               emailed code. Said here so nobody expects the badge to appear. -->
+          <small>{{ 'agency.domainHint' | t }}</small>
+        </label>
+
+        <label class="setup-field">
+          {{ 'agency.about' | t }}
+          <textarea rows="3" name="agencyDescription" [(ngModel)]="description" [disabled]="isSaving"
+                    [placeholder]="'agency.aboutPlaceholder' | t"></textarea>
+        </label>
+
+        <p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
+
+        <button type="button" class="btn-buy" [disabled]="isSaving || !name" (click)="save()">
+          {{ isSaving ? ('common.saving' | t) : ('agency.createAgency' | t) }}
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</section>

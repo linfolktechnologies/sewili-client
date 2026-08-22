@@ -5,16 +5,16 @@
     <div class="flex justify-center">
       <div class="max-w-[400px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
         <a [routerLink]="'/'"><img [src]="'assets/images/logo-dark.png'" class="mx-auto" alt="Sewili Realestate Logo"></a>
-        <h5 class="my-6 text-xl font-semibold">Enter Reset Code</h5>
+        <h5 class="my-6 text-xl font-semibold">{{ 'auth.enterResetCode' | t }}</h5>
         <p class="text-slate-400 mb-6">We have sent a reset code to {{ email }}.</p>
 
         <form class="text-start" [formGroup]="codeForm" (ngSubmit)="submitCode($event)">
           <div class="grid grid-cols-1">
             <div class="mb-4">
-              <label class="font-medium required-label" for="ResetCode">Reset Code:</label>
+              <label class="font-medium required-label" for="ResetCode">{{ 'auth.resetCode' | t }}</label>
               <input id="ResetCode" type="text" formControlName="code" class="form-input border !border-gray-200 dark:!border-gray-800 mt-3" placeholder="Enter code">
-              <p class="field-hint">Required field.</p>
-              <span *ngIf="isInvalid('code')" class="text-red-500 text-sm mt-1 block">Reset code is required.</span>
+              <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+              <span *ngIf="isInvalid('code')" class="text-red-500 text-sm mt-1 block">{{ 'auth.resetCodeRequired' | t }}</span>
             </div>
 
             <div class="mb-4">
@@ -24,8 +24,8 @@
             </div>
 
             <div class="text-center">
-              <span class="text-slate-400 me-2">Did not receive code?</span>
-              <a [routerLink]="'/auth-re-password'" class="text-black dark:text-white font-bold">Send again</a>
+              <span class="text-slate-400 me-2">{{ 'auth.didNotReceiveCode' | t }}</span>
+              <a [routerLink]="'/auth-re-password'" class="text-black dark:text-white font-bold">{{ 'auth.sendAgain' | t }}</a>
             </div>
           </div>
         </form>

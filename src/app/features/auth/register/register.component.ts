@@ -9,11 +9,12 @@ import { FacebookLoginProvider, GoogleSigninButtonModule, SocialAuthService, Soc
 import { UserService } from '../../user-profile/user.service';
 import { GlobalService } from '../../../shared/common/global.service';
 import { environment } from '../../../../environments/environment';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, BackToHomeComponent, GoogleSigninButtonModule, RouterLink],
+  imports: [CommonModule, BackToHomeComponent, GoogleSigninButtonModule, RouterLink, TranslatePipe],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })

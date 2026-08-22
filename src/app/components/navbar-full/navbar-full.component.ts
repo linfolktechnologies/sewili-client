@@ -5,13 +5,17 @@ import * as feather from 'feather-icons';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { AuthLoginService } from '../../features/auth/auth.service';
 import { Inject, PLATFORM_ID } from '@angular/core';
+import { LanguageSwitcherComponent } from '../../shared/i18n/language-switcher/language-switcher.component';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-navbar-full',
   standalone: true,
   imports: [
     RouterLink, 
-    CommonModule
+    CommonModule,
+    TranslatePipe,
+    LanguageSwitcherComponent
   ],
   templateUrl: './navbar-full.component.html',
   styleUrl: './navbar-full.component.scss'

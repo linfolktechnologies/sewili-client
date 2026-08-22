@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { getStoredRenterProfileData, isSectionCompleted, RENTER_PROFILE_SECTIONS, RenterProfileSection, saveProgress, syncRenterProfileSummaryToStorage } from './renter-profile-sections';
 import { UserService } from '../user.service';
 import { AuthLoginService } from '../../auth/auth.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-user-renter-profile',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslatePipe],
   templateUrl: './user-renter-profile.component.html',
   styleUrl: './user-renter-profile.component.scss'
 })

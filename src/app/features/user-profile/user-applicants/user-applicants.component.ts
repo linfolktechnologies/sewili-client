@@ -5,8 +5,18 @@ import {
   RentalApplicationService,
   RentalApplicationWithAdvertDto
 } from '../../rental-application/rental-application.service';
+import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 /** One application someone sent for a property the signed in user owns. */
+/** One advert with every application sent for it. */
+interface AdvertApplicantGroup {
+  advertId: number;
+  title: string;
+  address: string;
+  image: string;
+  applications: ApplicantCard[];
+}
+
 interface ApplicantCard {
   applicationId: number;
   advertId: number;
@@ -25,12 +35,15 @@ interface ApplicantCard {
 @Component({
   selector: 'app-user-applicants',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PlaceLinePipe, TranslatePipe],
   templateUrl: './user-applicants.component.html',
   styleUrl: './user-applicants.component.scss'
 })
 export class UserApplicantsComponent implements OnInit {
   applicants: ApplicantCard[] = [];
+
+  /** Applications gathered under the advert they were sent for. */
+  adverts: AdvertApplicantGroup[] = [];
   isLoading = false;
   loadError = '';
 
@@ -60,6 +73,7 @@ export class UserApplicantsComponent implements OnInit {
         const records = this.toCollection(response?.responseBody?.content);
         this.applicants = records.map((item) => this.mapToCard(item));
         this.sortHighlightedFirst();
+        this.groupByAdvert();
       },
       error: (error) => {
         this.isLoading = false;
@@ -81,6 +95,40 @@ export class UserApplicantsComponent implements OnInit {
     this.applicants.sort((a, b) =>
       (b.applicationId === this.highlightApplicationId ? 1 : 0) -
       (a.applicationId === this.highlightApplicationId ? 1 : 0));
+  }
+
+  /**
+   * One card per advert, its applications inside. An owner thinks in terms of
+   * "who wants this property", not one long mixed list.
+   */
+  private groupByAdvert(): void {
+    const groups = new Map<number, AdvertApplicantGroup>();
+
+    for (const applicant of this.applicants) {
+      let group = groups.get(applicant.advertId);
+
+      if (!group) {
+        group = {
+          advertId: applicant.advertId,
+          title: applicant.propertyTitle,
+          address: applicant.address,
+          image: applicant.image,
+          applications: []
+        };
+
+        groups.set(applicant.advertId, group);
+      }
+
+      group.applications.push(applicant);
+    }
+
+    // The advert holding the highlighted application leads, then the busiest.
+    this.adverts = Array.from(groups.values()).sort((a, b) => {
+      const aHas = a.applications.some((x) => this.isHighlighted(x)) ? 1 : 0;
+      const bHas = b.applications.some((x) => this.isHighlighted(x)) ? 1 : 0;
+
+      return bHas - aHas || b.applications.length - a.applications.length;
+    });
   }
 
   isHighlighted(item: ApplicantCard): boolean {
@@ -112,7 +160,43 @@ export class UserApplicantsComponent implements OnInit {
 
     if (value.includes('reject')) return 'rejected';
     if (value.includes('success') || value.includes('approve')) return 'successful';
+    if (value.includes('review')) return 'onreview';
+    if (value.includes('progress')) return 'progressing';
     return 'submitted';
+  }
+
+  /** Reads as a word on screen, so the number never reaches the page. */
+  statusLabel(status: string): string {
+    const tone = this.statusTone(status);
+
+    if (tone === 'onreview') return 'Under review';
+    if (tone === 'progressing') return 'Progressing';
+    if (tone === 'rejected') return 'Not successful';
+    if (tone === 'successful') return 'Successful';
+    return 'Submitted';
+  }
+
+  /**
+   * The API sends the status name alongside the numeric enum; the number is a
+   * fallback for a response that predates the name. Reading the raw enum value
+   * printed "4" on the card and, worse, decoded as "Submitted" elsewhere.
+   */
+  private statusOf(application: any): string {
+    const name = String(
+      application?.applicationStatusName ?? application?.ApplicationStatusName ?? ''
+    ).trim();
+
+    if (name) {
+      return name;
+    }
+
+    switch (Number(application?.applicationStatus ?? application?.ApplicationStatus)) {
+      case 2: return 'OnReview';
+      case 3: return 'Progressing';
+      case 4: return 'Rejected';
+      case 5: return 'Successful';
+      default: return 'Submitted';
+    }
   }
 
   private mapToCard(item: RentalApplicationWithAdvertDto): ApplicantCard {
@@ -138,7 +222,7 @@ export class UserApplicantsComponent implements OnInit {
       moveInDate: String(application.expectedMoveInDate ?? ''),
       submittedOn: String(application.createdOn ?? ''),
       statement: String(application.generalStatement ?? '').trim(),
-      status: String(application.applicationStatus ?? 'Submitted'),
+      status: this.statusOf(application),
       image: String(advert.coverImage ?? advert.image ?? '/assets/images/property/1.jpg')
     };
   }

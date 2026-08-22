@@ -8,6 +8,7 @@ import { RequestModel } from '../../../shared/models/request.model';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { RouterLink } from '@angular/router';
 import { DialogService } from '../../../shared/services/dialog.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-grid',
@@ -15,7 +16,7 @@ import { DialogService } from '../../../shared/services/dialog.service';
   imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink,
     CommonModule,
     NavbarFullComponent,
-    FooterComponent],
+    FooterComponent, TranslatePipe],
   templateUrl: './explore-property.component.html',
   styleUrl: './explore-property.component.scss',
 })

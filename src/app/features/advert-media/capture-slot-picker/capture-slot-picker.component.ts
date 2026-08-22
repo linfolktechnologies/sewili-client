@@ -6,6 +6,7 @@ import {
   CaptureSlotDto,
   PaymentService
 } from '../../../shared/services/payment.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface CalendarCell {
   dateKey: string;
@@ -24,7 +25,7 @@ export interface CaptureSlotSelection {
 @Component({
   selector: 'app-capture-slot-picker',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './capture-slot-picker.component.html',
   styleUrl: './capture-slot-picker.component.scss'
 })

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResponseModel } from '../../shared/models/response.mode';
@@ -105,6 +105,23 @@ export class RentalApplicationService {
    * Applications other people sent for the signed in user's properties.
    * Ownership is resolved server side, so there is nothing to pass.
    */
+  /**
+   * Fetches a document as a blob through the API rather than the storage
+   * bucket, so the file is checked against who is asking.
+   *
+   * Deliberately not a plain <a download> link: the API is a different origin,
+   * so a bare navigation may not carry the session cookie. Going through
+   * HttpClient uses the same authenticated path as every other call.
+   */
+  downloadDocument(applicationId: number, documentId: number): Observable<HttpResponse<Blob>> {
+    return this.http.get(this.baseUrl + 'downloadDocument', {
+      params: { applicationId: String(applicationId), documentId: String(documentId) },
+      responseType: 'blob',
+      observe: 'response',
+      withCredentials: true
+    });
+  }
+
   /** One application in full for review: applicant, renter profile, attachments. */
   getApplicationForReview(applicationId: number): Observable<ResponseModel> {
     return this.http.get<ResponseModel>(this.baseUrl + 'getApplicationForReview', {

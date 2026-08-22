@@ -5,6 +5,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
 
 import PropertyData from '../../../../data/property.json'
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 interface Property {
   id:number
@@ -23,8 +24,7 @@ interface Property {
     RouterLink,
     CommonModule, 
     NavbarFullComponent, 
-    NgSelectModule
-  ],
+    NgSelectModule, TranslatePipe],
   templateUrl: './grid-map.component.html',
   styleUrl: './grid-map.component.scss'
 })

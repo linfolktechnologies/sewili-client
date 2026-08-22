@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { UserScheduledInspectionDto, UserService } from '../user.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 export interface CombinedInspectionItem {
   advertId: number;
@@ -19,7 +20,7 @@ export interface CombinedInspectionItem {
 @Component({
   selector: 'app-user-inspections',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, TranslatePipe],
   templateUrl: './user-inspections.component.html',
   styleUrl: './user-inspections.component.scss'
 })

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivate, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { AuthLoginService } from '../../features/auth/auth.service';
 
@@ -13,7 +13,7 @@ export class AuthGuard implements CanActivate {
     private alertify: ToastrService
   ) {}
 
-  async canActivate(next: ActivatedRouteSnapshot): Promise<boolean> {
+  async canActivate(next: ActivatedRouteSnapshot, state: RouterStateSnapshot): Promise<boolean> {
     const roles = next.firstChild?.data['roles'] as Array<string>;
     if (roles) {
       const match = await this.authService.isRoleMatch(roles);
@@ -25,11 +25,31 @@ export class AuthGuard implements CanActivate {
         return false;
       }
     }
-    if (this.authService.loggedIn() == true) {
+
+    // The server decides, not the local flag.
+    //
+    // loggedIn() reads a boolean out of local storage. It goes stale in both
+    // directions, and when it said "no" for somebody who genuinely had a
+    // session this guard bounced them to the home page - which is what an
+    // invited person saw instead of the page they were sent to. The cached
+    // value is still consulted first, purely to skip a round trip when it
+    // already agrees.
+    if (this.authService.loggedIn() === true) {
       return true;
     }
 
-    this.router.navigate(['/home']);
+    const serverLoggedIn = await this.authService.serverLoggedIn().catch(() => false);
+
+    if (serverLoggedIn) {
+      return true;
+    }
+
+    // To sign in, carrying where they were going. Bouncing to the home page
+    // threw that away and left no sign of what had happened.
+    this.router.navigate(['/auth/login'], {
+      queryParams: { returnUrl: state.url }
+    });
+
     return false;
   }
 }

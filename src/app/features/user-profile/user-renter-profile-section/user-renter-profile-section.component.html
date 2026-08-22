@@ -2,39 +2,39 @@
 
   <div class="section-saving-overlay" *ngIf="isSaving">
     <div class="section-saving-spinner"></div>
-    <span class="section-saving-label">Saving...</span>
+    <span class="section-saving-label">{{ 'settings.saving' | t }}</span>
   </div>
   <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
     <div>
       <h4 class="text-2xl font-semibold">{{ currentSection.title }}</h4>
       <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="currentSection.description">{{ currentSection.description }}</p>
-      <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="!currentSection.description">Complete this section to improve your renter profile and reuse it for applications.</p>
+      <p class="text-slate-500 dark:text-slate-400 mt-2" *ngIf="!currentSection.description">{{ 'renter.sectionIntro' | t }}</p>
     </div>
     <a [routerLink]="['/user-profile', 'renter-profile']" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md">
       <i class="mdi mdi-arrow-left me-1"></i>
-      Back to Renter Profile
+      {{ 'renter.backToProfile' | t }}
     </a>
   </div>
 
   <div class="people-section" *ngIf="isPeopleSection">
     <div class="people-hero">
       <div>
-        <p class="people-kicker">Household roster</p>
-        <h5 class="text-2xl font-semibold">Add each person individually</h5>
+        <p class="people-kicker">{{ 'renter.householdRoster' | t }}</p>
+        <h5 class="text-2xl font-semibold">{{ 'renter.addEachPerson' | t }}</h5>
         <p class="proof-meta mt-2">Adults are marked as verified. People under 18 appear with a blue status chip so the household mix is easy to scan.</p>
       </div>
 
       <div class="people-summary-grid">
         <div class="people-summary-card">
-          <span>Total people</span>
+          <span>{{ 'renter.totalPeople' | t }}</span>
           <strong>{{ completedPeopleCount }}</strong>
         </div>
         <div class="people-summary-card adult-summary">
-          <span>Verified adults</span>
+          <span>{{ 'renter.verifiedAdults' | t }}</span>
           <strong>{{ adultPeopleCount }}</strong>
         </div>
         <div class="people-summary-card minor-summary">
-          <span>Under 18</span>
+          <span>{{ 'renter.underEighteen' | t }}</span>
           <strong>{{ under18PeopleCount }}</strong>
         </div>
       </div>
@@ -43,14 +43,14 @@
     <div class="mt-4 mb-4">
       <label class="checkbox-row">
         <input type="checkbox" [(ngModel)]="isLivingAlone" name="isLivingAlone" [disabled]="isLivingAloneToggleDisabled" (ngModelChange)="onLivingAloneToggle()" />
-        <span>I'm living alone at the property</span>
+        <span>{{ 'renter.livingAlone' | t }}</span>
       </label>
     </div>
 
     <div class="people-empty-state" *ngIf="!isLivingAlone && peopleList.length === 0">
       <i class="mdi mdi-account-multiple-outline"></i>
-      <h6>No people added yet</h6>
-      <p>Add the first person below to build the household list.</p>
+      <h6>{{ 'renter.noPeopleYet' | t }}</h6>
+      <p>{{ 'renter.addFirstPerson' | t }}</p>
     </div>
 
     <div class="people-grid" *ngIf="!isLivingAlone && peopleList.length > 0">
@@ -71,9 +71,9 @@
         </div>
 
         <div class="person-meta">
-          <span *ngIf="person.isDependant">Dependant</span>
-          <span *ngIf="person.isRetired === true">Retired</span>
-          <span *ngIf="person.isRetired === false">Not retired</span>
+          <span *ngIf="person.isDependant">{{ 'renter.dependant' | t }}</span>
+          <span *ngIf="person.isRetired === true">{{ 'renter.retired' | t }}</span>
+          <span *ngIf="person.isRetired === false">{{ 'renter.notRetired' | t }}</span>
           <span *ngIf="person.isTenant && person.emailAddress">{{ person.emailAddress }}</span>
           <span *ngIf="person.isTenant && person.mobilePhone">{{ person.mobilePhone }}</span>
           <span *ngIf="person.isTenant && person.income !== null">Income {{ person.income }}</span>
@@ -81,7 +81,7 @@
 
         <div class="person-actions">
           <button type="button" class="btn border border-slate-300 rounded-md" (click)="editPerson(person)">Edit</button>
-          <button type="button" class="btn border border-red-300 text-red-600 rounded-md" (click)="removePerson(person.id)">Remove</button>
+          <button type="button" class="btn border border-red-300 text-red-600 rounded-md" (click)="removePerson(person.id)">{{ 'common.remove' | t }}</button>
         </div>
       </article>
     </div>
@@ -92,41 +92,41 @@
           <h6>{{ editingPeopleId ? 'Edit person' : 'Add a person' }}</h6>
           <p>Capture person details based on your database model. Contact and income are shown only for tenants.</p>
         </div>
-        <button *ngIf="editingPeopleId" type="button" class="btn border border-slate-300 rounded-md" (click)="cancelPeopleEdit()">Cancel edit</button>
+        <button *ngIf="editingPeopleId" type="button" class="btn border border-slate-300 rounded-md" (click)="cancelPeopleEdit()">{{ 'renter.cancelEdit' | t }}</button>
       </div>
 
       <div class="grid md:grid-cols-2 gap-4 mt-4">
         <div>
-          <label class="field-label required-label">Full Name</label>
+          <label class="field-label required-label">{{ 'form.fullName' | t }}</label>
           <input type="text" class="form-input mt-2" [(ngModel)]="peopleForm.fullName" name="peopleFullName" placeholder="Enter full name" />
-          <p class="field-hint">Required field.</p>
-          <span class="field-error" *ngIf="isPeopleFormInvalid('fullName')">Full name is required.</span>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('fullName')">{{ 'validation.fullNameRequired' | t }}</span>
         </div>
 
         <div>
-          <label class="field-label required-label">Relationship Type</label>
+          <label class="field-label required-label">{{ 'renter.relationshipType' | t }}</label>
           <select class="form-input mt-2" [(ngModel)]="peopleForm.relationshipType" name="peopleRelationshipType">
             <option *ngFor="let option of relationshipTypeOptions" [value]="option.value">{{ option.label }}</option>
           </select>
-          <p class="field-hint">Required field.</p>
-          <span class="field-error" *ngIf="isPeopleFormInvalid('relationshipType')">Relationship type is required.</span>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('relationshipType')">{{ 'validation.relationshipRequired' | t }}</span>
         </div>
 
         <div>
-          <label class="field-label required-label">Is Over 18</label>
+          <label class="field-label required-label">{{ 'renter.isOverEighteen' | t }}</label>
           <select class="form-input mt-2" [(ngModel)]="peopleForm.isOver18" name="peopleIsOver18" (ngModelChange)="onOver18Change()">
-            <option value="">Select option</option>
+            <option value="">{{ 'renter.selectOption' | t }}</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
           </select>
-          <p class="field-hint">Required field.</p>
-          <span class="field-error" *ngIf="isPeopleFormInvalid('isOver18')">Please select if person is over 18.</span>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('isOver18')">{{ 'validation.overEighteenRequired' | t }}</span>
         </div>
 
         <div>
-          <label class="field-label">Retired</label>
+          <label class="field-label">{{ 'renter.retired' | t }}</label>
           <select class="form-input mt-2" [(ngModel)]="peopleForm.isRetired" name="peopleIsRetired" [disabled]="peopleForm.isOver18 !== 'yes'">
-            <option value="">Not specified</option>
+            <option value="">{{ 'common.notSpecified' | t }}</option>
             <option value="yes">Yes</option>
             <option value="no">No</option>
           </select>
@@ -136,26 +136,26 @@
         <div>
           <label class="checkbox-row mt-6">
             <input type="checkbox" [(ngModel)]="peopleForm.isTenant" name="peopleIsTenant" (ngModelChange)="onTenantToggle()" />
-            <span>Is tenant</span>
+            <span>{{ 'renter.isTenant' | t }}</span>
           </label>
         </div>
 
         <div *ngIf="isTenantFieldVisible()">
-          <label class="field-label required-label">Email Address</label>
+          <label class="field-label required-label">{{ 'form.email' | t }}</label>
           <input type="email" class="form-input mt-2" [(ngModel)]="peopleForm.emailAddress" name="peopleEmailAddress" placeholder="name@example.com" />
           <p class="field-hint">Required when tenant is selected.</p>
-          <span class="field-error" *ngIf="isPeopleFormInvalid('emailAddress')">Email address is required for tenants.</span>
+          <span class="field-error" *ngIf="isPeopleFormInvalid('emailAddress')">{{ 'validation.tenantEmailRequired' | t }}</span>
         </div>
 
         <div *ngIf="isTenantFieldVisible()">
-          <label class="field-label">Mobile Phone</label>
+          <label class="field-label">{{ 'renter.mobilePhone' | t }}</label>
           <input type="text" class="form-input mt-2" [(ngModel)]="peopleForm.mobilePhone" name="peopleMobilePhone" placeholder="07X XXX XXXX" />
           <p class="field-hint">Optional.</p>
         </div>
 
         <div *ngIf="isTenantFieldVisible()">
-          <label class="field-label">Income</label>
-          <input type="number" min="0" class="form-input mt-2" [(ngModel)]="peopleForm.income" name="peopleIncome" placeholder="Monthly income" />
+          <label class="field-label">{{ 'renter.income' | t }}</label>
+          <input type="number" min="0" class="form-input mt-2" [(ngModel)]="peopleForm.income" name="peopleIncome" [placeholder]="'form.monthlyIncome' | t" />
           <p class="field-hint">Optional.</p>
         </div>
       </div>
@@ -167,7 +167,7 @@
         </button>
         <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPeople" (click)="submitPeopleSection()">
           <i class="mdi mdi-cloud-upload-outline me-1"></i>
-          Submit People
+          {{ 'renter.submitPeople' | t }}
         </button>
       </div>
     </form>
@@ -175,12 +175,12 @@
     <div class="people-editor-actions mt-5" *ngIf="isLivingAlone">
       <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPeople" (click)="submitPeopleSection()">
         <i class="mdi mdi-cloud-upload-outline me-1"></i>
-        Submit People
+        {{ 'renter.submitPeople' | t }}
       </button>
     </div>
 
     <div class="field-error mt-4" *ngIf="submitted && !isLivingAlone && peopleList.length === 0">
-      Add at least one person before saving this section.
+      {{ 'renter.addOnePerson' | t }}
     </div>
 
     <div class="field-error mt-4" *ngIf="submitted && !isLivingAlone && peopleList.length > 0 && hasIncompletePeopleEntries()">
@@ -192,22 +192,22 @@
   <div class="people-section" *ngIf="isPetsSection">
     <div class="people-hero">
       <div>
-        <p class="people-kicker">Pet roster</p>
-        <h5 class="text-2xl font-semibold">Add each pet individually</h5>
+        <p class="people-kicker">{{ 'renter.petRoster' | t }}</p>
+        <h5 class="text-2xl font-semibold">{{ 'renter.addEachPet' | t }}</h5>
         <p class="proof-meta mt-2">Use the same structured workflow as People. Each pet records its name, breed code, date of birth, and optional identification details.</p>
       </div>
 
       <div class="people-summary-grid">
         <div class="people-summary-card">
-          <span>Total pets</span>
+          <span>{{ 'renter.totalPets' | t }}</span>
           <strong>{{ completedPetCount }}</strong>
         </div>
         <div class="people-summary-card adult-summary">
-          <span>Microchipped</span>
+          <span>{{ 'renter.microchipped' | t }}</span>
           <strong>{{ microChippedPetCount }}</strong>
         </div>
         <div class="people-summary-card minor-summary">
-          <span>ID recorded</span>
+          <span>{{ 'renter.idRecorded' | t }}</span>
           <strong>{{ identifiedPetCount }}</strong>
         </div>
       </div>
@@ -216,14 +216,14 @@
     <div class="mt-4 mb-4">
       <label class="checkbox-row">
         <input type="checkbox" [(ngModel)]="hasNoPets" name="hasNoPets" [disabled]="isNoPetsToggleDisabled" (ngModelChange)="onNoPetsToggle()" />
-        <span>I do not have pets at the property</span>
+        <span>{{ 'renter.noPets' | t }}</span>
       </label>
     </div>
 
     <div class="people-empty-state" *ngIf="!hasNoPets && petsList.length === 0">
       <i class="mdi mdi-dog-side"></i>
-      <h6>No pets added yet</h6>
-      <p>Add the first pet below to keep your household profile complete.</p>
+      <h6>{{ 'renter.noPetsYet' | t }}</h6>
+      <p>{{ 'renter.addFirstPet' | t }}</p>
     </div>
 
     <div class="people-grid" *ngIf="!hasNoPets && petsList.length > 0">
@@ -248,7 +248,7 @@
 
         <div class="person-actions">
           <button type="button" class="btn border border-slate-300 rounded-md" (click)="editPet(pet)">Edit</button>
-          <button type="button" class="btn border border-red-300 text-red-600 rounded-md" (click)="removePet(pet.id)">Remove</button>
+          <button type="button" class="btn border border-red-300 text-red-600 rounded-md" (click)="removePet(pet.id)">{{ 'common.remove' | t }}</button>
         </div>
       </article>
     </div>
@@ -259,39 +259,39 @@
           <h6>{{ editingPetId ? 'Edit pet' : 'Add a pet' }}</h6>
           <p>These fields map to your pet model. Dog name, breed code, and date of birth are required for each saved pet.</p>
         </div>
-        <button *ngIf="editingPetId" type="button" class="btn border border-slate-300 rounded-md" (click)="cancelPetEdit()">Cancel edit</button>
+        <button *ngIf="editingPetId" type="button" class="btn border border-slate-300 rounded-md" (click)="cancelPetEdit()">{{ 'renter.cancelEdit' | t }}</button>
       </div>
 
       <div class="grid md:grid-cols-2 gap-4 mt-4">
         <div>
-          <label class="field-label required-label">Dog Name</label>
+          <label class="field-label required-label">{{ 'renter.dogName' | t }}</label>
           <input type="text" class="form-input mt-2" [(ngModel)]="petForm.dogName" name="petDogName" placeholder="Enter dog name" />
-          <p class="field-hint">Required field.</p>
-          <span class="field-error" *ngIf="isPetFormInvalid('dogName')">Dog name is required.</span>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+          <span class="field-error" *ngIf="isPetFormInvalid('dogName')">{{ 'validation.dogNameRequired' | t }}</span>
         </div>
 
         <div>
-          <label class="field-label required-label">Dog Breed</label>
+          <label class="field-label required-label">{{ 'renter.dogBreed' | t }}</label>
           <input type="number" min="1" class="form-input mt-2" [(ngModel)]="petForm.dogBreed" name="petDogBreed" placeholder="Enter backend breed code" />
           <p class="field-hint">Required. Use the backend DogBreed enum value.</p>
-          <span class="field-error" *ngIf="isPetFormInvalid('dogBreed')">Dog breed code is required.</span>
+          <span class="field-error" *ngIf="isPetFormInvalid('dogBreed')">{{ 'validation.dogBreedRequired' | t }}</span>
         </div>
 
         <div>
-          <label class="field-label required-label">Date of Birth</label>
+          <label class="field-label required-label">{{ 'renter.dateOfBirth' | t }}</label>
           <input type="date" class="form-input mt-2" [(ngModel)]="petForm.dateOfBirth" name="petDateOfBirth" />
-          <p class="field-hint">Required field.</p>
-          <span class="field-error" *ngIf="isPetFormInvalid('dateOfBirth')">Date of birth is required.</span>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+          <span class="field-error" *ngIf="isPetFormInvalid('dateOfBirth')">{{ 'validation.dobRequired' | t }}</span>
         </div>
 
         <div>
-          <label class="field-label">Microchip Number</label>
+          <label class="field-label">{{ 'renter.microchipNumber' | t }}</label>
           <input type="text" class="form-input mt-2" [(ngModel)]="petForm.microChipNumber" name="petMicroChipNumber" placeholder="Optional microchip number" />
           <p class="field-hint">Optional.</p>
         </div>
 
         <div>
-          <label class="field-label">Identification Number</label>
+          <label class="field-label">{{ 'renter.identificationNumber' | t }}</label>
           <input type="text" class="form-input mt-2" [(ngModel)]="petForm.identificationNumber" name="petIdentificationNumber" placeholder="Optional identification number" />
           <p class="field-hint">Optional.</p>
         </div>
@@ -304,7 +304,7 @@
         </button>
         <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPets" (click)="saveSection()">
           <i class="mdi mdi-cloud-upload-outline me-1"></i>
-          Submit Pets
+          {{ 'renter.submitPets' | t }}
         </button>
       </div>
     </form>
@@ -312,7 +312,7 @@
     <div class="people-editor-actions mt-5" *ngIf="hasNoPets">
       <button type="button" class="btn bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-6" [disabled]="!canSubmitPets" (click)="saveSection()">
         <i class="mdi mdi-cloud-upload-outline me-1"></i>
-        Submit Pets
+        {{ 'renter.submitPets' | t }}
       </button>
     </div>
 
@@ -327,7 +327,7 @@
 
   <div class="address-history-list" *ngIf="isAddressHistorySection">
     <div class="address-list-header">
-      <h5>Existing addresses</h5>
+      <h5>{{ 'renter.existingAddresses' | t }}</h5>
       <span>{{ addressHistoryList.length }} saved</span>
     </div>
     <p class="proof-meta">Total proved years: {{ getTotalProvedYears() }} / 5 required</p>
@@ -336,31 +336,31 @@
       <article class="address-card" [class.current-address-card]="item.isCurrentAddress" *ngFor="let item of orderedAddressHistoryList; let i = index">
         <div class="address-card-head">
           <strong>Address {{ i + 1 }}</strong>
-          <span class="current-badge" *ngIf="item.isCurrentAddress">Current</span>
+          <span class="current-badge" *ngIf="item.isCurrentAddress">{{ 'renter.current' | t }}</span>
         </div>
 
         <div class="address-card-body">
-          <p><span>Address:</span> {{ item.address }}</p>
-          <p><span>Address Type:</span> {{ getSelectedAddressTypeLabel(item.addressType) }}</p>
-          <p><span>Years:</span> {{ item.yearsAtAddress }}</p>
-          <p><span>Start:</span> {{ item.startDate }}</p>
-          <p><span>End:</span> {{ item.isCurrentAddress ? 'Present' : item.endDate }}</p>
-          <p><span>Applicant:</span> {{ item.applicantName }}</p>
-          <p><span>Proof Type:</span> {{ getProofTypeLabel(item.proofType) }}</p>
-          <p><span>Proof File:</span> {{ item.addressProofFileName || 'Missing proof document' }}</p>
-          <p *ngIf="item.addressType === 1"><span>Agent Email:</span> {{ item.agentEmailIfRented }}</p>
-          <p *ngIf="item.addressType === 1"><span>Agent Phone:</span> {{ item.agentPhoneIfRented }}</p>
+          <p><span>{{ 'form.address' | t }}</span> {{ item.address }}</p>
+          <p><span>{{ 'renter.addressType' | t }}</span> {{ getSelectedAddressTypeLabel(item.addressType) }}</p>
+          <p><span>{{ 'renter.years' | t }}</span> {{ item.yearsAtAddress }}</p>
+          <p><span>{{ 'renter.start' | t }}</span> {{ item.startDate }}</p>
+          <p><span>{{ 'renter.end' | t }}</span> {{ item.isCurrentAddress ? 'Present' : item.endDate }}</p>
+          <p><span>{{ 'renter.applicant' | t }}</span> {{ item.applicantName }}</p>
+          <p><span>{{ 'renter.proofType' | t }}</span> {{ getProofTypeLabel(item.proofType) }}</p>
+          <p><span>{{ 'renter.proofFile' | t }}</span> {{ item.addressProofFileName || 'Missing proof document' }}</p>
+          <p *ngIf="item.addressType === 1"><span>{{ 'renter.agentEmail' | t }}</span> {{ item.agentEmailIfRented }}</p>
+          <p *ngIf="item.addressType === 1"><span>{{ 'renter.agentPhone' | t }}</span> {{ item.agentPhoneIfRented }}</p>
         </div>
 
         <div class="address-actions">
           <button type="button" class="btn btn-sm border border-slate-300 rounded-md" (click)="editAddress(item)">Edit</button>
-          <button type="button" class="btn btn-sm border border-red-300 text-red-600 rounded-md" (click)="removeAddress(item.id)">Remove</button>
+          <button type="button" class="btn btn-sm border border-red-300 text-red-600 rounded-md" (click)="removeAddress(item.id)">{{ 'common.remove' | t }}</button>
         </div>
       </article>
     </div>
 
     <ng-template #emptyAddressHistory>
-      <div class="address-empty">No addresses added yet. Add your first address below.</div>
+      <div class="address-empty">{{ 'renter.noAddresses' | t }}</div>
     </ng-template>
   </div>
 
@@ -376,10 +376,10 @@
         class="form-input mt-2"
         [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
       />
-      <p class="field-hint" *ngIf="(field.type === 'text' || field.type === 'date' || field.type === 'number' || field.type === 'tel' || field.type === 'email') && field.required && !(isAddressHistorySection && field.name === 'address')">Required field.</p>
+      <p class="field-hint" *ngIf="(field.type === 'text' || field.type === 'date' || field.type === 'number' || field.type === 'tel' || field.type === 'email') && field.required && !(isAddressHistorySection && field.name === 'address')">{{ 'validation.requiredField' | t }}</p>
 
       <div class="field-block mt-2" *ngIf="isAddressHistorySection && field.name === 'address'">
-        <label class="field-label required-label">Search Address</label>
+        <label class="field-label required-label">{{ 'form.searchAddress' | t }}</label>
         <ng-select
           class="form-input mt-2"
           [items]="addressResults"
@@ -395,7 +395,7 @@
           (search)="onSearchAddress($event)"
           (change)="onSelectAddress($event)">
         </ng-select>
-        <p class="field-hint">Required field.</p>
+        <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
         <label class="checkbox-row mt-4">
           <input
@@ -403,7 +403,7 @@
             [(ngModel)]="formData['addAddressManually']"
             name="addAddressManually"
             (ngModelChange)="onAddAddressManuallyChange()" />
-          <span>Add address manually</span>
+          <span>{{ 'wizard.addAddressManually' | t }}</span>
         </label>
 
         <div *ngIf="isManualAddressEnabled">
@@ -415,51 +415,51 @@
             name="unit"
             placeholder="Unit / House number"
             (ngModelChange)="onAddressPartsChanged()" />
-          <p class="field-hint">Required field.</p>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
-          <label class="field-label required-label mt-4">Street</label>
+          <label class="field-label required-label mt-4">{{ 'form.street' | t }}</label>
           <input
             type="text"
             class="form-input mt-2"
             [(ngModel)]="formData['street']"
             name="street"
-            placeholder="Street"
+            [placeholder]="'form.street' | t"
             (ngModelChange)="onAddressPartsChanged()" />
-          <p class="field-hint">Required field.</p>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
-          <label class="field-label required-label mt-4">State / Province</label>
+          <label class="field-label required-label mt-4">{{ 'form.province' | t }}</label>
           <ng-select
             class="form-input mt-2"
             [items]="provinceList"
             bindLabel="name"
-            bindValue="name"
+            bindValue="nameEn"
             [(ngModel)]="formData['stateOrProvince']"
             name="stateOrProvince"
             [typeahead]="provinceInput$"
             [loading]="provinceLoading"
             [searchable]="true"
             [clearable]="true"
-            placeholder="Select province"
+            [placeholder]="'form.selectProvince' | t"
             (focus)="onProvinceFocus()"
             (search)="onProvinceSearch($event)"
             (change)="onProvinceSelectionChange($event)">
           </ng-select>
-          <p class="field-hint">Required field.</p>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
-          <label class="field-label mt-4" *ngIf="formData['stateOrProvince']">District</label>
+          <label class="field-label mt-4" *ngIf="formData['stateOrProvince']">{{ 'form.district' | t }}</label>
           <ng-select
             *ngIf="formData['stateOrProvince']"
             class="form-input mt-2"
             [items]="districtList"
             bindLabel="name"
-            bindValue="name"
+            bindValue="nameEn"
             [(ngModel)]="formData['district']"
             name="district"
             [typeahead]="districtInput$"
             [loading]="districtLoading"
             [searchable]="true"
             [clearable]="true"
-            placeholder="Select district"
+            [placeholder]="'form.selectDistrict' | t"
             (search)="onDistrictSearch($event)"
             (change)="onDistrictSelectionChange($event)">
           </ng-select>
@@ -470,37 +470,37 @@
             class="form-input mt-2"
             [items]="cityList"
             bindLabel="name"
-            bindValue="name"
+            bindValue="nameEn"
             [(ngModel)]="formData['cityName']"
             name="cityName"
             [typeahead]="cityInput$"
             [loading]="cityLoading"
             [searchable]="true"
             [clearable]="true"
-            placeholder="Select city"
+            [placeholder]="'form.selectCity' | t"
             (search)="onCitySearch($event)"
             (change)="onCitySelectionChange($event)">
           </ng-select>
-          <p class="field-hint" *ngIf="formData['district']">Required field.</p>
+          <p class="field-hint" *ngIf="formData['district']">{{ 'validation.requiredField' | t }}</p>
 
-          <label class="field-label required-label mt-4">Country</label>
+          <label class="field-label required-label mt-4">{{ 'form.country' | t }}</label>
           <input
             type="text"
             class="form-input mt-2"
             [(ngModel)]="formData['country']"
             name="country"
-            placeholder="Country"
+            [placeholder]="'form.country' | t"
             (ngModelChange)="onAddressPartsChanged()" />
-          <p class="field-hint">Required field.</p>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
-          <label class="field-label required-label mt-4">Postal Code</label>
+          <label class="field-label required-label mt-4">{{ 'form.postalCode' | t }}</label>
           <input
             type="text"
             class="form-input mt-2"
             [(ngModel)]="formData['postalCode']"
             name="postalCode"
-            placeholder="Postal code" />
-          <p class="field-hint">Required field.</p>
+            [placeholder]="'form.postalCode' | t" />
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
         </div>
 
         <input type="hidden" [(ngModel)]="formData['address']" name="address" />
@@ -515,7 +515,7 @@
         class="form-input mt-2 min-h-[120px]"
         [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
       ></textarea>
-      <p class="field-hint" *ngIf="field.type === 'textarea' && field.required">Required field.</p>
+      <p class="field-hint" *ngIf="field.type === 'textarea' && field.required">{{ 'validation.requiredField' | t }}</p>
 
       <select *ngIf="field.type === 'select'"
         [(ngModel)]="formData[field.name]"
@@ -524,10 +524,10 @@
         class="form-input mt-2"
         [class.invalid-mini]="isFieldInvalid(field.name, field.required, field.type)"
       >
-        <option value="">Select an option</option>
+        <option value="">{{ 'renter.selectAnOption' | t }}</option>
         <option *ngFor="let option of field.options" [value]="option.value">{{ option.label }}</option>
       </select>
-      <p class="field-hint" *ngIf="field.type === 'select' && field.required">Required field.</p>
+      <p class="field-hint" *ngIf="field.type === 'select' && field.required">{{ 'validation.requiredField' | t }}</p>
 
       <label *ngIf="field.type === 'checkbox'" class="checkbox-row mt-2" [class.invalid-box]="isFieldInvalid(field.name, field.required, field.type)">
         <input type="checkbox" [(ngModel)]="formData[field.name]" [name]="field.name" (ngModelChange)="field.name === 'isCurrentAddress' ? onCurrentAddressChange() : null" />
@@ -537,17 +537,17 @@
       <span class="field-error" *ngIf="isFieldInvalid(field.name, field.required, field.type)">{{ field.label }} required</span>
 
       <div class="field-block mt-4" *ngIf="isAddressHistorySection && field.name === 'addressType' && needsAgentInfo">
-        <h6 class="renting-title">Agent Details</h6>
+        <h6 class="renting-title">{{ 'renter.agentDetails' | t }}</h6>
 
         <input type="hidden" [(ngModel)]="formData['realEstateAgentIdIfRented']" name="realEstateAgentIdIfRented" />
 
         <label class="field-label required-label mt-2">Agent Email If Rented</label>
         <input type="email" class="form-input mt-2" [(ngModel)]="formData['agentEmailIfRented']" name="agentEmailIfRented" placeholder="agent@example.com" />
-        <p class="field-hint">Required field.</p>
+        <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
         <label class="field-label required-label mt-4">Agent Phone If Rented</label>
         <input type="text" class="form-input mt-2" [(ngModel)]="formData['agentPhoneIfRented']" name="agentPhoneIfRented" placeholder="07X XXX XXXX" />
-        <p class="field-hint">Required field.</p>
+        <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
         <label class="checkbox-row mt-4">
           <input type="checkbox" [(ngModel)]="formData['ifRentedFromPrivateOwner']" name="ifRentedFromPrivateOwner" (ngModelChange)="onIfRentedFromPrivateOwnerChange()" />
@@ -555,23 +555,23 @@
         </label>
 
         <div *ngIf="formData['ifRentedFromPrivateOwner'] === true">
-          <label class="field-label required-label mt-4">Real Estate Agent Name</label>
+          <label class="field-label required-label mt-4">{{ 'renter.realEstateAgentName' | t }}</label>
           <input type="text" class="form-input mt-2" [(ngModel)]="formData['realEstateAgentName']" name="realEstateAgentName" placeholder="Enter name" />
-          <p class="field-hint">Required field.</p>
+          <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
         </div>
 
         <div *ngIf="formData['ifRentedFromPrivateOwner'] !== true" class="mt-4">
-          <button type="button" class="btn border border-slate-300 rounded-md" (click)="openAgentSearchModal()">Search Real Estate Agent</button>
+          <button type="button" class="btn border border-slate-300 rounded-md" (click)="openAgentSearchModal()">{{ 'renter.searchAgent' | t }}</button>
           <p class="proof-meta mt-2" *ngIf="selectedRealEstateAgent">Selected: {{ selectedRealEstateAgent.name }}</p>
 
           <div *ngIf="agentNotFound" class="mt-3">
             <label class="field-label required-label">Title</label>
             <input type="text" class="form-input mt-2" [(ngModel)]="formData['title']" name="title" placeholder="Eg. Mr, Ms, Company" />
-            <p class="field-hint">Required field.</p>
+            <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
 
             <label class="field-label required-label mt-4">Url</label>
             <input type="url" class="form-input mt-2" [(ngModel)]="formData['url']" name="url" placeholder="https://example.com" />
-            <p class="field-hint">Required field.</p>
+            <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
           </div>
         </div>
 
@@ -579,7 +579,7 @@
       </div>
 
       <div class="field-block mt-4" *ngIf="isAddressHistorySection && field.name === 'addressType' && requiresFamilyContactPhone">
-        <h6 class="renting-title">Family/Relative/Friend Contact</h6>
+        <h6 class="renting-title">{{ 'renter.familyContact' | t }}</h6>
         <label class="field-label required-label mt-2">Phone</label>
         <input
           type="text"
@@ -591,38 +591,38 @@
     </div>
 
     <div class="field-block" *ngIf="isAddressHistorySection">
-      <label class="field-label required-label">Proof Type</label>
+      <label class="field-label required-label">{{ 'renter.proofType' | t }}</label>
       <select class="form-input mt-2" [(ngModel)]="formData['proofType']" name="proofType">
-        <option value="">Select proof type</option>
+        <option value="">{{ 'renter.selectProofType' | t }}</option>
         <option *ngFor="let option of addressProofTypeOptions" [value]="option.value">{{ option.label }}</option>
       </select>
-      <p class="field-hint">Required field.</p>
-      <span class="field-error" *ngIf="isAddressProofTypeMissing()">Proof type required</span>
+      <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+      <span class="field-error" *ngIf="isAddressProofTypeMissing()">{{ 'validation.proofTypeRequired' | t }}</span>
 
-      <label class="field-label required-label mt-4">Address Proof Document</label>
+      <label class="field-label required-label mt-4">{{ 'renter.addressProofDoc' | t }}</label>
       <input type="file" class="form-input mt-2" accept=".pdf,.jpg,.jpeg,.png" (change)="onAddressProofSelected($event)" />
-      <p class="field-hint">Required field.</p>
+      <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
       <p class="proof-meta" *ngIf="formData['addressProofFileName'] as proofName">Selected: {{ proofName }}</p>
-      <span class="field-error" *ngIf="isAddressProofMissing()">Address proof document required</span>
+      <span class="field-error" *ngIf="isAddressProofMissing()">{{ 'validation.proofDocRequired' | t }}</span>
     </div>
 
     <div class="field-block" *ngIf="isFinancesSection">
-      <label class="field-label">Salary Slips</label>
-      <p class="proof-meta mt-2">Upload one or more salary slips. You can add more files any time before saving.</p>
+      <label class="field-label">{{ 'renter.salarySlips' | t }}</label>
+      <p class="proof-meta mt-2">{{ 'renter.salarySlipsHint' | t }}</p>
       <input type="file" class="form-input mt-3" accept=".pdf,.jpg,.jpeg,.png" multiple (change)="onSalarySlipsSelected($event)" />
 
       <div class="salary-slip-list mt-3" *ngIf="salarySlips.length > 0">
         <div class="salary-slip-item" *ngFor="let slip of salarySlips; let i = index">
           <span class="salary-slip-name">{{ slip.fileName }}</span>
           <button type="button" class="btn btn-sm border border-red-300 text-red-600 rounded-md" (click)="removeSalarySlip(i)">
-            Remove
+            {{ 'common.remove' | t }}
           </button>
         </div>
       </div>
     </div>
 
     <div class="field-block" *ngIf="isIdentityDocumentsSection">
-      <label class="field-label required-label">Identity Document Upload</label>
+      <label class="field-label required-label">{{ 'renter.identityUpload' | t }}</label>
       <p class="proof-meta mt-2">Upload one file for the currently selected document category. Changing the category will clear the previous file.</p>
       <input
         type="file"
@@ -630,20 +630,20 @@
         accept=".pdf,.jpg,.jpeg,.png"
         [disabled]="!formData['documentType']"
         (change)="onIdentityDocumentSelected($event)" />
-      <p class="field-hint">Required field.</p>
+      <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
       <p class="proof-meta" *ngIf="formData['identityDocumentFileName'] as identityFileName">Selected: {{ identityFileName }}</p>
       <span class="field-error" *ngIf="isIdentityDocumentMissing()">Upload one file for the selected document category.</span>
     </div>
 
     <div class="flex justify-end gap-3" *ngIf="isAddressHistorySection">
-      <button type="button" class="btn border border-slate-300 rounded-md" *ngIf="editingAddressId" (click)="cancelAddressEdit()">Cancel Edit</button>
+      <button type="button" class="btn border border-slate-300 rounded-md" *ngIf="editingAddressId" (click)="cancelAddressEdit()">{{ 'renter.cancelEdit' | t }}</button>
       <button type="button" class="btn border border-blue-600 text-blue-700 rounded-md" (click)="addOrUpdateAddress()">
         <i class="mdi" [ngClass]="editingAddressId ? 'mdi-pencil' : 'mdi-plus'"></i>
         {{ editingAddressId ? 'Update Address' : 'Add Address' }}
       </button>
       <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-8">
         <i class="mdi mdi-content-save-outline me-1"></i>
-        Save Section
+        {{ 'renter.saveSection' | t }}
       </button>
     </div>
 
@@ -662,7 +662,7 @@
     <div class="flex justify-end" *ngIf="!isAddressHistorySection">
       <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-8">
         <i class="mdi mdi-content-save-outline me-1"></i>
-        Save Section
+        {{ 'renter.saveSection' | t }}
       </button>
     </div>
   </form>
@@ -670,7 +670,7 @@
   <div class="agent-modal-backdrop" *ngIf="agentSearchModalOpen" (click)="closeAgentSearchModal()">
     <div class="agent-modal" (click)="$event.stopPropagation()">
       <div class="agent-modal-head">
-        <h6>Search Real Estate Agent</h6>
+        <h6>{{ 'renter.searchAgent' | t }}</h6>
         <button type="button" class="btn border border-slate-300 rounded-md" (click)="closeAgentSearchModal()">Close</button>
       </div>
 
@@ -684,7 +684,7 @@
         </button>
       </div>
 
-      <button type="button" class="btn border border-amber-300 text-amber-700 rounded-md mt-3" (click)="markAgentNotFound()">Agent Not Found</button>
+      <button type="button" class="btn border border-amber-300 text-amber-700 rounded-md mt-3" (click)="markAgentNotFound()">{{ 'renter.agentNotFound' | t }}</button>
     </div>
   </div>
 </div>

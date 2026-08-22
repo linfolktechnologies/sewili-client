@@ -22,6 +22,7 @@ import { getStoredRenterProfileCode, getStoredRenterProfileData, isSectionComple
 import { UserService } from '../user.service';
 import { ToastrService } from 'ngx-toastr';
 import { ImageWatermarkService } from '../../../shared/common/services/image-watermark.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 interface AddressHistoryEntry {
   id: string;
@@ -109,7 +110,7 @@ interface PetFormState {
 @Component({
   selector: 'app-user-renter-profile-section',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, NgSelectModule],
+  imports: [CommonModule, FormsModule, RouterLink, NgSelectModule, TranslatePipe],
   templateUrl: './user-renter-profile-section.component.html',
   styleUrl: './user-renter-profile-section.component.scss'
 })

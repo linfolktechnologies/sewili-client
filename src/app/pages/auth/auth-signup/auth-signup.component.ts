@@ -8,6 +8,8 @@ import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { FacebookLoginProvider, GoogleSigninButtonModule, SocialAuthService, SocialUser } from '@abacritt/angularx-social-login';
 import { environment } from '../../../../environments/environment';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { AgentAccessService } from '../../../features/user-profile/agent-dashboard/agent-access.service';
 
 @Component({
   selector: 'app-auth-signup',
@@ -16,8 +18,7 @@ import { environment } from '../../../../environments/environment';
     CommonModule,
     RouterLink,
     ReactiveFormsModule,
-    GoogleSigninButtonModule
-  ],
+    GoogleSigninButtonModule, TranslatePipe],
   templateUrl: './auth-signup.component.html',
   styleUrl: './auth-signup.component.scss'
 })
@@ -35,20 +36,89 @@ export class AuthSignupComponent implements
   private handledSocialUserKey: string | null = null;
   private awaitingGoogleAuth = false;
 
+  /**
+   * The invitation this signup came from, if any.
+   *
+   * An invited person is joining a company that already exists, so every
+   * question about founding one is wrong for them: the account type is decided,
+   * the auth code is the link they clicked, and there is no agency to describe.
+   */
+  invitationToken = '';
+  invitation: {
+    isValid: boolean;
+    email: string;
+    agentName: string;
+    tenantId: string;
+
+    /**
+     * 0 no account, 1 registered but never set a password, 2 a working account.
+     * Decided server side, because it depends on the state of the account and
+     * not on anything this page can see.
+     */
+    accountState?: number;
+
+    knownName?: string;
+    reason?: string;
+  } | null = null;
+  isCheckingInvitation = false;
+
+  /** Set while an existing account is being joined and redirected. */
+  isJoining = false;
+  joinMessage = '';
+
   constructor(
     private fb: FormBuilder,
     private authService: AuthLoginService,
     private toastr: ToastrService,
     private route: ActivatedRoute,
     private router: Router,
-    private socialAuthService: SocialAuthService
+    private socialAuthService: SocialAuthService,
+    private agentAccess: AgentAccessService
   ) {}
 
   ngOnInit(): void {
     this.returnUrl = String(this.route.snapshot.queryParamMap.get('returnUrl') || '').trim();
     this.forceAgentUserCode = String(this.route.snapshot.queryParamMap.get('userCode') || '').trim();
+    this.invitationToken = String(this.route.snapshot.queryParamMap.get('invite') || '').trim();
+
     const forceAgentOnboardingParam = String(this.route.snapshot.queryParamMap.get('forceAgentOnboarding') || '').trim().toLowerCase();
-    this.forceAgentOnboarding = forceAgentOnboardingParam === 'true' || forceAgentOnboardingParam === '1' || this.authService.isForceAgentOnboarding();
+    const forceOnboardingRequested =
+      forceAgentOnboardingParam === 'true' || forceAgentOnboardingParam === '1';
+
+    // An invitation decides everything about this signup, so it overrides any
+    // onboarding state left in the browser - and clears it.
+    //
+    // Onboarding mode fills the form from the signed-in account. Its flag lives
+    // in session storage, is tied to no particular account, and outlives the
+    // flow that set it. An invited person opening the link in an
+    // administrator's browser therefore landed in that mode and was handed the
+    // administrator's username and email, which the browser then completed with
+    // the administrator's saved password.
+    if (this.invitationToken) {
+      // Onboarding mode is dropped straight away: its flag is tied to no
+      // account at all, so there is never a case where an invitation should
+      // inherit it.
+      this.authService.clearForceAgentOnboarding();
+      this.forceAgentOnboarding = false;
+
+      // Whose session is open, however, is not decided here any more.
+      //
+      // This used to log everybody out and discard the stored social profile
+      // the moment an invite token appeared, on the reasoning that an
+      // invitation only ever goes to somebody with no account - so anyone
+      // signed in had to be a different person. That is not true. Somebody
+      // signs in with Google and then opens their own invitation from their
+      // inbox, and clearing first threw away the name and address they had
+      // just proved, leaving them retyping it into an empty form.
+      //
+      // The invitation's own email is what settles it, and that is not known
+      // until the preview comes back. Nothing is prefilled before then, so no
+      // foreign value is ever on screen while the question is open.
+      // See resolveSessionAgainstInvitation.
+    } else {
+      this.forceAgentOnboarding =
+        forceOnboardingRequested || this.authService.isForceAgentOnboarding();
+    }
 
     this.signupForm = this.fb.group({
       userType: ['', Validators.required],
@@ -64,6 +134,9 @@ export class AuthSignupComponent implements
       agentDomainName: [''],
       agentDescription: [''],
     });
+
+    // Done after the form exists, because it patches into it.
+    this.applyInvitation();
 
     this.signupForm.get('userType')?.valueChanges.subscribe(() => {
       this.applyRoleRules();
@@ -118,20 +191,223 @@ export class AuthSignupComponent implements
     feather.replace();
   }
 
+  /**
+   * Loads the invitation and locks the form to it.
+   *
+   * The email is fixed because the invitation is bound to it server side;
+   * letting it be edited would only produce a signup the API then refuses.
+   */
+  private applyInvitation(): void {
+    if (!this.invitationToken) {
+      return;
+    }
+
+    this.isCheckingInvitation = true;
+
+    this.authService.previewInvitation(this.invitationToken).subscribe({
+      next: (preview) => {
+        this.isCheckingInvitation = false;
+        this.invitation = preview;
+
+        if (!preview?.isValid) {
+          // An expired link is a real invitation that ran out, and the person
+          // holding it needs telling who invited them and what to do now.
+          // Dropping them on a blank signup form was silent about all of it -
+          // and for an address that already has an account, that form could
+          // only ever be refused.
+          if (preview?.isExpired) {
+            this.router.navigate(['/auth/invitation-expired'], {
+              queryParams: { invite: this.invitationToken }
+            });
+            return;
+          }
+
+          // An unrecognised token proves nothing about who is holding it, so
+          // there is no address to check a session against. Treated as the
+          // stranger case: the form falls back to an ordinary signup, and
+          // anyone signed in here is turned out of it first.
+          this.endForeignSession();
+          this.invitationToken = '';
+          return;
+        }
+
+        // Now the invited address is known, so whether the person at the
+        // keyboard is that person can be answered.
+        const theirOwnInvitation = this.resolveSessionAgainstInvitation(preview.email);
+
+        // An address that already has an account is never sent to the signup
+        // form - it could only be refused there. Somebody who registered
+        // through Google and closed the set-password page is the common case:
+        // the account exists, cannot be signed into, and only needs joining and
+        // a password.
+        if (preview.accountState === 1 || preview.accountState === 2) {
+          this.joinExistingAccount(preview);
+          return;
+        }
+
+        this.signupForm.patchValue({
+          userType: 'agent',
+          email: preview.email,
+          agentAuthCode: '',
+          noAuthCode: false
+        });
+
+        // What they already proved to Google, carried over rather than asked
+        // for again - but only once the address on that account has been
+        // matched to the address on the invitation. Without that check this is
+        // the line that hands an invited employee the details of whoever was
+        // last signed in on the machine.
+        if (theirOwnInvitation) {
+          this.prefillFromOwnSocialProfile();
+        }
+
+        this.signupForm.get('email')?.disable();
+
+        // Locked as well as hidden. The invitation decided this, and the server
+        // takes the agency from the token regardless - so a control that could
+        // still be changed would only be a way to disagree with the outcome.
+        this.signupForm.get('userType')?.disable();
+
+        // Straight to their own details: everything before it was about
+        // deciding which agency to join, and the link already decided.
+        this.currentStep = this.invitedStep;
+      },
+      error: () => {
+        this.isCheckingInvitation = false;
+
+        // The preview never answered, so the invited address is unknown and no
+        // session in this browser can be matched against it. Unknown has to
+        // mean stranger here, or a failed request would be a way to keep a
+        // foreign session alive on an invitation page.
+        this.endForeignSession();
+        this.invitationToken = '';
+      }
+    });
+  }
+
+  /**
+   * Joins an account that already exists, then sends them where they can
+   * actually finish.
+   *
+   * Three ends, and the server picks: set a password, sign in, or - if the
+   * account vanished between the preview and now - fall back to the form.
+   */
+  private joinExistingAccount(preview: { agentName: string; accountState?: number }): void {
+    this.isJoining = true;
+    this.joinMessage = '';
+
+    this.authService.acceptInvitation(this.invitationToken).subscribe({
+      next: (result) => {
+        this.isJoining = false;
+        this.joinMessage = result?.message || '';
+
+        if (result?.nextStep === 'SetPassword' && result?.setPasswordToken) {
+          this.toastr.success(result.message || `You have joined ${preview.agentName}.`);
+          this.router.navigate(['/auth-social-set-password'], {
+            queryParams: { token: result.setPasswordToken }
+          });
+          return;
+        }
+
+        if (result?.nextStep === 'SignIn') {
+          this.toastr.success(result.message || `You have joined ${preview.agentName}.`);
+
+          // Always through sign-in, never straight to the profile.
+          //
+          // This used to branch on loggedIn(), which reads a flag out of local
+          // storage - a client-side guess, not a session. When that guess was
+          // wrong it navigated an anonymous visitor onto /user-profile, and
+          // since those routes had no guard the page rendered and greeted them
+          // as a member. The account is the server's to confirm, so the sign-in
+          // page confirms it; somebody genuinely signed in is carried through
+          // by its own guard, which now honours returnUrl.
+          this.agentAccess.refresh().subscribe({
+            next: () => this.goToProfileViaSignIn(),
+            error: () => this.goToProfileViaSignIn()
+          });
+          return;
+        }
+
+        if (result?.nextStep === 'Register') {
+          // No account after all, so the form is the path. Left in place
+          // rather than redirecting somewhere that cannot help.
+          return;
+        }
+
+        this.toastr.error(result?.message || 'That invitation could not be accepted.');
+        this.invitationToken = '';
+      },
+      error: (error) => {
+        this.isJoining = false;
+
+        // The API's own words - it knows whether the token was spent, expired,
+        // or the account already belongs to another agency.
+        this.toastr.error(error?.message || 'That invitation could not be accepted.');
+        this.invitationToken = '';
+      }
+    });
+  }
+
+  /**
+   * Sends them to their profile the only safe way: through sign-in.
+   *
+   * If they already have a live session the sign-in page's guard sees it and
+   * forwards them; if they do not, they sign in first. Either way the server
+   * decides, which is the part that was missing.
+   */
+  private goToProfileViaSignIn(): void {
+    this.router.navigate(['/auth/login'], {
+      queryParams: { returnUrl: '/user-profile' }
+    });
+  }
+
+  /**
+   * The address is settled and shown read only: it came from an invitation or
+   * from the provider they signed in with, and either way asking again could
+   * only produce one that disagrees with the account.
+   */
+  get isEmailLocked(): boolean {
+    return this.signupForm?.get('email')?.disabled === true;
+  }
+
+  /** True while signing up through an invitation link that still works. */
+  get isInvited(): boolean {
+    return !!this.invitationToken && this.invitation?.isValid === true;
+  }
+
+  /** The one step an invited person sees: their own details. */
+  get invitedStep(): number {
+    return 1;
+  }
+
+  /**
+   * Chose to be an agency and is founding one, rather than joining by
+   * invitation. The only case that goes through the paywall.
+   */
+  get wantsAgency(): boolean {
+    return this.isFoundingAgency;
+  }
+
+  /** Signing up as an agency of their own, rather than joining one. */
+  get isFoundingAgency(): boolean {
+    return this.isAgent && !this.isInvited && !this.forceAgentOnboarding;
+  }
+
   get isAgent(): boolean {
     return this.signupForm?.get('userType')?.value === 'agent';
   }
 
   get totalSteps(): number {
-    if (!this.isAgent) {
-      return 2;
+    // Nothing to choose and no agency to describe, so there is one thing left
+    // to do and no reason to draw a progress bar across it.
+    if (this.isInvited) {
+      return 1;
     }
 
-    if (this.signupForm?.get('noAuthCode')?.value) {
-      return 3;
-    }
-
-    return this.isAgent ? 4 : 2;
+    // Two either way now. The agency's details are asked for after it has been
+    // paid for, so an agent signing up fills in exactly what a private seller
+    // does - who they are - and describes the agency once it is real.
+    return 2;
   }
 
   get isNoCodeAgentFlow(): boolean {
@@ -143,20 +419,35 @@ export class AuthSignupComponent implements
   }
 
   get showUserFieldsStep(): boolean {
-    return (!this.isAgent && this.currentStep === 2)
-      || (this.isAgent && !this.isNoCodeAgentFlow && this.currentStep === 3);
+    return this.isInvited || this.currentStep === 2;
   }
 
+  /**
+   * Whether to ask for the agency alongside their own details.
+   *
+   * Signing up as an agency creates one now, unpaid. The paywall moved off
+   * this form and onto the console door: an agency can exist, be branded and
+   * be described without a plan, and it is administering it that has to be
+   * paid for. So the name is asked for here, where somebody has just said
+   * that is what they are.
+   */
+  get showAgencyFields(): boolean {
+    return this.isAgent && !this.isInvited && !this.forceAgentOnboarding && this.currentStep === 2;
+  }
+
+  // The old multi-step agency flow, built around agency auth codes, is not
+  // part of signing up any more - what it collected is now a short block on
+  // the details step instead.
   get showAgentAuthCodeStep(): boolean {
-    return this.isAgent && this.currentStep === 2;
+    return false;
   }
 
   get showAgentNoCodeStep(): boolean {
-    return this.isAgent && this.isNoCodeAgentFlow && this.currentStep === 3;
+    return false;
   }
 
   get showAgentDetailsOnlyStep(): boolean {
-    return this.isAgent && this.currentStep === 4;
+    return false;
   }
 
   get canSubmitFromUi(): boolean {
@@ -192,7 +483,10 @@ export class AuthSignupComponent implements
       return;
     }
 
-    const formValue = this.signupForm.value;
+    // getRawValue, not value: the email is disabled in the invited and social
+    // flows because it is already known, and value drops disabled controls -
+    // which would submit the one field we are most sure about as empty.
+    const formValue = this.signupForm.getRawValue();
 
     if (this.forceAgentOnboarding) {
       const socialPayload = this.buildSocialOnboardingPayload(formValue);
@@ -225,16 +519,23 @@ export class AuthSignupComponent implements
       username: (formValue.username || '').trim(),
       firstName: (formValue.firstName || '').trim(),
       lastName: (formValue.lastName || '').trim(),
-      email: (formValue.email || '').trim(),
-      tenantId: null,
-      isStandalone: !this.isAgent,
-      agent: this.isAgent
+      email: (formValue.email || this.signupForm.getRawValue().email || '').trim(),
+      tenantId: this.isInvited ? this.invitation!.tenantId : null,
+      invitationToken: this.isInvited ? this.invitationToken : null,
+
+      // Three cases. An invited person joins a company that exists, so no agent
+      // block and not standalone - the server takes the agency from the token
+      // whatever is sent here. Somebody founding an agency sends its details
+      // and gets one created, unpaid: the paywall is on the console door now,
+      // not on the form. Everybody else is a private seller with the one-person
+      // agency registration gives them.
+      isStandalone: this.isInvited ? false : !this.isFoundingAgency,
+      agent: this.isFoundingAgency
         ? {
-            title: (formValue.agentTitle || '').trim(),
             name: (formValue.agentName || '').trim(),
+            title: (formValue.agentTitle || '').trim() || (formValue.agentName || '').trim(),
             domainName: (formValue.agentDomainName || '').trim(),
-            domainVerified: false,
-            description: (formValue.agentDescription || '').trim(),
+            description: (formValue.agentDescription || '').trim()
           }
         : null,
     };
@@ -243,6 +544,10 @@ export class AuthSignupComponent implements
       payload.password = formValue.password;
     }
 
+    // Captured now: the success handler clears the invitation state, and by
+    // the time it decides where to send them the flag would already be false.
+    const wasInvited = this.isInvited;
+
     this.isSubmitting = true;
     this.authService.register(payload).subscribe({
       next: () => {
@@ -250,8 +555,20 @@ export class AuthSignupComponent implements
         this.authService.clearForceAgentOnboarding();
         this.authService.clearPendingSocialUserProfile();
         this.toastr.success('Registration completed successfully.');
+
+        // Everybody goes to sign in, agencies included. They used to be sent
+        // straight to the pricing page, which meant the first thing a new
+        // agency saw was a bill for an account it had not used yet. The agency
+        // now exists from this moment; what a plan buys is the console, and
+        // the profile asks for it there.
+        //
+        // Somebody who joined through an invitation lands on their profile once
+        // signed in: that is where their new employer's branding appears, and
+        // where the agency console shows up if they were given approval rights.
+        const next = this.returnUrl || (wasInvited ? '/user-profile' : '');
+
         this.router.navigate(['/auth/login'], {
-          queryParams: this.returnUrl ? { returnUrl: this.returnUrl } : undefined
+          queryParams: next ? { returnUrl: next } : undefined
         });
       },
       error: () => {
@@ -429,6 +746,18 @@ export class AuthSignupComponent implements
     const userControls = this.getRequiredUserControls();
     const agentControls = ['agentTitle', 'agentName', 'agentDomainName', 'agentDescription'];
 
+    // An invited person is an agent, but joins an agency rather than founding
+    // one - so their own details are the whole form. Without this they fell
+    // through to the branch that validates the agency fields, which they never
+    // see and which are therefore always empty: the button stayed disabled no
+    // matter what they typed.
+    if (this.isInvited) {
+      if (markTouched) {
+        this.touchControls(userControls);
+      }
+      return this.areControlsValid(userControls);
+    }
+
     if (!this.isAgent) {
       if (markTouched) {
         this.touchControls(userControls);
@@ -436,17 +765,16 @@ export class AuthSignupComponent implements
       return this.areControlsValid(userControls);
     }
 
-    if (this.isNoCodeAgentFlow) {
-      if (markTouched) {
-        this.touchControls([...userControls, ...agentControls]);
-      }
-      return this.areControlsValid([...userControls, ...agentControls]);
-    }
+    // An agent names their agency as well as themselves. Only the name: the
+    // rest of agentControls is optional, and validating fields nobody has to
+    // fill would hold the button down on empty inputs.
+    const required = [...userControls, 'agentName'];
 
     if (markTouched) {
-      this.touchControls(agentControls);
+      this.touchControls(required);
     }
-    return this.areControlsValid(agentControls);
+
+    return this.areControlsValid(required);
   }
 
   private applyRoleRules(): void {
@@ -458,11 +786,16 @@ export class AuthSignupComponent implements
         return;
       }
 
-      if (this.isAgent) {
+      // The agency needs a name and nothing else. Title, domain and
+      // description are all editable in console settings afterwards, and
+      // demanding them at signup only lengthens the form somebody is trying
+      // to get through.
+      if (controlName === 'agentName' && this.isAgent && !this.isInvited && !this.forceAgentOnboarding) {
         control.setValidators([Validators.required]);
       } else {
         control.clearValidators();
       }
+
       control.updateValueAndValidity({ emitEvent: false });
     });
 
@@ -496,6 +829,20 @@ export class AuthSignupComponent implements
   }
 
   private enterForceAgentOnboardingMode(): void {
+    // This mode exists to finish setting up the account that just signed up
+    // through a social provider, and it fills the form from that account. It
+    // must therefore never run for anybody else.
+    //
+    // A stale flag with no account behind it is cleared rather than honoured:
+    // the alternative is a signup form pre-filled with whoever last used this
+    // browser.
+    if (!this.canOnboardCurrentAccount()) {
+      this.authService.clearForceAgentOnboarding();
+      this.authService.clearPendingSocialUserProfile();
+      this.forceAgentOnboarding = false;
+      return;
+    }
+
     this.authService.setForceAgentOnboarding(true);
     this.signupForm.patchValue(
       {
@@ -524,19 +871,158 @@ export class AuthSignupComponent implements
     const fallbackName = this.firstNonEmptyString(storedProfile.name, pendingProfile?.name);
     const [fallbackFirstName, ...fallbackLastNameParts] = fallbackName.split(' ').filter(Boolean);
 
+    // The social profile first. It belongs to the person who just signed up
+    // through the provider; the stored session belongs to whoever is signed in,
+    // which is the same account here and the wrong one everywhere else.
     this.signupForm.patchValue(
       {
-        username: this.firstNonEmptyString(storedProfile.username, pendingProfile?.username),
-        email: this.firstNonEmptyString(storedProfile.email, pendingProfile?.email),
-        firstName: this.firstNonEmptyString(storedProfile.firstName, pendingProfile?.firstName) || fallbackFirstName || '',
-        lastName: this.firstNonEmptyString(storedProfile.lastName, pendingProfile?.lastName) || fallbackLastNameParts.join(' '),
+        username: this.firstNonEmptyString(pendingProfile?.username, storedProfile.username),
+        email: this.firstNonEmptyString(pendingProfile?.email, storedProfile.email),
+        firstName: this.firstNonEmptyString(pendingProfile?.firstName, storedProfile.firstName) || fallbackFirstName || '',
+        lastName: this.firstNonEmptyString(pendingProfile?.lastName, storedProfile.lastName) || fallbackLastNameParts.join(' '),
       },
       { emitEvent: false }
     );
 
+    // Their provider proved this address, so it is not up for editing. Asking
+    // again invites a different one, which would then disagree with the account
+    // they are already signed in to.
+    const emailControl = this.signupForm.get('email');
+
+    if (String(emailControl?.value || '').trim()) {
+      emailControl?.disable({ emitEvent: false });
+    }
+
     this.applyRoleRules();
     this.applyPrivateSellerDefaults();
     this.currentStep = 1;
+  }
+
+  /**
+   * Whether onboarding may fill this form from the signed-in account.
+   *
+   * Only when the flow names a user code and it matches the account actually
+   * signed in. That pairing is what ties the mode to one person; without it
+   * the flag alone is enough to hand the current session's identity to
+   * whoever opens the page next.
+   */
+  /**
+   * Decides whether the person at the keyboard is the person invited.
+   *
+   * The invited address against the address of whatever account this browser
+   * is holding - a live session, or a social signup that was never finished.
+   * A match means they signed in with Google and then opened their own
+   * invitation, which is ordinary and should not cost them their details.
+   *
+   * Anything else is treated as a stranger's browser and the session is ended.
+   * That is the case this whole guard exists for: an invitation opened on the
+   * administrator's machine, where every stored value on the page belongs to
+   * the administrator and the browser will happily complete the password to
+   * match.
+   *
+   * Returns true only when it is their own invitation.
+   */
+  private resolveSessionAgainstInvitation(invitedEmail: string | null | undefined): boolean {
+    const invited = String(invitedEmail || '').trim().toLowerCase();
+
+    const pending = this.authService.getPendingSocialUserProfile();
+    const stored = this.getStoredAuthUserProfile();
+
+    const held = [pending?.email, stored.email]
+      .map((value) => String(value || '').trim().toLowerCase())
+      .filter((value) => value.length > 0);
+
+    // Nothing signed in and nothing half-finished: no session to end, and
+    // nothing to carry over either.
+    if (held.length === 0) {
+      return false;
+    }
+
+    if (invited.length > 0 && held.includes(invited)) {
+      return true;
+    }
+
+    this.endForeignSession();
+    return false;
+  }
+
+  /**
+   * Turns out whoever is signed in, and forgets what the browser remembers
+   * about them.
+   *
+   * Called when the account in this browser is not the one invited. Leaving it
+   * running means the invited person fills in the form inside somebody else's
+   * session, which is how an administrator's username reached an employee's
+   * signup page and the browser then filled in the matching password.
+   */
+  private endForeignSession(): void {
+    this.authService.clearPendingSocialUserProfile();
+
+    if (this.authService.loggedIn()) {
+      this.authService.clearClientAuthState();
+      this.authService.logout().subscribe({ next: () => {}, error: () => {} });
+    }
+  }
+
+  /**
+   * Carries over what they already gave their provider.
+   *
+   * Only ever called after the account has been matched to the invitation. The
+   * email is patched by the invitation itself and locked, so it is not touched
+   * here; the rest is a starting point they can still edit.
+   */
+  private prefillFromOwnSocialProfile(): void {
+    const pending = this.authService.getPendingSocialUserProfile();
+    const stored = this.getStoredAuthUserProfile();
+
+    const firstName = this.firstNonEmptyString(pending?.firstName, stored.firstName);
+    const lastName = this.firstNonEmptyString(pending?.lastName, stored.lastName);
+    const username = this.firstNonEmptyString(pending?.username, stored.username);
+
+    // Their provider gives one name in some locales, so a blank surname is not
+    // a reason to leave the first name out too.
+    const fallback = String(stored.name || '').trim().split(/\s+/).filter(Boolean);
+
+    this.signupForm.patchValue(
+      {
+        firstName: firstName || fallback[0] || '',
+        lastName: lastName || fallback.slice(1).join(' '),
+        username: username || ''
+      },
+      { emitEvent: false }
+    );
+  }
+
+  private canOnboardCurrentAccount(): boolean {
+    // An invitation decides everything, and the invited person is somebody
+    // else. Never inherit an identity into that.
+    if (this.invitationToken) {
+      return false;
+    }
+
+    // The flow has to name an account. A bare flag with nothing tying it to
+    // anybody is what let this mode pre-fill a signup form with whoever last
+    // used the browser, so that on its own is not enough.
+    const pending = this.authService.getPendingSocialUserProfile();
+    const wanted = String(this.forceAgentUserCode || pending?.userCode || '').trim();
+
+    if (!wanted && !pending?.email) {
+      return false;
+    }
+
+    // And if we can see which account is signed in, it has to be that one.
+    // Early in this flow there may be nothing to compare against yet - the
+    // password has only just been set - and requiring one made the legitimate
+    // case fail, so an absent code is not treated as a mismatch.
+    const stored = this.getStoredAuthUserProfile();
+    const signedInCode = String(stored.userCode || this.getStoredAuthUserCode() || '').trim();
+
+    if (signedInCode && wanted && !signedInCode.toLowerCase().includes(wanted.toLowerCase())
+        && !wanted.toLowerCase().includes(signedInCode.toLowerCase())) {
+      return false;
+    }
+
+    return true;
   }
 
   private buildSocialOnboardingPayload(formValue: any): AddAgentToUserRequest | null {
@@ -774,7 +1260,19 @@ export class AuthSignupComponent implements
   }
 
   private areControlsValid(controlNames: string[]): boolean {
-    return controlNames.every((controlName) => !!this.signupForm.get(controlName)?.valid);
+    return controlNames.every((controlName) => {
+      const control = this.signupForm.get(controlName);
+
+      if (!control) {
+        return false;
+      }
+
+      // A disabled control reports valid === false, which is Angular saying
+      // "not validated" rather than "wrong". The email on an invited signup is
+      // disabled precisely because it is fixed and correct, so treating that as
+      // a failure blocks the form on the one field nobody can fix.
+      return control.disabled || control.valid;
+    });
   }
 
 }

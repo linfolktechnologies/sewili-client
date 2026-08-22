@@ -50,17 +50,17 @@
                             <div class="flex justify-between items-center mt-4">
                                 <span class="text-xl font-medium">$ 45,231</span>
 
-                                <span class="bg-blue-600/10 text-blue-600 text-sm px-2.5 py-0.75 rounded h-6">For Sale</span>
+                                <span class="bg-blue-600/10 text-blue-600 text-sm px-2.5 py-0.75 rounded h-6">{{ 'advert.forSale' | t }}</span>
                             </div>
 
                             <ul class="list-none mt-4">
                                 <li class="flex justify-between items-center">
-                                    <span class="text-slate-400 text-sm">Days on Market</span>
+                                    <span class="text-slate-400 text-sm">{{ 'detail.daysOnMarket' | t }}</span>
                                     <span class="font-medium text-sm">124 Days</span>
                                 </li>
 
                                 <li class="flex justify-between items-center mt-2">
-                                    <span class="text-slate-400 text-sm">Price per sq ft</span>
+                                    <span class="text-slate-400 text-sm">{{ 'detail.pricePerSqFt' | t }}</span>
                                     <span class="font-medium text-sm">$ 186</span>
                                 </li>
 
@@ -73,7 +73,7 @@
 
                         <div class="flex">
                             <div class="p-1 w-1/2">
-                                <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Book Now</a>
+                                <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">{{ 'property.bookNow' | t }}</a>
                             </div>
                             <div class="p-1 w-1/2">
                                 <a [routerLink]="[]" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full">Offer Now</a>
@@ -85,7 +85,7 @@
                         <h3 class="mb-6 text-xl leading-normal font-medium text-black dark:text-white">Have Question ? Get in touch!</h3>
 
                         <div class="mt-6">
-                            <a [routerLink]="'/contact'" class="btn bg-transparent hover:bg-blue-600 border border-blue-600 text-blue-600 hover:text-white rounded-md"><i class="uil uil-phone align-middle me-2"></i> Contact us</a>
+                            <a [routerLink]="'/contact'" class="btn bg-transparent hover:bg-blue-600 border border-blue-600 text-blue-600 hover:text-white rounded-md"><i class="uil uil-phone align-middle me-2"></i> {{ 'site.contactUs' | t }}</a>
                         </div>
                     </div>
                 </div>

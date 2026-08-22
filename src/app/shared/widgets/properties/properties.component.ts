@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 
 import PropertyData from '../../../shared/data/dummy.data.json';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 interface Property {
   id: number;
   image: string;
@@ -14,7 +15,7 @@ interface Property {
 @Component({
   selector: 'app-properties',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './properties.component.html',
   styleUrl: './properties.component.scss',
 })

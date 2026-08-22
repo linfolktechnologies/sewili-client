@@ -37,7 +37,7 @@
 <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
   <div class="modal-card" (click)="$event.stopPropagation()">
     <div class="modal-head">
-      <h3>Create inspection slot</h3>
+      <h3>{{ 'wizard.createInspectionSlot' | t }}</h3>
       <button type="button" class="icon-btn" (click)="closeModal()" aria-label="Close modal">
         <i class="mdi mdi-close"></i>
       </button>
@@ -45,17 +45,17 @@
 
     <form [formGroup]="scheduleForm" (ngSubmit)="scheduleInspection()" class="modal-form">
       <label>
-        Start date and time
+        {{ 'wizard.startDateTime' | t }}
         <input type="datetime-local" formControlName="startDateTime" [min]="minDateTime" />
       </label>
 
       <label>
-        End date and time
+        {{ 'wizard.endDateTime' | t }}
         <input type="datetime-local" formControlName="endDateTime" [min]="minDateTime" />
       </label>
 
       <div class="modal-actions">
-        <button type="button" class="secondary" (click)="closeModal()">Cancel</button>
+        <button type="button" class="secondary" (click)="closeModal()">{{ 'common.cancel' | t }}</button>
         <button type="submit" class="primary" [disabled]="isScheduling">
           {{ isScheduling ? 'Scheduling...' : 'Schedule' }}
         </button>
@@ -90,7 +90,7 @@
 
         <div class="applicant-meta">
           <span class="applicant-chip" *ngIf="applicant.userCode">{{ applicant.userCode }}</span>
-          <span class="applicant-chip" *ngIf="!applicant.userCode">Main applicant</span>
+          <span class="applicant-chip" *ngIf="!applicant.userCode">{{ 'detail.mainApplicant' | t }}</span>
         </div>
       </div>
     </div>

@@ -4,6 +4,21 @@ import { Observable, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
+/**
+ * A place, carrying both spellings of its name.
+ *
+ * `name` is what the reader sees, in whatever language the site is set to.
+ * `nameEn` is the English name and never changes, so it is what forms submit
+ * and what gets stored. Keeping them apart is the whole point: if an advert
+ * saved "කොළඹ 3" because the person filling the form was reading Sinhala, that
+ * advert would be unfindable to everyone else.
+ */
+export interface LocationOption {
+  name: string;
+  nameEn: string;
+  [key: string]: any;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -12,38 +27,37 @@ export class MasterLocationService {
 
   constructor(private http: HttpClient) { }
 
-  getProvinces(term: string = ''): Observable<any[]> {
+  // The language is not passed explicitly: the HTTP interceptor puts it on
+  // every request as Accept-Language, so these stay language-agnostic.
+
+  getProvinces(term: string = ''): Observable<LocationOption[]> {
     return this.http.get<any>(`${this.baseUrl}/GetProvinces`).pipe(
       switchMap(res => {
-        let entities = this.extractEntities(res);
-        entities = entities.map((p: any) => ({ ...p, name: p.provinceName || p.name }));
-        const filtered = term
-          ? entities.filter((p: any) => p.name && p.name.toLowerCase().includes(term.toLowerCase()))
-          : entities;
-        return of(filtered);
+        const entities = this.extractEntities(res)
+          .map((p: any) => this.toOption(p, p.provinceName, p.provinceNameEn));
+
+        return of(this.filterByTerm(entities, term));
       })
     );
   }
 
-  searchDistricts(provinceName: string, term: string = ''): Observable<any[]> {
+  searchDistricts(provinceName: string, term: string = ''): Observable<LocationOption[]> {
     if (!provinceName) return of([]);
     return this.http
       .get<any>(`${this.baseUrl}/SearchDistricts?provinceName=${encodeURIComponent(provinceName)}`)
       .pipe(
         switchMap(res => {
-          let entities = this.extractEntities(res);
-          entities = entities.map((d: any) => ({ ...d, name: d.districtName || d.name }));
-          entities = entities.filter((d: any) => d && d.name);
-          if (term) {
-            entities = entities.filter((d: any) => d.name.toLowerCase().includes(term.toLowerCase()));
-          }
-          return of(entities);
+          const entities = this.extractEntities(res)
+            .map((d: any) => this.toOption(d, d.districtName, d.districtNameEn))
+            .filter((d: LocationOption) => !!d.name);
+
+          return of(this.filterByTerm(entities, term));
         })
       );
   }
 
   // Uses the existing SearchCity endpoint
-  searchCities(provinceName: string, districtName: string, term: string = ''): Observable<any[]> {
+  searchCities(provinceName: string, districtName: string, term: string = ''): Observable<LocationOption[]> {
     if (!provinceName || !districtName) return of([]);
     const body = {
       Filters: {
@@ -63,14 +77,42 @@ export class MasterLocationService {
     };
     return this.http.post<any>(`${this.baseUrl}/SearchCity`, body).pipe(
       switchMap(res => {
-        let entities = this.extractEntities(res);
-        entities = entities.map((c: any) => ({ ...c, name: c.cityName || c.name }));
-        entities = entities.filter((c: any) => c && c.name);
-        if (term) {
-          entities = entities.filter((c: any) => c.name.toLowerCase().includes(term.toLowerCase()));
-        }
-        return of(entities);
+        const entities = this.extractEntities(res)
+          .map((c: any) => this.toOption(c, c.cityName, c.cityNameEn))
+          .filter((c: LocationOption) => !!c.name);
+
+        return of(this.filterByTerm(entities, term));
       })
+    );
+  }
+
+  private toOption(row: any, localized: any, english: any): LocationOption {
+    const name = String(localized ?? row?.name ?? '').trim();
+
+    return {
+      ...row,
+      name,
+      // Falls back to the display name so an endpoint that has not been
+      // updated yet still yields a usable value rather than an empty one.
+      nameEn: String(english ?? name).trim()
+    };
+  }
+
+  /**
+   * Local typeahead filtering, across both spellings. Someone reading the site
+   * in Tamil may well still type "Colombo", and someone reading it in English
+   * may paste a Sinhala name from a listing; both should narrow the list.
+   */
+  private filterByTerm(entities: LocationOption[], term: string): LocationOption[] {
+    const needle = (term || '').trim().toLowerCase();
+
+    if (!needle) {
+      return entities;
+    }
+
+    return entities.filter(
+      (e) =>
+        e.name?.toLowerCase().includes(needle) || e.nameEn?.toLowerCase().includes(needle)
     );
   }
 

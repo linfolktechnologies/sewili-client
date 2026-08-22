@@ -12,6 +12,7 @@ import { Subscription } from 'rxjs';
 import { LoginModel, SocialLoginModel } from '../../../shared/models/login.model';
 import { User } from '../../../shared/models/user.model';
 import { environment } from '../../../../environments/environment';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-auth-login',
@@ -19,8 +20,7 @@ import { environment } from '../../../../environments/environment';
   imports: [
     CommonModule,ReactiveFormsModule,
     GoogleSigninButtonModule,
-    RouterLink
-  ],
+    RouterLink, TranslatePipe],
   templateUrl: './auth-login.component.html',
   styleUrl: './auth-login.component.scss'
 })

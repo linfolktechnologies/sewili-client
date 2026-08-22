@@ -17,11 +17,12 @@ import {
   JoinRentalApplicationDto,
   RentalApplicationService
 } from '../rental-application.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-rental-application-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarFullComponent, FooterComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe],
   templateUrl: './rental-application-form.component.html',
   styleUrl: './rental-application-form.component.scss'
 })

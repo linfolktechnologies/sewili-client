@@ -1,0 +1,225 @@
+<!-- The buyer has just been to the payment provider and come back, so what
+     happened is put in front of them rather than left as a line to notice. -->
+<div class="modal-scrim" *ngIf="purchase || purchaseError || isConfirming" (click)="dismissPurchase()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="state" *ngIf="isConfirming">{{ 'agent.confirmingPayment' | t }}</div>
+
+    <ng-container *ngIf="!isConfirming">
+      <i class="mdi" [ngClass]="purchaseError ? 'mdi-alert-circle-outline warn' : 'mdi-check-circle-outline ok'"></i>
+
+      <h2 *ngIf="!purchaseError">{{ 'agent.paymentDone' | t }}</h2>
+      <h2 *ngIf="purchaseError">{{ 'agent.paymentPending' | t }}</h2>
+
+      <p *ngIf="!purchaseError && purchase">
+        {{ 'agent.planStarted' | t: { plan: purchase.role, person: purchase.fullName || purchase.userName } }}
+      </p>
+
+      <!-- The next charge, said plainly. Everyone is billed on the same day of
+           the month, so the first period is usually a part month. -->
+      <p class="renews" *ngIf="!purchaseError && purchase?.currentPeriodEnd">
+        {{ 'agent.renewsOn' | t: { date: (purchase!.currentPeriodEnd | date: 'mediumDate') ?? '' } }}
+      </p>
+
+      <p class="paid" *ngIf="!purchaseError && purchase && purchase.amountPaid > 0">
+        {{ purchase.amountPaid | number: '1.2-2' }} {{ purchase.currency }} {{ 'agent.charged' | t }}
+      </p>
+
+      <p *ngIf="purchaseError">{{ purchaseError }}</p>
+
+      <button type="button" class="btn-primary" (click)="dismissPurchase()">{{ 'common.close' | t }}</button>
+    </ng-container>
+  </div>
+</div>
+
+<p class="notice-ok" *ngIf="notice">{{ notice }}</p>
+<p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
+
+<!-- The link the invitation email carries. Shown because email delivery is the
+     one step of this flow nobody in this room controls. -->
+<div class="notice" *ngIf="lastInviteUrl">
+  <p class="mb-2">{{ 'agent.inviteLinkHint' | t }}</p>
+  <div class="flex flex-wrap items-center gap-2">
+    <code class="truncate flex-1 min-w-0">{{ lastInviteUrl }}</code>
+    <button type="button" class="btn-outline small" (click)="copyInvite(lastInviteUrl)">
+      {{ copied ? ('common.copied' | t) : ('common.copy' | t) }}
+    </button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2>{{ 'agent.people' | t }}</h2>
+      <p>{{ 'agent.peopleHint' | t }}</p>
+    </div>
+    <button type="button" class="btn-primary small" (click)="openAdd()">
+      <i class="mdi mdi-account-plus-outline"></i> {{ 'agent.addPerson' | t }}
+    </button>
+  </div>
+
+  <div class="reject-box" *ngIf="isAdding">
+    <p class="hint">{{ 'agent.addHint' | t }}</p>
+
+    <label class="field">
+      {{ 'agent.emailOrUsername' | t }}
+      <input type="text" name="newIdentifier" [(ngModel)]="newIdentifier"
+             placeholder="colleague@example.com" />
+    </label>
+
+    <label class="check">
+      <input type="checkbox" name="newCanApprove" [(ngModel)]="newCanApprove" />
+      {{ 'agent.mayApprove' | t }}
+    </label>
+
+    <div class="flex gap-2">
+      <button type="button" class="btn-outline small" (click)="isAdding = false">
+        {{ 'common.cancel' | t }}
+      </button>
+      <button type="button" class="btn-primary small" [disabled]="busyId === -1" (click)="add()">
+        {{ 'agent.addToAgency' | t }}
+      </button>
+    </div>
+  </div>
+
+  <div class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</div>
+
+  <div *ngIf="!isLoading">
+    <article class="person" *ngFor="let employee of employees">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="person-name">{{ employee.fullName || employee.userName }}</span>
+          <span class="pill brand" *ngIf="employee.isPrimaryAdmin" [title]="lockReason(employee)">
+            {{ 'agent.founder' | t }}
+          </span>
+          <span class="pill" *ngFor="let role of employee.roles">{{ role }}</span>
+          <span class="pill" *ngIf="!employee.isActive">{{ 'agent.disabled' | t }}</span>
+          <!-- Not the agency's to fix, so it is labelled rather than actioned. -->
+          <span class="pill danger" *ngIf="employee.accountDisabled">{{ 'agent.accountDisabled' | t }}</span>
+        </div>
+
+        <p class="person-email">{{ employee.email || employee.userName }}</p>
+
+        <!-- One tile per tier, in one of four states. A plan already held, or
+             already paid for and waiting on the payment provider, is never
+             offered again - that is how somebody gets charged twice. -->
+        <div class="plans" *ngIf="plans.length > 0">
+          <ng-container *ngFor="let plan of plans">
+            <ng-container [ngSwitch]="planStateFor(employee, plan.role)">
+
+              <span class="pill ok" *ngSwitchCase="'active'">
+                <i class="mdi mdi-check-circle-outline"></i>
+                {{ 'agent.planActive' | t: { plan: plan.role } }}
+              </span>
+
+              <span class="pill warn" *ngSwitchCase="'pending'">
+                <i class="mdi mdi-clock-outline"></i>
+                {{ 'agent.planPending' | t: { plan: plan.role } }}
+              </span>
+
+              <!-- Withheld rather than hidden: an administrator looking for
+                   Premium should see why it is not on offer. -->
+              <span class="pill" *ngSwitchCase="'blocked'" [title]="'agent.onePlanOnly' | t">
+                {{ plan.role }}
+              </span>
+
+              <button type="button" class="plan" *ngSwitchDefault
+                      [disabled]="buyingForUserId === employee.userId"
+                      (click)="buySeat(employee, plan.role)">
+                <span class="plan-role">{{ plan.role }}</span>
+                <span class="plan-price">{{ plan.totalPrice | number: '1.2-2' }} {{ plan.currency }}</span>
+                <span class="plan-note">
+                  {{ plan.unitPrice | number: '1.2-2' }} + {{ plan.taxRatePercent | number: '1.0-1' }}% VAT
+                  &middot; {{ 'agent.perMonth' | t }}
+                </span>
+              </button>
+            </ng-container>
+          </ng-container>
+        </div>
+      </div>
+
+      <div class="person-actions">
+        <button type="button" class="btn-outline small"
+                [disabled]="busyId === employee.userId || employee.isPrimaryAdmin"
+                (click)="toggleApproval(employee)">
+          {{ employee.canApproveAdverts ? ('agent.approves' | t) : ('agent.approvesNot' | t) }}
+        </button>
+
+        <button type="button" class="btn-outline small"
+                [disabled]="busyId === employee.userId || !employee.canBeDisabled"
+                [title]="lockReason(employee)"
+                (click)="toggleActive(employee)">
+          {{ employee.isActive ? ('agent.disable' | t) : ('agent.enable' | t) }}
+        </button>
+
+        <button type="button" class="btn-outline small danger"
+                [disabled]="busyId === employee.userId || !employee.canBeRemoved"
+                [title]="lockReason(employee)"
+                (click)="remove(employee)">
+          {{ 'common.remove' | t }}
+        </button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- Sent but not yet accepted. -->
+<section class="card mt-4" *ngIf="invitations.length > 0">
+  <div class="card-head">
+    <div>
+      <h2>{{ 'agent.invitations' | t }}</h2>
+      <p>{{ 'agent.invitationsHint' | t }}</p>
+    </div>
+  </div>
+
+  <ul class="row-list">
+    <li *ngFor="let invitation of invitations">
+      <div class="min-w-0">
+        <strong class="truncate">{{ invitation.email }}</strong>
+        <span class="row-sub">
+          {{ 'agent.expiresOn' | t: { date: (invitation.expiresOn | date: 'mediumDate') ?? '' } }}
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" class="btn-outline small" *ngIf="invitation.inviteUrl"
+                (click)="copyInvite(invitation.inviteUrl!)">
+          {{ 'common.copy' | t }}
+        </button>
+        <button type="button" class="btn-outline small danger"
+                [disabled]="busyId === -invitation.invitationId"
+                (click)="revoke(invitation)">
+          {{ 'agent.revoke' | t }}
+        </button>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<!-- What is being paid for. Separate from the roster because a seat outlives
+     the person it was bought for: releasing one is a billing decision. -->
+<section class="card mt-4" *ngIf="activeSeats.length > 0">
+  <div class="card-head">
+    <div>
+      <h2>{{ 'agent.seats' | t }}</h2>
+      <p>{{ 'agent.seatsHint' | t }}</p>
+    </div>
+  </div>
+
+  <ul class="row-list">
+    <li *ngFor="let seat of activeSeats">
+      <div class="min-w-0">
+        <strong class="truncate">{{ seat.fullName || seat.userName }}</strong>
+        <span class="row-sub">
+          {{ seat.role }} &middot; {{ seat.amountPaid | number: '1.2-2' }} {{ seat.currency }}
+          &middot; {{ 'agent.since' | t: { date: (seat.activatedOn | date: 'mediumDate') ?? '' } }}
+          <ng-container *ngIf="seat.currentPeriodEnd">
+            &middot; {{ 'agent.renewsOn' | t: { date: (seat.currentPeriodEnd | date: 'mediumDate') ?? '' } }}
+          </ng-container>
+        </span>
+      </div>
+      <button type="button" class="btn-outline small danger"
+              [disabled]="busyId === -seat.seatId" (click)="releaseSeat(seat)">
+        {{ 'agent.releaseSeat' | t }}
+      </button>
+    </li>
+  </ul>
+</section>

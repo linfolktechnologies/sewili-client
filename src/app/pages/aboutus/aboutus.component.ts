@@ -8,6 +8,7 @@ import { TeamComponent } from '../../components/team/team.component';
 import { ClientTwoComponent } from '../../components/client-two/client-two.component';
 import { GetInTouchComponent } from '../../components/get-in-tuch/get-in-touch.component';
 import { FooterComponent } from '../../components/footer/footer.component';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-aboutus',
@@ -21,8 +22,7 @@ import { FooterComponent } from '../../components/footer/footer.component';
     TeamComponent,
     ClientTwoComponent,
     GetInTouchComponent,
-    FooterComponent
-  ],
+    FooterComponent, TranslatePipe],
   templateUrl: './aboutus.component.html',
   styleUrl: './aboutus.component.scss'
 })

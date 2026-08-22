@@ -9,7 +9,7 @@
                 <form class="text-start" [formGroup]="loginForm" name="loginForm">
                     <div class="grid grid-cols-1">
                         <div class="mb-4">
-                            <label class="font-medium required-label" for="LoginEmail">Email Address:</label>
+                            <label class="font-medium required-label" for="LoginEmail">{{ 'form.email' | t }}</label>
                             <input id="LoginEmail" type="email"
                                 class="form-input border mt-3"
                                 [ngClass]="{
@@ -18,12 +18,12 @@
                                     'dark:!border-gray-800': !(loginForm.get('username')?.invalid && loginForm.get('username')?.touched)
                                 }"
                                 placeholder="name@example.com" formControlName="username">
-                            <p class="field-hint">Required field.</p>
-                            <p *ngIf="loginForm.get('username')?.invalid && loginForm.get('username')?.touched" class="mt-1 text-xs text-red-600">Email address is required.</p>
+                            <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                            <p *ngIf="loginForm.get('username')?.invalid && loginForm.get('username')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.emailRequired' | t }}</p>
                         </div>
 
                         <div class="mb-4">
-                            <label class="font-medium required-label" for="LoginPassword">Password:</label>
+                            <label class="font-medium required-label" for="LoginPassword">{{ 'form.password' | t }}</label>
                             <input id="LoginPassword" type="password"
                                 class="form-input border mt-3"
                                 [ngClass]="{
@@ -31,9 +31,9 @@
                                     '!border-gray-200': !(loginForm.get('password')?.invalid && loginForm.get('password')?.touched),
                                     'dark:!border-gray-800': !(loginForm.get('password')?.invalid && loginForm.get('password')?.touched)
                                 }"
-                                placeholder="Password:" formControlName="password">
-                            <p class="field-hint">Required field.</p>
-                            <p *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched" class="mt-1 text-xs text-red-600">Password is required.</p>
+                                [placeholder]="'form.password' | t" formControlName="password">
+                            <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+                            <p *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched" class="mt-1 text-xs text-red-600">{{ 'validation.passwordRequired' | t }}</p>
                         </div>
 
                         <div class="flex justify-between mb-4">
@@ -53,7 +53,7 @@
                                 <span class="w-full border-t border-gray-200"></span>
                             </div>
                             <div class="relative flex justify-center text-xs uppercase">
-                                <span class="bg-white px-3 text-slate-400 dark:bg-slate-900">Or continue with</span>
+                                <span class="bg-white px-3 text-slate-400 dark:bg-slate-900">{{ 'auth.orContinueWith' | t }}</span>
                             </div>
                         </div>
 

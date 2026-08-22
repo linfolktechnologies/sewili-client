@@ -5,6 +5,7 @@ import { NavbarComponent } from '../../../../components/navbar/navbar.component'
 import { tns } from 'tiny-slider/src/tiny-slider';
 import { FooterComponent } from '../../../../components/footer/footer.component';
 import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-full.component';
+import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-property-detail-two',
@@ -13,8 +14,7 @@ import { NavbarFullComponent } from '../../../../components/navbar-full/navbar-f
     CommonModule,
     RouterLink,
     NavbarFullComponent,
-    FooterComponent
-  ],
+    FooterComponent, TranslatePipe],
   templateUrl: './property-detail-two.component.html',
   styleUrl: './property-detail-two.component.scss'
 })

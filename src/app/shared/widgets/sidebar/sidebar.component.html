@@ -11,7 +11,7 @@
     >
       <li [ngClass]="activeManu === '/' ? 'active ms-0' : ''">
         <a routerLink="/"
-          ><i class="mdi mdi-chart-bell-curve-cumulative me-2"></i>Dashboard</a
+          ><i class="mdi mdi-chart-bell-curve-cumulative me-2"></i>{{ 'nav.dashboard' | t }}</a
         >
       </li>
 
@@ -78,7 +78,7 @@
         "
       >
         <a href="javascript:void(0)" (click)="subManu('/blog-item')"
-          ><i class="mdi mdi-post-outline me-2"></i>Blog</a
+          ><i class="mdi mdi-post-outline me-2"></i>{{ 'nav.blog' | t }}</a
         >
         <div
           class="sidebar-submenu"
@@ -90,10 +90,10 @@
         >
           <ul>
             <li [ngClass]="activeManu === '/blog' ? 'active ms-0' : ''">
-              <a routerLink="/blog">Blogs</a>
+              <a routerLink="/blog">{{ 'nav.blogs' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/blog-detail' ? 'active ms-0' : ''">
-              <a routerLink="/blog-detail">Blog Detail</a>
+              <a routerLink="/blog-detail">{{ 'nav.blogDetail' | t }}</a>
             </li>
           </ul>
         </div>
@@ -116,7 +116,7 @@
         "
       >
         <a href="javascript:void(0)" (click)="subManu('/page-item')"
-          ><i class="mdi mdi-file-document-outline me-2"></i>Pages</a
+          ><i class="mdi mdi-file-document-outline me-2"></i>{{ 'nav.pages' | t }}</a
         >
         <div
           class="sidebar-submenu"
@@ -139,16 +139,16 @@
               <a routerLink="/starter">Starter</a>
             </li>
             <li [ngClass]="activeManu === '/faqs' ? 'active ms-0' : ''">
-              <a routerLink="/faqs">FAQs</a>
+              <a routerLink="/faqs">{{ 'nav.faqs' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/pricing' ? 'active ms-0' : ''">
-              <a routerLink="/pricing">Pricing</a>
+              <a routerLink="/pricing">{{ 'nav.pricing' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/review' ? 'active ms-0' : ''">
-              <a routerLink="/review">Review</a>
+              <a routerLink="/review">{{ 'application.review' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/privacy' ? 'active ms-0' : ''">
-              <a routerLink="/privacy">Privacy Policy</a>
+              <a routerLink="/privacy">{{ 'nav.privacy' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/terms' ? 'active ms-0' : ''">
               <a routerLink="/terms">Term & Condition</a>
@@ -192,10 +192,10 @@
         >
           <ul>
             <li [ngClass]="activeManu === '/login' ? 'active ms-0' : ''">
-              <a routerLink="/login">Login</a>
+              <a routerLink="/login">{{ 'nav.login' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/signup' ? 'active ms-0' : ''">
-              <a routerLink="/signup">Signup</a>
+              <a routerLink="/signup">{{ 'nav.signup' | t }}</a>
             </li>
             <li
               [ngClass]="activeManu === '/signup-success' ? 'active ms-0' : ''"
@@ -205,7 +205,7 @@
             <li
               [ngClass]="activeManu === '/reset-password' ? 'active ms-0' : ''"
             >
-              <a routerLink="/reset-password">Reset Password</a>
+              <a routerLink="/reset-password">{{ 'nav.resetPassword' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/lock-screen' ? 'active ms-0' : ''">
               <a routerLink="/lock-screen">Lockscreen</a>
@@ -250,7 +250,7 @@
               <a routerLink="/comingsoon">Comingsoon</a>
             </li>
             <li [ngClass]="activeManu === '/maintenance' ? 'active ms-0' : ''">
-              <a routerLink="/maintenance">Maintenance</a>
+              <a routerLink="/maintenance">{{ 'nav.maintenance' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/error' ? 'active ms-0' : ''">
               <a routerLink="/error">Error</a>
@@ -276,7 +276,7 @@
             href="javascript:void(0);"
             target="_blank"
             class="py-2 px-5 inline-block font-semibold tracking-wide border align-middle transition duration-500 ease-in-out text-base text-center bg-gray-500/5 hover:bg-gray-500 border-gray-500/10 hover:border-gray-500 text-white rounded-md"
-            >Subscribe</a
+            >{{ 'footer.subscribe' | t }}</a
           >
         </span>
 

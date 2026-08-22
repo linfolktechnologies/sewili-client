@@ -1,4 +1,4 @@
-import { ApplicationConfig, importProvidersFrom } from '@angular/core';
+import { APP_INITIALIZER, ApplicationConfig, importProvidersFrom } from '@angular/core';
 import { PreloadAllModules, provideRouter, withPreloading } from '@angular/router';
 import { routes } from './app.routes';
 import { provideAnimations } from '@angular/platform-browser/animations';
@@ -23,11 +23,22 @@ import { TokenInterceptor } from './shared/interceptors/token.interceptor';
 import { WithCredentialsInterceptor } from './core/interceptors/with.credentials.interceptor';
 import { tokenInterceptor } from './core/interceptors/token.interceptor';
 import { environment } from '../environments/environment';
+import { I18nService } from './shared/i18n/i18n.service';
+import { languageInterceptor } from './shared/i18n/language.interceptor';
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
+    // Blocks the first render until the language is settled and its dictionary
+    // is in memory. Without this the navbar paints in English and rewrites
+    // itself a moment later, which reads as a bug rather than a language.
+    {
+      provide: APP_INITIALIZER,
+      multi: true,
+      deps: [I18nService],
+      useFactory: (i18n: I18nService) => () => i18n.init()
+    },
     provideHttpClient(
-      withInterceptors([httpAuthInterceptor, errorInterceptor]),
+      withInterceptors([httpAuthInterceptor, languageInterceptor, errorInterceptor]),
       withInterceptorsFromDi()
     ),
     provideToastr({

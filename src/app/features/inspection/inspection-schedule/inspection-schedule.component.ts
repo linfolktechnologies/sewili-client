@@ -10,11 +10,12 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 import { AuthLoginService } from '../../auth/auth.service';
 import { AdvertService } from '../../advert/advert.service';
 import { HostedInspection, InspectionService } from '../inspection.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 @Component({
   selector: 'app-inspection-schedule',
   standalone: true,
-  imports: [CommonModule, FullCalendarModule, RouterLink, NavbarFullComponent],
+  imports: [CommonModule, FullCalendarModule, RouterLink, NavbarFullComponent, TranslatePipe],
   templateUrl: './inspection-schedule.component.html',
   styleUrl: './inspection-schedule.component.scss'
 })

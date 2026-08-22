@@ -1,18 +1,18 @@
 <div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 applications-wrap">
   <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div>
-      <h5 class="text-xl font-semibold">Rental Applications</h5>
-      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Properties you have already applied for, with live application progress.</p>
+      <h5 class="text-xl font-semibold">{{ 'application.title' | t }}</h5>
+      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">{{ 'application.subtitle' | t }}</p>
     </div>
     <a [routerLink]="['/user-profile', 'renter-profile']" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md">
       <i class="mdi mdi-account-details-outline me-1"></i>
-      View Renter Profile
+      {{ 'profile.renterProfile' | t }}
     </a>
   </div>
 
   <div class="state-wrap" *ngIf="isLoading">
     <div class="loader"></div>
-    <p>Loading your rental applications...</p>
+    <p>{{ 'common.loading' | t }}</p>
   </div>
 
   <div class="state-wrap error" *ngIf="!isLoading && loadError">
@@ -22,7 +22,7 @@
 
   <div class="state-wrap" *ngIf="!isLoading && !loadError && applications.length === 0">
     <i class="mdi mdi-home-search-outline"></i>
-    <p>No rental applications found yet.</p>
+    <p>{{ 'common.noResults' | t }}</p>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-[30px]" *ngIf="!isLoading && !loadError && applications.length > 0">
@@ -44,20 +44,20 @@
         <div class="pb-4">
           <p class="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">Application #{{ item.id }}</p>
           <span class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{ item.title }}</span>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1"><i class="uil uil-map-marker me-1"></i>{{ item.address }}</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1"><i class="uil uil-map-marker me-1"></i>{{ item.address | placeLine }}</p>
           <p class="text-sm text-slate-600 dark:text-slate-300 mt-3 line-clamp-2">{{ item.description }}</p>
         </div>
 
         <ul class="py-4 border-y border-slate-100 dark:border-gray-800 flex items-center list-none mb-0 justify-between">
           <li>
-            <span class="text-slate-400">Advert Price</span>
+            <span class="text-slate-400">{{ 'advert.advertPrice' | t }}</span>
             <p class="text-base font-semibold mt-1">{{ getDisplayPrice(item) }}</p>
           </li>
         </ul>
 
         <ul class="pt-4 flex justify-between items-center list-none mb-0">
           <li class="text-end">
-            <span class="text-slate-400">Submitted</span>
+            <span class="text-slate-400">{{ 'application.submitted' | t }}</span>
             <p class="text-sm font-medium">{{ item.submittedOn }}</p>
           </li>
         </ul>

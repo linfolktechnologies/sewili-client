@@ -1,0 +1,111 @@
+<div class="toolbar">
+  <button type="button" class="chip-btn" *ngFor="let value of filters"
+          [class.on]="filter === value" (click)="setFilter(value)">
+    {{ (value ? 'status.' + value.toLowerCase() : 'common.all') | t }}
+  </button>
+
+  <button type="button" class="btn-outline small ms-auto" (click)="load()">
+    <i class="mdi mdi-refresh"></i> {{ 'common.refresh' | t }}
+  </button>
+</div>
+
+<!-- An unverified agency cannot publish its own adverts, so the approve button
+     is absent rather than present-and-failing. Said once, here. -->
+<p class="notice" *ngIf="context && !context.domainVerified">{{ 'agent.unverified' | t }}</p>
+
+<p class="notice-ok" *ngIf="notice">{{ notice }}</p>
+<p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
+
+<div class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</div>
+
+<div class="state card" *ngIf="!isLoading && adverts.length === 0">
+  {{ 'agent.noAdverts' | t }}
+</div>
+
+<div class="advert-list" *ngIf="!isLoading">
+  <article class="card advert" *ngFor="let advert of adverts">
+    <img class="advert-thumb" [src]="imageOf(advert)" alt=""
+         onerror="this.src='assets/images/property/single/1.jpg'" />
+
+    <div class="advert-main min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <strong class="truncate">{{ advert.title }}</strong>
+        <span class="pill" [ngClass]="statusTone(advert.statusName)">{{ advert.statusName }}</span>
+      </div>
+
+      <p class="row-sub truncate">{{ advert.address }}</p>
+
+      <div class="row-figures mt-2">
+        <span><i class="mdi mdi-file-document-outline"></i> {{ advert.applicationCount }}</span>
+        <span><i class="mdi mdi-calendar-check-outline"></i> {{ advert.inspectionCount }}</span>
+        <span><i class="mdi mdi-account-outline"></i> {{ advert.ownerName }}</span>
+        <span><i class="mdi mdi-calendar-blank-outline"></i> {{ advert.createdOn | date: 'mediumDate' }}</span>
+      </div>
+
+      <!-- Typed in place rather than in a dialog: the advert being rejected
+           stays visible while the reason is written about it. -->
+      <div class="reject-box" *ngIf="rejectingId === advert.advertId">
+        <label class="field">
+          {{ 'agent.rejectReason' | t }}
+          <textarea [(ngModel)]="rejectReason" name="rejectReason"
+                    [placeholder]="'agent.rejectReasonHint' | t"></textarea>
+        </label>
+        <div class="flex gap-2">
+          <button type="button" class="btn-outline small" (click)="rejectingId = 0">
+            {{ 'common.cancel' | t }}
+          </button>
+          <button type="button" class="btn-primary small"
+                  [disabled]="busyId === advert.advertId"
+                  (click)="confirmReject(advert)">
+            {{ 'agent.sendBack' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="advert-actions">
+      <a class="btn-outline small" [href]="publicUrl(advert)" target="_blank" rel="noopener">
+        <i class="mdi mdi-open-in-new"></i> {{ 'common.view' | t }}
+      </a>
+
+      <!-- Held by somebody else. Said plainly, with who and for how long, so
+           the reason the buttons are missing is not a mystery. -->
+      <span class="held-note" *ngIf="advert.claim && !advert.claim.isMine">
+        <i class="mdi mdi-lock-outline"></i>
+        {{ advert.claim.claimedByName }} is reviewing this
+      </span>
+
+      <ng-container *ngIf="advert.canDecide && rejectingId !== advert.advertId">
+        <!-- Nobody has it: take it first. Two approvers working the same queue
+             would otherwise both open the oldest advert and one would find it
+             already decided. -->
+        <button type="button" class="btn-outline small" *ngIf="!advert.claim"
+                [disabled]="busyId === advert.advertId" (click)="claim(advert)">
+          <i class="mdi mdi-lock-open-outline"></i> {{ 'agent.claimToReview' | t }}
+        </button>
+
+        <ng-container *ngIf="advert.claim?.isMine">
+          <button type="button" class="btn-primary small"
+                  [disabled]="busyId === advert.advertId" (click)="approve(advert)">
+            {{ 'agent.approve' | t }}
+          </button>
+          <button type="button" class="btn-outline small danger"
+                  [disabled]="busyId === advert.advertId" (click)="openReject(advert)">
+            {{ 'agent.reject' | t }}
+          </button>
+          <button type="button" class="btn-outline small"
+                  [disabled]="busyId === advert.advertId" (click)="release(advert)"
+                  [title]="'agent.releaseHint' | t">
+            {{ 'agent.release' | t }}
+          </button>
+        </ng-container>
+      </ng-container>
+
+      <!-- Waiting on a decision they may not make. The rule is stated rather
+           than left to be inferred from an absent button. -->
+      <span class="lock-note" *ngIf="advert.lockReason">
+        <i class="mdi mdi-lock-outline"></i> {{ advert.lockReason }}
+      </span>
+    </div>
+  </article>
+</div>

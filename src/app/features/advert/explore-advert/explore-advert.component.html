@@ -5,7 +5,7 @@
     <div class="absolute inset-0 bg-slate-900/80"></div>
     <div class="container relative">
         <div class="grid grid-cols-1 text-center mt-10">
-            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">Search Adverts
+            <h3 class="md:text-4xl text-3xl md:leading-normal leading-normal font-medium text-white">{{ 'search.title' | t }}
             </h3>
         </div>
     </div>
@@ -27,35 +27,35 @@
                     <form (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
                             <div>
-                                <label class="font-medium">Listing Mode</label>
+                                <label class="font-medium">{{ 'search.listingMode' | t }}</label>
                                 <div class="listing-mode-switch mt-2">
                                     <button type="button" [class.active]="isListingMode('all')" (click)="setListingMode('all')">All</button>
-                                    <button type="button" [class.active]="isListingMode('rent')" (click)="setListingMode('rent')">Rent</button>
-                                    <button type="button" [class.active]="isListingMode('buy')" (click)="setListingMode('buy')">Sell</button>
-                                    <button type="button" [class.active]="isListingMode('auction')" (click)="setListingMode('auction')">Auction</button>
+                                    <button type="button" [class.active]="isListingMode('rent')" (click)="setListingMode('rent')">{{ 'search.rent' | t }}</button>
+                                    <button type="button" [class.active]="isListingMode('buy')" (click)="setListingMode('buy')">{{ 'search.sell' | t }}</button>
+                                    <button type="button" [class.active]="isListingMode('auction')" (click)="setListingMode('auction')">{{ 'search.auction' | t }}</button>
                                 </div>
                             </div>
 
                             <div>
-                                <label for="searchname" class="font-medium">Search Properties</label>
+                                <label for="searchname" class="font-medium">{{ 'search.searchProperties' | t }}</label>
                                 <div class="relative mt-2">
                                     <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
                                     <input name="search" id="searchname" type="text" [(ngModel)]="filters.Title"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
-                                        placeholder="Search">
+                                        [placeholder]="'common.search' | t">
                                 </div>
                             </div>
 
                             <div class="collapsible-section">
                                 <button type="button" class="section-toggle" (click)="toggleSection('propertyType')">
-                                    <span class="font-medium">Property Type</span>
+                                    <span class="font-medium">{{ 'advert.propertyType' | t }}</span>
                                     <i class="mdi" [ngClass]="isSectionCollapsed('propertyType') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
                                 </button>
 
                                 <div class="section-content" *ngIf="!isSectionCollapsed('propertyType')">
                                     <div class="flex items-center justify-between mb-2">
-                                        <span class="property-type-caption">Choose the property type you want to browse.</span>
-                                        <button type="button" class="property-type-clear" (click)="selectPropertyType(undefined)">Clear</button>
+                                        <span class="property-type-caption">{{ 'search.propertyTypeHint' | t }}</span>
+                                        <button type="button" class="property-type-clear" (click)="selectPropertyType(undefined)">{{ 'common.clear' | t }}</button>
                                     </div>
 
                                     <div class="property-type-grid mt-2">
@@ -76,14 +76,14 @@
 
                             <div class="collapsible-section">
                                 <button type="button" class="section-toggle" (click)="toggleSection('location')">
-                                    <span class="font-medium">Location</span>
+                                    <span class="font-medium">{{ 'search.location' | t }}</span>
                                     <i class="mdi" [ngClass]="isSectionCollapsed('location') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
                                 </button>
 
                                 <div class="section-content" *ngIf="!isSectionCollapsed('location')">
                                     <div>
-                                        <label class="font-medium">Province</label>
-                                        <ng-select [items]="provinceList" bindLabel="name" bindValue="name"
+                                        <label class="font-medium">{{ 'form.province' | t }}</label>
+                                        <ng-select [items]="provinceList" bindLabel="name" bindValue="nameEn"
                                             placeholder="Select Province" [(ngModel)]="filters.Province" name="province"
                                             [loading]="provinceLoading" [typeahead]="provinceInput$" [minTermLength]="0"
                                             (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
@@ -92,8 +92,8 @@
                                     </div>
 
                                     <div>
-                                        <label class="font-medium">District</label>
-                                        <ng-select [items]="districtList" bindLabel="name" bindValue="name"
+                                        <label class="font-medium">{{ 'form.district' | t }}</label>
+                                        <ng-select [items]="districtList" bindLabel="name" bindValue="nameEn"
                                             placeholder="Select District" [(ngModel)]="filters.District" name="district"
                                             [loading]="districtLoading" [typeahead]="districtInput$" [minTermLength]="0"
                                             appendTo="body"
@@ -104,8 +104,8 @@
                                     </div>
 
                                     <div>
-                                        <label class="font-medium">City</label>
-                                        <ng-select [items]="cityList" bindLabel="name" bindValue="name"
+                                        <label class="font-medium">{{ 'form.city' | t }}</label>
+                                        <ng-select [items]="cityList" bindLabel="name" bindValue="nameEn"
                                             placeholder="Select City" [(ngModel)]="filters.City" name="city"
                                             [loading]="cityLoading" [typeahead]="cityInput$" [minTermLength]="0"
                                             appendTo="body"
@@ -118,7 +118,7 @@
 
                             <div class="price-range-filter">
                                 <div class="flex items-center justify-between gap-2">
-                                    <label class="font-medium">Area Range (km)</label>
+                                    <label class="font-medium">{{ 'search.areaRange' | t }}</label>
                                     <span class="price-range-span-label">{{ getAreaRangeDisplay() }}</span>
                                 </div>
 
@@ -185,10 +185,10 @@
 
                             <div class="grid grid-cols-2 gap-2" *ngIf="showBedBathRoomsFilter()">
                                 <div>
-                                    <label class="font-medium">Bedrooms</label>
+                                    <label class="font-medium">{{ 'search.bedrooms' | t }}</label>
                                     <select name="bedRooms" [(ngModel)]="filters.bedRooms"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
-                                        <option [ngValue]="undefined">Any</option>
+                                        <option [ngValue]="undefined">{{ 'search.any' | t }}</option>
                                         <option [ngValue]="1">1 Bedroom</option>
                                         <option [ngValue]="2">2 Bedrooms</option>
                                         <option [ngValue]="3">3 Bedrooms</option>
@@ -197,10 +197,10 @@
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="font-medium">Bathrooms</label>
+                                    <label class="font-medium">{{ 'search.bathrooms' | t }}</label>
                                     <select name="bathRooms" [(ngModel)]="filters.bathRooms"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
-                                        <option [ngValue]="undefined">Any</option>
+                                        <option [ngValue]="undefined">{{ 'search.any' | t }}</option>
                                         <option [ngValue]="1">1 Bathroom</option>
                                         <option [ngValue]="2">2 Bathrooms</option>
                                         <option [ngValue]="3">3 Bathrooms</option>
@@ -211,13 +211,13 @@
 
                             <div class="grid grid-cols-2 gap-2" *ngIf="showBedBathRoomsFilter()">
                                 <div>
-                                    <label class="font-medium">Min Rooms</label>
+                                    <label class="font-medium">{{ 'search.minRooms' | t }}</label>
                                     <input name="noOfRoomsMin" type="number" [(ngModel)]="filters.NoOfRoomsMin"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
                                         placeholder="Min">
                                 </div>
                                 <div>
-                                    <label class="font-medium">Max Rooms</label>
+                                    <label class="font-medium">{{ 'search.maxRooms' | t }}</label>
                                     <input name="noOfRoomsMax" type="number" [(ngModel)]="filters.NoOfRoomsMax"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
                                         placeholder="Max">
@@ -225,7 +225,7 @@
                             </div>
 
                             <div *ngIf="showNoOfStoriesFilter()">
-                                <label class="font-medium">No of Stories</label>
+                                <label class="font-medium">{{ 'search.stories' | t }}</label>
                                 <input name="noOfStories" type="number" [(ngModel)]="filters.NoOfStories"
                                     class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
                                     placeholder="Stories">
@@ -233,33 +233,33 @@
                                     <input type="checkbox" name="storiesNoOrMore" [(ngModel)]="filters.StoriesNoOrMore"
                                         id="storiesNoOrMore"
                                         class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                    <label for="storiesNoOrMore" class="form-check-label text-slate-400">Or More</label>
+                                    <label for="storiesNoOrMore" class="form-check-label text-slate-400">{{ 'search.orMore' | t }}</label>
                                 </div>
                             </div>
 
                             <div *ngIf="showFloorLevelFilter()">
-                                <label class="font-medium">Floor Level</label>
+                                <label class="font-medium">{{ 'search.floorLevel' | t }}</label>
                                 <input name="floorLevel" type="number" [(ngModel)]="filters.floorLevel"
                                     class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
                                     placeholder="Floor level">
                             </div>
 
                             <div>
-                                <label class="font-medium">Car Spaces</label>
+                                <label class="font-medium">{{ 'search.carSpaces' | t }}</label>
                                 <input name="carSpaces" type="number" [(ngModel)]="filters.CarSpaces"
                                     class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
-                                    placeholder="Car Spaces">
+                                    [placeholder]="'search.carSpaces' | t">
                             </div>
 
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label class="font-medium">Min Land Area</label>
+                                    <label class="font-medium">{{ 'search.minLandArea' | t }}</label>
                                     <input name="landAreaMin" type="number" [(ngModel)]="filters.LandAreaMin"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
                                         placeholder="Min">
                                 </div>
                                 <div>
-                                    <label class="font-medium">Max Land Area</label>
+                                    <label class="font-medium">{{ 'search.maxLandArea' | t }}</label>
                                     <input name="landAreaMax" type="number" [(ngModel)]="filters.LandAreaMax"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
                                         placeholder="Max">
@@ -267,7 +267,7 @@
                             </div>
 
                             <div *ngIf="showRentFields()">
-                                <label class="font-medium">Available Before</label>
+                                <label class="font-medium">{{ 'search.availableBefore' | t }}</label>
                                 <input
                                     name="availableBefore"
                                     type="datetime-local"
@@ -278,19 +278,19 @@
                             </div>
 
                             <div *ngIf="showRentFields()">
-                                <label class="font-medium">Minimum Rental Duration</label>
+                                <label class="font-medium">{{ 'search.minRentalDuration' | t }}</label>
                                 <select
                                     name="minRentalDurationOption"
                                     class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
                                     [(ngModel)]="minRentalDurationOption"
                                     (ngModelChange)="onMinRentalDurationOptionChange($event)">
-                                    <option value="">Select duration</option>
+                                    <option value="">{{ 'search.selectDuration' | t }}</option>
                                     <option *ngFor="let duration of rentalDurationOptions" [value]="duration.value">{{ duration.label }}</option>
                                 </select>
                             </div>
 
                             <div *ngIf="showRentFields() && minRentalDurationOption === 'custom'">
-                                <label class="font-medium">Minimum Rental Duration (Years)</label>
+                                <label class="font-medium">{{ 'search.minRentalYears' | t }}</label>
                                 <input
                                     name="minRentalDurationCustom"
                                     type="number"
@@ -304,7 +304,7 @@
 
                             <div class="collapsible-section">
                                 <button type="button" class="section-toggle" (click)="toggleSection('utilities')">
-                                    <span class="font-medium">Utilities & Amenities</span>
+                                    <span class="font-medium">{{ 'search.utilities' | t }}</span>
                                     <i class="mdi" [ngClass]="isSectionCollapsed('utilities') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
                                 </button>
 
@@ -320,7 +320,7 @@
                                     <div class="flex items-center gap-2" *ngIf="showHasGarageFilter()">
                                         <input type="checkbox" name="isGarage" [(ngModel)]="filters.IsGarage" id="isGarage"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="isGarage" class="form-check-label text-slate-400">Garage</label>
+                                        <label for="isGarage" class="form-check-label text-slate-400">{{ 'amenity.garage' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showHasStorageCageFilter()">
@@ -330,7 +330,7 @@
                                             [(ngModel)]="filters.hasStorageCage"
                                             id="hasStorageCage"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="hasStorageCage" class="form-check-label text-slate-400">Storage Cage</label>
+                                        <label for="hasStorageCage" class="form-check-label text-slate-400">{{ 'amenity.storageCage' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showNoOfStoriesFilter() && (filters.NoOfStories || 0) > 1">
@@ -340,7 +340,7 @@
                                             [(ngModel)]="filters.hasElevator"
                                             id="hasElevator"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="hasElevator" class="form-check-label text-slate-400">Elevator</label>
+                                        <label for="hasElevator" class="form-check-label text-slate-400">{{ 'amenity.elevator' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter()">
@@ -350,7 +350,7 @@
                                             [(ngModel)]="filters.heater"
                                             id="heater"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="heater" class="form-check-label text-slate-400">Heater</label>
+                                        <label for="heater" class="form-check-label text-slate-400">{{ 'amenity.heater' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter()">
@@ -360,7 +360,7 @@
                                             [(ngModel)]="filters.dishwasher"
                                             id="dishwasher"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="dishwasher" class="form-check-label text-slate-400">Dishwasher</label>
+                                        <label for="dishwasher" class="form-check-label text-slate-400">{{ 'amenity.dishwasher' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter()">
@@ -370,7 +370,7 @@
                                             [(ngModel)]="filters.heatedWater"
                                             id="heatedWater"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="heatedWater" class="form-check-label text-slate-400">Heated Water</label>
+                                        <label for="heatedWater" class="form-check-label text-slate-400">{{ 'amenity.heatedWater' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showResidentialAmenitiesFilter() && showRentFields()">
@@ -380,7 +380,7 @@
                                             [(ngModel)]="filters.petsAllowed"
                                             id="petsAllowed"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="petsAllowed" class="form-check-label text-slate-400">Pets Allowed</label>
+                                        <label for="petsAllowed" class="form-check-label text-slate-400">{{ 'amenity.petsAllowed' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showAmenitiesFilter()">
@@ -390,7 +390,7 @@
                                             [(ngModel)]="filters.solar"
                                             id="solar"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="solar" class="form-check-label text-slate-400">Solar</label>
+                                        <label for="solar" class="form-check-label text-slate-400">{{ 'amenity.solar' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showUtilityFieldsFilter()">
@@ -400,7 +400,7 @@
                                             [(ngModel)]="filters.hasWater"
                                             id="hasWater"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="hasWater" class="form-check-label text-slate-400">Has Water</label>
+                                        <label for="hasWater" class="form-check-label text-slate-400">{{ 'amenity.hasWater' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showUtilityFieldsFilter()">
@@ -410,7 +410,7 @@
                                             [(ngModel)]="filters.hasOnGridElectricity"
                                             id="hasOnGridElectricity"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="hasOnGridElectricity" class="form-check-label text-slate-400">On-Grid Electricity</label>
+                                        <label for="hasOnGridElectricity" class="form-check-label text-slate-400">{{ 'amenity.onGridElectricity' | t }}</label>
                                     </div>
 
                                     <div class="flex items-center gap-2" *ngIf="showHasCoCFilter()">
@@ -420,7 +420,7 @@
                                             [(ngModel)]="filters.HasCoC"
                                             id="hasCoC"
                                             class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
-                                        <label for="hasCoC" class="form-check-label text-slate-400">CoC Available</label>
+                                        <label for="hasCoC" class="form-check-label text-slate-400">{{ 'amenity.cocAvailable' | t }}</label>
                                     </div>
                                 </div>
                             </div>
@@ -431,7 +431,7 @@
                                     class="btn save-search-btn rounded-md w-full"
                                     [disabled]="isSaveSearchDisabled()"
                                     (click)="onSaveSearch()">
-                                    Save Search
+                                    {{ 'search.saveSearch' | t }}
                                 </button>
                                 <p class="save-search-feedback" *ngIf="saveSearchFeedback">{{ saveSearchFeedback }}</p>
                             </div>
@@ -457,7 +457,7 @@
                             <div
                                 class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mb-4">
                             </div>
-                            <p class="text-lg font-medium text-gray-600 dark:text-gray-400">Loading properties...</p>
+                            <p class="text-lg font-medium text-gray-600 dark:text-gray-400">{{ 'search.loadingProperties' | t }}</p>
                             <p class="text-sm text-gray-500 dark:text-gray-500 mt-2">Please wait while we fetch the
                                 latest listings</p>
                         </div>
@@ -473,19 +473,45 @@
                                     [alt]="item.title || item.name || 'Property Image'" (error)="onImageError($event)"
                                     loading="lazy">
 
-                                <div class="absolute top-4 end-4">
-                                    <a class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"
-                                        [class.opacity-60]="isFavouritePending(item)"
-                                        (click)="toggleFavourite($event, item)">
-                                        <i class="mdi mdi-heart text-[20px]" [class.text-red-600]="isFavourite(item)" [class.text-slate-400]="!isFavourite(item)"></i>
-                                    </a>
+                                <!-- The agency's own colour, across the top of the
+                                     card. A band rather than a floating badge:
+                                     it reads as the listing belonging to them,
+                                     and it never sits on top of the photograph
+                                     competing with whatever is underneath. -->
+                                <div class="card-brand-strip" *ngIf="hasAgencyBrand(item)"
+                                     [style.background]="getAgencyColour(item)"
+                                     [class.on-light]="isLightColour(getAgencyColour(item))">
+                                    <!-- On its own plate, so a logo of any colour
+                                         stays legible against a brand colour of
+                                         any colour. -->
+                                    <span class="card-brand-plate" *ngIf="getAgencyLogo(item); else brandName">
+                                        <img [src]="getAgencyLogo(item)" [alt]="getAgencyName(item)" loading="lazy"
+                                             onerror="this.parentElement.style.display='none'" />
+                                    </span>
+                                    <ng-template #brandName>
+                                        <span class="card-brand-name">{{ getAgencyName(item) }}</span>
+                                    </ng-template>
                                 </div>
 
-                                <div class="absolute top-4 start-4 flex flex-wrap gap-2 pr-4">
-                                    <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
-                                    <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">
-                                        {{ item.area || item.squareFootage || item.sqf }} {{ item.areaUnit || 'sq ft' }}
-                                    </span>
+                                <!-- One row: what it is on the left, saving it on
+                                     the right. They were on different lines, so
+                                     the heart floated against nothing. -->
+                                <div class="card-overlay-row" [class.under-strip]="hasAgencyBrand(item)">
+                                    <div class="flex flex-wrap gap-2 min-w-0">
+                                        <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
+                                        <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">
+                                            {{ item.area || item.squareFootage || item.sqf }} {{ item.areaUnit || 'sq ft' }}
+                                        </span>
+                                    </div>
+
+                                    <a class="card-fav btn btn-icon !rounded-full"
+                                       [class.opacity-60]="isFavouritePending(item)"
+                                       [attr.aria-label]="isFavourite(item) ? 'Remove from favourites' : 'Save to favourites'"
+                                       (click)="toggleFavourite($event, item)">
+                                        <i class="mdi mdi-heart text-[20px]"
+                                           [class.text-red-600]="isFavourite(item)"
+                                           [class.text-slate-400]="!isFavourite(item)"></i>
+                                    </a>
                                 </div>
                             </div>
 
@@ -498,13 +524,13 @@
                                         <p class="mt-2 text-sm text-slate-500 dark:text-slate-400 flex items-start gap-2">
                                             <i class="mdi mdi-map-marker-outline text-blue-600 text-lg mt-0.5"></i>
                                             <span class="line-clamp-2">
-                                                {{ item.address || item.propertyLocation || item.location || 'Location details available on open' }}
+                                                {{ (item.address || item.propertyLocation || item.location | placeLine) || 'Location details available on open' }}
                                             </span>
                                         </p>
                                     </div>
 
                                     <div class="text-end lg:hidden">
-                                        <span class="text-slate-400 text-sm">Price</span>
+                                        <span class="text-slate-400 text-sm">{{ 'advert.price' | t }}</span>
                                         <p class="text-lg font-semibold leading-tight">{{ getCardPriceLabel(item) }}</p>
                                     </div>
                                 </div>
@@ -537,15 +563,15 @@
                                         {{ item.priceRange }}
                                     </span>
                                     <span class="card-feature-pill" *ngIf="item.isAuction || item.IsAuction">
-                                        Auction ready
+                                        {{ 'advert.auctionReady' | t }}
                                     </span>
                                     <span class="card-feature-pill" *ngIf="item.minimumPrice || item.MinimumPrice || item.price || item.Price">
-                                        Flexible pricing
+                                        {{ 'advert.flexiblePricing' | t }}
                                     </span>
                                 </div>
 
                                 <div class="creator-panel mt-6">
-                                    <div class="creator-panel-label">Listed by</div>
+                                    <div class="creator-panel-label">{{ 'advert.listedBy' | t }}</div>
                                     <div class="creator-panel-body">
                                         <div class="creator-avatar">
                                             <ng-container *ngIf="getCreatorInfo(item).image; else creatorInitials">
@@ -576,7 +602,7 @@
                             <div class="border-t lg:border-t-0 lg:border-s border-slate-100 dark:border-gray-800 bg-slate-50/70 dark:bg-slate-950/30 p-6 flex flex-col justify-between gap-5">
                                 <div>
                                     <div>
-                                        <span class="text-slate-400 text-sm">Price</span>
+                                        <span class="text-slate-400 text-sm">{{ 'advert.price' | t }}</span>
                                         <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                                             {{ getCardPriceLabel(item) }}
                                         </p>
@@ -584,19 +610,19 @@
 
                                     <div class="mt-5 grid grid-cols-2 gap-3">
                                         <div class="summary-metric-card">
-                                            <span>Area</span>
+                                            <span>{{ 'advert.area' | t }}</span>
                                             <strong>{{item.area || item.squareFootage || item.sqf || 'N/A'}}</strong>
                                         </div>
                                         <div class="summary-metric-card">
-                                            <span>Beds</span>
+                                            <span>{{ 'advert.beds' | t }}</span>
                                             <strong>{{item.bedrooms || item.beds || 'N/A'}}</strong>
                                         </div>
                                         <div class="summary-metric-card">
-                                            <span>Baths</span>
+                                            <span>{{ 'advert.baths' | t }}</span>
                                             <strong>{{item.bathrooms || item.baths || 'N/A'}}</strong>
                                         </div>
                                         <div class="summary-metric-card">
-                                            <span>Type</span>
+                                            <span>{{ 'advert.type' | t }}</span>
                                             <strong>{{ getListingTypeLabel(item) }}</strong>
                                         </div>
                                     </div>

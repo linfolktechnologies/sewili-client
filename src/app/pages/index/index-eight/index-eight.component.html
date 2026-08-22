@@ -5,9 +5,9 @@
     <div class="container relative z-10">
         <div class="grid lg:grid-cols-12 grid-cols-1 gap-8 items-center">
             <div class="lg:col-span-7">
-                <p class="eyebrow mb-4">Future-ready real estate decisions</p>
+                <p class="eyebrow mb-4">{{ 'home.heroTitle' | t }}</p>
                 <h1 class="font-bold leading-tight text-4xl md:text-5xl lg:text-6xl mb-6">
-                    Find a place that feels right, with the facts that make it clear.
+                    {{ 'home.heroSubtitle' | t }}
                 </h1>
                 <p class="hero-copy text-lg max-w-2xl">
                     Sewili helps people buy, rent and list with less uncertainty by combining trustworthy profiles,
@@ -16,32 +16,32 @@
 
                 <div class="hero-cta-row mt-8">
                     <a [routerLink]="['/advert', 'explore']" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-full px-8">
-                        Explore Listings
+                        {{ 'home.exploreListings' | t }}
                     </a>
                     <a [routerLink]="['/property', 'add']" class="btn border border-blue-600 text-blue-700 hover:bg-blue-50 rounded-full px-8">
-                        List Your Property
+                        {{ 'home.listYourProperty' | t }}
                     </a>
                 </div>
 
                 <div class="hero-signal-strip mt-8">
                     <div class="signal-item">
                         <i class="mdi mdi-shield-check-outline"></i>
-                        <span>Verification-focused profile flow</span>
+                        <span>{{ 'home.verificationFlow' | t }}</span>
                     </div>
                     <div class="signal-item">
                         <i class="mdi mdi-chart-line"></i>
-                        <span>Context-led decision support</span>
+                        <span>{{ 'home.contextSupport' | t }}</span>
                     </div>
                     <div class="signal-item">
                         <i class="mdi mdi-clock-fast"></i>
-                        <span>Faster qualified inquiries</span>
+                        <span>{{ 'home.fasterInquiries' | t }}</span>
                     </div>
                 </div>
             </div>
 
             <div class="lg:col-span-5">
                 <article class="market-brief-card">
-                    <h5>Market Confidence Snapshot</h5>
+                    <h5>{{ 'home.snapshotTitle' | t }}</h5>
                     <p>
                         Clear information reduces decision fatigue. When buyers and renters see complete details,
                         they commit faster and compare more rationally.
@@ -50,19 +50,19 @@
                     <div class="brief-grid mt-6">
                         <div>
                             <h4>83%</h4>
-                            <span>prefer complete listings</span>
+                            <span>{{ 'home.preferComplete' | t }}</span>
                         </div>
                         <div>
                             <h4>2.4x</h4>
-                            <span>more likely to inquire</span>
+                            <span>{{ 'home.moreLikelyInquire' | t }}</span>
                         </div>
                         <div>
-                            <h4>Lower</h4>
-                            <span>choice anxiety with guided flows</span>
+                            <h4>{{ 'home.lower' | t }}</h4>
+                            <span>{{ 'home.choiceAnxiety' | t }}</span>
                         </div>
                         <div>
-                            <h4>Higher</h4>
-                            <span>trust with document-backed sections</span>
+                            <h4>{{ 'home.higher' | t }}</h4>
+                            <span>{{ 'home.trustDocuments' | t }}</span>
                         </div>
                     </div>
                 </article>
@@ -90,8 +90,8 @@
     <app-categories-two/>
     <div class="container relative lg:mt-24 mt-16">
         <div class="grid grid-cols-1 pb-8 text-center">
-            <h3 class="mb-4 md:text-3xl md:leading-normal text-2xl leading-normal font-semibold">Why People Choose Sewili</h3>
-            <p class="text-slate-500 max-w-2xl mx-auto">Built around trust, clarity and behavioral insight so users can move from browsing to confident action with fewer doubts.</p>
+            <h3 class="mb-4 md:text-3xl md:leading-normal text-2xl leading-normal font-semibold">{{ 'home.whyChoose' | t }}</h3>
+            <p class="text-slate-500 max-w-2xl mx-auto">{{ 'home.whyChooseBody' | t }}</p>
         </div>
 
         <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 mt-8 gap-[30px]">
@@ -106,7 +106,7 @@
                     <a [routerLink]="[]" class="text-xl font-medium hover:text-blue-600">{{item.title}}</a>
                     <p class="text-slate-400 mt-3">{{item.desc}}</p>
                     <div class="mt-4">
-                        <a [routerLink]="[]" class="btn btn-link text-blue-600 hover:text-blue-600 after:bg-blue-600 transition duration-500">Read More <i class="uil uil-arrow-right ms-1"></i></a>
+                        <a [routerLink]="[]" class="btn btn-link text-blue-600 hover:text-blue-600 after:bg-blue-600 transition duration-500">{{ 'home.readMore' | t }} <i class="uil uil-arrow-right ms-1"></i></a>
                     </div>
                 </div>
             </div>
@@ -127,8 +127,8 @@
         <div class="grid grid-cols-1">
             <div class="w-full">
                 <div class="grid grid-cols-1 pb-8">
-                    <h3 class="mb-3 md:text-3xl text-2xl font-semibold">Featured Listings With Better Context</h3>
-                    <p class="text-slate-500">Discover high-intent opportunities with complete listing details and stronger trust cues.</p>
+                    <h3 class="mb-3 md:text-3xl text-2xl font-semibold">{{ 'home.featuredListings' | t }}</h3>
+                    <p class="text-slate-500">{{ 'home.featuredBody' | t }}</p>
                 </div>
                 <app-properties [propertylist]="featuredProperties" [compactMode]="true"/>
             </div>
@@ -140,8 +140,8 @@
     <div class="container relative">
         <div class="grid lg:grid-cols-12 grid-cols-1 gap-8 items-start">
             <div class="lg:col-span-6">
-                <h3 class="mb-4 md:text-3xl text-2xl font-semibold">A Simpler Journey, Designed For Real Decisions</h3>
-                <p class="text-slate-500">The flow below reduces uncertainty and keeps users progressing with confidence at each step.</p>
+                <h3 class="mb-4 md:text-3xl text-2xl font-semibold">{{ 'home.journeyTitle' | t }}</h3>
+                <p class="text-slate-500">{{ 'home.journeyBody' | t }}</p>
                 <div class="journey-steps mt-8">
                     <article class="journey-step" *ngFor="let step of journeySteps">
                         <span class="journey-no">{{ step.step }}</span>
@@ -155,8 +155,8 @@
 
             <div class="lg:col-span-6">
                 <div class="neighborhood-panel">
-                    <h5>Neighborhood Intelligence Signals</h5>
-                    <p class="text-slate-500">Better real estate decisions happen when emotional preference is balanced with practical context.</p>
+                    <h5>{{ 'home.neighborhoodTitle' | t }}</h5>
+                    <p class="text-slate-500">{{ 'home.neighborhoodBody' | t }}</p>
                     <div class="neighborhood-item" *ngFor="let item of neighborhoodSignals">
                         <div class="neighborhood-head">
                             <strong>{{ item.title }}</strong>
@@ -189,7 +189,7 @@
 <section class="pt-10">
     <div class="container relative">
         <div class="text-center mb-6">
-            <p class="text-slate-500">Trusted by product and growth teams building better property experiences</p>
+            <p class="text-slate-500">{{ 'home.trustedBy' | t }}</p>
         </div>
         <div class="grid md:grid-cols-6 grid-cols-2 justify-center gap-[30px]">
             <div *ngFor="let item of logoImage" class="mx-auto py-4">
