@@ -50,6 +50,19 @@ export class AdvertService {
     return this.http.get<ResponseModel>(this.advertUrl + "getAdvert?advertId=" + id);
   }
 
+  /**
+   * The listings worth looking at next to this one.
+   *
+   * Answered from the database rather than the recommendation cache: this is
+   * about the advert on screen, not about the visitor, so it has to work on
+   * somebody's first ever page view. The images come back as thumbnails.
+   */
+  getRelatedAdverts(advertId: number | string, count = 6): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.advertUrl + 'related', {
+      params: { advertId: String(advertId), count: String(count) }
+    });
+  }
+
   getAdvertsByCreatorUsername(username: string): Observable<ResponseModel> {
     const normalizedUsername = String(username || '').trim();
     const options = {

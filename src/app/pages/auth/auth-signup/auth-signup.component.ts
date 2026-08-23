@@ -57,6 +57,13 @@ export class AuthSignupComponent implements
      */
     accountState?: number;
 
+    /** True when there is an account on the invited address, whatever state. */
+    hasAccount?: boolean;
+
+    /** The account already works for some other real agency. */
+    belongsToOtherAgency?: boolean;
+    otherAgentName?: string;
+
     knownName?: string;
     reason?: string;
   } | null = null;
@@ -65,6 +72,17 @@ export class AuthSignupComponent implements
   /** Set while an existing account is being joined and redirected. */
   isJoining = false;
   joinMessage = '';
+
+  /**
+   * The invitation cannot be accepted, and saying why is the whole of what is
+   * left to do here.
+   *
+   * Its own state rather than a toast: somebody already employed by another
+   * agency needs to read the reason and act on it, and a message that fades
+   * after five seconds over a signup form they cannot use is not that.
+   */
+  isBlocked = false;
+  blockedMessage = '';
 
   constructor(
     private fb: FormBuilder,
@@ -235,42 +253,25 @@ export class AuthSignupComponent implements
         // keyboard is that person can be answered.
         const theirOwnInvitation = this.resolveSessionAgainstInvitation(preview.email);
 
-        // An address that already has an account is never sent to the signup
-        // form - it could only be refused there. Somebody who registered
-        // through Google and closed the set-password page is the common case:
-        // the account exists, cannot be signed into, and only needs joining and
-        // a password.
-        if (preview.accountState === 1 || preview.accountState === 2) {
-          this.joinExistingAccount(preview);
+        // Already on another agency's books. Nothing this page offers can
+        // settle that - not a form, and not a join the API is going to refuse
+        // a moment later - so it says so and stops.
+        if (preview.belongsToOtherAgency === true) {
+          this.blockInvitation(preview.reason);
           return;
         }
 
-        this.signupForm.patchValue({
-          userType: 'agent',
-          email: preview.email,
-          agentAuthCode: '',
-          noAuthCode: false
-        });
-
-        // What they already proved to Google, carried over rather than asked
-        // for again - but only once the address on that account has been
-        // matched to the address on the invitation. Without that check this is
-        // the line that hands an invited employee the details of whoever was
-        // last signed in on the machine.
-        if (theirOwnInvitation) {
-          this.prefillFromOwnSocialProfile();
+        // An address that already has an account is never sent to the signup
+        // form - it could only be refused there. Somebody who registered
+        // through Google and closed the set-password page is one case; the
+        // other, and the common one, is somebody who was invited, went and
+        // signed up on their own, and then came back to the link.
+        if (this.hasAccountAlready(preview)) {
+          this.joinExistingAccount(preview, theirOwnInvitation);
+          return;
         }
 
-        this.signupForm.get('email')?.disable();
-
-        // Locked as well as hidden. The invitation decided this, and the server
-        // takes the agency from the token regardless - so a control that could
-        // still be changed would only be a way to disagree with the outcome.
-        this.signupForm.get('userType')?.disable();
-
-        // Straight to their own details: everything before it was about
-        // deciding which agency to join, and the link already decided.
-        this.currentStep = this.invitedStep;
+        this.showInvitedSignupForm(preview, theirOwnInvitation);
       },
       error: () => {
         this.isCheckingInvitation = false;
@@ -292,7 +293,7 @@ export class AuthSignupComponent implements
    * Three ends, and the server picks: set a password, sign in, or - if the
    * account vanished between the preview and now - fall back to the form.
    */
-  private joinExistingAccount(preview: { agentName: string; accountState?: number }): void {
+  private joinExistingAccount(preview: any, theirOwnInvitation: boolean): void {
     this.isJoining = true;
     this.joinMessage = '';
 
@@ -311,54 +312,143 @@ export class AuthSignupComponent implements
 
         if (result?.nextStep === 'SignIn') {
           this.toastr.success(result.message || `You have joined ${preview.agentName}.`);
-
-          // Always through sign-in, never straight to the profile.
-          //
-          // This used to branch on loggedIn(), which reads a flag out of local
-          // storage - a client-side guess, not a session. When that guess was
-          // wrong it navigated an anonymous visitor onto /user-profile, and
-          // since those routes had no guard the page rendered and greeted them
-          // as a member. The account is the server's to confirm, so the sign-in
-          // page confirms it; somebody genuinely signed in is carried through
-          // by its own guard, which now honours returnUrl.
-          this.agentAccess.refresh().subscribe({
-            next: () => this.goToProfileViaSignIn(),
-            error: () => this.goToProfileViaSignIn()
-          });
+          this.goToSignInAfterJoin(result?.canApproveAdverts === true);
           return;
         }
 
         if (result?.nextStep === 'Register') {
-          // No account after all, so the form is the path. Left in place
-          // rather than redirecting somewhere that cannot help.
+          // No account after all - the preview and the accept disagreed, which
+          // an account deleted between the two would do. The form is the path,
+          // so it is opened properly rather than left as the empty first step
+          // of a flow that has already been decided.
+          this.showInvitedSignupForm(preview, theirOwnInvitation);
           return;
         }
 
-        this.toastr.error(result?.message || 'That invitation could not be accepted.');
-        this.invitationToken = '';
+        // A refusal. The API answers these with an ordinary response carrying
+        // the reason, not an HTTP error, so this is where "already works for
+        // somebody else" lands.
+        this.blockInvitation(result?.message);
       },
       error: (error) => {
         this.isJoining = false;
 
         // The API's own words - it knows whether the token was spent, expired,
-        // or the account already belongs to another agency.
-        this.toastr.error(error?.message || 'That invitation could not be accepted.');
-        this.invitationToken = '';
+        // or the account already belongs to another agency. Either way the
+        // account exists, so the signup form is not the answer: the reason
+        // stays on screen with the sign-in door next to it.
+        this.blockInvitation(error?.message);
       }
     });
   }
 
   /**
-   * Sends them to their profile the only safe way: through sign-in.
+   * Whether the invited address already has an account.
    *
-   * If they already have a live session the sign-in page's guard sees it and
-   * forwards them; if they do not, they sign in first. Either way the server
-   * decides, which is the part that was missing.
+   * Three signals, any of which settles it, because the page must never open a
+   * registration form for an address that has one - the API can only refuse
+   * that, and the person is left retyping details into a form that will never
+   * be accepted. hasAccount is the plain answer; accountState is the older
+   * field and still authoritative where it is present; a known name means the
+   * server greeted somebody, which it cannot do without an account.
    */
-  private goToProfileViaSignIn(): void {
-    this.router.navigate(['/auth/login'], {
-      queryParams: { returnUrl: '/user-profile' }
+  private hasAccountAlready(preview: any): boolean {
+    if (preview?.hasAccount === true) {
+      return true;
+    }
+
+    const state = Number(preview?.accountState ?? 0);
+
+    if (state === 1 || state === 2) {
+      return true;
+    }
+
+    return String(preview?.knownName || '').trim().length > 0;
+  }
+
+  /**
+   * Opens the form, for the one case it is for: an invited address with no
+   * account behind it.
+   *
+   * Everything the invitation already settled is patched in and locked.
+   */
+  private showInvitedSignupForm(preview: any, theirOwnInvitation: boolean): void {
+    this.isBlocked = false;
+    this.isJoining = false;
+
+    this.signupForm.patchValue({
+      userType: 'agent',
+      email: preview.email,
+      agentAuthCode: '',
+      noAuthCode: false
     });
+
+    // What they already proved to Google, carried over rather than asked
+    // for again - but only once the address on that account has been
+    // matched to the address on the invitation. Without that check this is
+    // the line that hands an invited employee the details of whoever was
+    // last signed in on the machine.
+    if (theirOwnInvitation) {
+      this.prefillFromOwnSocialProfile();
+    }
+
+    this.signupForm.get('email')?.disable();
+
+    // Locked as well as hidden. The invitation decided this, and the server
+    // takes the agency from the token regardless - so a control that could
+    // still be changed would only be a way to disagree with the outcome.
+    this.signupForm.get('userType')?.disable();
+
+    // Straight to their own details: everything before it was about
+    // deciding which agency to join, and the link already decided.
+    this.currentStep = this.invitedStep;
+  }
+
+  /**
+   * Ends the page on an explanation.
+   *
+   * The invitation was real and the account exists, but the join cannot happen
+   * - almost always because they already work for another agency. The form is
+   * taken away rather than left there to be filled in and refused.
+   */
+  private blockInvitation(reason?: string | null): void {
+    this.isJoining = false;
+    this.isBlocked = true;
+    this.blockedMessage = String(reason || '').trim()
+      || 'This user is a part of another agency already, contact the invitee to settle.';
+  }
+
+  /**
+   * Sends them to sign in, and says where to land once they have.
+   *
+   * Always through sign-in, never straight to a page.
+   *
+   * This used to branch on loggedIn(), which reads a flag out of local
+   * storage - a client-side guess, not a session. When that guess was wrong it
+   * navigated an anonymous visitor onto /user-profile, and since those routes
+   * had no guard the page rendered and greeted them as a member. The account is
+   * the server's to confirm, so the sign-in page confirms it; somebody
+   * genuinely signed in is carried through by its own guard, which honours
+   * returnUrl.
+   *
+   * Where they land is decided by what the invitation granted. An approver has
+   * a console waiting on their profile and is shown it; everybody else has just
+   * joined an agency and wants the site, not a settings page.
+   */
+  private goToSignInAfterJoin(canApproveAdverts: boolean): void {
+    const landing = canApproveAdverts ? '/user-profile' : '/home';
+
+    // Refreshed first so a browser that did have a live session is not left
+    // reporting the access it had before the join. Its failure changes nothing
+    // here: the sign-in page asks the server again either way.
+    this.agentAccess.refresh().subscribe({
+      next: () => this.navigateToSignIn(landing),
+      error: () => this.navigateToSignIn(landing)
+    });
+  }
+
+  private navigateToSignIn(returnUrl: string): void {
+    this.router.navigate(['/auth/login'], { queryParams: { returnUrl } });
   }
 
   /**
@@ -372,7 +462,7 @@ export class AuthSignupComponent implements
 
   /** True while signing up through an invitation link that still works. */
   get isInvited(): boolean {
-    return !!this.invitationToken && this.invitation?.isValid === true;
+    return !!this.invitationToken && this.invitation?.isValid === true && !this.isBlocked;
   }
 
   /** The one step an invited person sees: their own details. */

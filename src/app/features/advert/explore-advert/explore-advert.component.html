@@ -463,59 +463,122 @@
                         </div>
                     </div>
 
-                    <!-- Property Cards -->
-                    <div *ngFor="let item of adverts; trackBy: trackByItemId"
-                        class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl  shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto cursor-pointer"
-                        [routerLink]="['/advert', 'details', item.id]" (click)="saveCurrentPageBeforeNavigation()">
+                    <!-- Nothing matched. Said plainly and above whatever is
+                         shown instead, so promoted listings are never mistaken
+                         for results the filters produced. -->
+                    <div class="no-results-note" *ngIf="!isLoading && adverts.length === 0">
+                        <i class="mdi mdi-home-search-outline"></i>
+                        <div>
+                            <strong>No adverts match your search criteria.</strong>
+                            <p *ngIf="isShowingFeaturedFallback">
+                                Nothing on the platform fits those filters right now. Here is what is
+                                being featured instead - widen the filters to search again.
+                            </p>
+                            <p *ngIf="!isShowingFeaturedFallback">
+                                Try a wider price range, a different location, or fewer filters.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Property Cards.
+                         One card, three kinds. A promotion and a suggestion are
+                         the same layout as an ordinary listing with one accent
+                         changed - gold for what was paid for, violet for what
+                         was picked. Three layouts would read as three
+                         components and turn the column into a collage. -->
+                    <div *ngFor="let item of displayedAdverts; trackBy: trackByItemId"
+                        class="advert-card group rounded-xl bg-white dark:bg-slate-900 overflow-hidden w-full mx-auto cursor-pointer"
+                        [class.advert-card--suggested]="item.isRecommendation"
+                        [class.advert-card--featured]="isFeaturedCard(item) && !item.isRecommendation"
+                        [routerLink]="['/advert', 'details', item.id]" (click)="onCardOpened(item)">
                         <div class="lg:grid lg:grid-cols-[280px_minmax(0,1fr)_260px]">
                             <div class="relative min-h-[240px] md:min-h-[260px] lg:min-h-full md:shrink-0">
                                 <img class="h-full w-full object-cover" [src]="getPropertyImage(item)"
                                     [alt]="item.title || item.name || 'Property Image'" (error)="onImageError($event)"
                                     loading="lazy">
 
-                                <!-- The agency's own colour, across the top of the
-                                     card. A band rather than a floating badge:
-                                     it reads as the listing belonging to them,
-                                     and it never sits on top of the photograph
-                                     competing with whatever is underneath. -->
-                                <div class="card-brand-strip" *ngIf="hasAgencyBrand(item)"
-                                     [style.background]="getAgencyColour(item)"
-                                     [class.on-light]="isLightColour(getAgencyColour(item))">
-                                    <!-- On its own plate, so a logo of any colour
-                                         stays legible against a brand colour of
-                                         any colour. -->
-                                    <span class="card-brand-plate" *ngIf="getAgencyLogo(item); else brandName">
-                                        <img [src]="getAgencyLogo(item)" [alt]="getAgencyName(item)" loading="lazy"
-                                             onerror="this.parentElement.style.display='none'" />
-                                    </span>
-                                    <ng-template #brandName>
-                                        <span class="card-brand-name">{{ getAgencyName(item) }}</span>
-                                    </ng-template>
-                                </div>
+                                <!-- Asked once. Colour, mark and name come back
+                                     together, so the band, the chips beside it
+                                     and the profile panel below cannot disagree
+                                     about which agency this is. -->
+                                <ng-container *ngIf="getBrand(item) as brand">
+                                    <!-- The agency's own colour, across the top of
+                                         the card. A band rather than a floating
+                                         badge: it reads as the listing belonging
+                                         to them, and it never sits on top of the
+                                         photograph competing with whatever is
+                                         underneath. -->
+                                    <div class="card-brand-strip" *ngIf="brand.has"
+                                         [style.background-color]="brand.colour"
+                                         [class.on-light]="brand.isLight">
+                                        <!-- On its own plate, so a logo of any
+                                             colour stays legible against a brand
+                                             colour of any colour. -->
+                                        <span class="card-brand-plate" *ngIf="brand.logo; else brandName">
+                                            <img [src]="brand.logo" [alt]="brand.name" loading="lazy"
+                                                 onerror="this.parentElement.style.display='none'" />
+                                        </span>
+                                        <ng-template #brandName>
+                                            <span class="card-brand-name">{{ brand.name }}</span>
+                                        </ng-template>
 
-                                <!-- One row: what it is on the left, saving it on
-                                     the right. They were on different lines, so
-                                     the heart floated against nothing. -->
-                                <div class="card-overlay-row" [class.under-strip]="hasAgencyBrand(item)">
-                                    <div class="flex flex-wrap gap-2 min-w-0">
-                                        <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
-                                        <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">
-                                            {{ item.area || item.squareFootage || item.sqf }} {{ item.areaUnit || 'sq ft' }}
+                                        <!-- What was paid for, opposite the brand.
+                                             In the bar rather than below it: the
+                                             chips underneath are what the property
+                                             is, and a promotion sitting among them
+                                             both crowded the listing type and read
+                                             as one more fact about the house. -->
+                                        <span class="card-featured-chip in-strip" *ngIf="isFeaturedCard(item)">
+                                            <i class="mdi mdi-star"></i>{{ getFeatureLabel(item) }}
                                         </span>
                                     </div>
 
-                                    <a class="card-fav btn btn-icon !rounded-full"
-                                       [class.opacity-60]="isFavouritePending(item)"
-                                       [attr.aria-label]="isFavourite(item) ? 'Remove from favourites' : 'Save to favourites'"
-                                       (click)="toggleFavourite($event, item)">
-                                        <i class="mdi mdi-heart text-[20px]"
-                                           [class.text-red-600]="isFavourite(item)"
-                                           [class.text-slate-400]="!isFavourite(item)"></i>
-                                    </a>
-                                </div>
+                                    <!-- One row: what it is on the left, saving it
+                                         on the right. They were on different
+                                         lines, so the heart floated against
+                                         nothing. -->
+                                    <div class="card-overlay-row" [class.under-strip]="brand.has">
+                                        <div class="flex flex-wrap gap-2 min-w-0">
+                                            <!-- Only for a card with no brand bar.
+                                                 Where there is one the badge lives
+                                                 up there instead, top right. -->
+                                            <span class="card-featured-chip"
+                                                  *ngIf="isFeaturedCard(item) && !brand.has">
+                                                <i class="mdi mdi-star"></i>{{ getFeatureLabel(item) }}
+                                            </span>
+                                            <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
+                                            <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">
+                                                {{ item.area || item.squareFootage || item.sqf }} {{ item.areaUnit || 'sq ft' }}
+                                            </span>
+                                        </div>
+
+                                        <a class="card-fav btn btn-icon !rounded-full"
+                                           [class.opacity-60]="isFavouritePending(item)"
+                                           [attr.aria-label]="isFavourite(item) ? 'Remove from favourites' : 'Save to favourites'"
+                                           (click)="toggleFavourite($event, item)">
+                                            <i class="mdi mdi-heart text-[20px]"
+                                               [class.text-red-600]="isFavourite(item)"
+                                               [class.text-slate-400]="!isFavourite(item)"></i>
+                                        </a>
+                                    </div>
+                                </ng-container>
                             </div>
 
                             <div class="p-6 lg:py-6 lg:px-7 min-w-0">
+                                <!-- Said once, quietly. A suggestion that hides
+                                     what it is erodes trust in the results
+                                     around it; one that shouts gets skipped
+                                     like an advertisement. -->
+                                <div class="recommendation-note" *ngIf="item.isRecommendation">
+                                    <i class="mdi mdi-lightbulb-on-outline"></i>
+                                    <span>{{ item.recommendationReason }}</span>
+                                    <button type="button" class="recommendation-dismiss"
+                                            (click)="dismissRecommendation(item, $event)"
+                                            [attr.aria-label]="'Not interested'">
+                                        <i class="mdi mdi-close"></i>
+                                    </button>
+                                </div>
+
                                 <div class="flex flex-wrap items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <h3 class="text-lg md:text-xl hover:text-blue-600 font-semibold ease-in-out duration-500 leading-snug line-clamp-2">
@@ -535,114 +598,106 @@
                                     </div>
                                 </div>
 
-                                <div class="mt-4 flex flex-wrap gap-2">
-                                    <span class="card-mini-stat" *ngIf="item.area || item.squareFootage || item.sqf">
-                                        <i class="uil uil-compress-arrows"></i>
-                                        {{item.area || item.squareFootage || item.sqf}} {{item.areaUnit || 'sq ft'}}
-                                    </span>
-                                    <span class="card-mini-stat" *ngIf="item.bedrooms || item.beds">
-                                        <i class="uil uil-bed-double"></i>
-                                        {{item.bedrooms || item.beds}} Beds
-                                    </span>
-                                    <span class="card-mini-stat" *ngIf="item.bathrooms || item.baths">
-                                        <i class="uil uil-bath"></i>
-                                        {{item.bathrooms || item.baths}} Baths
-                                    </span>
-                                    <span class="card-mini-stat" *ngIf="item.advertType || item.AdvertType">
-                                        <i class="mdi mdi-tag-outline"></i>
-                                        {{ getListingTypeLabel(item) }}
-                                    </span>
-                                </div>
-
-                                <p class="mt-4 text-sm leading-7 text-slate-500 dark:text-slate-400 min-h-[70px] line-clamp-3">
+                                <p class="mt-3 text-sm leading-7 text-slate-500 dark:text-slate-400 line-clamp-3">
                                     {{ item.description || 'Modern listing with photo-rich details, location context and quick facts designed for fast comparison.' }}
                                 </p>
 
-                                <div class="mt-5 flex flex-wrap gap-2">
-                                    <span class="card-feature-pill" *ngIf="item.priceRange">
-                                        {{ item.priceRange }}
-                                    </span>
-                                    <span class="card-feature-pill" *ngIf="item.isAuction || item.IsAuction">
+                                <!-- Only what is actually true of this listing.
+                                     The price pill repeated the price column
+                                     word for word and "flexible pricing"
+                                     appeared on every card that had a price at
+                                     all, so neither told anybody anything. -->
+                                <div class="mt-4 flex flex-wrap gap-2" *ngIf="item.isAuction || item.IsAuction">
+                                    <span class="card-feature-pill">
                                         {{ 'advert.auctionReady' | t }}
-                                    </span>
-                                    <span class="card-feature-pill" *ngIf="item.minimumPrice || item.MinimumPrice || item.price || item.Price">
-                                        {{ 'advert.flexiblePricing' | t }}
                                     </span>
                                 </div>
 
-                                <div class="creator-panel mt-6">
-                                    <div class="creator-panel-label">{{ 'advert.listedBy' | t }}</div>
-                                    <div class="creator-panel-body">
-                                        <div class="creator-avatar">
-                                            <ng-container *ngIf="getCreatorInfo(item).image; else creatorInitials">
-                                                <img [src]="getCreatorInfo(item).image" [alt]="getCreatorInfo(item).name" loading="lazy" (error)="onImageError($event)">
-                                            </ng-container>
-                                            <ng-template #creatorInitials>
-                                                <span>{{ getCreatorInfo(item).initials }}</span>
-                                            </ng-template>
-                                        </div>
-
-                                        <div class="creator-panel-copy min-w-0">
-                                            <div class="flex items-start justify-between gap-3">
-                                                <div class="min-w-0">
-                                                    <p class="creator-name line-clamp-1">{{ getCreatorInfo(item).name }}</p>
-                                                    <p class="creator-role line-clamp-1">{{ getCreatorInfo(item).role }}</p>
-                                                </div>
-                                                <span class="creator-badge">{{ getCreatorInfo(item).badge }}</span>
-                                            </div>
-
-                                            <p class="creator-meta line-clamp-1">
-                                                {{ getCreatorInfo(item).contact }}
-                                            </p>
-                                        </div>
+                                <!-- Chosen by what is being sold: rooms and
+                                     storeys for somewhere to live, size and the
+                                     certificate of compliance for a block of
+                                     land. Beside the description rather than in
+                                     the price column, because these are facts
+                                     about the property and this is the column
+                                     the property gets. -->
+                                <div class="card-facts-grid mt-5">
+                                    <div class="summary-metric-card" *ngFor="let fact of getCardFacts(item)">
+                                        <span><i [class]="fact.icon"></i>{{ fact.label }}</span>
+                                        <strong>{{ fact.value }}</strong>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="border-t lg:border-t-0 lg:border-s border-slate-100 dark:border-gray-800 bg-slate-50/70 dark:bg-slate-950/30 p-6 flex flex-col justify-between gap-5">
-                                <div>
-                                    <div>
-                                        <span class="text-slate-400 text-sm">{{ 'advert.price' | t }}</span>
-                                        <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
-                                            {{ getCardPriceLabel(item) }}
-                                        </p>
+                            <div class="border-t lg:border-t-0 lg:border-s border-slate-100 dark:border-gray-800 bg-slate-50/70 dark:bg-slate-950/30 p-6">
+                                <span class="text-slate-400 text-sm">{{ 'advert.price' | t }}</span>
+                                <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+                                    {{ getCardPriceLabel(item) }}
+                                </p>
+
+                                <!-- Who listed it, read as a person rather than a
+                                     line of contact details: their own header
+                                     behind their own photograph, the way a
+                                     profile reads everywhere else on the site.
+                                     Under the price, because the price and the
+                                     person are the pair somebody acts on.
+                                     The whole card is the link, so the callout
+                                     that used to sit here said nothing the
+                                     cursor did not already say. -->
+                                <div class="creator-panel mt-5"
+                                     *ngIf="getCreatorInfo(item) as creator">
+                                    <!-- The agency's cover for an employee, the
+                                         seller's own for a private listing. The
+                                         colour underneath is only what shows
+                                         when neither has one. -->
+                                    <div class="creator-cover"
+                                         [style.background-color]="getBrand(item).colour || null">
+                                        <img class="creator-cover-photo" *ngIf="creator.cover"
+                                             [src]="creator.cover" alt="" loading="lazy"
+                                             onerror="this.style.display='none'">
+
+                                        <span class="creator-cover-label">{{ 'advert.listedBy' | t }}</span>
+                                        <span class="creator-badge on-cover">{{ creator.badge }}</span>
                                     </div>
 
-                                    <div class="mt-5 grid grid-cols-2 gap-3">
-                                        <div class="summary-metric-card">
-                                            <span>{{ 'advert.area' | t }}</span>
-                                            <strong>{{item.area || item.squareFootage || item.sqf || 'N/A'}}</strong>
-                                        </div>
-                                        <div class="summary-metric-card">
-                                            <span>{{ 'advert.beds' | t }}</span>
-                                            <strong>{{item.bedrooms || item.beds || 'N/A'}}</strong>
-                                        </div>
-                                        <div class="summary-metric-card">
-                                            <span>{{ 'advert.baths' | t }}</span>
-                                            <strong>{{item.bathrooms || item.baths || 'N/A'}}</strong>
-                                        </div>
-                                        <div class="summary-metric-card">
-                                            <span>{{ 'advert.type' | t }}</span>
-                                            <strong>{{ getListingTypeLabel(item) }}</strong>
-                                        </div>
-                                    </div>
-                                </div>
+                                    <div class="creator-panel-body">
+                                        <div class="creator-panel-row">
+                                            <!-- The initials are always underneath
+                                                 and the photograph sits on top of
+                                                 them, so one that fails to load
+                                                 uncovers a person's initials rather
+                                                 than being swapped for a stock
+                                                 house - which is what the shared
+                                                 error handler does, and it is right
+                                                 everywhere except here. -->
+                                            <div class="creator-avatar">
+                                                <span class="creator-avatar-initials">{{ creator.initials }}</span>
+                                                <img *ngIf="creator.image" [src]="creator.image" [alt]="creator.name"
+                                                     loading="lazy" onerror="this.style.display='none'">
+                                            </div>
 
-                                <div class="summary-callout">
-                                    <div>
-                                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Open full listing</p>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">See photos, map, and inspection details.</p>
+                                            <div class="creator-panel-copy">
+                                                <p class="creator-name">{{ creator.name }}</p>
+                                                <p class="creator-role">{{ creator.role }}</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- The card is a link to the listing, so
+                                             this one has to stop the click getting
+                                             out - otherwise writing to the seller
+                                             navigates away from them. -->
+                                        <a class="creator-contact" *ngIf="creator.email"
+                                           [href]="'mailto:' + creator.email"
+                                           (click)="$event.stopPropagation()">
+                                            <i class="mdi mdi-email-outline"></i>{{ 'advert.contact' | t }}
+                                        </a>
                                     </div>
-                                    <span class="summary-callout-arrow">
-                                        <i class="mdi mdi-arrow-top-right"></i>
-                                    </span>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="grid md:grid-cols-12 grid-cols-1 mt-8">
+                <div class="grid md:grid-cols-12 grid-cols-1 mt-8" *ngIf="!isShowingFeaturedFallback">
                     <div class="md:col-span-12 text-center">
                         <!-- Pagination Controls -->
                         <nav>

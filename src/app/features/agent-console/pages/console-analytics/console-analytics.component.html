@@ -16,7 +16,12 @@
         <i class="mdi mdi-eye-outline"></i>
       </div>
       <div class="metric-value">{{ analytics.totalViews }}</div>
-      <div class="metric-note">{{ 'agent.lastDays' | t: { days: analytics.daysCovered } }}</div>
+      <div class="metric-note">
+        {{ 'agent.lastDays' | t: { days: analytics.daysCovered } }}
+        <span class="metric-aside" *ngIf="analytics.lifetimeViews > 0">
+          {{ 'agent.lifetimeViews' | t: { value: analytics.lifetimeViews } }}
+        </span>
+      </div>
     </div>
 
     <div class="metric">
@@ -50,7 +55,27 @@
       <div class="metric-value">{{ analytics.activeAdverts }}</div>
       <div class="metric-note">{{ 'agent.liveAdvertsHint' | t }}</div>
     </div>
+
+    <!-- Saving a listing is the strongest thing a buyer does short of
+         applying, and it is the earliest sign a listing is working. -->
+    <div class="metric">
+      <div class="metric-label">
+        {{ 'agent.saves' | t }}
+        <i class="mdi mdi-heart-outline"></i>
+      </div>
+      <div class="metric-value">{{ analytics.totalSaves }}</div>
+      <div class="metric-note">{{ 'agent.savesHint' | t }}</div>
+    </div>
   </div>
+
+  <!-- Said plainly rather than hidden. When the live counters are away the
+       figures come from what the worker has written, which lags - and an
+       agency comparing today against an hour ago deserves to know which of
+       the two they are reading. -->
+  <p class="freshness" *ngIf="!analytics.liveCountersAvailable">
+    <i class="mdi mdi-clock-alert-outline"></i>
+    {{ 'agent.countersDelayed' | t }}
+  </p>
 
   <div class="two-col">
     <section class="card">
@@ -87,7 +112,8 @@
       <p class="state" *ngIf="analytics.statusBreakdown.length === 0">{{ 'agent.noAdverts' | t }}</p>
 
       <div class="breakdown">
-        <div class="breakdown-row" *ngFor="let slice of analytics.statusBreakdown">
+        <div class="breakdown-row" *ngFor="let slice of analytics.statusBreakdown"
+             [class.is-zero]="slice.value === 0">
           <span class="truncate">{{ slice.label }}</span>
           <span class="breakdown-track">
             <span class="breakdown-fill" [style.width]="sliceWidth(slice.value)"></span>
@@ -112,13 +138,17 @@
       <ul class="row-list">
         <li *ngFor="let advert of analytics.topAdverts">
           <div class="min-w-0">
-            <strong class="truncate">{{ advert.title }}</strong>
+            <strong class="truncate">
+              {{ advert.title }}
+              <span class="pill promoted" *ngIf="advert.isFeatured">{{ advert.featureType }}</span>
+            </strong>
             <span class="row-sub">{{ advert.statusName }}</span>
           </div>
           <div class="row-figures">
-            <span><i class="mdi mdi-eye-outline"></i> {{ advert.views }}</span>
-            <span><i class="mdi mdi-file-document-outline"></i> {{ advert.applications }}</span>
-            <span><i class="mdi mdi-calendar-check-outline"></i> {{ advert.inspections }}</span>
+            <span [title]="'agent.views' | t"><i class="mdi mdi-eye-outline"></i> {{ advert.views }}</span>
+            <span [title]="'agent.saves' | t"><i class="mdi mdi-heart-outline"></i> {{ advert.saves }}</span>
+            <span [title]="'agent.applications' | t"><i class="mdi mdi-file-document-outline"></i> {{ advert.applications }}</span>
+            <span [title]="'agent.inspections' | t"><i class="mdi mdi-calendar-check-outline"></i> {{ advert.inspections }}</span>
           </div>
         </li>
       </ul>
@@ -143,6 +173,65 @@
             </span>
           </div>
           <span class="pill danger">{{ 'agent.noViews' | t }}</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="two-col mt-4">
+    <!-- Movement, not totals. A listing with four views that had none last
+         week is doing something a listing with forty flat ones is not. -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.trending' | t }}</h2>
+          <p>{{ 'agent.trendingHint' | t }}</p>
+        </div>
+      </div>
+
+      <p class="state" *ngIf="analytics.trending.length === 0">{{ 'agent.noMovement' | t }}</p>
+
+      <ul class="row-list">
+        <li *ngFor="let advert of analytics.trending">
+          <div class="min-w-0">
+            <strong class="truncate">{{ advert.title }}</strong>
+            <span class="row-sub">
+              {{ 'agent.trendCompare' | t: { recent: advert.recentViews, earlier: advert.earlierViews } }}
+            </span>
+          </div>
+          <span class="pill" [ngClass]="trendClass(advert)">
+            <i class="mdi" [ngClass]="trendIcon(advert)"></i>
+            {{ trendLabel(advert) }}
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- What the agency is paying for right now, and whether it is working. -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>{{ 'agent.promotions' | t }}</h2>
+          <p>{{ 'agent.promotionsHint' | t }}</p>
+        </div>
+      </div>
+
+      <p class="state" *ngIf="analytics.promotions.length === 0">{{ 'agent.noPromotions' | t }}</p>
+
+      <ul class="row-list">
+        <li *ngFor="let promotion of analytics.promotions">
+          <div class="min-w-0">
+            <strong class="truncate">{{ promotion.title }}</strong>
+            <span class="row-sub">
+              {{ 'agent.promotionViews' | t: { value: promotion.viewsWhilePromoted } }}
+            </span>
+          </div>
+          <div class="row-figures">
+            <span class="pill promoted">{{ promotion.featureType }}</span>
+            <span class="pill" [class.warn]="promotion.daysRemaining <= 3">
+              {{ 'agent.daysLeft' | t: { days: promotion.daysRemaining } }}
+            </span>
+          </div>
         </li>
       </ul>
     </section>

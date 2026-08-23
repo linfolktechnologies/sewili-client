@@ -617,12 +617,17 @@
               {{ 'wizard.promotePaymentNote' | t }}
             </p>
 
+            <p class="mt-3 text-sm text-red-600" *ngIf="featurePaymentError">{{ featurePaymentError }}</p>
+
             <div class="flex flex-wrap gap-3 mt-6">
               <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md"
+                      [disabled]="isStartingFeaturePayment"
                       (click)="continueFromFeatures()">
-                {{ selectedFeature
-                    ? ('wizard.promoteContinueWith' | t)
-                    : ('wizard.promoteContinue' | t) }}
+                {{ isStartingFeaturePayment
+                    ? ('wizard.promoteOpening' | t)
+                    : (selectedFeature
+                        ? ('wizard.promoteContinueWith' | t)
+                        : ('wizard.promoteContinue' | t)) }}
               </button>
               <button type="button" class="btn bg-transparent border border-slate-200 text-slate-600 rounded-md"
                       (click)="skipFeatures()" *ngIf="selectedFeature">

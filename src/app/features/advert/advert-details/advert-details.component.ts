@@ -11,6 +11,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthLoginService } from '../../auth/auth.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { AdvertViewService } from '../../../shared/services/advert-view.service';
+import { RecommendationService } from '../recommendation.service';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -66,6 +67,24 @@ interface AgentSummary {
   logoImage: string;
 }
 
+/** A neighbouring listing, as the strip beside this one draws it. */
+interface RelatedProperty {
+  id: number;
+  title: string;
+  location: string;
+  price: number;
+  maxPrice: number | null;
+  typeLabel: string;
+  image?: string;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  area: number | null;
+  agentName?: string | null;
+  agentLogo?: string | null;
+  agentColor?: string | null;
+  isFeatured: boolean;
+}
+
 @Component({
   selector: 'app-advert-details',
   standalone: true,
@@ -79,7 +98,10 @@ export class AdvertDetailsComponent {
   advert: any;
   details: any;
   galleryImages: string[] = [];
-  relatedProperties: Array<{ title: string; location: string; price: number; typeLabel: string; image?: string }> = [];
+  relatedProperties: RelatedProperty[] = [];
+
+  /** True while the strip is being fetched, so it can hold its place. */
+  isLoadingRelated = false;
   streamingMediaItems: StreamingMediaItem[] = [];
   hasAppliedForCurrentAdvert = false;
   isCheckingApplicationState = false;
@@ -166,7 +188,8 @@ export class AdvertDetailsComponent {
     private rentalApplicationService: RentalApplicationService,
     private dialogService: DialogService,
     private sanitizer: DomSanitizer,
-    private advertViews: AdvertViewService
+    private advertViews: AdvertViewService,
+    private recommendations: RecommendationService
   ) { }
 
   onBookNow(event: Event): void {
@@ -260,6 +283,7 @@ export class AdvertDetailsComponent {
       next: (data) => {
         this.advert = data.responseBody.content;
         this.hydrateDetails();
+        this.recordViewSignal();
         this.checkIfAlreadyAppliedForCurrentAdvert();
         console.log('Advert data:', this.advert);
         setTimeout(() => {
@@ -269,6 +293,34 @@ export class AdvertDetailsComponent {
       error: (err) => {
         console.error('Error fetching advert:', err);
       },
+    });
+  }
+
+  /**
+   * Tells the recommender what was opened.
+   *
+   * Separate from the view counter, which only counts. This one carries what
+   * the property actually is, which is the whole basis of the next
+   * suggestion - a count says an advert is popular, this says what somebody
+   * is looking for.
+   *
+   * After hydration, so it reports the resolved values rather than whichever
+   * of a dozen field spellings the payload happened to use.
+   */
+  private recordViewSignal(): void {
+    const address = this.advert?.property?.address || this.advert?.address || {};
+
+    this.recommendations.record({
+      action: 'view',
+      advertId: this.details?.listingId || null,
+      suburb: address?.cityName || address?.city || null,
+      district: address?.district || address?.stateOrProvince || null,
+      propertyType: this.propertyTypeLabels[this.details?.propertyType] || null,
+      bedrooms: this.details?.bedRooms || null,
+
+      // 1 and 4 are the rental forms; everything else is a sale.
+      listingType: this.details?.advertType === 1 || this.details?.advertType === 4 ? 'Rent' : 'Sale',
+      price: this.details?.price || this.details?.minimumPrice || null
     });
   }
 
@@ -348,7 +400,7 @@ export class AdvertDetailsComponent {
 
     this.galleryImages = this.resolveImageList(ad);
     this.details.imageCount = this.details.imageCount > 0 ? this.details.imageCount : this.galleryImages.length;
-    this.relatedProperties = this.buildRelatedProperties();
+    this.loadRelatedProperties();
     this.streamingMediaItems = this.buildStreamingMediaItems(this.details.featuredVideoUrl);
     this.inspectionSlots = this.mapInspectionSlots(ad);
   }
@@ -441,34 +493,62 @@ export class AdvertDetailsComponent {
     return parts.map((part) => part.charAt(0).toUpperCase()).join('');
   }
 
-  private buildRelatedProperties(): Array<{ title: string; location: string; price: number; typeLabel: string; image?: string }> {
-    const heroImage = this.galleryImages[0] || this.pick(this.advert?.coverImage, this.advert?.imageUrl, null);
-    const baseLocation = this.details?.addressText || this.mock.address;
-    const basePrice = this.details?.price || this.details?.minimumValue || this.mock.price;
+  /**
+   * Loads the listings shown beside this one.
+   *
+   * These were three invented properties - the same three names, the same three
+   * prices derived from this advert's, and all three wearing this advert's own
+   * photograph. They looked like real listings and led nowhere, which is worse
+   * than showing nothing.
+   *
+   * Quiet on failure. The strip decorates a page that is complete without it,
+   * so a request that does not come back costs three cards and never an error
+   * in front of somebody reading a listing.
+   */
+  private loadRelatedProperties(): void {
+    const advertId = this.toNumber(this.details?.listingId);
 
-    return [
-      {
-        title: 'City View Apartment',
-        location: baseLocation,
-        price: basePrice,
-        typeLabel: 'Apartment',
-        image: heroImage || undefined,
+    if (advertId <= 0) {
+      this.relatedProperties = [];
+      return;
+    }
+
+    this.isLoadingRelated = true;
+
+    this.advertService.getRelatedAdverts(advertId, 6).subscribe({
+      next: (response: any) => {
+        this.isLoadingRelated = false;
+
+        const rows = response?.responseBody?.content ?? [];
+        this.relatedProperties = (Array.isArray(rows) ? rows : []).map((row: any) => this.toRelatedProperty(row));
       },
-      {
-        title: 'Green Park Villa',
-        location: 'Park Lane, Colombo 07',
-        price: Math.round(basePrice * 1.12),
-        typeLabel: 'Villa',
-        image: heroImage || undefined,
-      },
-      {
-        title: 'Modern Family House',
-        location: 'Lake Road, Kandy',
-        price: Math.round(basePrice * 0.93),
-        typeLabel: 'House',
-        image: heroImage || undefined,
-      },
-    ];
+      error: () => {
+        this.isLoadingRelated = false;
+        this.relatedProperties = [];
+      }
+    });
+  }
+
+  private toRelatedProperty(row: any): RelatedProperty {
+    const suburb = this.pick(row?.suburb, null);
+    const district = this.pick(row?.district, null);
+
+    return {
+      id: this.toNumber(row?.id),
+      title: this.pick(row?.title, 'Listing'),
+      location: [suburb, district].filter(Boolean).join(', ') || 'Location on listing',
+      price: this.toNumber(row?.price),
+      maxPrice: row?.maxPrice == null ? null : this.toNumber(row.maxPrice),
+      typeLabel: this.pick(row?.propertyType, row?.listingType, 'Property'),
+      image: this.pick(row?.image, null) || undefined,
+      bedrooms: row?.bedrooms == null ? null : this.toNumber(row.bedrooms),
+      bathrooms: row?.bathrooms == null ? null : this.toNumber(row.bathrooms),
+      area: row?.area == null ? null : this.toNumber(row.area),
+      agentName: this.pick(row?.agentName, null),
+      agentLogo: this.pick(row?.agentLogo, null),
+      agentColor: this.pick(row?.agentColor, null),
+      isFeatured: row?.isFeatured === true
+    };
   }
 
   private resolveImageList(ad: any): string[] {

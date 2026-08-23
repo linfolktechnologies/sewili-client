@@ -38,11 +38,42 @@ export class UserProfileComponent {
   /**
    * Whether to offer running an agency.
    *
-   * Only to somebody who is not already in one. Staff of an agency have nothing
-   * to upgrade, and offering it to them would be selling something they cannot
-   * use.
+   * A getter rather than a stored answer, because half of it comes from the
+   * access check, which resolves on its own schedule - as a field it settled
+   * before that arrived and stayed wrong for the rest of the session.
+   *
+   * Two people are offered this. A private seller, who has no agency and can
+   * buy one. And the founder of an agency that has never been paid for: they
+   * described it at registration and it exists, unpaid, which is precisely the
+   * person the price list is for. They were offered nothing at all, so the only
+   * route to paying for a new agency was a page they had no link to.
+   *
+   * Staff of somebody else are still offered nothing. Their access is a seat
+   * their administrator pays for, and selling them a plan would sell something
+   * they cannot use.
    */
-  canUpgradeToAgency = false;
+  get canUpgradeToAgency(): boolean {
+    if (this.hasPaidAgency) {
+      return false;
+    }
+
+    return this.isPrivateSeller || this.agentAccess.requiresPlan();
+  }
+
+  /**
+   * True where the agency exists and simply has not been paid for, as against
+   * a private seller who has no agency at all. The ask is different: one is
+   * activating what they already built, the other is starting one.
+   */
+  get isActivatingOwnAgency(): boolean {
+    return !this.isPrivateSeller && this.agentAccess.requiresPlan();
+  }
+
+  /** No agency of their own, or one with nothing set. */
+  private isPrivateSeller = true;
+
+  /** A plan that is paid for and attached to an agency. Nothing left to sell. */
+  private hasPaidAgency = false;
 
   /** They paid but never described the agency, so the ask is to finish. */
   hasUnfinishedAgencyPlan = false;
@@ -209,13 +240,11 @@ export class UserProfileComponent {
    */
   private checkAgencyOffer(): void {
     this.agencyBranding.load().subscribe((branding) => {
-      const isPrivateSeller = !branding || branding.isStandalone;
+      this.isPrivateSeller = !branding || branding.isStandalone;
 
       this.agencyPlan.getMine().subscribe((plan) => {
         this.hasUnfinishedAgencyPlan = plan?.awaitingAgencyDetails === true;
-
-        // Offered while they are a private seller and not already running one.
-        this.canUpgradeToAgency = isPrivateSeller && !(plan?.isActive && plan?.agentId);
+        this.hasPaidAgency = plan?.isActive === true && !!plan?.agentId;
       });
     });
   }

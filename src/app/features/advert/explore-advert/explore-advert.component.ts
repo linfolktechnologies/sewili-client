@@ -7,6 +7,7 @@ import { RequestModel } from '../../../shared/models/request.model';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PropertySearchRequest } from '../../property/extensions/property.search.request';
+import { RecommendationService, RecommendedAd } from '../recommendation.service';
 import { AdvertService } from '../advert.service';
 import { Subject, takeUntil, finalize, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
@@ -79,6 +80,76 @@ export interface Filters {
   heatedWater?: boolean;
   solar?: boolean;
   ac?: boolean;
+
+  /** Promoted listings only. Used by the fallback a search with no matches runs. */
+  IsFeatured?: boolean;
+}
+
+/**
+ * The person who listed a property, as the card shows them.
+ *
+ * Worked out from a dozen possible field spellings, which is why it is built
+ * once per result and kept rather than recomputed for every binding that reads
+ * a piece of it.
+ */
+export interface CreatorInfo {
+  name: string;
+
+  /**
+   * What they are on this listing.
+   *
+   * The agency's title for somebody who works for one, and "Private Seller"
+   * for somebody selling their own place. Not a job description: a buyer is
+   * deciding who they are about to talk to, and "who do they answer to" is the
+   * useful half of that.
+   */
+  role: string;
+
+  /** Their profile picture. Empty falls back to initials. */
+  image: string;
+
+  /**
+   * The header behind the picture: the agency's cover for an employee, the
+   * person's own for a private seller. Empty leaves the agency's colour
+   * showing, which is the fallback rather than the intent.
+   */
+  cover: string;
+
+  /** Where the contact button sends mail. Never printed on the card. */
+  email: string;
+
+  badge: string;
+  initials: string;
+}
+
+/**
+ * One fact in a card's summary panel.
+ *
+ * Always rendered, even when the answer is not known - a missing row reads as
+ * a card that forgot to say, where a dash reads as a listing that did not.
+ */
+export interface CardFact {
+  label: string;
+  value: string;
+
+  /** Icon class. A bed reads faster than the word "beds" at this size. */
+  icon: string;
+}
+
+/**
+ * An agency's identity on a card: the colour it picked, its mark, its name.
+ *
+ * Absent for a private seller - registration gives every seller an Agent row,
+ * so having one says nothing on its own.
+ */
+export interface AgencyBrand {
+  has: boolean;
+  colour: string;
+  logo: string;
+  name: string;
+
+  /** The colour is pale enough that white text on it would not be readable. */
+  isLight: boolean;
 }
 
 @Component({
@@ -172,6 +243,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   constructor(
     private advertService: AdvertService,
+    private recommendations: RecommendationService,
     private authService: AuthLoginService,
     private userService: UserService,
     private masterLocationService: MasterLocationService,
@@ -388,6 +460,17 @@ export class AdvertComponent implements OnInit, OnDestroy {
         }
       ]
     };
+
+    // What somebody types into the filters says more about what they want
+    // than anything they click afterwards.
+    this.recommendations.record({
+      action: 'search',
+      suburb: this.filters?.City || null,
+      district: this.filters?.District || null,
+      propertyType: this.propertyTypeName(this.filters?.PropertyType),
+      bedrooms: this.toNullableNumber(this.filters?.bedRooms),
+      listingType: this.selectedListingMode === 'rent' ? 'Rent' : 'Sale'
+    });
 
     this.advertService.getAdverts(searchQuery)
       .pipe(
@@ -713,8 +796,15 @@ export class AdvertComponent implements OnInit, OnDestroy {
     delete (this.filters as any).hasCoC;
     delete (this.filters as any).minRentalDuration;
 
-    (this.filters as any).isAirConditioned = this.toBoolean(this.filters.IsAirConditioned);
-    (this.filters as any).isGarage = this.toBoolean(this.filters.IsGarage);
+    // An unticked box means "I do not mind", not "must not have one".
+    //
+    // These were coerced to a boolean and sent on every search, and the API
+    // reads a boolean that is present as a requirement - so isAirConditioned:
+    // false went out with every query and quietly excluded every air
+    // conditioned property from every result, including one searched for by
+    // its own title.
+    this.applyAmenityFlag('IsAirConditioned', 'isAirConditioned');
+    this.applyAmenityFlag('IsGarage', 'isGarage');
 
     if (this.filters.bedRooms !== undefined) {
       (this.filters as any).BedRooms = this.filters.bedRooms;
@@ -1392,60 +1482,553 @@ export class AdvertComponent implements OnInit, OnDestroy {
     this.filters.MaximumValue = max;
   }
 
+  /**
+   * One search result, in the shape the card template reads.
+   *
+   * Its own method so the promoted fallback renders through exactly the same
+   * mapping - two of these would be two sets of card bugs.
+   */
+  private toResultCard(item: any): any {
+    const advert = item?.advert ?? item?.Advert ?? {};
+    const property = item?.property ?? item?.Property ?? {};
+    const minimumPrice = this.toNullableNumber(this.pickFirst(
+      item?.minimumPrice,
+      item?.MinimumPrice,
+      advert?.minimumPrice,
+      advert?.MinimumPrice,
+      item?.minimumValue,
+      item?.MinimumValue,
+      advert?.minimumValue,
+      advert?.MinimumValue,
+      property?.value,
+      property?.Value
+    ));
+    const maximumPrice = this.toNullableNumber(this.pickFirst(
+      item?.maximumPrice,
+      item?.MaximumPrice,
+      advert?.maximumPrice,
+      advert?.MaximumPrice,
+      item?.maximumValue,
+      item?.MaximumValue,
+      advert?.maximumValue,
+      advert?.MaximumValue
+    ));
+    const price = this.toNullableNumber(this.pickFirst(
+      item?.price,
+      item?.Price,
+      advert?.price,
+      advert?.Price,
+      minimumPrice
+    ));
+
+    return {
+      ...item,
+      isFavourite: this.toBoolean(item?.isFavourite ?? item?.IsFavourite),
+      title: this.firstNonEmptyString(item?.title, item?.Title, advert?.title, advert?.Title, property?.name, property?.Name, item?.name, item?.address),
+      description: this.firstNonEmptyString(item?.description, item?.Description, advert?.description, advert?.Description, property?.description, property?.Description),
+      area: this.pickFirst(item?.area, item?.Area, item?.squareFootage, item?.SquareFootage, item?.squareFeet, item?.SquareFeet, property?.squareFeet, property?.SquareFeet),
+      bedrooms: this.pickFirst(item?.bedrooms, item?.Bedrooms, item?.bedRooms, item?.BedRooms, property?.bedRooms, property?.BedRooms, item?.beds),
+      bathrooms: this.pickFirst(item?.bathrooms, item?.Bathrooms, item?.bathRooms, item?.BathRooms, property?.bathRooms, property?.BathRooms, item?.baths),
+      minimumPrice,
+      maximumPrice,
+      price,
+      priceRange: this.buildPriceRangeLabel(price, minimumPrice, maximumPrice),
+
+      // What the API now says about a paid promotion. Read here rather than
+      // left to the spread, so a card built from either source carries it.
+      isFeatured: this.toBoolean(item?.isFeatured ?? item?.IsFeatured),
+      featureType: item?.featureType ?? item?.FeatureType ?? null,
+    };
+  }
+
   private handleApiResponse(data: any): void {
     const entities = data?.responseBody?.content?.entities || [];
-    this.adverts = entities.map((item: any) => {
-      const advert = item?.advert ?? item?.Advert ?? {};
-      const property = item?.property ?? item?.Property ?? {};
-      const minimumPrice = this.toNullableNumber(this.pickFirst(
-        item?.minimumPrice,
-        item?.MinimumPrice,
-        advert?.minimumPrice,
-        advert?.MinimumPrice,
-        item?.minimumValue,
-        item?.MinimumValue,
-        advert?.minimumValue,
-        advert?.MinimumValue,
-        property?.value,
-        property?.Value
-      ));
-      const maximumPrice = this.toNullableNumber(this.pickFirst(
-        item?.maximumPrice,
-        item?.MaximumPrice,
-        advert?.maximumPrice,
-        advert?.MaximumPrice,
-        item?.maximumValue,
-        item?.MaximumValue,
-        advert?.maximumValue,
-        advert?.MaximumValue
-      ));
-      const price = this.toNullableNumber(this.pickFirst(
-        item?.price,
-        item?.Price,
-        advert?.price,
-        advert?.Price,
-        minimumPrice
-      ));
-
-      return {
-        ...item,
-        isFavourite: this.toBoolean(item?.isFavourite ?? item?.IsFavourite),
-        title: this.firstNonEmptyString(item?.title, item?.Title, advert?.title, advert?.Title, property?.name, property?.Name, item?.name, item?.address),
-        description: this.firstNonEmptyString(item?.description, item?.Description, advert?.description, advert?.Description, property?.description, property?.Description),
-        area: this.pickFirst(item?.area, item?.Area, item?.squareFootage, item?.SquareFootage, item?.squareFeet, item?.SquareFeet, property?.squareFeet, property?.SquareFeet),
-        bedrooms: this.pickFirst(item?.bedrooms, item?.Bedrooms, item?.bedRooms, item?.BedRooms, property?.bedRooms, property?.BedRooms, item?.beds),
-        bathrooms: this.pickFirst(item?.bathrooms, item?.Bathrooms, item?.bathRooms, item?.BathRooms, property?.bathRooms, property?.BathRooms, item?.baths),
-        minimumPrice,
-        maximumPrice,
-        price,
-        priceRange: this.buildPriceRangeLabel(price, minimumPrice, maximumPrice),
-      };
-    });
+    this.adverts = entities.map((item: any) => this.toResultCard(item));
 
     this.updatePaginationData(data);
     this.generatePageNumbers();
     this.preCacheImages(entities);
 
+    this.cdr.markForCheck();
+
+    this.blendInRecommendations();
+
+    if (this.adverts.length === 0) {
+      this.loadFeaturedFallback();
+    } else {
+      this.featuredFallback = [];
+    }
+  }
+
+  /**
+   * What is being promoted right now, for a search that matched nothing.
+   *
+   * An empty page is a dead end: it tells somebody their filters were wrong
+   * and gives them nothing to look at and nowhere to go. The promoted listings
+   * are what the platform has to show when it has nothing that was asked for,
+   * and the message above them says exactly that, so the cards are never read
+   * as results.
+   *
+   * Deliberately unfiltered apart from the promotion itself - reapplying the
+   * criteria that just matched nothing would usually match nothing again.
+   */
+  private loadFeaturedFallback(): void {
+    this.advertService
+      .getAdverts({
+        Filters: { IsFeatured: true },
+        Paging: { PageNo: 1, PageSize: this.featuredFallbackSize },
+        Sorting: []
+      })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data: any) => {
+          // Only while the page is still empty. A second search can land while
+          // this one is in flight, and promoted cards sitting under real
+          // results would read as part of them.
+          if (this.adverts.length > 0) {
+            this.featuredFallback = [];
+            return;
+          }
+
+          this.featuredFallback = (data?.responseBody?.content?.entities || [])
+            .map((item: any) => this.toResultCard(item));
+          this.cdr.markForCheck();
+        },
+
+        // Quietly. The page has already said there were no matches, which is
+        // the part the visitor needs; a failed extra is not worth an error on
+        // top of it.
+        error: () => {
+          this.featuredFallback = [];
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  /**
+   * Weaves suggestions into the results that just came back.
+   *
+   * Deliberately after the page has drawn, and deliberately unable to fail. The
+   * search is the thing the visitor asked for; recommendations are an extra
+   * that arrives a moment later and rearranges nothing if it does not.
+   *
+   * The results already on screen are sent as exclusions, so the strip cannot
+   * suggest what is sitting three rows above it.
+   */
+  private blendInRecommendations(): void {
+    const shown = this.adverts
+      .map(item => Number(item?.id))
+      .filter(id => Number.isFinite(id) && id > 0);
+
+    // Nothing to weave between. An empty result page gets suggestions of its
+    // own further down, not injected rows.
+    if (shown.length === 0) {
+      this.recommendedForYou = [];
+      return;
+    }
+
+    this.recommendations
+      .getRecommendations({
+        count: 4,
+        listingType: this.selectedListingMode === 'rent' ? 'Rent' : 'Sale',
+        suburb: this.filters?.City || null,
+        district: this.filters?.District || null,
+        excludeIds: shown
+      })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(cards => {
+        if (!cards.length) {
+          return;
+        }
+
+        this.adverts = this.interleave(this.adverts, cards.map(c => this.toCardItem(c)));
+        this.cdr.markForCheck();
+      });
+  }
+
+  /**
+   * Suggestions placed between the results rather than in a block after them.
+   *
+   * Two reasons. A strip below the fold is a strip nobody reaches, and the
+   * first few results are the ones somebody is actually reading - a suggestion
+   * next to them is being compared against them, which is when it is useful.
+   *
+   * The first is held back to position three so the top of the page is what was
+   * searched for, and the rest are spaced so no two ever sit together.
+   */
+  private interleave(results: any[], suggestions: any[]): any[] {
+    const firstAt = 3;
+    const gap = 4;
+
+    // Only as many as the page has room for. Anything that does not fit
+    // between results is dropped rather than piled at the bottom: a block of
+    // four suggestions under a page of five results stops being a suggestion
+    // and becomes a second, worse set of results.
+    const slots: number[] = [];
+
+    for (let position = firstAt; position <= results.length; position += gap) {
+      slots.push(position);
+    }
+
+    // A page too short for even one slot still gets a single suggestion at the
+    // end, which is the case where somebody's search found almost nothing and
+    // an alternative is most useful.
+    if (slots.length === 0) {
+      return suggestions.length > 0 ? [...results, suggestions[0]] : results;
+    }
+
+    const usable = suggestions.slice(0, slots.length);
+    const blended: any[] = [];
+    let next = 0;
+
+    for (let i = 0; i < results.length; i++) {
+      blended.push(results[i]);
+
+      if (next < usable.length && i + 1 === slots[next]) {
+        blended.push(usable[next]);
+        next++;
+      }
+    }
+
+    return blended;
+  }
+
+  /**
+   * A cached card in the shape the result template already reads.
+   *
+   * Mapped here rather than given its own template: a suggestion that looks
+   * different from a result reads as an advertisement and gets ignored. The
+   * only difference is the flag, which draws one quiet label.
+   */
+  private toCardItem(card: RecommendedAd): any {
+    return {
+      id: card.id,
+      isRecommendation: true,
+      recommendationReason: card.suburb
+        ? `Similar to what you have been viewing in ${card.suburb}`
+        : 'Picked for you',
+
+      title: card.title,
+      image: card.image || '',
+      price: card.price,
+      minimumPrice: card.price,
+      maximumPrice: card.maxPrice,
+      priceRange: '',
+      area: card.area,
+      bedrooms: card.bedrooms,
+      bathrooms: card.bathrooms,
+      city: card.suburb,
+      cityName: card.suburb,
+      district: card.district,
+      propertyType: card.propertyType,
+
+      // The template reads the numeric advert type rather than the words the
+      // cache stores, so it is converted here rather than the template being
+      // taught a second vocabulary.
+      advertType: card.listingType === 'Rent'
+        ? (card.isAuction ? 4 : 1)
+        : (card.isAuction ? 2 : 3),
+
+      isFeatured: card.isFeatured,
+      featureType: card.featureType,
+      isFavourite: false,
+
+      agent: card.agentName
+        ? {
+            name: card.agentName,
+            logoImage: card.agentLogo,
+            colorCode: card.agentColor,
+            isStandalone: false
+          }
+        : null
+    };
+  }
+
+  /** Suggestions held for the empty-results case, where there is nothing to weave into. */
+  recommendedForYou: any[] = [];
+
+  /** Promoted listings shown in place of a search that matched nothing. */
+  featuredFallback: any[] = [];
+
+  /**
+   * Card details worked out once per result.
+   *
+   * Keyed by the result object, which every response builds fresh - so a new
+   * search cannot read a previous one's answers, and nothing has to be
+   * invalidated by hand. Both of these are read several times per card by the
+   * template, and both walk a long list of candidate field names to produce
+   * one string.
+   */
+  private readonly creatorCache = new WeakMap<object, CreatorInfo>();
+  private readonly brandCache = new WeakMap<object, AgencyBrand>();
+  private readonly factsCache = new WeakMap<object, CardFact[]>();
+
+  /** How many the fallback shows. Enough to browse, not a second search. */
+  private readonly featuredFallbackSize = 6;
+
+  /**
+   * What the results column renders.
+   *
+   * The real results whenever there are any; otherwise the promoted listings,
+   * under a message saying they are not what was searched for.
+   */
+  get displayedAdverts(): any[] {
+    return this.adverts.length > 0 ? this.adverts : this.featuredFallback;
+  }
+
+  /** Showing promotions because nothing matched. Pagination means nothing here. */
+  get isShowingFeaturedFallback(): boolean {
+    return this.adverts.length === 0 && this.featuredFallback.length > 0;
+  }
+
+  /**
+   * The four - or two - facts a card states about a property.
+   *
+   * What matters depends on what is being sold. Bedrooms and bathrooms are the
+   * whole answer for a house and say nothing at all about a block of land,
+   * where the questions are how big it is and whether it has a certificate of
+   * compliance. One fixed set of columns could only ever be right for one of
+   * them, and the card was showing "Beds: N/A" on empty land.
+   *
+   * Storeys join the residential set because they separate two houses of the
+   * same floor area, which is the comparison somebody is actually making.
+   */
+  getCardFacts(item: any): CardFact[] {
+    if (item && typeof item === 'object') {
+      const cached = this.factsCache.get(item);
+
+      if (cached) {
+        return cached;
+      }
+    }
+
+    const facts = this.buildCardFacts(item);
+
+    if (item && typeof item === 'object') {
+      this.factsCache.set(item, facts);
+    }
+
+    return facts;
+  }
+
+  private buildCardFacts(item: any): CardFact[] {
+    const property = item?.property ?? item?.Property ?? {};
+
+    // The search sends the enum's number; the recommendation cache sends its
+    // name, because that is what the scorer compares. Both arrive on this page,
+    // and a card built from the second was falling through to the residential
+    // set - "Beds: —" on a block of land.
+    const type = this.resolvePropertyType(this.pickFirst(
+      property?.propertyType,
+      property?.PropertyType,
+      item?.propertyType,
+      item?.PropertyType
+    ));
+
+    const area: CardFact = {
+      label: 'Area',
+      icon: 'uil uil-compress-arrows',
+      value: this.factNumber(
+        this.pickFirst(item?.area, item?.squareFootage, item?.sqf, property?.squareFeet, property?.SquareFeet),
+        item?.areaUnit || 'sq ft'
+      )
+    };
+
+    // Land, and the commercial version of it. Nothing about rooms applies.
+    if (type === 6 || type === 7) {
+      return [
+        area,
+        {
+          label: 'CoC',
+          icon: 'mdi mdi-certificate-outline',
+          value: this.factYesNo(
+            this.pickFirst(property?.hasCoC, property?.HasCoC, item?.hasCoC, item?.HasCoC),
+            'Ready',
+            'Not ready'
+          )
+        }
+      ];
+    }
+
+    const baths: CardFact = {
+      label: 'Baths',
+      icon: 'uil uil-bath',
+      value: this.factNumber(this.pickFirst(item?.bathrooms, item?.baths, property?.bathRooms, property?.BathRooms))
+    };
+
+    const storeys: CardFact = {
+      label: 'Storeys',
+      icon: 'mdi mdi-stairs',
+      value: this.factNumber(this.pickFirst(property?.noOfStories, property?.NoOfStories, item?.noOfStories, item?.NoOfStories))
+    };
+
+    // Somewhere people work rather than sleep, so bedrooms make way for the
+    // compliance question a commercial buyer asks first.
+    if (type === 4 || type === 5) {
+      return [
+        area,
+        storeys,
+        baths,
+        {
+          label: 'CoC',
+          icon: 'mdi mdi-certificate-outline',
+          value: this.factYesNo(
+            this.pickFirst(property?.hasCoC, property?.HasCoC, item?.hasCoC, item?.HasCoC),
+            'Ready',
+            'Not ready'
+          )
+        }
+      ];
+    }
+
+    return [
+      {
+        label: 'Beds',
+        icon: 'uil uil-bed-double',
+        value: this.factNumber(this.pickFirst(item?.bedrooms, item?.beds, property?.bedRooms, property?.BedRooms))
+      },
+      baths,
+      storeys,
+      area
+    ];
+  }
+
+  /**
+   * The property type as a number, whichever way it was written.
+   *
+   * Matched against the same list the filter panel offers, so the two cannot
+   * drift apart.
+   */
+  private resolvePropertyType(value: unknown): number | null {
+    const asNumber = this.toNullableNumber(value);
+
+    if (asNumber !== null) {
+      return asNumber;
+    }
+
+    const name = String(value ?? '').trim().toLowerCase().replace(/\s+/g, '');
+
+    if (!name) {
+      return null;
+    }
+
+    const match = this.propertyTypeOptions.find(
+      option => option.label.toLowerCase().replace(/\s+/g, '') === name
+    );
+
+    return match?.value ?? null;
+  }
+
+  /** A number for the summary panel, or a dash where there is no answer. */
+  private factNumber(value: unknown, unit = ''): string {
+    const parsed = this.toNullableNumber(value);
+
+    if (parsed === null || parsed <= 0) {
+      return '—';
+    }
+
+    return unit ? `${parsed} ${unit}` : String(parsed);
+  }
+
+  /**
+   * A yes or no, kept apart from "nobody said".
+   *
+   * A blank is not a no: an advert that never answered the compliance question
+   * must not be read as one that answered it in the negative.
+   */
+  private factYesNo(value: unknown, yes: string, no: string): string {
+    if (value === true || value === 'true' || value === 1 || value === '1') {
+      return yes;
+    }
+
+    if (value === false || value === 'false' || value === 0 || value === '0') {
+      return no;
+    }
+
+    return '—';
+  }
+
+  /** A promotion that is being paid for right now. */
+  isFeaturedCard(item: any): boolean {
+    return this.toBoolean(item?.isFeatured ?? item?.IsFeatured);
+  }
+
+  /**
+   * What the badge says.
+   *
+   * The tiers are what the seller bought rather than anything a buyer has a use
+   * for, so the loudest two get their own word and the rest read as featured.
+   */
+  getFeatureLabel(item: any): string {
+    const type = String(item?.featureType ?? item?.FeatureType ?? '').trim().toLowerCase();
+
+    if (type === 'spotlight') {
+      return 'Spotlight';
+    }
+
+    if (type === 'urgent') {
+      return 'Urgent';
+    }
+
+    return 'Featured';
+  }
+
+  /**
+   * A card was opened. Records what it was before following the link.
+   *
+   * Fire and forget: the navigation happens regardless, and a signal that does
+   * not reach the server costs a slightly worse suggestion tomorrow.
+   */
+  /**
+   * The name behind a property type id.
+   *
+   * The filters carry the id, the cache stores the name, and the recommender
+   * compares names - so the translation happens once, here, rather than the
+   * server being taught to speak in the front end's numbers.
+   */
+  private propertyTypeName(value: number | null | undefined): string | null {
+    if (value == null) {
+      return null;
+    }
+
+    return this.propertyTypeOptions.find(option => option.value === value)?.label ?? null;
+  }
+
+  onCardOpened(item: any): void {
+    this.saveCurrentPageBeforeNavigation();
+
+    this.recommendations.record({
+      action: 'click',
+      advertId: Number(item?.id) || null,
+      suburb: item?.city || item?.cityName || item?.suburb || null,
+      district: item?.district || null,
+      propertyType: item?.propertyType || item?.PropertyType || null,
+      bedrooms: this.toNullableNumber(item?.bedrooms ?? item?.beds),
+      listingType: this.selectedListingMode === 'rent' ? 'Rent' : 'Sale',
+      price: this.toNullableNumber(item?.price ?? item?.minimumPrice)
+    });
+  }
+
+  /**
+   * "Not interested." Removes the card and tells the server why.
+   *
+   * The click is stopped from reaching the row, which is a link - dismissing
+   * something must not open it.
+   */
+  dismissRecommendation(item: any, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.recommendations.record({
+      action: 'dismiss',
+      advertId: Number(item?.id) || null,
+      suburb: item?.city || item?.cityName || null,
+      propertyType: item?.propertyType || null,
+      bedrooms: this.toNullableNumber(item?.bedrooms),
+      listingType: this.selectedListingMode === 'rent' ? 'Rent' : 'Sale'
+    });
+
+    this.adverts = this.adverts.filter(a => a !== item);
     this.cdr.markForCheck();
   }
 
@@ -1552,6 +2135,24 @@ export class AdvertComponent implements OnInit, OnDestroy {
       });
   }
 
+  /**
+   * Sends an amenity filter only when it is actually being asked for.
+   *
+   * A checkbox has two states and the filter has three: wanted, not wanted, and
+   * not asked about. Off is the third of those, and the only way to say that to
+   * the API is to leave the field out.
+   */
+  private applyAmenityFlag(canonical: 'IsAirConditioned' | 'IsGarage', alias: string): void {
+    if (this.toBoolean(this.filters[canonical])) {
+      this.filters[canonical] = true;
+      (this.filters as any)[alias] = true;
+      return;
+    }
+
+    delete this.filters[canonical];
+    delete (this.filters as any)[alias];
+  }
+
   private toBoolean(value: unknown): boolean {
     if (typeof value === 'boolean') {
       return value;
@@ -1629,7 +2230,66 @@ export class AdvertComponent implements OnInit, OnDestroy {
     return fallbackRange || computed;
   }
 
-  getCreatorInfo(item: any): { name: string; role: string; image: string; contact: string; badge: string; initials: string } {
+  /**
+   * Who listed this, for the card's profile panel.
+   *
+   * Cached: the template reads six fields off it, and the panel is the most
+   * expensive thing on the card to work out.
+   */
+  getCreatorInfo(item: any): CreatorInfo {
+    if (!item || typeof item !== 'object') {
+      return this.buildCreatorInfo(item);
+    }
+
+    const cached = this.creatorCache.get(item);
+
+    if (cached) {
+      return cached;
+    }
+
+    const built = this.buildCreatorInfo(item);
+    this.creatorCache.set(item, built);
+
+    return built;
+  }
+
+  /**
+   * The agency behind a card - colour, mark and name in one answer.
+   *
+   * Cached for the same reason as the creator: the photograph's brand band, the
+   * chips beside it and the profile panel all ask, and each question used to
+   * walk the candidate fields again.
+   */
+  getBrand(item: any): AgencyBrand {
+    if (!item || typeof item !== 'object') {
+      return this.buildBrand(item);
+    }
+
+    const cached = this.brandCache.get(item);
+
+    if (cached) {
+      return cached;
+    }
+
+    const built = this.buildBrand(item);
+    this.brandCache.set(item, built);
+
+    return built;
+  }
+
+  private buildBrand(item: any): AgencyBrand {
+    const colour = this.getAgencyColour(item);
+
+    return {
+      has: colour.length > 0,
+      colour,
+      logo: this.mediaVariant(this.getAgencyLogo(item), 'thumb'),
+      name: this.getAgencyName(item),
+      isLight: this.isLightColour(colour)
+    };
+  }
+
+  private buildCreatorInfo(item: any): CreatorInfo {
     const creator = this.pickCreatorSource(item);
     const firstName = this.firstNonEmptyString(creator?.firstName, creator?.FirstName);
     const lastName = this.firstNonEmptyString(creator?.lastName, creator?.LastName);
@@ -1648,26 +2308,36 @@ export class AdvertComponent implements OnInit, OnDestroy {
       'Advert Creator'
     );
 
-    const role = this.firstNonEmptyString(
-      creator?.title,
-      creator?.Title,
-      creator?.role,
-      creator?.Role,
-      creator?.position,
-      creator?.Position,
-      creator?.domainName,
-      creator?.DomainName,
-      item?.createdByRole,
-      item?.CreatedByRole,
-      creator?.agent ? 'Real Estate Agent' : '',
-      'Property Owner'
-    );
+    // Who they answer to decides both the line under their name and the
+    // picture behind it.
+    //
+    // A private seller has an Agent row too - registration gives everybody one
+    // - so its existence proves nothing. The standalone flag is the only thing
+    // that separates somebody's own listing from an agency's.
+    const agency = item?.agent ?? item?.Agent;
+    const worksForAgency = !!agency && !(agency.isStandalone ?? agency.IsStandalone);
 
+    const role = worksForAgency
+      ? this.firstNonEmptyString(
+          agency.title,
+          agency.Title,
+          agency.name,
+          agency.Name,
+          'Real Estate Agent'
+        )
+      : 'Private Seller';
+
+    // The absolute URL first.
+    //
+    // The relative one is a storage key - "Agents//Agent/61/profile/x.jpg" -
+    // and putting it in a src resolves it against the current route, which 404s
+    // and lands in the error handler that substitutes a house photograph. Every
+    // listing was showing a picture of a building where the person should be.
     const image = this.firstNonEmptyString(
-      creator?.profileImageRelative,
-      creator?.ProfileImageRelative,
       creator?.profileImage,
       creator?.ProfileImage,
+      creator?.profileImageRelative,
+      creator?.ProfileImageRelative,
       creator?.avatar,
       creator?.Avatar,
       creator?.avatarUrl,
@@ -1682,16 +2352,36 @@ export class AdvertComponent implements OnInit, OnDestroy {
       item?.CreatorProfileImage
     );
 
-    const contact = this.firstNonEmptyString(
+    // The header behind their picture. An employee wears their agency's, which
+    // is the branding a buyer is being asked to trust; a private seller wears
+    // whatever they chose for their own profile.
+    //
+    // Never the property's. Everything read here belongs to a person or an
+    // agency, so nothing can reach item.coverImage and put the house behind
+    // their face.
+    const cover = worksForAgency
+      ? this.firstNonEmptyString(
+          agency.coverImage,
+          agency.CoverImage,
+          creator?.coverImage,
+          creator?.CoverImage
+        )
+      : this.firstNonEmptyString(
+          creator?.coverImage,
+          creator?.CoverImage,
+          creator?.coverImageRelative,
+          creator?.CoverImageRelative,
+          creator?.coverPhoto,
+          creator?.CoverPhoto
+        );
+
+    // Read for the contact button, not to be shown. An address on a public
+    // results page is an address a scraper has.
+    const email = this.firstNonEmptyString(
       creator?.email,
       creator?.Email,
       item?.createdByEmail,
-      item?.CreatedByEmail,
-      creator?.userName,
-      creator?.username,
-      item?.createdByUserName,
-      item?.CreatedByUserName,
-      'Contact details available in listing'
+      item?.CreatedByEmail
     );
 
     const badge = this.firstNonEmptyString(
@@ -1707,11 +2397,52 @@ export class AdvertComponent implements OnInit, OnDestroy {
     return {
       name: fullName,
       role,
-      image,
-      contact,
+
+      // Sized for where they are drawn. A results page paints a 46 pixel
+      // avatar and a 48 pixel band; without this it downloads the full
+      // photograph for both, ten times over.
+      image: this.mediaVariant(image, 'thumb'),
+      cover: this.mediaVariant(cover, 'cover'),
+
+      email,
       badge,
       initials: this.buildCreatorInitials(fullName),
     };
+  }
+
+  /**
+   * The same picture at the size this page actually draws it.
+   *
+   * Both of the platform's image URLs carry the size as a segment right after
+   * their base - /i/thumb/{token} and /media-api/Images/thumb/{key} - and the
+   * media API falls back to the original whenever the derived size is missing.
+   * So this is always a working URL, and only ever a smaller one.
+   *
+   * Anything that is not one of those two shapes is handed back untouched: an
+   * external avatar or a data URI has no variants to ask for.
+   */
+  private mediaVariant(url: string, variant: 'thumb' | 'cover'): string {
+    const value = String(url || '').trim();
+
+    if (!value) {
+      return '';
+    }
+
+    const match = /^(https?:\/\/[^/]+(?:\/i\/|\/media-api\/Images\/))(.*)$/i.exec(value);
+
+    if (!match) {
+      return value;
+    }
+
+    const tail = match[2];
+
+    // Already asking for a size. Asking twice would look for a folder called
+    // "thumb" inside the thumbnails.
+    if (/^(thumb|cover)\//i.test(tail)) {
+      return value;
+    }
+
+    return `${match[1]}${variant}/${tail}`;
   }
 
   /**
@@ -1758,11 +2489,6 @@ export class AdvertComponent implements OnInit, OnDestroy {
     const colour = this.firstNonEmptyString(agency.colorCode, agency.ColorCode).trim();
 
     return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colour) ? colour : '#103e7b';
-  }
-
-  /** Whether this listing carries an agency's branding at all. */
-  hasAgencyBrand(item: any): boolean {
-    return this.getAgencyColour(item).length > 0;
   }
 
   /**
@@ -1913,7 +2639,9 @@ export class AdvertComponent implements OnInit, OnDestroy {
       return this.imageCache.get(itemId)!;
     }
 
-    const imageUrl = this.findImageUrl(item);
+    // The cover size, not the original. A results page draws this at roughly
+    // 280 pixels wide and was loading the full gallery photograph for it.
+    const imageUrl = this.mediaVariant(this.findImageUrl(item), 'cover');
     this.imageCache.set(itemId, imageUrl);
     return imageUrl;
   }

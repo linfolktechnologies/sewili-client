@@ -1729,7 +1729,46 @@ export class AddPropertyComponent {
    * why the button says what it does rather than implying the listing is now
    * promoted.
    */
+  isStartingFeaturePayment = false;
+  featurePaymentError = '';
+
   continueFromFeatures(): void {
+    const chosen = this.selectedFeature;
+
+    // Nothing chosen: straight on to scheduling.
+    if (!chosen || !this.createdAdvertId) {
+      this.goToScheduling();
+      return;
+    }
+
+    this.isStartingFeaturePayment = true;
+    this.featurePaymentError = '';
+
+    this.advertFeatures.startCheckout(this.createdAdvertId, chosen.productCode).subscribe({
+      next: (url) => {
+        this.isStartingFeaturePayment = false;
+
+        if (url) {
+          // Off to Stripe. The promotion is applied by the webhook when the
+          // money lands, and Stripe returns them to the advert either way -
+          // so there is no state to keep here.
+          window.location.href = url;
+          return;
+        }
+
+        this.featurePaymentError = 'The payment page could not be opened.';
+      },
+      error: (error) => {
+        this.isStartingFeaturePayment = false;
+
+        // The API's own words: it knows whether the advert is already
+        // promoted, the promotion is unavailable, or Stripe refused.
+        this.featurePaymentError = error?.message || 'That payment could not be started.';
+      }
+    });
+  }
+
+  private goToScheduling(): void {
     this.currentStep = 5;
 
     if (typeof window !== 'undefined') {
@@ -1739,7 +1778,7 @@ export class AddPropertyComponent {
 
   skipFeatures(): void {
     this.selectedFeatureCode = null;
-    this.continueFromFeatures();
+    this.goToScheduling();
   }
 
   private extractCreatedAdvertId(response: any): number | string | null {

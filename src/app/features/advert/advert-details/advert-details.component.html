@@ -546,9 +546,30 @@
                         <h6 class="text-lg font-semibold mb-3">{{ 'detail.relatedProperties' | t }}</h6>
 
                         <div class="space-y-3">
-                            <a [routerLink]="[]" class="related-card" *ngFor="let item of relatedProperties">
+                            <!-- Holds the strip's place while it loads, rather
+                                 than letting the sidebar jump when it lands. -->
+                            <div class="related-skeleton" *ngIf="isLoadingRelated">
+                                <div class="related-skeleton-row" *ngFor="let placeholder of [1, 2, 3]"></div>
+                            </div>
+
+                            <p class="related-empty" *ngIf="!isLoadingRelated && relatedProperties.length === 0">
+                                Nothing comparable nearby yet.
+                            </p>
+
+                            <a class="related-card" *ngFor="let item of relatedProperties"
+                               [routerLink]="['/advert', 'details', item.id]">
                                 <div class="related-thumb" *ngIf="item.image; else relatedFallback">
-                                    <img [src]="item.image" [alt]="item.title" class="w-full h-full object-cover" />
+                                    <img [src]="item.image" [alt]="item.title" loading="lazy"
+                                         class="w-full h-full object-cover" />
+
+                                    <!-- The agency's mark, on its own plate so a
+                                         logo of any colour stays legible over a
+                                         photograph of any colour. -->
+                                    <span class="related-brand" *ngIf="item.agentLogo"
+                                          [style.background-color]="item.agentColor || null">
+                                        <img [src]="item.agentLogo" [alt]="item.agentName || 'Agency'"
+                                             loading="lazy" onerror="this.parentElement.style.display='none'" />
+                                    </span>
                                 </div>
                                 <ng-template #relatedFallback>
                                     <div class="related-thumb related-thumb-fallback">
@@ -559,8 +580,24 @@
                                 <div class="flex-1 min-w-0">
                                     <p class="related-title">{{ item.title }}</p>
                                     <p class="related-location">{{ item.location }}</p>
-                                    <div class="flex items-center justify-between mt-2">
-                                        <span class="related-price">$ {{ item.price | number }}</span>
+
+                                    <!-- Read before they are read: a bed, a bath
+                                         and a plan mark tell somebody what this
+                                         is faster than three abbreviations. -->
+                                    <div class="related-facts">
+                                        <span *ngIf="item.bedrooms">
+                                            <i class="uil uil-bed-double"></i>{{ item.bedrooms }}
+                                        </span>
+                                        <span *ngIf="item.bathrooms">
+                                            <i class="uil uil-bath"></i>{{ item.bathrooms }}
+                                        </span>
+                                        <span *ngIf="item.area">
+                                            <i class="uil uil-compress-arrows"></i>{{ item.area | number }} sq ft
+                                        </span>
+                                    </div>
+
+                                    <div class="flex items-center justify-between gap-2 mt-2">
+                                        <span class="related-price">{{ getCurrencySymbol() }} {{ item.price | number }}</span>
                                         <span class="related-type">{{ item.typeLabel }}</span>
                                     </div>
                                 </div>

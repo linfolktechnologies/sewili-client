@@ -36,6 +36,26 @@
     i { color: #c2410c; }
     strong { color: #9a3412; }
   }
+
+  /* A refusal, not a hiccup: read as a stop rather than a warning, because
+     nothing on this page will change the answer. */
+  &.blocked {
+    border-color: #fecaca;
+    background: #fef2f2;
+
+    i { color: #b91c1c; }
+    strong { color: #991b1b; }
+  }
+
+  .signin-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1d4ed8;
+
+    &:hover { text-decoration: underline; }
+  }
 }
 
 /* The account type an invitation already settled. Rendered as a statement

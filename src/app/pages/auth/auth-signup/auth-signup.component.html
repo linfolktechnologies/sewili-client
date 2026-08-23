@@ -31,6 +31,19 @@
                   </div>
                 </div>
 
+                <!-- The invitation is real and so is the account, but the join
+                     cannot happen - they already work somewhere else. Shown
+                     instead of the form, with the only door that is any use to
+                     somebody who already has an account. -->
+                <div class="invite-banner blocked" *ngIf="isBlocked">
+                  <i class="mdi mdi-account-cancel-outline"></i>
+                  <div>
+                    <strong>This invitation cannot be accepted.</strong>
+                    <p>{{ blockedMessage }}</p>
+                    <a class="signin-link" [routerLink]="'/auth/login'">Sign in to your account</a>
+                  </div>
+                </div>
+
                 <!-- A dead link falls back to an ordinary signup rather than
                      leaving the visitor stuck on a page that cannot proceed. -->
                 <div class="invite-banner dead" *ngIf="invitation && !invitation.isValid">
@@ -47,7 +60,7 @@
                 <!-- autocomplete="off" throughout: this form creates an account, it never
                      signs in to one. Without it the browser matches the origin's saved
                      credential and fills somebody else's username and password into it. -->
-                <form class="text-start" *ngIf="!isJoining" [formGroup]="signupForm" (ngSubmit)="submit()" autocomplete="off">
+                <form class="text-start" *ngIf="!isJoining && !isBlocked" [formGroup]="signupForm" (ngSubmit)="submit()" autocomplete="off">
                     <div class="grid grid-cols-1">
 
                         <!-- Settled by the invitation, so it is stated rather

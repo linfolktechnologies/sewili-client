@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { TenantAgentService, TenantAnalytics } from '../../../user-profile/agent-dashboard/tenant-agent.service';
+import { TenantAgentService, TenantAnalytics, TrendingAdvert } from '../../../user-profile/agent-dashboard/tenant-agent.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
 /**
@@ -96,5 +96,37 @@ export class ConsoleAnalyticsComponent implements OnInit {
   get lastDay(): string | null {
     const points = this.analytics?.viewsByDay ?? [];
     return points.length > 0 ? points[points.length - 1].date : null;
+  }
+
+  /**
+   * How a listing is moving, in words.
+   *
+   * A listing with no earlier views is "new" rather than up by some
+   * percentage: going from nothing to three is not an infinite improvement,
+   * and printing one makes every other figure on the page look invented.
+   */
+  trendLabel(advert: TrendingAdvert): string {
+    if (advert.changePercent === null) {
+      return `+${advert.recentViews}`;
+    }
+
+    const rounded = Math.round(advert.changePercent);
+    return `${rounded > 0 ? '+' : ''}${rounded}%`;
+  }
+
+  trendIcon(advert: TrendingAdvert): string {
+    if (advert.changePercent === null || advert.changePercent > 0) {
+      return 'mdi-trending-up';
+    }
+
+    return advert.changePercent < 0 ? 'mdi-trending-down' : 'mdi-trending-neutral';
+  }
+
+  trendClass(advert: TrendingAdvert): string {
+    if (advert.changePercent === null || advert.changePercent > 0) {
+      return 'good';
+    }
+
+    return advert.changePercent < 0 ? 'danger' : '';
   }
 }

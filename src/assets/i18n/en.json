@@ -283,6 +283,7 @@
     "auctionReady": "Auction ready",
     "flexiblePricing": "Flexible pricing",
     "listedBy": "Listed by",
+    "contact": "Contact",
     "area": "Area",
     "beds": "Beds",
     "baths": "Baths",
@@ -508,7 +509,8 @@
     "promotePaymentNote": "Nothing is charged yet. Your advert stays as it is until the payment is completed.",
     "promoteContinue": "Continue without promoting",
     "promoteContinueWith": "Continue to payment",
-    "promoteSkip": "Skip this"
+    "promoteSkip": "Skip this",
+    "promoteOpening": "Opening payment…"
   },
   "signup": {
     "agencyPaywallNote": "Running an agency is a paid plan. You will create your account first, then choose monthly or yearly and describe your agency.",
@@ -742,7 +744,9 @@
     "viewMoreProperties": "View More Properties",
     "worksOutAt": "Works out at {amount} {currency} a month",
     "yearly": "Yearly",
-    "planPill": "Paid plan"
+    "planPill": "Paid plan",
+    "activatePlan": "Activate your agency plan",
+    "activatePill": "Unpaid"
   },
   "agent": {
     "about": "About the agency",
@@ -877,7 +881,20 @@
     "workEmailHint": "It must be at your agency's own domain. A Gmail or Outlook address proves nothing about who owns it.",
     "claimToReview": "Take to review",
     "release": "Hand back",
-    "releaseHint": "Return this advert to the queue so somebody else can review it."
+    "releaseHint": "Return this advert to the queue so somebody else can review it.",
+    "saves": "Saved",
+    "savesHint": "Buyers who saved a listing.",
+    "lifetimeViews": "{value} all time",
+    "countersDelayed": "Live counters are unavailable, so these figures may lag by a few minutes.",
+    "trending": "Gaining attention",
+    "trendingHint": "The second half of this window against the first.",
+    "trendCompare": "{recent} views, up from {earlier}",
+    "noMovement": "Nothing has moved in this window yet.",
+    "promotions": "Promotions running",
+    "promotionsHint": "What you are paying to promote, and how it is doing.",
+    "promotionViews": "{value} views while promoted",
+    "noPromotions": "No promotions are running.",
+    "daysLeft": "{days} days left"
   },
   "status": {
     "approved": "Approved",

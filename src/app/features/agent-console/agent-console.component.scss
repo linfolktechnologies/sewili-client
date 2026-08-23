@@ -549,6 +549,52 @@
     &.warn { background: var(--warn-tint); color: #92400e; }
     &.danger { background: var(--danger-tint); color: #b91c1c; }
     &.brand { background: var(--brand-tint); color: var(--brand); }
+
+    /* Movement upward. Distinct from ok, which reports a state rather than a
+       direction. */
+    &.good { background: var(--ok-tint); color: #15803d; }
+
+    /* Something the agency is paying for. Given the brand colour rather than
+       a warning colour: it is a purchase working as intended, not a problem. */
+    &.promoted {
+      background: var(--brand);
+      color: #ffffff;
+      margin-left: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  /* The all-time figure, beside the window it qualifies. Quieter than the
+     number it sits under, because the window is what was asked for. */
+  .metric-aside {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.72rem;
+    opacity: 0.75;
+  }
+
+  /* Shown only when the live counters are away. */
+  .freshness {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.75rem 0 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--warn-tint);
+    color: #92400e;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  /* A status with nothing in it is context, not news. Kept on the page so the
+     breakdown reads as a full picture rather than a chart with one bar, and
+     dimmed so it never competes with the statuses that have listings. */
+  .breakdown-row.is-zero {
+    opacity: 0.42;
+
+    .breakdown-fill { background: var(--line); }
   }
 
   .state {

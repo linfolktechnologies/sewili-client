@@ -169,6 +169,38 @@ export interface AdvertPerformance {
   applications: number;
   inspections: number;
   createdOn: string;
+
+  /** Times a buyer saved it, in the window. */
+  saves: number;
+
+  /** Across its whole life, from the live counter rather than the window. */
+  lifetimeViews: number;
+
+  isFeatured: boolean;
+  featureType?: string | null;
+}
+
+/** An advert and which way it is moving. */
+export interface TrendingAdvert {
+  advertId: number;
+  title: string;
+  coverImage?: string | null;
+  recentViews: number;
+  earlierViews: number;
+
+  /** Null where there is no baseline to compare against. */
+  changePercent: number | null;
+}
+
+/** A promotion the agency is currently paying for. */
+export interface PromotedAdvert {
+  advertId: number;
+  title: string;
+  coverImage?: string | null;
+  featureType: string;
+  featuredUntil: string | null;
+  daysRemaining: number;
+  viewsWhilePromoted: number;
 }
 
 export interface TenantAnalytics {
@@ -182,6 +214,21 @@ export interface TenantAnalytics {
   statusBreakdown: { label: string; value: number }[];
   topAdverts: AdvertPerformance[];
   needsAttention: AdvertPerformance[];
+
+  /** Views across every advert ever run, not just the window. */
+  lifetimeViews: number;
+
+  totalSaves: number;
+
+  trending: TrendingAdvert[];
+  promotions: PromotedAdvert[];
+
+  /**
+   * Whether the live counters answered. When they did not, the figures come
+   * from what the worker has written and lag by up to a flush - worth saying
+   * rather than hiding.
+   */
+  liveCountersAvailable: boolean;
 }
 
 /**

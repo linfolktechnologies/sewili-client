@@ -55,6 +55,22 @@ export class AdvertFeatureService {
     );
   }
 
+  /**
+   * Opens a Stripe checkout for a promotion and answers with the URL.
+   *
+   * Errors are not swallowed here, unlike the price list: somebody has pressed
+   * a pay button and is waiting, so a failure has to be shown rather than
+   * turned into an empty result.
+   */
+  startCheckout(advertId: number, productCode: string): Observable<string | null> {
+    return this.http
+      .post<any>(`${environment.paymentUrl}advertFeature/checkout`, {
+        AdvertId: advertId,
+        ProductCode: productCode
+      })
+      .pipe(map((response) => (response?.responseBody?.content?.url ?? null) as string | null));
+  }
+
   getCurrent(advertId: number): Observable<AdvertFeatureState | null> {
     return this.http.get<any>(`${this.url}current?advertId=${advertId}`).pipe(
       map((response) => (response?.responseBody?.content ?? null) as AdvertFeatureState | null),

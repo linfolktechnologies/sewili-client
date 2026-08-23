@@ -185,8 +185,10 @@
                         </li>
                         <!-- The one thing on this menu that is a purchase, so it
                              is set apart rather than sitting among the pages.
-                             Offered only to a private seller: staff of an agency
-                             have nothing to upgrade. -->
+                             Offered to a private seller starting an agency and
+                             to the founder of one that has never been paid for.
+                             Never to staff: their seat is their administrator's
+                             to buy. -->
                         <li class="navbar-item account-menu mb-2" *ngIf="canUpgradeToAgency">
                             <a routerLink="/pricing"
                                 class="upgrade-link flex items-center py-2 px-4 rounded-md font-medium transition-all duration-300">
@@ -194,10 +196,14 @@
                                 <span class="flex-1">
                                     {{ hasUnfinishedAgencyPlan
                                         ? ('agency.finishSetup' | t)
-                                        : ('agency.upgradeToAgent' | t) }}
+                                        : (isActivatingOwnAgency
+                                            ? ('agency.activatePlan' | t)
+                                            : ('agency.upgradeToAgent' | t)) }}
                                 </span>
                                 <span class="upgrade-pill" *ngIf="!hasUnfinishedAgencyPlan">
-                                    {{ 'agency.upgradePill' | t }}
+                                    {{ isActivatingOwnAgency
+                                        ? ('agency.activatePill' | t)
+                                        : ('agency.upgradePill' | t) }}
                                 </span>
                             </a>
                         </li>
