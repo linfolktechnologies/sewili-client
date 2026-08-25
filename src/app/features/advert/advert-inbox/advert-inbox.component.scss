@@ -1,0 +1,293 @@
+/* The list of conversations.
+ *
+ * Same language as the thread it opens: navy identity, blue-600 action, cards
+ * on a pale ground. Each row leads with the property, because that is what the
+ * conversation is about and what tells two enquiries apart. */
+.inbox-page {
+	padding: 96px 0 64px;
+	min-height: 100vh;
+	background: #f1f5f9;
+}
+
+.inbox-shell {
+	max-width: 780px;
+	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.inbox-head {
+	margin-bottom: 4px;
+
+	h1 {
+		font-size: 22px;
+		font-weight: 800;
+		color: #0f172a;
+	}
+
+	p {
+		margin-top: 2px;
+		font-size: 13px;
+		color: #64748b;
+	}
+}
+
+.inbox-row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	padding: 12px 14px;
+	border-radius: 14px;
+	border: 1px solid #e2e8f0;
+	background: #fff;
+	text-align: start;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+	transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+
+	&:hover {
+		border-color: #bfdbfe;
+		box-shadow: 0 10px 26px -18px rgba(37, 99, 235, 0.6);
+		transform: translateY(-1px);
+	}
+
+	/* Something waiting. A left edge rather than a colour wash, so a long list
+	   of read conversations stays calm and the unread ones step forward. */
+	&.unread {
+		border-inline-start: 3px solid #2563eb;
+
+		.inbox-row-title { color: #0f172a; }
+		.inbox-row-preview { color: #334155; font-weight: 600; }
+	}
+}
+
+.inbox-row-image {
+	position: relative;
+	width: 64px;
+	height: 52px;
+	flex: 0 0 64px;
+	min-width: 64px;
+	max-width: 64px;
+	border-radius: 10px;
+	overflow: hidden;
+	background: #eff6ff;
+	display: grid;
+	place-items: center;
+	color: #2563eb;
+	font-size: 20px;
+
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+}
+
+.inbox-row-body {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.inbox-row-title {
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: #1e293b;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.inbox-row-with {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11.5px;
+	font-weight: 600;
+	color: #1d4ed8;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.inbox-row-avatar {
+	position: relative;
+	width: 18px;
+	height: 18px;
+
+	/* Pinned every way. A flex item holding an image takes the image's own size
+	   unless told not to grow, shrink or exceed its basis. */
+	flex: 0 0 18px;
+	min-width: 18px;
+	max-width: 18px;
+	max-height: 18px;
+
+	border-radius: 9999px;
+	overflow: hidden;
+	background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+	display: grid;
+	place-items: center;
+
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	em {
+		font-style: normal;
+		font-size: 9px;
+		font-weight: 800;
+		color: #103e7b;
+	}
+}
+
+.inbox-row-preview {
+	font-size: 12px;
+	color: #64748b;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	em { font-style: normal; opacity: 0.75; }
+}
+
+.inbox-row-side {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+}
+
+.inbox-row-time {
+	font-size: 11px;
+	color: #94a3b8;
+	white-space: nowrap;
+}
+
+.inbox-row-unread {
+	min-width: 20px;
+	padding: 1px 6px;
+	border-radius: 9999px;
+	background: #2563eb;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 800;
+	text-align: center;
+}
+
+/* ── empty and loading ───────────────────────────────────────────────────── */
+
+.inbox-empty {
+	padding: 48px 24px;
+	border-radius: 16px;
+	border: 1px solid #e2e8f0;
+	background: #fff;
+	text-align: center;
+
+	strong {
+		display: block;
+		margin-top: 12px;
+		font-size: 15px;
+		color: #0f172a;
+	}
+
+	p {
+		max-width: 380px;
+		margin: 6px auto 0;
+		font-size: 13px;
+		line-height: 1.6;
+		color: #64748b;
+	}
+
+	em { font-style: normal; font-weight: 700; color: #1d4ed8; }
+}
+
+.inbox-empty-icon {
+	display: inline-grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	border-radius: 15px;
+	background: rgba(37, 99, 235, 0.1);
+	color: #2563eb;
+	font-size: 22px;
+}
+
+.inbox-empty-cta {
+	display: inline-block;
+	margin-top: 16px;
+	padding: 9px 18px;
+	border-radius: 10px;
+	background: #2563eb;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+
+	&:hover { background: #1d4ed8; }
+}
+
+.inbox-skeleton-row {
+	height: 78px;
+	border-radius: 14px;
+	background: linear-gradient(90deg, #e2e8f0 25%, #edf2f7 37%, #e2e8f0 63%);
+	background-size: 400% 100%;
+	animation: inbox-shimmer 1.4s ease infinite;
+
+	& + & { margin-top: 10px; }
+}
+
+@keyframes inbox-shimmer {
+	from { background-position: 100% 50%; }
+	to { background-position: 0 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.inbox-skeleton-row { animation: none; }
+	.inbox-row:hover { transform: none; }
+}
+
+:host-context(.dark) {
+	.inbox-page { background: #020617; }
+
+	.inbox-head h1 { color: #e2e8f0; }
+
+	.inbox-row,
+	.inbox-empty {
+		background: #0f172a;
+		border-color: #334155;
+	}
+
+	.inbox-row-title,
+	.inbox-empty strong { color: #e2e8f0; }
+
+	.inbox-row.unread .inbox-row-preview { color: #cbd5e1; }
+}
+
+/* A conversation from before listings were recorded on them. There is no
+   property page to open it against, so it is shown but not offered. */
+.inbox-row.unopenable {
+	cursor: default;
+	opacity: 0.72;
+
+	&:hover {
+		transform: none;
+		border-color: #e2e8f0;
+		box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+	}
+}

@@ -81,11 +81,14 @@ export class UserListingsComponent implements OnInit {
     return this.isSellAdvert(item) ? 'Sold' : 'Rented';
   }
 
-  isClosingActionLoading(item: any): boolean {
-    return this.actionLoadingIds.has(this.toNumber(item?.id));
-  }
-
-  onMarkCompleted(event: Event, item: any): void {
+  /**
+   * Takes the listing off the site for good.
+   *
+   * What marking it sold used to do silently. Kept apart from that because it
+   * is not the same decision: one records what happened to the property, the
+   * other throws away the advert and everything hanging off it.
+   */
+  onRemoveListing(event: Event, item: any): void {
     event.preventDefault();
     event.stopPropagation();
 
@@ -94,10 +97,10 @@ export class UserListingsComponent implements OnInit {
       return;
     }
 
-    const actionLabel = this.getCloseButtonLabel(item);
-    this.dialogService.confirm(`Mark this listing as ${actionLabel.toLowerCase()}? This will remove the advert.`, {
-      title: `${actionLabel} listing`,
-      confirmText: `Yes, mark ${actionLabel.toLowerCase()}`,
+    this.dialogService.confirm(
+      'Remove this listing from the site? Its applications, saved inspections and photos go with it, and this cannot be undone.', {
+      title: 'Remove listing',
+      confirmText: 'Yes, remove it',
       cancelText: 'Keep listing'
     }).then((confirmed) => {
       if (!confirmed) {
@@ -111,7 +114,75 @@ export class UserListingsComponent implements OnInit {
         .subscribe({
           next: () => {
             this.listings = this.listings.filter((x) => this.toNumber(x?.id) !== advertId);
-            this.dialogService.success(`Listing marked as ${actionLabel.toLowerCase()} and removed from your dashboard.`, {
+            this.dialogService.success('Listing removed.', { title: 'Listing updated' });
+          },
+          error: (err) => {
+            console.error('Error removing advert:', err);
+            this.dialogService.error('Unable to remove this listing right now. Please try again.', {
+              title: 'Something went wrong'
+            });
+          }
+        });
+    });
+  }
+
+  isClosingActionLoading(item: any): boolean {
+    return this.actionLoadingIds.has(this.toNumber(item?.id));
+  }
+
+  /** Already sold or rented, so the button has nothing left to do. */
+  isClosed(item: any): boolean {
+    return !!String(item?.closedAs ?? item?.ClosedAs ?? '').trim();
+  }
+
+  getClosedLabel(item: any): string {
+    const closed = String(item?.closedAs ?? item?.ClosedAs ?? '').trim().toLowerCase();
+
+    return closed === 'rented' ? 'Rented' : closed === 'sold' ? 'Sold' : '';
+  }
+
+  /**
+   * Records the outcome. The listing stays up wearing a label.
+   *
+   * This used to delete the advert, which took its inspections, its favourites
+   * and every rental application with it - so the people who had applied were
+   * removed in the same breath as the event they should have been told about.
+   * They are emailed now, and taking the listing down is a separate decision
+   * further along.
+   */
+  onMarkCompleted(event: Event, item: any): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const advertId = this.toNumber(item?.id);
+    if (advertId <= 0 || this.actionLoadingIds.has(advertId)) {
+      return;
+    }
+
+    const actionLabel = this.getCloseButtonLabel(item);
+    this.dialogService.confirm(
+      `Mark this listing as ${actionLabel.toLowerCase()}? Everyone who applied will be emailed, and the advert stays on the site marked ${actionLabel.toLowerCase()} until you remove it.`, {
+      title: `${actionLabel} listing`,
+      confirmText: `Yes, mark ${actionLabel.toLowerCase()}`,
+      cancelText: 'Keep listing'
+    }).then((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+
+      this.actionLoadingIds.add(advertId);
+      this.advertService
+        .closeAdvert(advertId)
+        .pipe(finalize(() => this.actionLoadingIds.delete(advertId)))
+        .subscribe({
+          next: () => {
+            // Stays in the list, wearing the label. Removing it is the other
+            // button.
+            this.listings = this.listings.map((x) => this.toNumber(x?.id) === advertId
+              ? { ...x, closedAs: actionLabel }
+              : x);
+
+            this.dialogService.success(`Listing marked as ${actionLabel.toLowerCase()}. Everyone who applied has been told.`, {
               title: 'Listing updated'
             });
           },

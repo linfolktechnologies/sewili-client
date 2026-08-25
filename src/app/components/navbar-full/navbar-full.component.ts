@@ -1,5 +1,6 @@
 import { Component, OnDestroy } from '@angular/core';
 import { AppNotification, NotificationService } from '../../shared/services/notification.service';
+import { MessageService } from '../../shared/services/message.service';
 import { RouterLink, Router } from '@angular/router';
 import * as feather from 'feather-icons';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
@@ -33,6 +34,11 @@ export class NavbarFullComponent implements OnDestroy {
 
   get unreadNotificationsCount(): number {
     return this.notificationService.unreadCount();
+  }
+
+  /** Conversations waiting. Kept live by the same stream the bell reads. */
+  get unreadMessagesCount(): number {
+    return this.messageService.unreadCount();
   }
 
   /**
@@ -97,6 +103,7 @@ export class NavbarFullComponent implements OnDestroy {
     private router : Router,
     private loginService: AuthLoginService,
     private notificationService: NotificationService,
+    private messageService: MessageService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) { }
 
@@ -112,6 +119,9 @@ export class NavbarFullComponent implements OnDestroy {
       // with their session cookie.
       if (this.isLoggedIn) {
         this.notificationService.start();
+
+        // The stream keeps it current after this; this is the count on arrival.
+        this.messageService.refreshUnreadCount().subscribe();
       }
   }
   ngAfterViewInit() {

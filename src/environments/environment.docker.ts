@@ -9,6 +9,9 @@ export const environment = {
   addressUrl: 'https://api.sewili.com/addressbook-api/',
   mediaUrl: 'https://api.sewili.com/media-api/',
   userUrl: 'https://api.sewili.com/user-api/',
+  // Notifications and messages: one service, because they are the same
+  // thing to the person receiving them.
+  notificationUrl: 'https://api.sewili.com/notification-api/',
   schedulingUrl: 'https://api.sewili.com/scheduling-api/',
   paymentUrl: 'https://api.sewili.com/payment-api/',
   hubUrl: 'https://localhost:5001/hubs/',

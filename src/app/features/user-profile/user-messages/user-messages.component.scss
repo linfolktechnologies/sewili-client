@@ -200,3 +200,66 @@
   }
 }
 
+
+/* A conversation, read the way conversations are read: what they wrote on the
+   left, what we wrote on the right, each with the face of whoever wrote it.
+   Which side a message takes is decided from the thread's two participants, not
+   from an id in localStorage - when that was missing, everything stacked left. */
+.bubble-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+
+  /* Reversing the row rather than reordering the markup keeps the DOM in
+     reading order for anything not looking at the screen. */
+  &.mine {
+    flex-direction: row-reverse;
+  }
+}
+
+.bubble-avatar {
+  position: relative;
+  width: 28px;
+  height: 28px;
+
+  /* All four, deliberately. A flex item containing an image takes the image's
+     intrinsic size unless told not to grow, not to shrink and not to exceed its
+     basis - a full size photograph in a 28 pixel slot is otherwise drawn at
+     nine hundred and takes the thread with it. */
+  flex: 0 0 28px;
+  min-width: 28px;
+  max-width: 28px;
+  max-height: 28px;
+
+  border-radius: 9999px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+  display: grid;
+  place-items: center;
+
+  /* Initials underneath, photograph over them, so one that fails to load
+     uncovers a letter rather than a gap. */
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  em {
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 800;
+    color: #103e7b;
+  }
+}
+
+:host-context(.dark) {
+  .bubble-avatar em {
+    color: #bfdbfe;
+  }
+}

@@ -204,6 +204,17 @@ export interface CaptureAvailabilityDto {
   slotDurationHours: number;
   workingHours: string;
   hasCrew: boolean;
+
+  /**
+   * Why there is no crew, when there is none.
+   *
+   * The API works this out - "nobody holds the role" and "every holder is also
+   * staff" look identical from outside and need different fixes - and the
+   * picker was dropping it on the floor in favour of a generic line. That is
+   * how a published schedule came to show nothing with no clue why.
+   */
+  noCrewReason?: string | null;
+
   days: CaptureDayDto[];
 }
 

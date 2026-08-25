@@ -1075,12 +1075,61 @@
 	line-height: 1.2;
 }
 
+/* The name, doubling as the way through to their public page. Same weight and
+   colour as the plain version - underlined on hover rather than coloured blue,
+   so the panel does not gain a second accent competing with the buttons under
+   it. */
+.agent-name-link {
+	display: block;
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
 .agent-username,
 .agent-usercode {
 	margin: 2px 0 0;
 	font-size: 12px;
 	color: #64748b;
 	line-height: 1.2;
+}
+
+/* A quiet row rather than a third button. Reading about somebody is the step
+   before deciding to ring them, and it should not shout as loudly as ringing. */
+.agent-profile-link {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	border: 1px dashed rgba(16, 62, 123, 0.28);
+	background: rgba(16, 62, 123, 0.035);
+	color: #103e7b;
+	font-size: 13px;
+	font-weight: 700;
+	transition: background 0.18s ease, border-color 0.18s ease;
+
+	i {
+		font-size: 16px;
+	}
+
+	&:hover {
+		background: rgba(16, 62, 123, 0.08);
+		border-color: #103e7b;
+	}
+}
+
+:host-context(.dark) .agent-profile-link {
+	border-color: rgba(148, 163, 184, 0.32);
+	background: rgba(30, 41, 59, 0.5);
+	color: #bfdbfe;
+
+	&:hover {
+		background: rgba(30, 41, 59, 0.85);
+		border-color: rgba(96, 165, 250, 0.5);
+	}
 }
 
 .agent-meta {
@@ -1107,6 +1156,15 @@
 		font-weight: 600;
 		color: #0f172a;
 		text-align: right;
+	}
+
+	/* Verified is the one fact in this list that is a judgement rather than a
+	   detail, so it is the one that carries colour. Declared here because the
+	   rule above it is more specific than any utility class. */
+	.value.verified {
+		display: inline-flex;
+		align-items: center;
+		color: #16a34a;
 	}
 }
 
@@ -1449,4 +1507,98 @@
     background: linear-gradient(90deg, #1e293b 25%, #334155 37%, #1e293b 63%);
     background-size: 400% 100%;
   }
+}
+
+/* Reaching the seller.
+ *
+ * One button until it is asked for, two once it is: the number itself, and the
+ * other way of getting hold of them. Side by side because they are alternatives
+ * - phone somebody now, or write and let them come back to you - not a sequence.
+ */
+.contact-actions {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 10px;
+
+	&.revealed {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+.contact-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 42px;
+	padding: 9px 12px;
+	border-radius: 10px;
+	font-size: 13px;
+	font-weight: 700;
+	text-align: center;
+	transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+	i {
+		font-size: 16px;
+		line-height: 1;
+	}
+}
+
+.contact-btn-primary {
+	border: 1px solid #2563eb;
+	background: #fff;
+	color: #1d4ed8;
+
+	/* A long number must not push the second button off the row. */
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	&:hover {
+		background: #2563eb;
+		color: #fff;
+	}
+}
+
+.contact-btn-message {
+	border: 1px solid #2563eb;
+	background: #2563eb;
+	color: #fff;
+
+	&:hover {
+		background: #1d4ed8;
+		border-color: #1d4ed8;
+	}
+}
+
+/* No number on the listing. Stated rather than left as a button that dials
+   nothing. */
+.contact-btn-muted {
+	border: 1px dashed #cbd5e1;
+	background: #f8fafc;
+	color: #64748b;
+	cursor: default;
+}
+
+:host-context(.dark) {
+	.agent-meta-row .value.verified {
+		color: #4ade80;
+	}
+
+	.contact-btn-primary {
+		background: transparent;
+		border-color: rgba(96, 165, 250, 0.5);
+		color: #93c5fd;
+
+		&:hover {
+			background: rgba(37, 99, 235, 0.25);
+			color: #dbeafe;
+		}
+	}
+
+	.contact-btn-muted {
+		background: rgba(15, 23, 42, 0.6);
+		border-color: #334155;
+		color: #94a3b8;
+	}
 }

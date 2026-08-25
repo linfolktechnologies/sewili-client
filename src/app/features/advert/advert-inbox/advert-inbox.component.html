@@ -1,0 +1,65 @@
+<app-navbar-full />
+
+<section class="inbox-page">
+  <div class="container">
+    <div class="inbox-shell">
+      <header class="inbox-head">
+        <h1>Messages</h1>
+        <p>Your enquiries, one conversation per property.</p>
+      </header>
+
+      <div class="inbox-skeleton" *ngIf="isLoading">
+        <div class="inbox-skeleton-row" *ngFor="let placeholder of [1, 2, 3]"></div>
+      </div>
+
+      <div class="inbox-empty" *ngIf="!isLoading && threads.length === 0">
+        <span class="inbox-empty-icon"><i class="mdi mdi-message-text-outline"></i></span>
+        <strong>No conversations yet</strong>
+        <p>
+          Open a listing and choose <em>Message me</em> to ask the owner about it.
+          Your conversations appear here, one for each property.
+        </p>
+        <a class="inbox-empty-cta" [routerLink]="['/advert', 'explore']">Browse listings</a>
+      </div>
+
+      <button type="button" class="inbox-row"
+              *ngFor="let thread of threads; trackBy: trackByThread"
+              [class.unread]="thread.unreadCount > 0"
+              [class.unopenable]="!canOpen(thread)"
+              [disabled]="!canOpen(thread)"
+              (click)="open(thread)">
+        <span class="inbox-row-image">
+          <img *ngIf="thread.advertImage; else noImage" [src]="thread.advertImage"
+               [alt]="titleFor(thread)" loading="lazy" />
+          <ng-template #noImage>
+            <i class="mdi mdi-home-city-outline"></i>
+          </ng-template>
+        </span>
+
+        <span class="inbox-row-body">
+          <!-- Named by the property. Three enquiries to the same agent all say
+               the same name; only the address tells them apart. -->
+          <span class="inbox-row-title">{{ titleFor(thread) }}</span>
+
+          <span class="inbox-row-with">
+            <span class="inbox-row-avatar">
+              <em>{{ thread.withName.charAt(0) }}</em>
+              <img *ngIf="thread.withImage" [src]="thread.withImage" [alt]="thread.withName"
+                   loading="lazy" onerror="this.style.display='none'" />
+            </span>
+            {{ thread.withName }}
+          </span>
+
+          <span class="inbox-row-preview">
+            <em *ngIf="thread.lastFromMe">You: </em>{{ thread.lastMessage }}
+          </span>
+        </span>
+
+        <span class="inbox-row-side">
+          <span class="inbox-row-time">{{ thread.lastAt | date:'d MMM' }}</span>
+          <span class="inbox-row-unread" *ngIf="thread.unreadCount > 0">{{ thread.unreadCount }}</span>
+        </span>
+      </button>
+    </div>
+  </div>
+</section>

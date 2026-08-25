@@ -20,9 +20,13 @@
       <span>{{ loadError }}</span>
     </div>
 
+    <!-- The API's own words when it has them: "nobody holds the videographer
+         role" and "every holder is also staff" are different problems with
+         different fixes, and a generic line sent whoever set the schedule up
+         looking in the wrong place. -->
     <div class="picker-state" *ngIf="!isLoading && !loadError && availability && !availability.hasCrew">
       <i class="mdi mdi-account-clock-outline"></i>
-      <span>No capture crew is taking bookings yet. Please check back shortly.</span>
+      <span>{{ availability.noCrewReason || 'No capture crew is taking bookings yet. Please check back shortly.' }}</span>
     </div>
 
     <ng-container *ngIf="!isLoading && !loadError && availability?.hasCrew">

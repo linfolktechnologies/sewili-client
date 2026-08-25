@@ -67,13 +67,30 @@
                         <span class="text-slate-400">Price</span>
                         <p class="text-lg font-medium">LKR {{ item.priceValue | number }}</p>
                     </li>
-                    <li>
+                    <li class="flex items-center gap-2">
+                        <!-- Two decisions, two buttons. Marking it sold records
+                             what happened and emails the applicants; removing it
+                             throws the advert away. They used to be one button,
+                             which did both without saying so. -->
+                        <span class="listing-closed-badge" *ngIf="isClosed(item)">
+                            {{ getClosedLabel(item) }}
+                        </span>
+
                         <button
                             type="button"
                             class="btn listing-close-btn"
+                            *ngIf="!isClosed(item)"
                             [disabled]="isClosingActionLoading(item)"
                             (click)="onMarkCompleted($event, item)">
                             {{ isClosingActionLoading(item) ? 'Processing...' : getCloseButtonLabel(item) }}
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn listing-remove-btn"
+                            [disabled]="isClosingActionLoading(item)"
+                            (click)="onRemoveListing($event, item)">
+                            Remove
                         </button>
                     </li>
                 </ul>

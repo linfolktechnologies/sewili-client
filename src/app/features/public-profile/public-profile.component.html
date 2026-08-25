@@ -1,0 +1,343 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+
+    <!-- Holding the page's shape rather than a spinner in the middle of
+         nothing: the hero, the tiles and the cards all land in the same places
+         they are about to occupy. -->
+    <div class="container relative" *ngIf="isLoading">
+        <div class="pp-skeleton pp-skeleton-hero"></div>
+        <div class="grid md:grid-cols-4 grid-cols-2 gap-4 mt-6">
+            <div class="pp-skeleton pp-skeleton-tile" *ngFor="let tile of [1,2,3,4]"></div>
+        </div>
+        <div class="grid lg:grid-cols-3 grid-cols-1 gap-6 mt-8">
+            <div class="pp-skeleton pp-skeleton-card" *ngFor="let card of [1,2,3]"></div>
+        </div>
+    </div>
+
+    <!-- No such handle. Said on the page rather than by a redirect, so the
+         address stays in the bar and the person can see what they pasted. -->
+    <div class="container relative" *ngIf="!isLoading && !profile">
+        <div class="pp-empty-page">
+            <i class="mdi mdi-account-search-outline"></i>
+            <h1>{{ 'profilePublic.notFoundTitle' | t }}</h1>
+            <p>{{ 'profilePublic.notFoundBody' | t }}</p>
+            <p class="pp-empty-handle" *ngIf="handle">&#64;{{ handle }}</p>
+            <a [routerLink]="['/advert', 'explore']" class="pp-btn pp-btn-primary mt-6">
+                <i class="mdi mdi-magnify"></i>{{ 'profilePublic.backToSearch' | t }}
+            </a>
+        </div>
+    </div>
+
+    <ng-container *ngIf="!isLoading && profile as p">
+        <div class="container relative">
+
+            <!-- ================= HERO ================= -->
+            <header class="pp-hero">
+                <!-- The agency's banner behind an employee, the seller's own
+                     behind a private listing, and the brand colour underneath
+                     whichever of the two is missing. Never a property: the
+                     header belongs to a person. -->
+                <div class="pp-hero-cover"
+                     [style.background]="'linear-gradient(120deg, ' + brandColour + ' 0%, rgba(7,21,48,0.92) 100%)'">
+                    <img *ngIf="p.coverImage" [src]="sized(p.coverImage, 'cover')" alt=""
+                         class="pp-hero-cover-photo" (error)="onImageError($event)" />
+
+                    <!-- The agency's mark on its own plate, so a logo of any
+                         colour survives a brand colour of any colour. -->
+                    <span class="pp-hero-logo" *ngIf="p.isAgencyMember && p.agency?.logoImage">
+                        <img [src]="sized(p.agency!.logoImage, 'thumb')" [alt]="p.agency!.name"
+                             (error)="onImageError($event)" />
+                    </span>
+                </div>
+
+                <div class="pp-hero-body">
+                    <div class="pp-hero-avatar">
+                        <span class="pp-hero-initials">{{ initials }}</span>
+                        <img *ngIf="p.profileImage" [src]="sized(p.profileImage, 'thumb')" [alt]="p.fullName"
+                             (error)="onImageError($event)" />
+                    </div>
+
+                    <div class="pp-hero-identity">
+                        <h1 class="pp-hero-name">{{ p.fullName }}</h1>
+                        <p class="pp-hero-role">{{ displayRole }}</p>
+
+                        <div class="pp-chip-row">
+                            <!-- The one badge that is a fact rather than a
+                                 decoration: somebody at this agency proved they
+                                 control the mailbox at its domain. -->
+                            <span class="pp-chip pp-chip-verified"
+                                  *ngIf="p.isAgencyMember && p.agency?.domainVerified">
+                                <i class="mdi mdi-check-decagram"></i>{{ 'profilePublic.verifiedAgency' | t }}
+                            </span>
+
+                            <!-- A private seller says so plainly. Being one is
+                                 not a lesser thing, and a page that quietly
+                                 omits it invites the reader to assume agency. -->
+                            <span class="pp-chip pp-chip-private" *ngIf="!p.isAgencyMember">
+                                <i class="mdi mdi-account-outline"></i>{{ 'profilePublic.privateSeller' | t }}
+                            </span>
+
+                            <span class="pp-chip" *ngIf="memberSinceLabel">
+                                <i class="mdi mdi-calendar-outline"></i>{{ 'profilePublic.memberSince' | t }} {{ memberSinceLabel }}
+                            </span>
+
+                            <span class="pp-chip">
+                                <i class="mdi mdi-home-city-outline"></i>{{ liveCountKey(p.stats.liveListings) | t: { count: p.stats.liveListings } }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="pp-hero-actions">
+                        <!-- Sharing, not contacting. There is no email address
+                             and no telephone number on this page on purpose:
+                             reaching somebody happens on the listing, where
+                             there is something to talk about and revealing the
+                             number is their own deliberate act. -->
+                        <button type="button" class="pp-btn pp-btn-ghost" (click)="copyLink()">
+                            <i class="mdi" [class.mdi-link-variant]="!shareCopied" [class.mdi-check]="shareCopied"></i>
+                            {{ (shareCopied ? 'profilePublic.linkCopied' : 'profilePublic.shareProfile') | t }}
+                        </button>
+                        <a [routerLink]="['/advert', 'explore']" class="pp-btn pp-btn-primary">
+                            <i class="mdi mdi-magnify"></i>{{ 'profilePublic.browseAll' | t }}
+                        </a>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ============ PERFORMANCE SNAPSHOT ============
+                 Agency members only, and only the tiles that have a real figure
+                 behind them. A scoreboard of dashes is worse than no
+                 scoreboard, and a private seller has no business having one. -->
+            <div class="pp-snapshot" *ngIf="snapshot.length">
+                <div class="pp-snapshot-tile" *ngFor="let tile of snapshot">
+                    <i [class]="tile.icon"></i>
+                    <strong>{{ tile.value }}</strong>
+                    <span>{{ tile.label | t }}</span>
+                </div>
+            </div>
+            <p class="pp-snapshot-note" *ngIf="snapshot.length">{{ 'profilePublic.snapshotNote' | t }}</p>
+
+            <!-- ================= BODY ================= -->
+            <div class="grid lg:grid-cols-12 grid-cols-1 gap-6 mt-8">
+
+                <!-- ---------- listings ---------- -->
+                <div class="lg:col-span-8">
+                    <div class="pp-panel">
+                        <div class="pp-panel-head">
+                            <h2>{{ 'profilePublic.listings' | t }}</h2>
+                            <span class="pp-panel-count">{{ p.stats.totalListed }}</span>
+                        </div>
+
+                        <!-- Only the tabs with something behind them. An empty
+                             tab is a dead end dressed as a choice. -->
+                        <div class="pp-tabs" *ngIf="availableFilters.length > 1">
+                            <button type="button" *ngFor="let tab of availableFilters"
+                                    class="pp-tab" [class.is-active]="activeFilter === tab.key"
+                                    (click)="setFilter(tab.key)">
+                                {{ tab.labelKey | t }}<span>{{ tab.count }}</span>
+                            </button>
+                        </div>
+
+                        <div class="pp-listing-grid" *ngIf="visibleListings.length; else noListings">
+                            <a class="pp-listing" *ngFor="let listing of visibleListings; trackBy: trackByListingId"
+                               [routerLink]="['/advert', 'details', listing.id]">
+                                <div class="pp-listing-media">
+                                    <img *ngIf="listing.coverImage" [src]="sized(listing.coverImage, 'cover')"
+                                         [alt]="listing.title" loading="lazy" (error)="onImageError($event)" />
+                                    <span class="pp-listing-placeholder" *ngIf="!listing.coverImage">
+                                        <i class="mdi mdi-home-city-outline"></i>
+                                    </span>
+
+                                    <span class="pp-listing-status"
+                                          [class.is-closed]="listing.closedAs">{{ statusLabel(listing) }}</span>
+
+                                    <span class="pp-listing-featured" *ngIf="listing.isFeatured && !listing.closedAs">
+                                        <i class="mdi mdi-star"></i>
+                                    </span>
+                                </div>
+
+                                <div class="pp-listing-body">
+                                    <p class="pp-listing-price" *ngIf="!isPriceOnRequest(listing)">{{ priceLabel(listing) }}</p>
+                                    <p class="pp-listing-price pp-listing-price-muted" *ngIf="isPriceOnRequest(listing)">
+                                        {{ 'profilePublic.priceOnRequest' | t }}
+                                    </p>
+
+                                    <p class="pp-listing-title">{{ listing.title }}</p>
+                                    <p class="pp-listing-location" *ngIf="listingLocation(listing)">
+                                        <i class="mdi mdi-map-marker-outline"></i>{{ listingLocation(listing) }}
+                                    </p>
+
+                                    <div class="pp-listing-facts">
+                                        <span *ngIf="listing.bedrooms"><i class="mdi mdi-bed-outline"></i>{{ listing.bedrooms }}</span>
+                                        <span *ngIf="listing.bathrooms"><i class="mdi mdi-shower"></i>{{ listing.bathrooms }}</span>
+                                        <span *ngIf="listing.propertyType"><i class="mdi mdi-home-outline"></i>{{ spaced(listing.propertyType) }}</span>
+                                    </div>
+
+                                    <!-- On a closed listing the useful facts are
+                                         when it went and how long it took, which
+                                         is the whole evidential value of leaving
+                                         it on the page. -->
+                                    <p class="pp-listing-closed" *ngIf="listing.closedAs">
+                                        {{ listing.closedAs }} {{ formatDay(listing.closedOn) }}
+                                        <span *ngIf="listing.daysAdvertised">
+                                            &middot; {{ daysKey(listing.daysAdvertised) | t: { count: listing.daysAdvertised } }}
+                                        </span>
+                                    </p>
+                                </div>
+                            </a>
+                        </div>
+
+                        <ng-template #noListings>
+                            <div class="pp-empty">
+                                <i class="mdi mdi-home-search-outline"></i>
+                                <p>{{ 'profilePublic.noListings' | t }}</p>
+                                <span>{{ 'profilePublic.noListingsBody' | t }}</span>
+                            </div>
+                        </ng-template>
+
+                        <button type="button" class="pp-btn pp-btn-ghost pp-more" *ngIf="hasMoreListings"
+                                (click)="showMore()">
+                            <i class="mdi mdi-chevron-down"></i>{{ 'profilePublic.showMore' | t }}
+                        </button>
+
+                        <!-- The snapshot counts everything they have published;
+                             only the first page of cards comes over the wire.
+                             Said plainly, so the two numbers not matching reads
+                             as a page size rather than a mistake. -->
+                        <p class="pp-showing" *ngIf="isTruncated">
+                            {{ 'profilePublic.showingOf' | t: { shown: p.listings.length, total: p.stats.totalListed } }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ---------- sidebar ---------- -->
+                <aside class="lg:col-span-4 flex flex-col gap-6">
+
+                    <!-- About. The agency's description for an employee, and
+                         for a private seller only what they wrote about
+                         themselves - the panel is dropped entirely rather than
+                         padded out with generated copy. -->
+                    <div class="pp-panel" *ngIf="(p.isAgencyMember && p.agency?.description) || (!p.isAgencyMember && p.job)">
+                        <div class="pp-panel-head">
+                            <h2>{{ (p.isAgencyMember ? 'profilePublic.aboutAgency' : 'profilePublic.about') | t }}</h2>
+                        </div>
+                        <p class="pp-about">{{ p.isAgencyMember ? p.agency!.description : p.job }}</p>
+                    </div>
+
+                    <!-- The agency itself. Not drawn at all for a private
+                         seller: there is no agency, and the row in the database
+                         that exists for them is plumbing, not a brand. -->
+                    <div class="pp-panel pp-agency" *ngIf="p.isAgencyMember && p.agency as agency">
+                        <div class="pp-agency-band"
+                             [style.background-color]="brandColour"
+                             [class.on-light]="isBrandLight">
+                            <span class="pp-agency-plate" *ngIf="agency.logoImage">
+                                <img [src]="sized(agency.logoImage, 'thumb')" [alt]="agency.name"
+                                     (error)="onImageError($event)" />
+                            </span>
+                            <span class="pp-agency-band-name" *ngIf="!agency.logoImage">{{ agency.name }}</span>
+                        </div>
+
+                        <div class="pp-agency-body">
+                            <p class="pp-agency-name">{{ agency.title || agency.name }}</p>
+
+                            <div class="pp-meta-row" *ngIf="agency.domainName">
+                                <span class="label">{{ 'profilePublic.domain' | t }}</span>
+                                <span class="value">{{ agency.domainName }}</span>
+                            </div>
+                            <div class="pp-meta-row" *ngIf="agency.domainVerified">
+                                <span class="label">{{ 'profilePublic.verification' | t }}</span>
+                                <span class="value verified">
+                                    <i class="mdi mdi-check-decagram"></i>{{ 'profilePublic.verified' | t }}
+                                </span>
+                            </div>
+                            <div class="pp-meta-row" *ngIf="p.team.length">
+                                <span class="label">{{ 'profilePublic.teamSize' | t }}</span>
+                                <span class="value">{{ p.team.length + 1 }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Where they actually work, taken from the listings
+                         themselves rather than from anything they typed. -->
+                    <div class="pp-panel" *ngIf="p.stats.suburbs.length">
+                        <div class="pp-panel-head">
+                            <h2>{{ 'profilePublic.areas' | t }}</h2>
+                        </div>
+                        <div class="pp-chip-row">
+                            <span class="pp-chip" *ngFor="let suburb of p.stats.suburbs">
+                                <i class="mdi mdi-map-marker-outline"></i>{{ suburb }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- The snapshot again, split by what kind of property it
+                         was. Agency members only, and only once there is more
+                         than one kind to split. -->
+                    <div class="pp-panel" *ngIf="p.isAgencyMember && p.stats.breakdown.length > 1">
+                        <div class="pp-panel-head">
+                            <h2>{{ 'profilePublic.performance' | t }}</h2>
+                        </div>
+                        <div class="pp-breakdown">
+                            <div class="pp-breakdown-row" *ngFor="let row of p.stats.breakdown">
+                                <div class="pp-breakdown-label">
+                                    <strong>{{ spaced(row.propertyType) }}</strong>
+                                    <span>{{ 'profilePublic.listedCount' | t: { count: row.count } }}</span>
+                                </div>
+                                <div class="pp-breakdown-figures">
+                                    <span *ngIf="row.medianPrice !== null">{{ compactPrice(row.medianPrice!) }}</span>
+                                    <span class="muted" *ngIf="row.medianDaysAdvertised !== null">
+                                        {{ daysKey(row.medianDaysAdvertised!) | t: { count: row.medianDaysAdvertised! } }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- ================= THE TEAM =================
+                 Agency members only. Each card is a link to that person's own
+                 page, which is this same page under a different handle - so a
+                 buyer can walk an agency from any one of its listings. -->
+            <section class="pp-team" *ngIf="p.isAgencyMember && p.team.length">
+                <div class="pp-panel-head pp-team-head">
+                    <div>
+                        <h2>{{ 'profilePublic.team' | t }}</h2>
+                        <p>{{ 'profilePublic.teamIntro' | t: { agency: p.agency?.title || p.agency?.name || '' } }}</p>
+                    </div>
+                    <span class="pp-panel-count">{{ p.team.length }}</span>
+                </div>
+
+                <div class="pp-team-grid">
+                    <a class="pp-member" *ngFor="let member of p.team; trackBy: trackByUserName"
+                       [routerLink]="['/profile', member.userName]">
+                        <div class="pp-member-avatar">
+                            <span class="pp-member-initials">{{ buildInitials(member.fullName) }}</span>
+                            <img *ngIf="member.profileImage" [src]="sized(member.profileImage, 'thumb')"
+                                 [alt]="member.fullName" loading="lazy" (error)="onImageError($event)" />
+                        </div>
+
+                        <p class="pp-member-name">{{ member.fullName }}</p>
+                        <p class="pp-member-role">{{ teamRole(member) }}</p>
+
+                        <span class="pp-member-badge" *ngIf="member.isPrincipal">
+                            <i class="mdi mdi-shield-crown-outline"></i>{{ 'profilePublic.principal' | t }}
+                        </span>
+
+                        <p class="pp-member-listings">
+                            {{ liveCountKey(member.liveListings) | t: { count: member.liveListings } }}
+                        </p>
+
+                        <span class="pp-member-cta">
+                            {{ 'profilePublic.viewProfile' | t }}<i class="mdi mdi-arrow-right"></i>
+                        </span>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </ng-container>
+</section>
+
+<app-footer />

@@ -546,6 +546,13 @@
                                                   *ngIf="isFeaturedCard(item) && !brand.has">
                                                 <i class="mdi mdi-star"></i>{{ getFeatureLabel(item) }}
                                             </span>
+                                            <!-- Gone. Loud on purpose and red on
+                                                 purpose: somebody scanning results must
+                                                 not read a closed listing as one they
+                                                 can still apply for. -->
+                                            <span class="card-closed-chip" *ngIf="getClosedLabel(item)">
+                                                {{ getClosedLabel(item) }}
+                                            </span>
                                             <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
                                             <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">
                                                 {{ item.area || item.squareFootage || item.sqf }} {{ item.areaUnit || 'sq ft' }}
@@ -676,20 +683,47 @@
                                             </div>
 
                                             <div class="creator-panel-copy">
-                                                <p class="creator-name">{{ creator.name }}</p>
+                                                <!-- The name is the way through to
+                                                     their public page: who they are,
+                                                     what else they have on, and the
+                                                     rest of their agency. Only when
+                                                     the payload carried a handle -
+                                                     a link built from a guess lands
+                                                     on "no such profile", which is
+                                                     worse than plain text.
+                                                     stopPropagation because the
+                                                     whole card is a link to the
+                                                     listing, and tapping a person
+                                                     should not open a house. -->
+                                                <a class="creator-name creator-name-link" *ngIf="creator.userName; else plainCreatorName"
+                                                   [routerLink]="['/profile', creator.userName]"
+                                                   (click)="$event.stopPropagation()">
+                                                    {{ creator.name }}
+                                                </a>
+                                                <ng-template #plainCreatorName>
+                                                    <p class="creator-name">{{ creator.name }}</p>
+                                                </ng-template>
                                                 <p class="creator-role">{{ creator.role }}</p>
                                             </div>
                                         </div>
 
-                                        <!-- The card is a link to the listing, so
-                                             this one has to stop the click getting
-                                             out - otherwise writing to the seller
-                                             navigates away from them. -->
-                                        <a class="creator-contact" *ngIf="creator.email"
-                                           [href]="'mailto:' + creator.email"
-                                           (click)="$event.stopPropagation()">
-                                            <i class="mdi mdi-email-outline"></i>{{ 'advert.contact' | t }}
-                                        </a>
+                                        <div class="creator-panel-actions">
+                                            <a class="creator-contact creator-profile" *ngIf="creator.userName"
+                                               [routerLink]="['/profile', creator.userName]"
+                                               (click)="$event.stopPropagation()">
+                                                <i class="mdi mdi-account-details-outline"></i>{{ 'profilePublic.viewProfile' | t }}
+                                            </a>
+
+                                            <!-- The card is a link to the listing, so
+                                                 this one has to stop the click getting
+                                                 out - otherwise writing to the seller
+                                                 navigates away from them. -->
+                                            <a class="creator-contact" *ngIf="creator.email"
+                                               [href]="'mailto:' + creator.email"
+                                               (click)="$event.stopPropagation()">
+                                                <i class="mdi mdi-email-outline"></i>{{ 'advert.contact' | t }}
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

@@ -127,11 +127,51 @@ export const routes: Routes = [
             (m) => m.PROPERTY_ROUTES
           ),
       },
+      // Conversations, one per listing. Not under the profile: these are
+      // about properties, not about managing an account.
+      {
+        path: 'messages',
+        loadComponent: () =>
+          import('./features/advert/advert-inbox/advert-inbox.component')
+            .then((m) => m.AdvertInboxComponent)
+      },
       {
         path: 'advert',
         loadChildren: () =>
           import('./features/advert/advert.routes').then(
             (m) => m.PROPERTY_ROUTES
+          ),
+      },
+      // What a private person can buy for their own account.
+      //
+      // Deliberately separate from /pricing, which sells the right to run an
+      // agency. Two different products for two different buyers, and one page
+      // holding both would ask somebody who wants to send a message whether
+      // they would like to become an estate agency.
+      {
+        path: 'plans/complete',
+        loadComponent: () =>
+          import('./features/user-plan/plan-complete.component').then(
+            (m) => m.PlanCompleteComponent
+          ),
+      },
+      {
+        path: 'plans',
+        loadComponent: () =>
+          import('./features/user-plan/plans.component').then((m) => m.PlansComponent),
+      },
+
+      // Somebody's public page, reached from the card on any of their
+      // listings. Anonymous on purpose, and deliberately not /user-profile:
+      // that one is the signed-in owner's own dashboard - saved searches,
+      // applications, renter profile, orders - and stays behind AuthGuard
+      // showing nobody but its owner. This is the outward-facing half, and
+      // carries only what a person published by listing a property.
+      {
+        path: 'profile/:username',
+        loadComponent: () =>
+          import('./features/public-profile/public-profile.component').then(
+            (m) => m.PublicProfileComponent
           ),
       },
       {

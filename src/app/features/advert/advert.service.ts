@@ -83,6 +83,23 @@ export class AdvertService {
     return primary.pipe(catchError(() => fallback));
   }
 
+  /**
+   * Marks a listing sold or rented, leaving it on the site.
+   *
+   * Separate from deleteAdvert on purpose. The dashboard button used to delete,
+   * which took the advert down along with every application against it - the
+   * applicants were removed in the same breath as the event they should have
+   * been told about. This records the outcome and emails them; taking the
+   * listing down stays a second, deliberate step.
+   */
+  closeAdvert(advertId: number | string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(
+      this.advertUrl + 'close',
+      null,
+      { params: { advertId: String(advertId) } }
+    );
+  }
+
   deleteAdvert(advertId: number): Observable<ResponseModel> {
     return this.http.delete<ResponseModel>(this.advertUrl + 'deleteAdvert', {
       params: { advertId: String(advertId) }

@@ -120,6 +120,15 @@ export interface CreatorInfo {
 
   badge: string;
   initials: string;
+
+  /**
+   * Their handle, which is the address of their public page.
+   *
+   * Empty when the payload did not carry one, and the name is then plain text
+   * rather than a link - a profile link built from a guess lands on a "no such
+   * profile" page, which is worse than no link at all.
+   */
+  userName: string;
 }
 
 /**
@@ -1538,6 +1547,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
       // left to the spread, so a card built from either source carries it.
       isFeatured: this.toBoolean(item?.isFeatured ?? item?.IsFeatured),
       featureType: item?.featureType ?? item?.FeatureType ?? null,
+      closedAs: item?.closedAs ?? item?.ClosedAs ?? null,
     };
   }
 
@@ -1946,6 +1956,18 @@ export class AdvertComponent implements OnInit, OnDestroy {
     }
 
     return '—';
+  }
+
+  /**
+   * The deal is done. The listing stays in the results until its owner takes
+   * it down, so the card has to say so.
+   */
+  getClosedLabel(item: any): string {
+    const closed = String(item?.closedAs ?? item?.ClosedAs ?? '').trim();
+
+    return closed.toLowerCase() === 'rented'
+      ? 'Rented'
+      : closed.toLowerCase() === 'sold' ? 'Sold' : '';
   }
 
   /** A promotion that is being paid for right now. */
@@ -2407,6 +2429,16 @@ export class AdvertComponent implements OnInit, OnDestroy {
       email,
       badge,
       initials: this.buildCreatorInitials(fullName),
+
+      // Read off the person, never off the agency: two employees of the same
+      // agency have to reach two different pages.
+      userName: this.firstNonEmptyString(
+        creator?.userName,
+        creator?.UserName,
+        creator?.username,
+        item?.createdByUserName,
+        item?.CreatedByUserName
+      ),
     };
   }
 

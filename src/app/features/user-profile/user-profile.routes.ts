@@ -43,7 +43,9 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: 'applicants', component: UserApplicantsComponent },
       { path: 'inspections', component: UserInspectionsComponent },
       { path: 'notifications', component: UserNotificationsComponent },
-      { path: 'messages', component: UserMessagesComponent },
+      // Conversations are per listing now, and they are shown with the
+      // listing on screen. One inbox, outside the account area.
+      { path: 'messages', redirectTo: '/messages', pathMatch: 'full' },
       { path: 'settings', component: UserSettingsComponent },
       { path: 'report', component: UserReportComponent },
       { path: 'favourites', component: UserFavouritesComponent },

@@ -13,6 +13,9 @@ export const environment = {
   addressUrl: 'http://localhost:8080/addressbook-api/',
   mediaUrl: 'http://localhost:8080/media-api/',
   userUrl: 'http://localhost:8080/user-api/',
+  // Notifications and messages: one service, because they are the same
+  // thing to the person receiving them.
+  notificationUrl: 'http://localhost:8080/notification-api/',
   schedulingUrl: 'http://localhost:8080/scheduling-api/',
   // The agency console endpoints live behind the admin API, which the
   // public site now reaches for the agent dashboard section.

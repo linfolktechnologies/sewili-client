@@ -1084,6 +1084,37 @@
  * A button rather than the address itself: the address is what a scraper wants
  * and the button is what a buyer wants, and only one of them has to be on a
  * public results page to serve the buyer. */
+/* Reaching them, and reading about them. Side by side and equal width, because
+   neither is the obvious one to want: a buyer who already knows the property
+   writes, a buyer sizing up who is selling it opens the profile first. One of
+   the two is often absent - a card with no address, or a payload with no handle
+   on it - and the survivor then fills the row on its own. */
+.creator-panel-actions {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+	gap: 8px;
+}
+
+/* The name doubles as the way through to that page. Underlined only on hover,
+   so a wall of results is not a wall of links.
+
+   Left as a block so it keeps the ellipsis the .creator-name rule gives it -
+   a flex row here would have turned the truncation off and let a long name
+   slice itself against the panel's overflow instead. */
+.creator-name-link {
+	display: block;
+	cursor: pointer;
+
+	&:hover {
+		color: #1d4ed8;
+		text-decoration: underline;
+	}
+}
+
+:host-context(.dark) .creator-name-link:hover {
+	color: #93c5fd;
+}
+
 .creator-contact {
 	display: flex;
 	align-items: center;
@@ -1120,4 +1151,26 @@
 			background: rgba(30, 64, 175, 0.34);
 		}
 	}
+}
+
+/* A listing that has already gone.
+ *
+ * Red, filled, and first in the row of chips over the photograph rather than
+ * tucked beside the price - it decides whether the card is worth opening at
+ * all, so it has to be read before anything else on it. Solid rather than
+ * tinted: every other chip here is a pale wash, and this one is not a property
+ * of the property. */
+.card-closed-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #dc2626;
+  border: 1px solid #b91c1c;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(153, 27, 27, 0.35);
 }

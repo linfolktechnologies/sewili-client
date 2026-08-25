@@ -6,6 +6,15 @@ import { AdvertScheduleInspectionsComponent } from './advert-schedule-inspection
 
 export const PROPERTY_ROUTES: Routes = [
   { path: 'explore', component: AdvertComponent },
+
+  // Writing to whoever listed a property, about that property. Its own page
+  // rather than a corner of the profile area: the advert and the conversation
+  // only make sense together.
+  {
+    path: 'message/:id',
+    loadComponent: () =>
+      import('./advert-message/advert-message.component').then((m) => m.AdvertMessageComponent)
+  },
   { path: 'add', component: AddPropertyComponent },
   {
     path: 'details/:id/schedule-inspections',

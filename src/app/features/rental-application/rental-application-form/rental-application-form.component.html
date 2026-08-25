@@ -36,10 +36,20 @@
         </div>
       </div>
 
-      <div *ngIf="isAttachMode && !renterProfileCanAttach" class="attach-warning mt-4">
+      <!-- Shown to whoever is applying, not only to an invited tenant. The main
+           applicant is held to the same requirement, so they are told about it
+           in the same place and in the same words.
+
+           The figure comes from the component rather than being typed here: it
+           said 80% while the rule was 50%, and the panel above it said "Target
+           50%" on the same screen. -->
+      <div *ngIf="!renterProfileMeetsRequirement" class="attach-warning mt-4">
         <div>
           <h2>Renterprofile not exist or not complete</h2>
-          <p>Please create/update renterprofile. Minimum completion required: 80%.</p>
+          <p>
+            Please create/update renterprofile. Minimum completion required:
+            {{ renterProfileMinimumCompletionTarget }}%.
+          </p>
           <p class="attach-warning-progress">Current completion: {{ renterProfileCompletionPercent }}%</p>
         </div>
 

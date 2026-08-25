@@ -1,0 +1,653 @@
+/* Writing to whoever listed a property.
+ *
+ * The site's own language throughout: navy for identity, blue-600 for action,
+ * rounded-xl cards on a pale ground with a hairline border and a soft shadow.
+ * Nothing invented for this page - a conversation should look like part of the
+ * site, not like a widget bolted onto it. */
+.msg-page {
+	position: relative;
+	padding: 96px 0 64px;
+	min-height: 100vh;
+	background: #f1f5f9;
+}
+
+.msg-shell {
+	max-width: 860px;
+	margin: 0 auto;
+}
+
+.msg-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 12px;
+	font-size: 13px;
+	font-weight: 700;
+	color: #475569;
+	transition: color 0.2s ease;
+
+	&:hover { color: #1d4ed8; }
+}
+
+/* ── the listing ─────────────────────────────────────────────────────────── */
+
+.advert-header {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 14px 16px;
+	border-radius: 16px;
+	border: 1px solid #e2e8f0;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+	&:hover {
+		border-color: #bfdbfe;
+		box-shadow: 0 10px 26px -16px rgba(37, 99, 235, 0.5);
+	}
+}
+
+.advert-header-image {
+	width: 96px;
+	height: 74px;
+	flex: none;
+	border-radius: 12px;
+	overflow: hidden;
+	background: #eff6ff;
+
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+}
+
+.advert-header-placeholder {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	color: #2563eb;
+	font-size: 24px;
+}
+
+.advert-header-tags {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 4px;
+}
+
+.advert-header-type {
+	padding: 2px 8px;
+	border-radius: 9999px;
+	background: rgba(37, 99, 235, 0.1);
+	border: 1px solid rgba(37, 99, 235, 0.25);
+	color: #1d4ed8;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+/* Gone already. The same red the results use, so it reads the same here. */
+.advert-header-closed {
+	padding: 2px 8px;
+	border-radius: 9999px;
+	background: #dc2626;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.advert-header-title {
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.35;
+	color: #0f172a;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.advert-header-location {
+	margin-top: 4px;
+	font-size: 12px;
+	color: #64748b;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	i { color: #2563eb; }
+}
+
+.advert-header-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 8px;
+
+	span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 11px;
+		font-weight: 700;
+		color: #475569;
+	}
+
+	i {
+		font-size: 13px;
+		color: #2563eb;
+	}
+}
+
+.advert-header-price {
+	flex: none;
+	text-align: right;
+
+	span {
+		display: block;
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: #94a3b8;
+	}
+
+	strong {
+		display: block;
+		font-size: 16px;
+		color: #0f172a;
+		white-space: nowrap;
+	}
+
+	em {
+		font-style: normal;
+		font-size: 11px;
+		color: #64748b;
+	}
+}
+
+/* ── the conversation ────────────────────────────────────────────────────── */
+
+.chat-panel {
+	margin-top: 14px;
+	border-radius: 16px;
+	border: 1px solid #e2e8f0;
+	background: #fff;
+	overflow: hidden;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.chat-panel-head {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	padding: 13px 16px;
+	border-bottom: 1px solid #eef2f7;
+	background: linear-gradient(180deg, #ffffff, #f8fafc);
+}
+
+.chat-avatar {
+	position: relative;
+	width: 40px;
+	height: 40px;
+	border-radius: 13px;
+	overflow: hidden;
+	flex: none;
+	background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+	display: grid;
+	place-items: center;
+	font-weight: 800;
+	color: #103e7b;
+
+	/* Initials underneath, photograph over them, so one that fails to load
+	   uncovers a letter rather than a broken image. */
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+}
+
+.chat-with {
+	font-size: 14px;
+	font-weight: 800;
+	color: #0f172a;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chat-sub {
+	font-size: 11.5px;
+	color: #1d4ed8;
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Says who can read this. People hesitate before writing to a stranger on a
+   listing site, and the answer is one short line. */
+.chat-privacy {
+	margin-inline-start: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	flex: none;
+	font-size: 10.5px;
+	font-weight: 700;
+	color: #16a34a;
+
+	i { font-size: 13px; }
+}
+
+.chat-stream {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 18px 16px;
+	min-height: 320px;
+	max-height: 52vh;
+	overflow-y: auto;
+	background:
+		radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.18) 1px, transparent 0) 0 0 / 22px 22px;
+}
+
+.chat-empty {
+	margin: auto;
+	max-width: 340px;
+	text-align: center;
+
+	strong {
+		display: block;
+		margin-top: 10px;
+		font-size: 14px;
+		color: #0f172a;
+	}
+
+	p {
+		margin-top: 5px;
+		font-size: 12.5px;
+		line-height: 1.6;
+		color: #64748b;
+	}
+}
+
+.chat-empty-icon {
+	display: inline-grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 14px;
+	background: rgba(37, 99, 235, 0.1);
+	color: #2563eb;
+	font-size: 20px;
+}
+
+.bubble-row {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+
+	/* Ours on the right, with the face on the right of the bubble. Reversing
+	   the row rather than reordering the markup keeps the DOM in reading order
+	   for anything not looking at the screen. */
+	&.mine {
+		flex-direction: row-reverse;
+	}
+}
+
+.bubble-avatar {
+	position: relative;
+	width: 28px;
+	height: 28px;
+
+	/* All four, deliberately. A flex item with an image in it will take the
+	   image's intrinsic size unless it is told not to grow, not to shrink and
+	   not to exceed its basis - a full size photograph in a 28 pixel slot is
+	   otherwise drawn at 900 pixels and takes the thread with it. */
+	flex: 0 0 28px;
+	min-width: 28px;
+	max-width: 28px;
+	max-height: 28px;
+
+	border-radius: 9999px;
+	overflow: hidden;
+	background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+	display: grid;
+	place-items: center;
+
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	em {
+		font-style: normal;
+		font-size: 11px;
+		font-weight: 800;
+		color: #103e7b;
+	}
+}
+
+.bubble {
+	max-width: 76%;
+	padding: 9px 12px;
+	border-radius: 14px;
+	font-size: 13px;
+	line-height: 1.55;
+	background: #fff;
+	border: 1px solid #e2e8f0;
+	color: #0f172a;
+	border-bottom-left-radius: 4px;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+	.withdrawn {
+		font-style: italic;
+		opacity: 0.6;
+	}
+}
+
+.bubble-meta {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	margin-top: 4px;
+	font-size: 10px;
+	opacity: 0.7;
+
+	i { font-size: 12px; }
+}
+
+.bubble-row.mine .bubble {
+	background: #2563eb;
+	border-color: #2563eb;
+	color: #fff;
+	border-bottom-left-radius: 14px;
+	border-bottom-right-radius: 4px;
+}
+
+/* Same guard on the header avatar: it takes the same photograph. */
+.chat-avatar {
+	flex: 0 0 40px;
+	min-width: 40px;
+	max-width: 40px;
+	max-height: 40px;
+
+	img { max-width: 100%; max-height: 100%; }
+}
+
+/* On its way. Dimmed rather than hidden: it is on screen because pressing send
+   should change something, and honest about not being confirmed yet. */
+.bubble.pending {
+	opacity: 0.65;
+}
+
+.chat-prompts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0 16px 12px;
+
+	button {
+		padding: 7px 12px;
+		border-radius: 9999px;
+		border: 1px solid #dbe7ff;
+		background: #f8fbff;
+		color: #1d4ed8;
+		font-size: 12px;
+		font-weight: 700;
+		transition: background 0.2s ease, border-color 0.2s ease;
+
+		&:hover {
+			background: #eff6ff;
+			border-color: #bfdbfe;
+		}
+	}
+}
+
+.chat-error {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 16px 10px;
+	font-size: 12px;
+	color: #b91c1c;
+}
+
+.chat-compose {
+	display: flex;
+	gap: 10px;
+	padding: 12px 16px;
+	border-top: 1px solid #eef2f7;
+	background: #f8fafc;
+}
+
+.chat-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 42px;
+	padding: 0 14px;
+	border-radius: 10px;
+	border: 1px solid #dbe7ff;
+	background: #fff;
+	font-size: 13px;
+	color: #0f172a;
+	outline: none;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+	&::placeholder { color: #94a3b8; }
+
+	&:focus {
+		border-color: #2563eb;
+		box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+	}
+}
+
+.chat-send {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 42px;
+	padding: 0 18px;
+	border-radius: 10px;
+	background: #2563eb;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+	transition: background 0.2s ease, opacity 0.2s ease;
+
+	&:hover:not(:disabled) { background: #1d4ed8; }
+
+	&:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	i { font-size: 16px; }
+}
+
+.chat-hint {
+	padding: 0 16px 12px;
+	font-size: 12px;
+	color: #94a3b8;
+}
+
+/* Where the composer would be, for an account that cannot send.
+   Sized and seated exactly like the composer so the panel does not change
+   height when the answer arrives - a thread that jumps as you read it is worse
+   than one that waits. */
+.chat-upgrade {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 16px;
+	border-top: 1px solid #eef2f7;
+	background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%);
+
+	> i {
+		flex: 0 0 auto;
+		font-size: 22px;
+		color: #103e7b;
+		opacity: 0.75;
+	}
+}
+
+:host-context(.dark) .chat-upgrade {
+	border-top-color: rgba(148, 163, 184, 0.16);
+	background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.95) 100%);
+
+	> i {
+		color: #93c5fd;
+	}
+}
+
+.chat-upgrade-title {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 700;
+	color: #0f172a;
+	line-height: 1.4;
+}
+
+:host-context(.dark) .chat-upgrade-title {
+	color: #e2e8f0;
+}
+
+.chat-upgrade-cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 4px;
+	font-size: 12.5px;
+	font-weight: 800;
+	color: #103e7b;
+
+	i {
+		font-size: 15px;
+		transition: transform 0.18s ease;
+	}
+
+	&:hover {
+		text-decoration: underline;
+	}
+
+	&:hover i {
+		transform: translateX(3px);
+	}
+}
+
+:host-context(.dark) .chat-upgrade-cta {
+	color: #93c5fd;
+}
+
+/* ── loading and failure ─────────────────────────────────────────────────── */
+
+.msg-skeleton-row,
+.msg-skeleton-panel {
+	border-radius: 16px;
+	background: linear-gradient(90deg, #e2e8f0 25%, #edf2f7 37%, #e2e8f0 63%);
+	background-size: 400% 100%;
+	animation: msg-shimmer 1.4s ease infinite;
+}
+
+.msg-skeleton-row { height: 104px; }
+.msg-skeleton-panel { height: 420px; margin-top: 14px; }
+
+@keyframes msg-shimmer {
+	from { background-position: 100% 50%; }
+	to { background-position: 0 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.msg-skeleton-row,
+	.msg-skeleton-panel { animation: none; }
+}
+
+.msg-error {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 16px;
+	border-radius: 14px;
+	border: 1px solid #fecaca;
+	background: #fef2f2;
+
+	i { font-size: 20px; color: #b91c1c; }
+	strong { display: block; font-size: 14px; color: #991b1b; }
+
+	p {
+		margin-top: 3px;
+		font-size: 12.5px;
+		color: #7f1d1d;
+	}
+
+	a { font-weight: 700; text-decoration: underline; }
+}
+
+/* ── dark ────────────────────────────────────────────────────────────────── */
+
+:host-context(.dark) {
+	.msg-page { background: #020617; }
+
+	.advert-header,
+	.chat-panel {
+		background: #0f172a;
+		border-color: #334155;
+	}
+
+	.advert-header-title,
+	.chat-with,
+	.advert-header-price strong,
+	.chat-empty strong { color: #e2e8f0; }
+
+	.chat-panel-head { background: linear-gradient(180deg, #111827, #0f172a); border-color: #334155; }
+	.chat-compose { background: #111827; border-color: #334155; }
+
+	.chat-stream {
+		background:
+			radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.12) 1px, transparent 0) 0 0 / 22px 22px;
+	}
+
+	.bubble {
+		background: #1e293b;
+		border-color: #334155;
+		color: #e2e8f0;
+	}
+
+	.chat-input {
+		background: #0b1220;
+		border-color: #334155;
+		color: #e2e8f0;
+	}
+
+	.chat-prompts button {
+		background: rgba(30, 64, 175, 0.18);
+		border-color: rgba(59, 130, 246, 0.3);
+		color: #bfdbfe;
+	}
+
+	.advert-header-facts span { color: #cbd5e1; }
+	.msg-back { color: #94a3b8; }
+}

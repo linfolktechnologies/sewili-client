@@ -1,4 +1,4 @@
-import { Injectable, NgZone, OnDestroy, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, NgZone, OnDestroy, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -16,6 +16,13 @@ export interface AppNotification {
   createdOn: string;
 }
 
+/** The topic a message raises. Its own icon owns it; the bell ignores it. */
+export const MESSAGE_NOTIFICATION_TYPE = 'notify.message-sent.v1';
+
+function isMessage(item: AppNotification): boolean {
+  return item.type === MESSAGE_NOTIFICATION_TYPE;
+}
+
 /**
  * The signed in user's notifications, kept live over server sent events.
  *
@@ -29,10 +36,32 @@ export class NotificationService implements OnDestroy {
   private readonly zone = inject(NgZone);
   private readonly platformId = inject(PLATFORM_ID);
 
-  private readonly baseUrl = environment.userUrl + 'notifications/';
+  // Moved out of user-api: notifications and messages are one service now,
+  // because they are the same thing to the person receiving them.
+  private readonly baseUrl = environment.notificationUrl + 'notifications/';
 
-  /** Newest first. Components read these directly. */
-  readonly items = signal<AppNotification[]>([]);
+  /**
+   * Everything the stream has delivered, newest first.
+   *
+   * The raw feed, including message notifications. Nothing draws this directly:
+   * the bell reads {@link items} and the message icon reads
+   * {@link messageItems}, so one arrival lands in exactly one place.
+   */
+  private readonly allItems = signal<AppNotification[]>([]);
+
+  /**
+   * What the bell shows: everything except messages.
+   *
+   * A message already has its own icon with its own count. Letting it raise the
+   * bell as well meant one message lit two badges and appeared in two lists,
+   * which reads as two things having happened.
+   */
+  readonly items = computed(() => this.allItems().filter((item) => !isMessage(item)));
+
+  /** What the message icon reacts to. The other half of the same feed. */
+  readonly messageItems = computed(() => this.allItems().filter(isMessage));
+
+  /** Unread bell notifications. Messages are counted by the message icon. */
   readonly unreadCount = signal(0);
   readonly connected = signal(false);
 
@@ -73,7 +102,7 @@ export class NotificationService implements OnDestroy {
       .pipe(map((response) => this.content(response)))
       .subscribe({
         next: (content) => {
-          this.items.set(content?.items ?? []);
+          this.allItems.set(content?.items ?? []);
           this.unreadCount.set(content?.unreadCount ?? 0);
         },
         error: () => { }
@@ -95,14 +124,14 @@ export class NotificationService implements OnDestroy {
     }
 
     notification.isRead = true;
-    this.items.set([...this.items()]);
+    this.allItems.set([...this.allItems()]);
     this.unreadCount.set(Math.max(0, this.unreadCount() - 1));
 
     this.markRead(notification.id).subscribe({ error: () => { } });
   }
 
   markAllRead(): void {
-    this.items.set(this.items().map((item) => ({ ...item, isRead: true })));
+    this.allItems.set(this.allItems().map((item) => ({ ...item, isRead: true })));
     this.unreadCount.set(0);
     this.markRead().subscribe({ error: () => { } });
   }
@@ -123,14 +152,18 @@ export class NotificationService implements OnDestroy {
           try {
             const incoming = JSON.parse(event.data) as AppNotification;
 
-            if (this.items().some((item) => item.id === incoming.id)) {
+            if (this.allItems().some((item) => item.id === incoming.id)) {
               return;
             }
 
-            this.items.set([incoming, ...this.items()].slice(0, 50));
+            this.allItems.set([incoming, ...this.allItems()].slice(0, 50));
 
             if (!incoming.isRead) {
-              this.unreadCount.set(this.unreadCount() + 1);
+              // The message icon counts its own. Bumping this too would show
+              // the same arrival twice, in two places.
+              if (!isMessage(incoming)) {
+                this.unreadCount.set(this.unreadCount() + 1);
+              }
             }
           } catch { }
         });
@@ -213,6 +246,22 @@ export class NotificationService implements OnDestroy {
         path: ['/user-profile', 'applications'],
         queryParams: entityId > 0 ? { applicationId: String(entityId) } : {}
       };
+    }
+
+    // A message goes to the conversation it belongs to, with the property on
+    // screen. The link carries both halves - which listing, and who wrote -
+    // because a notification row has only one entity id and this needs two.
+    //
+    // Rows from earlier releases point at the old profile inbox, so anything
+    // that is not an advert thread falls back to the conversation list rather
+    // than following a link that no longer goes anywhere useful.
+    if (item.type === MESSAGE_NOTIFICATION_TYPE) {
+      const parsed = this.parseLink(item.link);
+
+      // parseLink returns ['/', ...segments], so the first real segment is [1].
+      return parsed.path[1] === 'advert'
+        ? parsed
+        : { path: ['/messages'], queryParams: {} };
     }
 
     if (item.type?.includes('order-paid') && entityId > 0) {

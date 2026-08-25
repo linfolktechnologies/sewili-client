@@ -1,0 +1,167 @@
+<app-navbar-full />
+
+<section class="msg-page">
+  <div class="container">
+    <div class="msg-shell">
+
+      <div class="msg-skeleton" *ngIf="isLoading">
+        <div class="msg-skeleton-row"></div>
+        <div class="msg-skeleton-panel"></div>
+      </div>
+
+      <div class="msg-error" *ngIf="!isLoading && loadError">
+        <i class="mdi mdi-alert-circle-outline"></i>
+        <div>
+          <strong>{{ loadError }}</strong>
+          <p>It may have been taken down. <a [routerLink]="['/advert', 'explore']">Browse other listings</a>.</p>
+        </div>
+      </div>
+
+      <ng-container *ngIf="!isLoading && !loadError && advert as ad">
+        <a class="msg-back" [routerLink]="['/advert', 'details', ad.id]">
+          <i class="mdi mdi-arrow-left"></i> Back to the listing
+        </a>
+
+        <!-- The listing this is about, at the top. Everything below is a
+             conversation regarding it, and without it on screen neither side
+             can tell which property is being discussed. -->
+        <a class="advert-header" [routerLink]="['/advert', 'details', ad.id]">
+          <div class="advert-header-image">
+            <img *ngIf="ad.image; else noImage" [src]="ad.image" [alt]="ad.title" loading="lazy" />
+            <ng-template #noImage>
+              <span class="advert-header-placeholder"><i class="mdi mdi-home-city-outline"></i></span>
+            </ng-template>
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <div class="advert-header-tags">
+              <span class="advert-header-type">{{ ad.listingType }}</span>
+              <span class="advert-header-closed" *ngIf="ad.closedAs">{{ ad.closedAs }}</span>
+            </div>
+
+            <h1 class="advert-header-title">{{ ad.title }}</h1>
+
+            <p class="advert-header-location" *ngIf="ad.location">
+              <i class="mdi mdi-map-marker-outline"></i>{{ ad.location }}
+            </p>
+
+            <div class="advert-header-facts">
+              <span *ngIf="ad.bedrooms"><i class="uil uil-bed-double"></i>{{ ad.bedrooms }} beds</span>
+              <span *ngIf="ad.bathrooms"><i class="uil uil-bath"></i>{{ ad.bathrooms }} baths</span>
+              <span *ngIf="ad.area"><i class="uil uil-compress-arrows"></i>{{ ad.area | number }} sq ft</span>
+            </div>
+          </div>
+
+          <div class="advert-header-price">
+            <span>Price</span>
+            <strong>LKR {{ ad.price | number }}</strong>
+            <em *ngIf="ad.maxPrice">to {{ ad.maxPrice | number }}</em>
+          </div>
+        </a>
+
+        <div class="chat-panel">
+          <div class="chat-panel-head">
+            <div class="chat-avatar">
+              <span>{{ sellerName.charAt(0) }}</span>
+              <img *ngIf="sellerImage" [src]="sellerImage" [alt]="sellerName" loading="lazy"
+                   onerror="this.style.display='none'" />
+            </div>
+            <div class="min-w-0">
+              <p class="chat-with">{{ sellerName }}</p>
+              <p class="chat-sub">
+                {{ sellerAgency || 'Listed this property' }}
+              </p>
+            </div>
+            <span class="chat-privacy">
+              <i class="mdi mdi-shield-check-outline"></i>Private to you both
+            </span>
+          </div>
+
+          <div class="chat-stream" #stream>
+            <!-- A blank thread is where most people give up, so it says what
+                 this is for and offers a way in rather than sitting empty. -->
+            <div class="chat-empty" *ngIf="bubbles.length === 0">
+              <span class="chat-empty-icon"><i class="mdi mdi-message-text-outline"></i></span>
+              <strong>Start the conversation</strong>
+              <p>
+                Ask {{ sellerName }} about this property. They will see your message
+                straight away and can reply here.
+              </p>
+            </div>
+
+            <!-- Every message carries the face of whoever wrote it, on the
+                 side they wrote it from - theirs left, ours right, the way a
+                 conversation is read everywhere else. -->
+            <div *ngFor="let bubble of bubbles; trackBy: trackByBubble"
+                 class="bubble-row"
+                 [class.mine]="bubble.mine">
+              <span class="bubble-avatar">
+                <em>{{ bubble.mine ? myInitial : sellerName.charAt(0) }}</em>
+                <img *ngIf="bubble.mine ? myImage : sellerImage"
+                     [src]="bubble.mine ? myImage : sellerImage"
+                     [alt]="bubble.mine ? 'You' : sellerName" loading="lazy"
+                     onerror="this.style.display='none'" />
+              </span>
+
+              <div class="bubble" [class.pending]="bubble.pending">
+                <p *ngIf="!bubble.isDeleted">{{ bubble.text }}</p>
+                <p class="withdrawn" *ngIf="bubble.isDeleted">Message withdrawn</p>
+                <span class="bubble-meta">
+                  {{ bubble.at | date:'d MMM, h:mm a' }}
+                  <i class="mdi mdi-clock-outline" *ngIf="bubble.pending" title="Sending"></i>
+                  <i class="mdi mdi-check" *ngIf="bubble.mine && !bubble.pending" title="Sent"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- One tap to a useful first message. A blank box is the hardest
+               thing to answer, and "hi" wastes a round trip for both sides. -->
+          <div class="chat-prompts" *ngIf="bubbles.length === 0 && sellerId > 0">
+            <button type="button" *ngFor="let prompt of prompts" (click)="usePrompt(prompt)">
+              {{ prompt }}
+            </button>
+          </div>
+
+          <p class="chat-error" *ngIf="sendError">
+            <i class="mdi mdi-alert-circle-outline"></i>{{ sendError }}
+          </p>
+
+          <!-- Reading a thread stays open to everybody, so somebody whose plan
+               lapsed can still see what was said to them. Only the composer is
+               replaced - being locked out of your own history would be a
+               punishment, not a paywall. -->
+          <div class="chat-upgrade" *ngIf="canMessage === false; else composer">
+            <i class="mdi mdi-lock-outline"></i>
+            <div>
+              <p class="chat-upgrade-title">{{ 'plans.messagingRequired' | t }}</p>
+              <a class="chat-upgrade-cta" [routerLink]="['/plans']"
+                 [queryParams]="{ reason: 'messaging', returnUrl: currentPath }">
+                {{ 'plans.seePlans' | t }}<i class="mdi mdi-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+
+          <ng-template #composer>
+            <div class="chat-compose">
+              <input type="text" class="chat-input" placeholder="Ask about this property…"
+                     [(ngModel)]="draft"
+                     [disabled]="sellerId <= 0"
+                     (keyup.enter)="send()" />
+              <button type="button" class="chat-send"
+                      [disabled]="sellerId <= 0 || draft.trim().length === 0"
+                      (click)="send()">
+                <i class="mdi mdi-send"></i>
+                <span>Send</span>
+              </button>
+            </div>
+          </ng-template>
+
+          <p class="chat-hint" *ngIf="sellerId <= 0">
+            This listing does not say who posted it, so there is nobody to write to.
+          </p>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+</section>

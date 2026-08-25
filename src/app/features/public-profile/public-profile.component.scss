@@ -1,0 +1,1082 @@
+/* The public profile.
+ *
+ * One family of surfaces: a white card on a pale ground, a 20px radius, a soft
+ * shadow and the site's #103e7b as the only strong colour - except where an
+ * agency's own colour takes over, which is the point of the header band.
+ */
+
+$brand: #103e7b;
+$brand-soft: #2a67ba;
+$ink: #0f172a;
+$muted: #64748b;
+$line: rgba(16, 62, 123, 0.12);
+
+/* ---------------- shared surfaces ---------------- */
+
+.pp-panel {
+	background: #ffffff;
+	border: 1px solid $line;
+	border-radius: 20px;
+	padding: 22px;
+	box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+}
+
+:host-context(.dark) .pp-panel {
+	background: #0f172a;
+	border-color: rgba(148, 163, 184, 0.16);
+	box-shadow: none;
+}
+
+.pp-panel-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+
+	h2 {
+		margin: 0;
+		font-size: 17px;
+		font-weight: 700;
+		color: $ink;
+	}
+
+	p {
+		margin: 4px 0 0;
+		font-size: 13px;
+		color: $muted;
+	}
+}
+
+:host-context(.dark) .pp-panel-head h2 {
+	color: #f8fafc;
+}
+
+:host-context(.dark) .pp-panel-head p {
+	color: #94a3b8;
+}
+
+.pp-panel-count {
+	flex: 0 0 auto;
+	min-width: 34px;
+	text-align: center;
+	padding: 4px 10px;
+	border-radius: 9999px;
+	background: rgba(16, 62, 123, 0.08);
+	color: $brand;
+	font-size: 12px;
+	font-weight: 800;
+}
+
+:host-context(.dark) .pp-panel-count {
+	background: rgba(96, 165, 250, 0.14);
+	color: #bfdbfe;
+}
+
+/* ---------------- buttons ---------------- */
+
+.pp-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 10px 18px;
+	border-radius: 9999px;
+	border: 1px solid transparent;
+	font-size: 13px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: all 0.2s ease;
+	white-space: nowrap;
+
+	i {
+		font-size: 16px;
+	}
+}
+
+.pp-btn-primary {
+	background: $brand;
+	color: #ffffff;
+
+	&:hover {
+		background: #0d3164;
+	}
+}
+
+.pp-btn-ghost {
+	background: #ffffff;
+	border-color: $line;
+	color: $brand;
+
+	&:hover {
+		border-color: $brand;
+		background: rgba(16, 62, 123, 0.05);
+	}
+}
+
+:host-context(.dark) .pp-btn-ghost {
+	background: rgba(15, 23, 42, 0.6);
+	border-color: rgba(148, 163, 184, 0.24);
+	color: #bfdbfe;
+
+	&:hover {
+		background: rgba(30, 41, 59, 0.9);
+	}
+}
+
+.pp-more {
+	width: 100%;
+	margin-top: 18px;
+}
+
+/* ---------------- chips ---------------- */
+
+.pp-chip-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 14px;
+}
+
+.pp-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 12px;
+	border-radius: 9999px;
+	border: 1px solid #dbe9ff;
+	background: #eef4ff;
+	color: $brand;
+	font-size: 12px;
+	font-weight: 600;
+
+	i {
+		font-size: 14px;
+	}
+}
+
+:host-context(.dark) .pp-chip {
+	background: rgba(96, 165, 250, 0.1);
+	border-color: rgba(96, 165, 250, 0.24);
+	color: #bfdbfe;
+}
+
+.pp-chip-verified {
+	border-color: #bbf7d0;
+	background: #ecfdf5;
+	color: #047857;
+}
+
+:host-context(.dark) .pp-chip-verified {
+	background: rgba(16, 185, 129, 0.12);
+	border-color: rgba(16, 185, 129, 0.32);
+	color: #6ee7b7;
+}
+
+.pp-chip-private {
+	border-color: #e2e8f0;
+	background: #f8fafc;
+	color: #475569;
+}
+
+:host-context(.dark) .pp-chip-private {
+	background: rgba(148, 163, 184, 0.12);
+	border-color: rgba(148, 163, 184, 0.24);
+	color: #cbd5e1;
+}
+
+/* ---------------- hero ---------------- */
+
+.pp-hero {
+	background: #ffffff;
+	border: 1px solid $line;
+	border-radius: 24px;
+	overflow: hidden;
+	box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+:host-context(.dark) .pp-hero {
+	background: #0f172a;
+	border-color: rgba(148, 163, 184, 0.16);
+	box-shadow: none;
+}
+
+.pp-hero-cover {
+	position: relative;
+	height: 190px;
+	overflow: hidden;
+
+	/* A soft light from the top left, over whatever gradient the agency's
+	   colour produced. Somebody with no banner - which is most private sellers -
+	   was getting a flat slab of navy the height of a billboard. */
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 58%);
+		pointer-events: none;
+	}
+}
+
+.pp-hero-cover-photo {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+
+	/* Over the gradient rather than instead of it, so a pale banner still
+	   carries the mark on top of it legibly. */
+	opacity: 0.85;
+}
+
+.pp-hero-logo {
+	position: absolute;
+	top: 16px;
+	right: 16px;
+
+	/* Above the cover's light wash, which is a generated last child and would
+	   otherwise paint over the mark. */
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 8px 12px;
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.95);
+	box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+
+	img {
+		max-height: 30px;
+		max-width: 132px;
+		object-fit: contain;
+	}
+}
+
+.pp-hero-body {
+	display: flex;
+	align-items: flex-end;
+	gap: 20px;
+	padding: 0 26px 24px;
+	flex-wrap: wrap;
+}
+
+.pp-hero-avatar {
+	position: relative;
+	flex: 0 0 auto;
+	width: 116px;
+	height: 116px;
+	margin-top: -52px;
+	border-radius: 9999px;
+	border: 4px solid #ffffff;
+	background: linear-gradient(135deg, #103e7b 0%, #2a67ba 100%);
+	overflow: hidden;
+	box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+
+	/* The initials sit underneath and the photograph on top, so a picture that
+	   fails to load uncovers a person rather than an empty circle. */
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+}
+
+:host-context(.dark) .pp-hero-avatar {
+	border-color: #0f172a;
+}
+
+.pp-hero-initials {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 34px;
+	font-weight: 800;
+	color: #ffffff;
+	letter-spacing: 0.04em;
+}
+
+.pp-hero-identity {
+	flex: 1 1 320px;
+	min-width: 0;
+	padding-top: 14px;
+}
+
+.pp-hero-name {
+	margin: 0;
+	font-size: 30px;
+	line-height: 1.15;
+	font-weight: 800;
+	color: $ink;
+	word-break: break-word;
+}
+
+:host-context(.dark) .pp-hero-name {
+	color: #f8fafc;
+}
+
+.pp-hero-role {
+	margin: 6px 0 0;
+	font-size: 15px;
+	font-weight: 600;
+	color: $brand-soft;
+}
+
+:host-context(.dark) .pp-hero-role {
+	color: #93c5fd;
+}
+
+.pp-hero-actions {
+	flex: 0 0 auto;
+	display: flex;
+	gap: 10px;
+	padding-top: 14px;
+	flex-wrap: wrap;
+}
+
+/* ---------------- snapshot ---------------- */
+
+/* auto-fill, not auto-fit. auto-fit collapses the tracks nothing landed in and
+   lets two tiles share the full width of the page like a pair of banners; this
+   keeps the track size and leaves the empty ones empty, so three tiles look
+   like three tiles whether there are three or five. */
+.pp-snapshot {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 14px;
+	margin-top: 18px;
+}
+
+.pp-snapshot-tile {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 18px;
+	border-radius: 18px;
+	border: 1px solid $line;
+	background: linear-gradient(180deg, #ffffff 0%, #f4f8ff 100%);
+
+	i {
+		font-size: 18px;
+		color: $brand-soft;
+		margin-bottom: 4px;
+	}
+
+	strong {
+		font-size: 24px;
+		font-weight: 800;
+		color: $ink;
+		line-height: 1.1;
+	}
+
+	span {
+		font-size: 12px;
+		font-weight: 600;
+		color: $muted;
+	}
+}
+
+:host-context(.dark) .pp-snapshot-tile {
+	background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 41, 59, 0.96) 100%);
+	border-color: rgba(148, 163, 184, 0.16);
+
+	strong {
+		color: #f8fafc;
+	}
+
+	span {
+		color: #94a3b8;
+	}
+}
+
+.pp-snapshot-note {
+	margin: 10px 2px 0;
+	font-size: 11px;
+	color: $muted;
+}
+
+.pp-showing {
+	margin: 14px 0 0;
+	text-align: center;
+	font-size: 12px;
+	color: $muted;
+}
+
+/* ---------------- tabs ---------------- */
+
+.pp-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 18px;
+}
+
+.pp-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 8px 14px;
+	border-radius: 9999px;
+	border: 1px solid $line;
+	background: #ffffff;
+	color: #475569;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.18s ease;
+
+	span {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 6px;
+		border-radius: 9999px;
+		background: rgba(16, 62, 123, 0.08);
+		font-size: 11px;
+		font-weight: 800;
+	}
+
+	&:hover {
+		border-color: $brand-soft;
+		color: $brand;
+	}
+
+	&.is-active {
+		background: $brand;
+		border-color: $brand;
+		color: #ffffff;
+
+		span {
+			background: rgba(255, 255, 255, 0.2);
+		}
+	}
+}
+
+:host-context(.dark) .pp-tab {
+	background: rgba(15, 23, 42, 0.6);
+	border-color: rgba(148, 163, 184, 0.2);
+	color: #cbd5e1;
+
+	span {
+		background: rgba(148, 163, 184, 0.18);
+	}
+
+	&.is-active {
+		background: #2a67ba;
+		border-color: #2a67ba;
+		color: #ffffff;
+	}
+}
+
+/* ---------------- listing cards ---------------- */
+
+.pp-listing-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 16px;
+}
+
+.pp-listing {
+	display: block;
+	border-radius: 18px;
+	border: 1px solid $line;
+	overflow: hidden;
+	background: #ffffff;
+	transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+
+	&:hover {
+		transform: translateY(-3px);
+		border-color: $brand-soft;
+		box-shadow: 0 16px 30px rgba(15, 23, 42, 0.12);
+	}
+}
+
+:host-context(.dark) .pp-listing {
+	background: rgba(15, 23, 42, 0.7);
+	border-color: rgba(148, 163, 184, 0.16);
+}
+
+.pp-listing-media {
+	position: relative;
+	height: 158px;
+	background: linear-gradient(135deg, #dbe9ff 0%, #eef4ff 100%);
+
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+}
+
+:host-context(.dark) .pp-listing-media {
+	background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.9) 100%);
+}
+
+.pp-listing-placeholder {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: rgba(16, 62, 123, 0.35);
+	font-size: 40px;
+}
+
+.pp-listing-status {
+	position: absolute;
+	left: 10px;
+	top: 10px;
+	padding: 4px 10px;
+	border-radius: 9999px;
+	background: rgba(255, 255, 255, 0.94);
+	color: $brand;
+	font-size: 11px;
+	font-weight: 800;
+	letter-spacing: 0.02em;
+
+	/* A closed listing stays on the page wearing its label. Green rather than
+	   grey: it is a result, not a retirement. */
+	&.is-closed {
+		background: #047857;
+		color: #ffffff;
+	}
+}
+
+.pp-listing-featured {
+	position: absolute;
+	right: 10px;
+	top: 10px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 9999px;
+	background: #f59e0b;
+	color: #ffffff;
+	font-size: 14px;
+}
+
+.pp-listing-body {
+	padding: 14px 16px 16px;
+}
+
+.pp-listing-price {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 800;
+	color: $ink;
+}
+
+.pp-listing-price-muted {
+	color: $muted;
+	font-weight: 700;
+	font-size: 14px;
+}
+
+:host-context(.dark) .pp-listing-price {
+	color: #f8fafc;
+}
+
+.pp-listing-title {
+	margin: 4px 0 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: #334155;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+:host-context(.dark) .pp-listing-title {
+	color: #cbd5e1;
+}
+
+.pp-listing-location {
+	margin: 6px 0 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 12px;
+	color: $muted;
+}
+
+.pp-listing-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: 1px solid rgba(15, 23, 42, 0.06);
+
+	span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 12px;
+		font-weight: 600;
+		color: #475569;
+	}
+
+	i {
+		font-size: 14px;
+		color: $brand-soft;
+	}
+}
+
+:host-context(.dark) .pp-listing-facts {
+	border-top-color: rgba(148, 163, 184, 0.14);
+
+	span {
+		color: #94a3b8;
+	}
+}
+
+.pp-listing-closed {
+	margin: 10px 0 0;
+	font-size: 11px;
+	font-weight: 700;
+	color: #047857;
+}
+
+/* ---------------- sidebar bits ---------------- */
+
+.pp-about {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.7;
+	color: #475569;
+	white-space: pre-line;
+}
+
+:host-context(.dark) .pp-about {
+	color: #94a3b8;
+}
+
+.pp-agency {
+	padding: 0;
+	overflow: hidden;
+}
+
+.pp-agency-band {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 74px;
+	padding: 0 18px;
+
+	&.on-light .pp-agency-band-name {
+		color: #0f172a;
+	}
+}
+
+.pp-agency-plate {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 7px 12px;
+	border-radius: 10px;
+	background: rgba(255, 255, 255, 0.95);
+
+	img {
+		max-height: 28px;
+		max-width: 150px;
+		object-fit: contain;
+	}
+}
+
+.pp-agency-band-name {
+	color: #ffffff;
+	font-size: 15px;
+	font-weight: 800;
+	text-align: center;
+}
+
+.pp-agency-body {
+	padding: 18px 22px 22px;
+}
+
+.pp-agency-name {
+	margin: 0 0 12px;
+	font-size: 16px;
+	font-weight: 700;
+	color: $ink;
+}
+
+:host-context(.dark) .pp-agency-name {
+	color: #f8fafc;
+}
+
+.pp-meta-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 9px 0;
+	border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
+
+	&:last-child {
+		border-bottom: 0;
+	}
+
+	.label {
+		font-size: 12px;
+		font-weight: 600;
+		color: $muted;
+	}
+
+	.value {
+		font-size: 13px;
+		font-weight: 700;
+		color: $ink;
+		text-align: right;
+		word-break: break-word;
+	}
+
+	/* Green, and filled rather than outlined - and specific enough to beat the
+	   .value colour above it. */
+	.value.verified {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		color: #047857;
+	}
+}
+
+:host-context(.dark) .pp-meta-row {
+	border-bottom-color: rgba(148, 163, 184, 0.16);
+
+	.value {
+		color: #e2e8f0;
+	}
+
+	.value.verified {
+		color: #6ee7b7;
+	}
+}
+
+.pp-breakdown-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 11px 0;
+	border-bottom: 1px dashed rgba(15, 23, 42, 0.08);
+
+	&:last-child {
+		border-bottom: 0;
+	}
+}
+
+:host-context(.dark) .pp-breakdown-row {
+	border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+
+.pp-breakdown-label {
+	display: flex;
+	flex-direction: column;
+
+	strong {
+		font-size: 13px;
+		font-weight: 700;
+		color: $ink;
+	}
+
+	span {
+		font-size: 11px;
+		color: $muted;
+	}
+}
+
+:host-context(.dark) .pp-breakdown-label strong {
+	color: #f8fafc;
+}
+
+.pp-breakdown-figures {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+
+	span {
+		font-size: 13px;
+		font-weight: 700;
+		color: $brand;
+	}
+
+	span.muted {
+		font-size: 11px;
+		font-weight: 600;
+		color: $muted;
+	}
+}
+
+:host-context(.dark) .pp-breakdown-figures span {
+	color: #bfdbfe;
+}
+
+/* ---------------- the team ---------------- */
+
+.pp-team {
+	margin-top: 34px;
+}
+
+.pp-team-head {
+	align-items: flex-start;
+}
+
+.pp-team-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 16px;
+}
+
+.pp-member {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	padding: 22px 16px 18px;
+	border-radius: 20px;
+	border: 1px solid $line;
+	background: #ffffff;
+	transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+
+	&:hover {
+		transform: translateY(-3px);
+		border-color: $brand-soft;
+		box-shadow: 0 16px 30px rgba(15, 23, 42, 0.12);
+	}
+
+	&:hover .pp-member-cta i {
+		transform: translateX(3px);
+	}
+}
+
+:host-context(.dark) .pp-member {
+	background: #0f172a;
+	border-color: rgba(148, 163, 184, 0.16);
+}
+
+.pp-member-avatar {
+	position: relative;
+	width: 74px;
+	height: 74px;
+	border-radius: 9999px;
+	overflow: hidden;
+	background: linear-gradient(135deg, #103e7b 0%, #2a67ba 100%);
+
+	img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+}
+
+.pp-member-initials {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 22px;
+	font-weight: 800;
+	color: #ffffff;
+}
+
+.pp-member-name {
+	margin: 12px 0 0;
+	font-size: 14px;
+	font-weight: 700;
+	color: $ink;
+}
+
+:host-context(.dark) .pp-member-name {
+	color: #f8fafc;
+}
+
+.pp-member-role {
+	margin: 2px 0 0;
+	font-size: 12px;
+	color: $muted;
+}
+
+.pp-member-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 8px;
+	padding: 3px 10px;
+	border-radius: 9999px;
+	background: rgba(245, 158, 11, 0.12);
+	color: #b45309;
+	font-size: 11px;
+	font-weight: 700;
+}
+
+.pp-member-listings {
+	margin: 10px 0 0;
+	font-size: 11px;
+	font-weight: 600;
+	color: $brand-soft;
+}
+
+.pp-member-cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 12px;
+	font-size: 12px;
+	font-weight: 700;
+	color: $brand;
+
+	i {
+		transition: transform 0.18s ease;
+	}
+}
+
+:host-context(.dark) .pp-member-cta {
+	color: #93c5fd;
+}
+
+/* ---------------- empty and loading ---------------- */
+
+.pp-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	padding: 44px 20px;
+
+	i {
+		font-size: 42px;
+		color: rgba(16, 62, 123, 0.28);
+	}
+
+	p {
+		margin: 12px 0 4px;
+		font-size: 15px;
+		font-weight: 700;
+		color: $ink;
+	}
+
+	span {
+		font-size: 13px;
+		color: $muted;
+	}
+}
+
+:host-context(.dark) .pp-empty p {
+	color: #e2e8f0;
+}
+
+.pp-empty-page {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	padding: 70px 20px;
+
+	i {
+		font-size: 60px;
+		color: rgba(16, 62, 123, 0.25);
+	}
+
+	h1 {
+		margin: 16px 0 6px;
+		font-size: 24px;
+		font-weight: 800;
+		color: $ink;
+	}
+
+	p {
+		margin: 0;
+		font-size: 14px;
+		color: $muted;
+		max-width: 460px;
+	}
+}
+
+:host-context(.dark) .pp-empty-page h1 {
+	color: #f8fafc;
+}
+
+.pp-empty-handle {
+	margin-top: 10px !important;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 13px !important;
+	color: $brand-soft !important;
+}
+
+.pp-skeleton {
+	border-radius: 20px;
+	background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 37%, #eef2f7 63%);
+	background-size: 400% 100%;
+	animation: pp-shimmer 1.4s ease infinite;
+}
+
+:host-context(.dark) .pp-skeleton {
+	background: linear-gradient(90deg, rgba(30, 41, 59, 0.7) 25%, rgba(51, 65, 85, 0.7) 37%, rgba(30, 41, 59, 0.7) 63%);
+	background-size: 400% 100%;
+}
+
+.pp-skeleton-hero {
+	height: 300px;
+	border-radius: 24px;
+}
+
+.pp-skeleton-tile {
+	height: 104px;
+	border-radius: 18px;
+}
+
+.pp-skeleton-card {
+	height: 220px;
+}
+
+@keyframes pp-shimmer {
+	0% {
+		background-position: 100% 50%;
+	}
+
+	100% {
+		background-position: 0 50%;
+	}
+}
+
+/* ---------------- narrow screens ---------------- */
+
+@media (max-width: 640px) {
+	.pp-hero-body {
+		justify-content: center;
+		text-align: center;
+		padding: 0 18px 22px;
+	}
+
+	.pp-hero-identity {
+		flex-basis: 100%;
+		padding-top: 8px;
+	}
+
+	.pp-chip-row {
+		justify-content: center;
+	}
+
+	.pp-hero-actions {
+		flex-basis: 100%;
+		justify-content: center;
+	}
+
+	.pp-hero-name {
+		font-size: 25px;
+	}
+}

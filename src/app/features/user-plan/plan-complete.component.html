@@ -1,0 +1,22 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="complete-page">
+  <div class="container">
+    <div class="complete-card">
+      <div class="complete-spinner" *ngIf="isSettling"></div>
+
+      <i class="mdi mdi-check-decagram complete-icon paid" *ngIf="!isSettling && isPaid"></i>
+      <i class="mdi mdi-clock-outline complete-icon pending" *ngIf="!isSettling && !isPaid"></i>
+
+      <h1 *ngIf="isSettling">{{ 'plans.completeSettling' | t }}</h1>
+      <h1 *ngIf="!isSettling && isPaid">{{ 'plans.completeTitle' | t }}</h1>
+      <h1 *ngIf="!isSettling && !isPaid">{{ 'plans.completeHoldTitle' | t }}</h1>
+
+      <p *ngIf="message">{{ message | t }}</p>
+
+      <button type="button" class="complete-btn" *ngIf="!isSettling" (click)="go()">
+        {{ 'plans.completeContinue' | t }}
+      </button>
+    </div>
+  </div>
+</section>

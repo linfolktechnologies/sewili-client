@@ -40,7 +40,7 @@ export class RentalApplicationFormComponent {
   isLoadingExisting = false;
   renterProfileId: number | null = null;
   renterProfileCompletionPercent = 0;
-  renterProfileCanAttach = true;
+  renterProfileMeetsRequirement = true;
   renterProfileRequirementMessage = '';
   advertisedRentalAmount: number | null = null;
   minimumExpectedRentalAmount = 0;
@@ -103,24 +103,24 @@ export class RentalApplicationFormComponent {
 
       this.loadAdvertPricingRules();
 
-      this.hydrateAttachModeRenterProfileStatusFromStorage();
-      this.loadAttachModeRenterProfileStatus();
+      this.hydrateRenterProfileStatusFromStorage();
+      this.loadRenterProfileStatus();
 
       if (this.isAttachMode) {
-        this.applyAttachModeEligibilityState();
+        this.applyRenterProfileEligibility();
       }
     });
   }
 
   @HostListener('window:focus')
   onWindowFocus(): void {
-    this.refreshAttachModeStatusFromStorageAndApi();
+    this.refreshRenterProfileStatus();
   }
 
   @HostListener('document:visibilitychange')
   onVisibilityChange(): void {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-      this.refreshAttachModeStatusFromStorageAndApi();
+      this.refreshRenterProfileStatus();
     }
   }
 
@@ -133,7 +133,7 @@ export class RentalApplicationFormComponent {
       'renterProfileMiniForms',
       'renterProfileProgress'
     ].includes(event.key)) {
-      this.hydrateAttachModeRenterProfileStatusFromStorage();
+      this.hydrateRenterProfileStatusFromStorage();
     }
   }
 
@@ -180,10 +180,19 @@ export class RentalApplicationFormComponent {
 
   isSaveApplicationDisabled(): boolean {
     if (this.isAttachMode) {
-      return this.isSubmitting || !this.renterProfileCanAttach;
+      return this.isSubmitting || !this.renterProfileMeetsRequirement;
     }
 
-    return this.isSubmitting || this.advertId <= 0 || this.form.invalid;
+    // The same renter profile requirement the invited tenant has.
+    //
+    // Only the invitee was held to it, so whoever applied first could submit
+    // at ten per cent while the person they invited was stopped at forty-nine.
+    // The owner then received an application whose main applicant had told them
+    // almost nothing - which is the one profile on it they most need.
+    return this.isSubmitting
+      || this.advertId <= 0
+      || this.form.invalid
+      || !this.renterProfileMeetsRequirement;
   }
 
   shouldShowExpectedAmountConstraint(): boolean {
@@ -215,6 +224,15 @@ export class RentalApplicationFormComponent {
       return;
     }
 
+    // Checked here as well as on the button. Disabling a control is a courtesy;
+    // it is not a rule, and this is the same rule the invited tenant meets.
+    if (!this.renterProfileMeetsRequirement) {
+      this.dialogService.warning(
+        this.renterProfileRequirementMessage
+        || 'Renterprofile not exist or not complete, please create/update renterprofile');
+      return;
+    }
+
     this.persistRentalApplication();
   }
 
@@ -224,7 +242,7 @@ export class RentalApplicationFormComponent {
       return;
     }
 
-    if (!this.renterProfileCanAttach || !this.renterProfileId) {
+    if (!this.renterProfileMeetsRequirement || !this.renterProfileId) {
       this.dialogService.warning(this.renterProfileRequirementMessage || 'Renterprofile not exist or not complete, please create/update renterprofile');
       return;
     }
@@ -305,50 +323,58 @@ export class RentalApplicationFormComponent {
     this.form.enable({ emitEvent: false });
   }
 
-  private loadAttachModeRenterProfileStatus(): void {
+  private loadRenterProfileStatus(): void {
     this.userService.getRenterProfile().subscribe({
       next: (dto) => {
         syncRenterProfileSummaryToStorage(dto, { overwriteAddressesWhenEmpty: true });
         this.renterProfileId = Number.isFinite(dto.id) && dto.id > 0 ? dto.id : null;
         this.renterProfileCompletionPercent = getStoredRenterProfileCompletionPercent();
-        this.applyAttachModeEligibilityState();
+        this.applyRenterProfileEligibility();
       },
       error: () => {
-        this.hydrateAttachModeRenterProfileStatusFromStorage();
+        this.hydrateRenterProfileStatusFromStorage();
         if (!this.renterProfileId) {
           this.renterProfileCompletionPercent = 0;
         }
-        this.applyAttachModeEligibilityState();
+        this.applyRenterProfileEligibility();
       }
     });
   }
 
-  private refreshAttachModeStatusFromStorageAndApi(): void {
-    this.hydrateAttachModeRenterProfileStatusFromStorage();
-    this.loadAttachModeRenterProfileStatus();
+  private refreshRenterProfileStatus(): void {
+    this.hydrateRenterProfileStatusFromStorage();
+    this.loadRenterProfileStatus();
   }
 
-  private hydrateAttachModeRenterProfileStatusFromStorage(): void {
+  /**
+   * Whether this account's renter profile is complete enough to apply.
+   *
+   * Named for the requirement rather than for attaching, because it governs
+   * both paths. It read "canAttach" and lived among methods called
+   * "...AttachMode...", so it looked like the invited tenant's business alone -
+   * and the first applicant was let through with whatever they had.
+   */
+  private hydrateRenterProfileStatusFromStorage(): void {
     const storedRenterProfileId = getStoredRenterProfileId();
     const storedCompletionPercent = getStoredRenterProfileCompletionPercent();
     const storedRenterProfileCode = getStoredRenterProfileCode();
 
     this.renterProfileId = storedRenterProfileId;
     this.renterProfileCompletionPercent = storedCompletionPercent;
-    this.renterProfileCanAttach = !!storedRenterProfileId
+    this.renterProfileMeetsRequirement = !!storedRenterProfileId
       && !!storedRenterProfileCode
       && storedCompletionPercent >= this.renterProfileMinimumCompletion;
-    this.renterProfileRequirementMessage = this.renterProfileCanAttach
+    this.renterProfileRequirementMessage = this.renterProfileMeetsRequirement
       ? ''
       : 'Renterprofile not exist or not complete, please create/update renterprofile';
   }
 
-  private applyAttachModeEligibilityState(): void {
+  private applyRenterProfileEligibility(): void {
     const storedRenterProfileCode = getStoredRenterProfileCode();
-    this.renterProfileCanAttach = !!this.renterProfileId
+    this.renterProfileMeetsRequirement = !!this.renterProfileId
       && !!storedRenterProfileCode
       && this.renterProfileCompletionPercent >= this.renterProfileMinimumCompletion;
-    this.renterProfileRequirementMessage = this.renterProfileCanAttach
+    this.renterProfileRequirementMessage = this.renterProfileMeetsRequirement
       ? ''
       : 'Renterprofile not exist or not complete, please create/update renterprofile';
   }

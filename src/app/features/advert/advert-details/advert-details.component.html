@@ -505,11 +505,34 @@
                             </ng-template>
 
                             <div class="min-w-0">
-                                <p class="agent-name">{{ d.postedUser?.fullName || 'Advert Owner' }}</p>
+                                <!-- Through to their public page: what else they
+                                     have on, and who else is at their agency.
+                                     Only when a handle actually came back with
+                                     the advert - the handle is the address of
+                                     that page, and a link built from anything
+                                     else lands on "no such profile". -->
+                                <a class="agent-name agent-name-link" *ngIf="d.postedUser?.userName; else plainPosterName"
+                                   [routerLink]="['/profile', d.postedUser?.userName]">
+                                    {{ d.postedUser?.fullName || 'Advert Owner' }}
+                                </a>
+                                <ng-template #plainPosterName>
+                                    <p class="agent-name">{{ d.postedUser?.fullName || 'Advert Owner' }}</p>
+                                </ng-template>
                                 <p class="agent-username" *ngIf="d.postedUser?.userName"><span>&#64;</span>{{ d.postedUser?.userName }}</p>
                                 <p class="agent-usercode" *ngIf="d.postedUser?.userCode">Code: {{ d.postedUser?.userCode }}</p>
                             </div>
                         </div>
+
+                        <!-- Its own row above the contact buttons, not among
+                             them. Those two are ways of interrupting somebody;
+                             this is reading about them first, which is the step
+                             most people want before they do either. -->
+                        <a class="agent-profile-link mt-4" *ngIf="d.postedUser?.userName"
+                           [routerLink]="['/profile', d.postedUser?.userName]">
+                            <i class="mdi mdi-account-details-outline"></i>
+                            <span>{{ 'profilePublic.viewProfile' | t }}</span>
+                            <i class="mdi mdi-chevron-right ms-auto"></i>
+                        </a>
 
                         <div class="agent-meta mt-4">
                             <div class="agent-meta-row" *ngIf="d.agent?.title || d.agent?.name">
@@ -522,8 +545,13 @@
                             </div>
                             <div class="agent-meta-row" *ngIf="d.agent?.domainVerified">
                                 <span class="label">{{ 'detail.verification' | t }}</span>
-                                <span class="value text-green-600 dark:text-green-400">
-                                    <i class="mdi mdi-check-decagram-outline me-1"></i>
+                                <!-- Green, and filled rather than outlined. The
+                                     utility class alone lost to the panel's own
+                                     .value colour on specificity, so verified
+                                     rendered the same near-black as every other
+                                     fact in the list. -->
+                                <span class="value verified">
+                                    <i class="mdi mdi-check-decagram me-1"></i>
                                     {{ 'detail.verified' | t }}
                                 </span>
                             </div>
@@ -534,11 +562,41 @@
                         </div>
 
                         <p class="text-slate-500 dark:text-slate-400 text-sm mt-4" *ngIf="d.agent?.description">{{ d.agent?.description }}</p>
-                        <div class="mt-4">
-                            <a [href]="getContactTelHref()" [routerLink]="hasContactPhone() ? null : '/contact'" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
-                                <i class="mdi mdi-phone-outline me-1"></i>
-                                {{ hasContactPhone() ? 'Call Agent' : 'Contact Us' }}
+                        <!-- Asking for the number is a deliberate act.
+                             It is not printed on the page: an address or a
+                             number sitting in the markup is one a scraper has
+                             without ever being a buyer. Pressing the button
+                             reveals it on the button itself and brings up the
+                             other way of reaching them beside it. -->
+                        <div class="mt-4 contact-actions" *ngIf="!isContactRevealed">
+                            <button type="button" class="contact-btn contact-btn-primary"
+                                    (click)="revealContact()">
+                                <i class="mdi mdi-phone-outline"></i>
+                                {{ 'detail.contactNumber' | t }}
+                            </button>
+                        </div>
+
+                        <div class="mt-4 contact-actions revealed" *ngIf="isContactRevealed">
+                            <!-- The number is the label now, so the button both
+                                 shows it and dials it. -->
+                            <a class="contact-btn contact-btn-primary"
+                               *ngIf="hasContactPhone(); else noNumber"
+                               [href]="getContactTelHref()">
+                                <i class="mdi mdi-phone"></i>
+                                {{ getContactPhone() }}
                             </a>
+                            <ng-template #noNumber>
+                                <span class="contact-btn contact-btn-muted">
+                                    <i class="mdi mdi-phone-off-outline"></i>
+                                    {{ 'detail.noNumber' | t }}
+                                </span>
+                            </ng-template>
+
+                            <button type="button" class="contact-btn contact-btn-message"
+                                    (click)="messageSeller()">
+                                <i class="mdi mdi-message-text-outline"></i>
+                                {{ 'detail.messageMe' | t }}
+                            </button>
                         </div>
                     </div>
 

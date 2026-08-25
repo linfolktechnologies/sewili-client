@@ -1,73 +1,104 @@
 <div class="messages-wrap bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800 overflow-hidden">
   <div class="messages-head px-6 py-4 border-b border-slate-200 dark:border-slate-800">
     <h5 class="text-xl font-semibold">{{ 'nav.messages' | t }}</h5>
-    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Stay updated with buyer inquiries and moderator communications.</p>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Buyer enquiries and replies about your listings.</p>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
     <aside class="lg:col-span-4 border-r border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50">
       <div class="p-4 space-y-2">
+        <p class="text-sm text-slate-500 px-2 py-6 text-center" *ngIf="!isLoading && threads.length === 0">
+          No conversations yet. Messaging somebody from their listing starts one.
+        </p>
+
         <button
           type="button"
-          *ngFor="let convo of conversations"
-          (click)="selectConversation(convo.id)"
+          *ngFor="let convo of threads; trackBy: trackByThread"
+          (click)="open(convo.withUserId, convo.withName, convo.withImage)"
           class="conversation-item w-full text-start"
-          [class.active]="convo.id === activeConversationId"
+          [class.active]="convo.withUserId === activeUserId"
         >
           <div class="flex items-start gap-3">
             <div class="relative">
-              <img [src]="convo.avatar" [alt]="convo.sender" class="h-11 w-11 rounded-full object-cover" />
-              <span class="online-dot" *ngIf="convo.online"></span>
+              <img *ngIf="convo.withImage; else noAvatar" [src]="convo.withImage" [alt]="convo.withName"
+                   class="h-11 w-11 rounded-full object-cover" />
+              <ng-template #noAvatar>
+                <span class="h-11 w-11 rounded-full bg-blue-100 text-blue-800 inline-flex items-center justify-center font-bold">
+                  {{ convo.withName.charAt(0) }}
+                </span>
+              </ng-template>
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex justify-between items-center gap-2">
-                <p class="sender">{{ convo.sender }}</p>
-                <span class="time">{{ convo.time }}</span>
+                <p class="sender">{{ convo.withName }}</p>
+                <span class="time">{{ convo.lastAt | date:'shortTime' }}</span>
               </div>
-              <p class="topic">{{ convo.topic }}</p>
-              <p class="preview">{{ convo.lastMessage }}</p>
+              <p class="preview">
+                <span *ngIf="convo.lastFromMe">You: </span>{{ convo.lastMessage }}
+              </p>
             </div>
-            <span class="unread-pill" *ngIf="convo.unread > 0">{{ convo.unread }}</span>
+            <span class="unread-pill" *ngIf="convo.unreadCount > 0">{{ convo.unreadCount }}</span>
           </div>
         </button>
       </div>
     </aside>
 
-    <section class="lg:col-span-8 p-6" *ngIf="activeConversation as active">
+    <section class="lg:col-span-8 p-6" *ngIf="activeUserId > 0; else nothingOpen">
       <div class="chat-head">
         <div>
-          <h6>{{ active.sender }}</h6>
-          <p>{{ active.topic }}</p>
+          <h6>{{ activeName }}</h6>
+          <p *ngIf="activeAdvertId">About listing #{{ activeAdvertId }}</p>
         </div>
-        <button type="button" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md">
-          <i class="mdi mdi-phone-outline me-1"></i>
-          Contact
-        </button>
       </div>
 
       <div class="chat-stream mt-6">
-        <div class="bubble incoming">
-          <p>Hello! I saw your listing and need more details before booking a visit.</p>
-          <span>09:45 AM</span>
-        </div>
-        <div class="bubble outgoing">
-          <p>Sure, happy to help. What would you like to know?</p>
-          <span>09:49 AM</span>
-        </div>
-        <div class="bubble incoming moderator" *ngIf="active.sender === 'Moderator Team'">
-          <p>Your listing requires category correction. Please review rejection summary and update before resubmitting.</p>
-          <span>Yesterday</span>
+        <p class="text-sm text-slate-500 text-center py-6" *ngIf="conversation.length === 0">
+          Nothing here yet. Write the first message.
+        </p>
+
+        <!-- Every message carries the face of whoever wrote it, on the side
+             they wrote it from - theirs left, ours right. -->
+        <div *ngFor="let message of conversation; trackBy: trackByMessage"
+             class="bubble-row"
+             [class.mine]="isMine(message)">
+          <span class="bubble-avatar">
+            <em>{{ isMine(message) ? myInitial : activeName.charAt(0) }}</em>
+            <img *ngIf="isMine(message) ? myImage : activeImage"
+                 [src]="isMine(message) ? myImage : activeImage"
+                 [alt]="isMine(message) ? 'You' : activeName" loading="lazy"
+                 onerror="this.style.display='none'" />
+          </span>
+
+          <div class="bubble"
+               [class.outgoing]="isMine(message)"
+               [class.incoming]="!isMine(message)">
+            <p *ngIf="!message.isDeleted">{{ message.messageText }}</p>
+            <p class="italic opacity-60" *ngIf="message.isDeleted">Message withdrawn</p>
+            <span>{{ message.createdOn | date:'shortTime' }}</span>
+          </div>
         </div>
       </div>
 
+      <p class="text-sm text-red-600 mt-3" *ngIf="sendError">{{ sendError }}</p>
+
       <div class="chat-compose mt-6">
-        <input type="text" class="form-input" placeholder="Type a message..." />
-        <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-5">
+        <input type="text" class="form-input" placeholder="Type a message..."
+               [(ngModel)]="draft"
+               [disabled]="isSending"
+               (keyup.enter)="send()" />
+        <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md px-5"
+                [disabled]="isSending || draft.trim().length === 0"
+                (click)="send()">
           <i class="mdi mdi-send-outline me-1"></i>
-          Send
+          {{ isSending ? 'Sending...' : 'Send' }}
         </button>
       </div>
     </section>
+
+    <ng-template #nothingOpen>
+      <section class="lg:col-span-8 p-6 flex items-center justify-center">
+        <p class="text-sm text-slate-500">Pick a conversation to read it.</p>
+      </section>
+    </ng-template>
   </div>
 </div>
-

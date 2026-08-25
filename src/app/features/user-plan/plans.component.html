@@ -1,0 +1,88 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="pricing-page">
+  <div class="container">
+    <header class="pricing-head">
+      <h1>{{ 'plans.title' | t }}</h1>
+      <p>{{ 'plans.intro' | t }}</p>
+    </header>
+
+    <!-- Why they are here. Without this the page is a price list somebody
+         appears to have wandered onto; with it, it is the answer to the thing
+         they just tried to do. -->
+    <div class="pricing-note plans-reason" *ngIf="reason === 'messaging'">
+      <i class="mdi mdi-message-alert-outline"></i>
+      <p>{{ 'plans.messagingRequired' | t }}</p>
+    </div>
+
+    <!-- One thing, two cadences - so the choice is how often you pay, not what
+         you get. A toggle says that; two competing cards would not. -->
+    <div class="interval-toggle" *ngIf="!isLoading && plans.length > 1">
+      <button type="button" [class.on]="interval === 'Monthly'" (click)="choose('Monthly')">
+        {{ 'plans.monthly' | t }}
+      </button>
+      <button type="button" [class.on]="interval === 'Yearly'" (click)="choose('Yearly')">
+        {{ 'plans.yearly' | t }}
+        <span class="saving" *ngIf="yearly && yearly.savingPercent > 0">
+          {{ 'plans.savePercent' | t: { percent: yearly.savingPercent } }}
+        </span>
+      </button>
+    </div>
+
+    <p class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</p>
+    <p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
+
+    <!-- Already paid. Selling to them again would be the wrong page entirely,
+         so it becomes a way back to what they were doing. -->
+    <div class="plan-card" *ngIf="hasPlan">
+      <span class="plan-kicker">{{ 'plans.planName' | t }}</span>
+      <p class="plans-already"><i class="mdi mdi-check-decagram"></i>{{ 'plans.alreadyOn' | t }}</p>
+      <a class="btn-buy" [routerLink]="continueTo">{{ 'plans.carryOn' | t }}</a>
+    </div>
+
+    <div class="plan-card" *ngIf="!hasPlan && shown as plan">
+      <span class="plan-kicker">{{ 'plans.planName' | t }}</span>
+
+      <p class="plan-price">
+        <strong>{{ plan.totalPrice | number: '1.2-2' }}</strong>
+        <span>{{ plan.currency }}</span>
+      </p>
+
+      <p class="plan-cadence">
+        <ng-container *ngIf="plan.billingInterval === 'Monthly'">{{ 'plans.perMonth' | t }}</ng-container>
+        <ng-container *ngIf="plan.billingInterval === 'Yearly'">{{ 'plans.perYear' | t }}</ng-container>
+      </p>
+
+      <!-- The yearly plan's monthly equivalent, so the two are comparable
+           without doing the division yourself. -->
+      <p class="plan-equivalent" *ngIf="plan.billingInterval === 'Yearly' && plan.equivalentMonthly > 0">
+        {{ 'plans.worksOutAt' | t: { amount: (plan.equivalentMonthly | number: '1.2-2') ?? '', currency: plan.currency } }}
+      </p>
+
+      <ul class="plan-included">
+        <li *ngFor="let feature of included">
+          <i class="mdi mdi-check-circle-outline"></i> {{ feature | t }}
+        </li>
+      </ul>
+
+      <button type="button" class="btn-buy" [disabled]="isStarting" (click)="start()">
+        {{ isStarting ? ('plans.opening' | t) : ('plans.startNow' | t) }}
+      </button>
+
+      <p class="plan-smallprint">{{ 'plans.cancelAnytime' | t }}</p>
+    </div>
+
+    <!-- The agency plan is a different purchase for a different buyer, and
+         people conflate the two. Said here rather than discovered on a bill. -->
+    <div class="pricing-note">
+      <i class="mdi mdi-information-outline"></i>
+      <p>{{ 'plans.agencyNote' | t }}</p>
+    </div>
+
+    <p class="pricing-back">
+      <a routerLink="/advert/explore">{{ 'plans.backToListings' | t }}</a>
+    </p>
+  </div>
+</section>
+
+<app-footer></app-footer>

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { AdvertService } from '../advert.service';
+import { MessagingAccess, UserPlanService } from '../../user-plan/user-plan.service';
 import { JoinInspectionDto, RentalApplicationService } from '../../rental-application/rental-application.service';
 import { DialogService } from '../../../shared/services/dialog.service';
 import { tns } from 'tiny-slider/src/tiny-slider';
@@ -102,6 +103,15 @@ export class AdvertDetailsComponent {
 
   /** True while the strip is being fetched, so it can hold its place. */
   isLoadingRelated = false;
+
+  /**
+   * The visitor has asked for the seller's number.
+   *
+   * Held rather than shown from the start: a number printed on a public listing
+   * is a number a scraper has without ever being a buyer. Pressing the button
+   * is the ask, and it puts the number on the button.
+   */
+  isContactRevealed = false;
   streamingMediaItems: StreamingMediaItem[] = [];
   hasAppliedForCurrentAdvert = false;
   isCheckingApplicationState = false;
@@ -189,7 +199,8 @@ export class AdvertDetailsComponent {
     private dialogService: DialogService,
     private sanitizer: DomSanitizer,
     private advertViews: AdvertViewService,
-    private recommendations: RecommendationService
+    private recommendations: RecommendationService,
+    private userPlans: UserPlanService
   ) { }
 
   onBookNow(event: Event): void {
@@ -505,6 +516,53 @@ export class AdvertDetailsComponent {
    * so a request that does not come back costs three cards and never an error
    * in front of somebody reading a listing.
    */
+  /** Puts the number on the button, and the other way of reaching them beside it. */
+  revealContact(): void {
+    this.isContactRevealed = true;
+  }
+
+  /**
+   * Opens a conversation with whoever listed this.
+   *
+   * The advert is carried through so the thread opens already knowing what it
+   * is about - neither side should have to say "regarding your Colombo flat"
+   * before anything useful is written.
+   */
+  messageSeller(): void {
+    const advertId = this.toNumber(this.details?.listingId);
+
+    if (advertId <= 0) {
+      return;
+    }
+
+    // Only the advert is carried. The page resolves who listed it for itself,
+    // which is both fewer moving parts and the reason the recipient cannot be
+    // swapped by editing the address bar.
+    const destination = `/advert/message/${advertId}`;
+
+    // Somebody signed out is sent to sign in first, and comes back here. The
+    // paywall is a question about an account, so there is nothing to ask until
+    // there is one.
+    if (!this.authService.loggedIn()) {
+      this.router.navigate(['/auth/login'], { queryParams: { returnUrl: destination } });
+      return;
+    }
+
+    // Asked before the composer opens rather than after they have written
+    // something. Being told the message cannot be sent is a great deal worse
+    // once it exists.
+    this.userPlans.getMessagingAccess(advertId).subscribe((access: MessagingAccess) => {
+      if (access.canMessage) {
+        this.router.navigate(['/advert', 'message', advertId]);
+        return;
+      }
+
+      this.router.navigate(['/plans'], {
+        queryParams: { reason: 'messaging', returnUrl: destination }
+      });
+    });
+  }
+
   private loadRelatedProperties(): void {
     const advertId = this.toNumber(this.details?.listingId);
 
@@ -659,7 +717,15 @@ export class AdvertDetailsComponent {
       fullName,
       email: String(postedUser?.email ?? '').trim(),
       userName: String(postedUser?.userName ?? '').trim(),
-      profileImage: String(postedUser?.profileImageRelative ?? postedUser?.profileImage ?? '').trim(),
+      // The absolute URL first.
+      //
+      // profileImageRelative is a storage key - "Agents//Agent/2/profile/x.jpg"
+      // - and putting it in a src resolves it against the current route, so
+      // every advert page was requesting /Agents//Agent/2/... , getting a 404
+      // and drawing a broken image where the seller's face should be. It was
+      // preferred here because ?? only falls through on null, and the key is
+      // always present beside the URL that works.
+      profileImage: String(postedUser?.profileImage || postedUser?.profileImageRelative || '').trim(),
       userCode: String(postedUser?.userCode ?? '').trim(),
     };
   }
