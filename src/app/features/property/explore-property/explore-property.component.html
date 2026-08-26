@@ -26,36 +26,106 @@
                     class="shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
                     <form (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
+
+                            <!-- Search by title.
+                                 Across the property's address, its description
+                                 and the headline of any advert on it - somebody
+                                 typing "Rothschild" and somebody typing
+                                 "panoramic views" are describing the same place
+                                 and both expect to find it. -->
                             <div>
                                 <label for="searchname" class="font-medium">{{ 'search.searchProperties' | t }}</label>
                                 <div class="relative mt-2">
                                     <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
                                     <input name="search" id="searchname" type="text"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
-                                        placeholder="Search">
+                                        [(ngModel)]="title" [ngModelOptions]="{ standalone: true }"
+                                        (ngModelChange)="onTitleChanged()"
+                                        placeholder="Address, description or listing title" />
                                 </div>
                             </div>
 
+                            <!-- Province narrows district, which narrows city.
+                                 The names come from the same address service the
+                                 advert form uses, which is what makes them match
+                                 what is stored. -->
                             <div>
-                                <label class="font-medium">Categories</label>
-                                <select
-                                    class="form-select form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
-                                    <option value="re">Residential</option>
-                                    <option value="la">Land</option>
-                                    <option value="co">Commercial</option>
-                                    <option value="ind">Industrial</option>
-                                    <option value="inv">Investment</option>
-                                </select>
+                                <label class="font-medium">{{ 'form.province' | t }}</label>
+                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
+                                    [items]="provinceList" bindLabel="name" bindValue="nameEn"
+                                    [(ngModel)]="province" [ngModelOptions]="{ standalone: true }"
+                                    [loading]="provinceLoading" [clearable]="true"
+                                    [placeholder]="'form.province' | t"
+                                    (change)="onProvinceChange()">
+                                </ng-select>
                             </div>
 
                             <div>
-                                <label class="font-medium">{{ 'search.location' | t }}</label>
-                                <select
-                                    class="form-select form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
-                                    <option value="NY">New York</option>
-                                    <option value="MC">North Carolina</option>
-                                    <option value="SC">South Carolina</option>
-                                </select>
+                                <label class="font-medium">{{ 'form.district' | t }}</label>
+                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
+                                    [items]="districtList" bindLabel="name" bindValue="nameEn"
+                                    [(ngModel)]="district" [ngModelOptions]="{ standalone: true }"
+                                    [loading]="districtLoading" [clearable]="true"
+                                    [disabled]="!province"
+                                    [placeholder]="province ? ('form.district' | t) : 'Choose a province first'"
+                                    (change)="onDistrictChange()">
+                                </ng-select>
+                            </div>
+
+                            <div>
+                                <label class="font-medium">{{ 'form.city' | t }}</label>
+                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
+                                    [items]="cityList" bindLabel="name" bindValue="nameEn"
+                                    [(ngModel)]="city" [ngModelOptions]="{ standalone: true }"
+                                    [loading]="cityLoading" [clearable]="true"
+                                    [disabled]="!district"
+                                    [placeholder]="district ? ('form.city' | t) : 'Choose a district first'"
+                                    (change)="applyFilters()">
+                                </ng-select>
+                            </div>
+
+                            <!-- The values the server actually stores. The list
+                                 here used to read "Residential / Land /
+                                 Commercial / Industrial / Investment", none of
+                                 which are PropertyType values, and none of which
+                                 were sent anywhere. -->
+                            <div>
+                                <label class="font-medium">{{ 'form.propertyType' | t }}</label>
+                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
+                                    [items]="propertyTypes" bindLabel="label" bindValue="value"
+                                    [(ngModel)]="propertyType" [ngModelOptions]="{ standalone: true }"
+                                    [clearable]="true" placeholder="Any type"
+                                    (change)="applyFilters()">
+                                </ng-select>
+                            </div>
+
+                            <div>
+                                <label class="font-medium">{{ 'form.bedRooms' | t }}</label>
+                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
+                                    [items]="bedroomOptions"
+                                    [(ngModel)]="bedrooms" [ngModelOptions]="{ standalone: true }"
+                                    [clearable]="true" placeholder="Any"
+                                    (change)="applyFilters()">
+                                    <ng-template ng-option-tmp let-item="item">{{ item }}+</ng-template>
+                                    <ng-template ng-label-tmp let-item="item">{{ item }}+ bedrooms</ng-template>
+                                </ng-select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="font-medium">Min price</label>
+                                    <input type="number" min="0"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 mt-2"
+                                        [(ngModel)]="priceMin" [ngModelOptions]="{ standalone: true }"
+                                        placeholder="Any" />
+                                </div>
+                                <div>
+                                    <label class="font-medium">Max price</label>
+                                    <input type="number" min="0"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 mt-2"
+                                        [(ngModel)]="priceMax" [ngModelOptions]="{ standalone: true }"
+                                        placeholder="Any" />
+                                </div>
                             </div>
 
                             <div>
@@ -63,12 +133,40 @@
                                     class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md w-full"
                                     value="Apply Filter">
                             </div>
+
+                            <button type="button" *ngIf="hasFilters" (click)="clearFilters()"
+                                class="text-sm text-blue-600 hover:underline">
+                                Clear all filters
+                            </button>
                         </div>
                     </form>
                 </div>
             </div>
 
             <div class="lg:col-span-8 md:col-span-6">
+                <div class="flex items-center justify-between mb-6" *ngIf="!isLoading">
+                    <p class="text-slate-400">
+                        <span class="font-medium text-slate-900 dark:text-white">{{ totalItems }}</span>
+                        {{ totalItems === 1 ? 'property' : 'properties' }}
+                        <span *ngIf="hasFilters">match your filters</span>
+                    </p>
+                </div>
+
+                <!-- Said out loud. A filtered search that matches nothing used
+                     to render as an empty column, which reads as the page
+                     having failed rather than as an answer. -->
+                <div class="text-center py-16 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl"
+                     *ngIf="!isLoading && !properties.length">
+                    <i class="mdi mdi-home-search-outline text-5xl text-slate-300"></i>
+                    <h4 class="text-lg font-medium mt-3">No properties found</h4>
+                    <p class="text-slate-400 mt-1" *ngIf="hasFilters">Try widening or clearing your filters.</p>
+                    <p class="text-slate-400 mt-1" *ngIf="!hasFilters">No properties have been listed yet.</p>
+                    <button type="button" *ngIf="hasFilters" (click)="clearFilters()"
+                        class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 text-white rounded-md mt-5">
+                        Clear filters
+                    </button>
+                </div>
+
                 <div class="grid grid-cols-1 gap-[30px]">
                     <div *ngFor="let item of properties; trackBy: trackByItemId"
                         class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl  shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto">
@@ -85,6 +183,9 @@
                                 <div class="md:pb-4 pb-6">
                                     <a [routerLink]="['/property', 'details', item.id]"
                                         class="text-lg hover:text-blue-600 font-medium ease-in-out duration-500">{{ getPropertyName(item) }}</a>
+                                    <p class="text-slate-400 text-sm mt-1" *ngIf="getLocation(item)">
+                                        <i class="mdi mdi-map-marker-outline"></i>{{ getLocation(item) }}
+                                    </p>
                                 </div>
 
                                 <ul

@@ -1,6 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { LocationOption, MasterLocationService } from '../../../shared/services/master-location.service';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { PropertyService } from '../property.service';
 import { PropertySearchRequest } from '../extensions/property.search.request';
@@ -13,7 +17,7 @@ import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 @Component({
   selector: 'app-grid',
   standalone: true,
-  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink,
+  imports: [CommonModule, FormsModule, NgSelectModule, FooterComponent, RouterLink,
     CommonModule,
     NavbarFullComponent,
     FooterComponent, TranslatePipe],
@@ -21,11 +25,66 @@ import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
   styleUrl: './explore-property.component.scss',
 })
 export class ExplorePropertyComponent implements OnInit {
+  private readonly locations = inject(MasterLocationService);
+
   properties: any[] = [];
   maxPrice: any;
   minPrice: any;
   property: any;
   isLoading = false;
+
+  // ---------- what the search is narrowed by ----------
+  //
+  // These reach the API as Filters. Every one of them was already declared on
+  // the request DTO and none was ever read: the repository paged the whole
+  // table, so this form did nothing whatever was typed into it.
+
+  /** Matched against the property's address, its description and its advert's headline. */
+  title = '';
+
+  /** Province, district and city, in descending order of breadth. */
+  province = '';
+  district = '';
+  city = '';
+
+  propertyType: number | null = null;
+  bedrooms: number | null = null;
+  priceMin: number | null = null;
+  priceMax: number | null = null;
+
+  provinceList: LocationOption[] = [];
+  districtList: LocationOption[] = [];
+  cityList: LocationOption[] = [];
+
+  provinceLoading = false;
+  districtLoading = false;
+  cityLoading = false;
+
+  /** Typing shouldn't fire a request per keystroke, or fight the one before it. */
+  private readonly typed = new Subject<void>();
+
+  /**
+   * The kinds of property somebody can ask for.
+   *
+   * The values are PropertyType on the server. The old form offered
+   * "Residential / Land / Commercial / Industrial / Investment", which are not
+   * the values it stores and were never sent anywhere.
+   */
+  readonly propertyTypes = [
+    { value: 1, label: 'House' },
+    { value: 2, label: 'Apartment' },
+    { value: 3, label: 'Apartment Unit' },
+    { value: 4, label: 'Commercial' },
+    { value: 5, label: 'Office Complex' },
+    { value: 6, label: 'Land' },
+    { value: 7, label: 'Commercial Land' },
+    { value: 8, label: 'Villa' },
+    { value: 9, label: 'Bungalow' },
+    { value: 10, label: 'Room' },
+    { value: 11, label: 'Studio Apartment' }
+  ];
+
+  readonly bedroomOptions = [1, 2, 3, 4, 5];
 
   currentPage = 1;
   pageSize = 20;
@@ -40,15 +99,114 @@ export class ExplorePropertyComponent implements OnInit {
 
   }
   ngOnInit(): void {
+    this.typed.pipe(debounceTime(350), distinctUntilChanged()).subscribe(() => {
+      this.currentPage = 1;
+      this.getPropertiesList();
+    });
+
+    this.loadProvinces();
     this.getPropertiesList();
+  }
+
+  // ==================== where ====================
+  //
+  // Province narrows district, which narrows city. Loaded from the address
+  // service the advert form already uses, so the names offered here are the
+  // same names stored on an address - which is what makes them match.
+
+  private loadProvinces(): void {
+    this.provinceLoading = true;
+
+    this.locations.getProvinces().subscribe({
+      next: (list) => {
+        this.provinceList = list;
+        this.provinceLoading = false;
+      },
+      error: () => (this.provinceLoading = false)
+    });
+  }
+
+  onProvinceChange(): void {
+    // A narrower filter cannot outlive the broader one it sat inside: a
+    // district from the last province would silently match nothing.
+    this.district = '';
+    this.city = '';
+    this.districtList = [];
+    this.cityList = [];
+
+    if (this.province) {
+      this.districtLoading = true;
+
+      this.locations.searchDistricts(this.province).subscribe({
+        next: (list) => {
+          this.districtList = list;
+          this.districtLoading = false;
+        },
+        error: () => (this.districtLoading = false)
+      });
+    }
+
+    this.applyFilters();
+  }
+
+  onDistrictChange(): void {
+    this.city = '';
+    this.cityList = [];
+
+    if (this.province && this.district) {
+      this.cityLoading = true;
+
+      this.locations.searchCities(this.province, this.district).subscribe({
+        next: (list) => {
+          this.cityList = list;
+          this.cityLoading = false;
+        },
+        error: () => (this.cityLoading = false)
+      });
+    }
+
+    this.applyFilters();
+  }
+
+  onTitleChanged(): void {
+    this.typed.next();
+  }
+
+  get hasFilters(): boolean {
+    return !!(this.title || this.province || this.district || this.city
+      || this.propertyType || this.bedrooms || this.priceMin || this.priceMax);
+  }
+
+  clearFilters(): void {
+    this.title = '';
+    this.province = '';
+    this.district = '';
+    this.city = '';
+    this.propertyType = null;
+    this.bedrooms = null;
+    this.priceMin = null;
+    this.priceMax = null;
+    this.districtList = [];
+    this.cityList = [];
+
+    this.applyFilters();
+  }
+
+  /** The location line on a card, from whichever parts the address carries. */
+  getLocation(item: any): string {
+    return [item?.unit, item?.street, item?.cityName || item?.city, item?.district, item?.stateOrProvince]
+      .map((part: any) => String(part || '').trim())
+      .filter(Boolean)
+      .join(', ');
   }
 
   getPropertiesList(search?: PropertySearchRequest) {
     this.isLoading = true;
 
     const searchQuery: RequestModel = {
-      Filters: {
-      },
+      // Actually sent now. Blank values are omitted rather than sent empty, so
+      // a form with one box filled in narrows on that box alone.
+      Filters: this.buildFilters(),
       Paging: {
         PageNo: this.currentPage,
         PageSize: this.pageSize
@@ -78,6 +236,39 @@ export class ExplorePropertyComponent implements OnInit {
         this.dialogService.error('An error occurred while fetching properties. Please try again.');
       },
     });
+  }
+
+  /**
+   * The filters, with the empty ones left out.
+   *
+   * Omitted rather than sent as null: the server treats blank as "not
+   * filtering", but a payload carrying eight nulls says nothing about intent
+   * and is harder to read in a log than one carrying the two things asked for.
+   */
+  private buildFilters(): Record<string, unknown> {
+    const filters: Record<string, unknown> = {};
+
+    const text = (value: string) => String(value || '').trim();
+
+    if (text(this.title)) { filters['Title'] = text(this.title); }
+    if (text(this.province)) { filters['StateOrProvince'] = text(this.province); }
+    if (text(this.district)) { filters['District'] = text(this.district); }
+    if (text(this.city)) { filters['City'] = text(this.city); }
+
+    if (this.propertyType) { filters['PropertyType'] = this.propertyType; }
+
+    if (this.bedrooms) {
+      filters['NoOfRooms'] = this.bedrooms;
+
+      // "3 bedrooms" is a floor, not a requirement - somebody looking for three
+      // will take four. An exact match hides most of what they want.
+      filters['RoomsNoOrMore'] = true;
+    }
+
+    if (this.priceMin != null && this.priceMin > 0) { filters['PriceMin'] = this.priceMin; }
+    if (this.priceMax != null && this.priceMax > 0) { filters['PriceMax'] = this.priceMax; }
+
+    return filters;
   }
 
   applyFilters(): void {
