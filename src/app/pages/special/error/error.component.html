@@ -3,7 +3,11 @@
         <div class="grid grid-cols-1">
             <div class="flex flex-col min-h-screen justify-center md:px-10 py-10 px-4">
                 <div class="text-center">
-                    <a href="/"><img [src]="'/assets/images/logo-dark.png'" class="mx-auto" alt="Sewili Realestate Logo"></a>
+                    <!-- Sized to match the navbar. The file is 938x469, and
+                         with no width on it the browser drew it at that,
+                         which put a logo half the height of the screen above
+                         the message somebody came here to read. -->
+                    <a href="/"><img [src]="'/assets/images/logo-dark.png'" class="mx-auto w-[130px] h-auto" alt="Sewili Realestate Logo"></a>
                 </div>
                 <div class="title-heading text-center my-auto">
                     <img [src]="'/assets/images/error.png'" class="mx-auto" alt="">
