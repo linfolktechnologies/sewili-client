@@ -1,0 +1,29 @@
+# Response headers for the hosted site.
+#
+# Read by both Netlify and Cloudflare Pages, and copied into the publish
+# directory the same way public/_redirects is - so whichever of the two is
+# serving, this applies.
+
+/*
+  # Lets the Google sign-in popup talk back to the page that opened it.
+  #
+  # Google Identity Services opens accounts.google.com in a popup and returns
+  # the credential by calling window.opener.postMessage. accounts.google.com
+  # sets its own Cross-Origin-Opener-Policy, and when the opener does not
+  # declare a compatible one the browser severs window.opener and refuses the
+  # call - which is the "Cross-Origin-Opener-Policy policy would block the
+  # window.postMessage call" message in the console.
+  #
+  # The site currently sends no COOP header at all, which means unsafe-none.
+  # same-origin-allow-popups is both the fix and the stricter setting: it
+  # isolates this page from cross-origin documents that open *it*, while
+  # explicitly keeping the opener link for popups it opens itself.
+  #
+  # Deliberately not same-origin, which severs every popup including Google's,
+  # and deliberately no Cross-Origin-Embedder-Policy, which would block the
+  # cross-origin images and iframes this site legitimately loads.
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+  # Ordinary hardening, unrelated to sign-in but cheap to state here.
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
