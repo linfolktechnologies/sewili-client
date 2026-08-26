@@ -151,29 +151,88 @@
                   <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                 </div>
 
-                <div class="col-span-12" *ngIf="!propertyForm.get('addAddressManually')?.value">
+                <!-- ─── Address search ───
+                     Every address anyone has entered, out of Elasticsearch. The
+                     second person to list a flat in a building types two
+                     characters and finds what the first person typed in full. -->
+                <div class="col-span-12" *ngIf="isSearchingAddress">
                   <label class="font-medium required-label">{{ 'form.searchAddress' | t }}</label>
-                  <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="addressResults" bindLabel="fullAddress" bindValue="fullAddress"
+                  <ng-select class="form-input block w-full mt-2 focus:ring-0"
+                    [items]="addressResults" bindLabel="displayName"
                     formControlName="searchAddress" [typeahead]="searchAddressInput$" [loading]="addressLoading"
-                    [searchable]="true" [placeholder]="'form.searchAddress' | t" (search)="onSearchAddress($event)" (change)="onSelectAddress($event)">
+                    [searchable]="true" [placeholder]="'form.searchAddress' | t"
+                    [minTermLength]="2" [clearable]="true"
+                    (search)="onSearchAddress($event)" (change)="onSelectAddress($event)">
+
+                    <!-- The address on one line and its area under it, so a
+                         street shared by two towns is still distinguishable. -->
+                    <ng-template ng-option-tmp let-item="item">
+                      <div class="addr-option">
+                        <span class="addr-option-line">{{ item.displayName }}</span>
+                        <span class="addr-option-area" *ngIf="item.cityName">
+                          <i class="mdi mdi-map-marker-outline"></i>{{ item.cityName }}<span
+                            *ngIf="item.district">, {{ item.district }}</span><span
+                            *ngIf="item.stateOrProvince">, {{ item.stateOrProvince }}</span>
+                        </span>
+                      </div>
+                    </ng-template>
+
+                    <ng-template ng-notfound-tmp let-searchTerm="searchTerm">
+                      <div class="addr-empty">
+                        <ng-container *ngIf="addressSearchAvailable">
+                          No address matches &ldquo;{{ searchTerm }}&rdquo;. Tick
+                          <strong>{{ 'wizard.addAddressManually' | t }}</strong> to enter it.
+                        </ng-container>
+                        <!-- Said apart from "nothing matched", because retyping
+                             a street that exists is a waste of somebody's time. -->
+                        <ng-container *ngIf="!addressSearchAvailable">
+                          The address search is unavailable. Tick
+                          <strong>{{ 'wizard.addAddressManually' | t }}</strong> to enter it by hand.
+                        </ng-container>
+                      </div>
+                    </ng-template>
                   </ng-select>
+
                   <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
-                  <span class="field-error" *ngIf="submitted && !propertyForm.get('addAddressManually')?.value && !selectedAddress">{{ 'validation.addressRequired' | t }}</span>
+                  <span class="field-error" *ngIf="submitted && isSearchingAddress && !selectedAddress">{{ 'validation.addressRequired' | t }}</span>
+
+                  <p class="addr-checking" *ngIf="isCheckingAddress">
+                    <i class="mdi mdi-loading mdi-spin"></i>Checking this address&hellip;
+                  </p>
                 </div>
 
-                <div class="col-span-12 flex items-center mb-2">
+                <div class="col-span-12 flex items-center mb-2" *ngIf="!preferNoAddress">
                   <input type="checkbox" id="addAddressManually" formControlName="addAddressManually" class="mr-2" />
                   <label for="addAddressManually" class="font-medium cursor-pointer">{{ 'wizard.addAddressManually' | t }}</label>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                <!-- ─── Withholding the address ───
+                     The city, district and province are still recorded: a
+                     listing with no location at all cannot be searched for and
+                     helps nobody. The street and unit are generated server-side
+                     so two withheld addresses in one city stay separate. -->
+                <div class="col-span-12 addr-optout">
+                  <input type="checkbox" id="preferNoAddress" formControlName="preferNoAddress" />
+                  <label for="preferNoAddress">
+                    <span class="addr-optout-label">I prefer not to add the address</span>
+                    <span class="addr-optout-note">
+                      <i class="mdi mdi-alert-outline"></i>
+                      Listings without an address get noticeably fewer enquiries. Only the city,
+                      district and province will be shown.
+                    </span>
+                  </label>
+                </div>
+
+                <div class="col-span-12" *ngIf="isTypingAddress">
                   <label class="font-medium required-label">{{ 'form.unitHouseNo' | t }}</label>
                   <input formControlName="unitNo" type="text" class="form-input ps-11" [placeholder]="'form.unitHouseNo' | t" />
                   <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                   <span class="field-error" *ngIf="shouldShowRequiredError('unitNo')">{{ 'validation.unitRequired' | t }}</span>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                <!-- Province, district and city stay on screen when the address
+                     is withheld: they are what is kept. -->
+                <div class="col-span-12" *ngIf="!isSearchingAddress">
                   <label class="font-medium required-label">{{ 'form.province' | t }}</label>
                   <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="provinceList" bindLabel="name" bindValue="nameEn"
                     formControlName="stateOrProvince" [typeahead]="provinceInput$" [loading]="provinceLoading"
@@ -183,7 +242,7 @@
                   <span class="field-error" *ngIf="shouldShowRequiredError('stateOrProvince')">{{ 'validation.provinceRequired' | t }}</span>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value && propertyForm.get('addAddressManually')?.value">
+                <div class="col-span-12" *ngIf="propertyForm.get('stateOrProvince')?.value && !isSearchingAddress">
                   <label class="font-medium">{{ 'form.district' | t }}</label>
                   <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="districtList" bindLabel="name" bindValue="nameEn"
                     formControlName="district" [typeahead]="districtInput$" [loading]="districtLoading"
@@ -191,7 +250,7 @@
                   </ng-select>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('district')?.value && propertyForm.get('addAddressManually')?.value">
+                <div class="col-span-12" *ngIf="propertyForm.get('district')?.value && !isSearchingAddress">
                   <label class="font-medium required-label">{{ 'form.city' | t }}</label>
                   <ng-select class="form-input block w-full mt-2 focus:ring-0" [items]="cityList" bindLabel="name" bindValue="nameEn"
                     formControlName="city" [typeahead]="cityInput$" [loading]="cityLoading" [searchable]="true"
@@ -201,18 +260,43 @@
                   <span class="field-error" *ngIf="shouldShowRequiredError('city')">{{ 'validation.cityRequired' | t }}</span>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                <div class="col-span-12" *ngIf="isTypingAddress">
                   <label class="font-medium required-label">{{ 'form.street' | t }}</label>
                   <input formControlName="street" type="text" class="form-input ps-11" [placeholder]="'form.street' | t" />
                   <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                   <span class="field-error" *ngIf="shouldShowRequiredError('street')">{{ 'validation.streetRequired' | t }}</span>
                 </div>
 
-                <div class="col-span-12" *ngIf="propertyForm.get('addAddressManually')?.value">
+                <div class="col-span-12" *ngIf="isTypingAddress">
                   <label class="font-medium required-label">{{ 'form.postalCode' | t }}</label>
                   <input formControlName="postalCode" type="text" class="form-input ps-11" [placeholder]="'form.postalCode' | t" />
                   <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                   <span class="field-error" *ngIf="shouldShowRequiredError('postalCode')">{{ 'validation.postalCodeRequired' | t }}</span>
+                </div>
+
+                <!-- ─── The pin ───
+                     Offered only once there is an address to place, so nobody
+                     drops a point in a field and calls that the address. -->
+                <div class="col-span-12" *ngIf="canPlaceOnMap">
+                  <div class="addr-map">
+                    <div class="addr-map-text">
+                      <span class="addr-map-title">
+                        <i class="mdi mdi-map-marker-radius-outline"></i>Exact location
+                      </span>
+                      <span class="addr-map-value" *ngIf="hasMapPoint">
+                        {{ propertyForm.get('lat')?.value }}, {{ propertyForm.get('long')?.value }}
+                        <button type="button" class="addr-map-clear" (click)="clearMapPoint()">Clear</button>
+                      </span>
+                      <span class="addr-map-value addr-map-empty" *ngIf="!hasMapPoint">
+                        No pin placed — the listing will show the city.
+                      </span>
+                    </div>
+
+                    <button type="button" class="addr-map-btn" (click)="openMap()">
+                      <i class="mdi mdi-map-search-outline"></i>
+                      {{ hasMapPoint ? 'Move pin' : 'Show place on map' }}
+                    </button>
+                  </div>
                 </div>
 
                 <div class="col-span-12">
@@ -297,14 +381,20 @@
                   </select>
                 </div>
 
+                <!-- One area, asked once.
+                     There were two boxes here - square feet and square metres -
+                     which asked for the same measurement twice and had nothing
+                     keeping the answers in agreement, so a listing could claim
+                     1,200 sq ft and 400 m² at the same time. The figure is
+                     entered in whichever unit this account reads, and the other
+                     is worked out on save. -->
                 <div class="col-span-6" *ngIf="showSizeFields()">
-                  <label class="font-medium">{{ 'form.squareFeet' | t }}</label>
-                  <input formControlName="squareFeet" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 1200" />
-                </div>
-
-                <div class="col-span-6" *ngIf="showSizeFields()">
-                  <label class="font-medium">{{ 'form.squareMeter' | t }}</label>
-                  <input formControlName="squareMeter" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 111" />
+                  <label class="font-medium">
+                    {{ 'advert.floorArea' | t }} ({{ units.buildingLabel() }})
+                  </label>
+                  <input formControlName="buildingArea" type="number" step="0.1" class="form-input mt-2"
+                         [placeholder]="buildingAreaPlaceholder" />
+                  <p class="field-hint">{{ 'form.unitFromSettings' | t }}</p>
                 </div>
 
                 <div class="col-span-6" *ngIf="showYearBuilt()">
@@ -329,9 +419,16 @@
                     <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                   </div>
 
+                  <!-- Land is in perches unless this account says otherwise.
+                       That is how land is bought and sold here; a block quoted
+                       in square metres is correct and unreadable. -->
                   <div class="col-span-12" *ngIf="showLandSize()">
-                    <label class="font-medium">{{ 'form.landSize' | t }}</label>
-                    <input formControlName="landSize" type="number" step="0.1" class="form-input mt-2" [placeholder]="'form.landSize' | t" />
+                    <label class="font-medium">
+                      {{ 'form.landSize' | t }} ({{ units.landLabel() }})
+                    </label>
+                    <input formControlName="landSize" type="number" step="0.1" class="form-input mt-2"
+                           [placeholder]="landSizePlaceholder" />
+                    <p class="field-hint">{{ 'form.unitFromSettings' | t }}</p>
                   </div>
 
                   <div class="col-span-6" *ngIf="showLandOnlyFields()">
@@ -358,7 +455,9 @@
                 </div>
 
                 <div class="col-span-6" *ngIf="showBalconySize()">
-                  <label class="font-medium">{{ 'form.balconySize' | t }}</label>
+                  <label class="font-medium">
+                    {{ 'form.balconySize' | t }} ({{ units.buildingLabel() }})
+                  </label>
                   <input formControlName="balconySize" type="number" step="0.1" class="form-input mt-2" placeholder="e.g. 12" />
                 </div>
 
@@ -717,3 +816,21 @@
 
 <app-footer />
 
+<!-- Placing the property on a map. Loaded on demand - Leaflet reaches for
+     `window` as it initialises, and the map is opened by a small fraction of
+     the people who fill this form in. -->
+<app-map-picker
+    *ngIf="isMapOpen"
+    [point]="mapPoint"
+    [addressLabel]="addressLabel"
+    (confirmed)="onMapConfirmed($event)"
+    (dismissed)="onMapDismissed()" />
+
+<!-- "A property is already listed at this address." The advert endpoint has
+     always reused the property at an address, silently; this asks first. -->
+<app-existing-property-dialog
+    *ngIf="existingProperty"
+    [property]="existingProperty"
+    [addressLabel]="addressLabel"
+    (attached)="attachToExistingProperty($event)"
+    (cancelled)="dismissExistingProperty()" />

@@ -1,0 +1,56 @@
+<div class="mp-backdrop" (click)="close()">
+    <!-- Stopped here so a click inside the dialog does not close it. Somebody
+         placing a pin clicks a great deal, and every one of those clicks is
+         inside. -->
+    <div class="mp-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true"
+         aria-labelledby="mapPickerTitle">
+
+        <header class="mp-head">
+            <div>
+                <h2 id="mapPickerTitle">Place the property on the map</h2>
+                <p *ngIf="addressLabel">{{ addressLabel }}</p>
+                <p *ngIf="!addressLabel">Click the map to drop a pin, then drag it to fine-tune.</p>
+            </div>
+
+            <button type="button" class="mp-close" (click)="close()" aria-label="Close">
+                <i class="mdi mdi-close"></i>
+            </button>
+        </header>
+
+        <div class="mp-canvas-wrap">
+            <div #canvas class="mp-canvas" [class.mp-hidden]="loadFailed"></div>
+
+            <div class="mp-overlay" *ngIf="isLoading && !loadFailed">
+                <span class="mp-spinner"></span>
+                <p>Loading the map…</p>
+            </div>
+
+            <!-- Said plainly rather than left as a grey rectangle. The map
+                 loads from an external tile server, and a blocked network is a
+                 thing a person can act on if they are told. -->
+            <div class="mp-overlay" *ngIf="loadFailed">
+                <i class="mdi mdi-map-marker-off-outline"></i>
+                <p>The map could not be loaded.</p>
+                <span>You can still post without a pin — the listing will show the city.</span>
+            </div>
+        </div>
+
+        <footer class="mp-foot">
+            <p class="mp-coords" *ngIf="hasPoint">
+                <i class="mdi mdi-map-marker"></i>{{ lat }}, {{ long }}
+                <button type="button" class="mp-clear" (click)="clear()">Clear</button>
+            </p>
+
+            <p class="mp-coords mp-coords-empty" *ngIf="!hasPoint && !loadFailed">
+                No pin placed yet — click anywhere on the map.
+            </p>
+
+            <div class="mp-actions">
+                <button type="button" class="mp-btn mp-btn-ghost" (click)="close()">Cancel</button>
+                <button type="button" class="mp-btn mp-btn-primary" [disabled]="!hasPoint" (click)="save()">
+                    <i class="mdi mdi-check"></i>Save location
+                </button>
+            </div>
+        </footer>
+    </div>
+</div>

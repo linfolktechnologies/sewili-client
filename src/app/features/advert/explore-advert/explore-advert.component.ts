@@ -14,6 +14,7 @@ import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
 import { AuthLoginService } from '../../auth/auth.service';
 import { UserService } from '../../user-profile/user.service';
+import { SeoService } from '../../../shared/services/seo.service';
 import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 
@@ -251,6 +252,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
   minRentalDurationCustom: number | null = null;
 
   constructor(
+    private seo: SeoService,
     private advertService: AdvertService,
     private recommendations: RecommendationService,
     private authService: AuthLoginService,
@@ -263,6 +265,13 @@ export class AdvertComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
+    this.seo.apply({
+      title: 'Property for sale and rent in Sri Lanka | Sewili',
+      description: 'Search houses, apartments, land and commercial property across Sri Lanka. '
+        + 'Filter by suburb, price, bedrooms and property type.',
+      canonicalPath: '/advert/explore'
+    });
+
     this.syncPriceRangeWithListingMode();
     this.applySavedSearchDraft();
     this.syncAreaRangeWithFilters();

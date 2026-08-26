@@ -32,7 +32,9 @@
     "viewAllNotifications": "View all notifications",
     "noNotifications": "No notifications yet.",
     "language": "Language",
-    "chooseLanguage": "Choose your language"
+    "chooseLanguage": "Choose your language",
+    "properties": "Properties",
+    "agents": "Agents"
   },
   "profile": {
     "title": "My Profile",
@@ -56,6 +58,10 @@
     "pictureHint": "A square image works best. Up to 5MB."
   },
   "settings": {
+    "landArea": "Land area",
+    "buildingArea": "Building area",
+    "unitsHint": "How areas are shown and entered across the site.",
+    "units": "Measurements",
     "title": "Settings",
     "subtitle": "How the site behaves for you. These follow your account.",
     "language": "Language",
@@ -169,11 +175,12 @@
     "squareMeter": "Square Meter",
     "yearBuilt": "Year Built",
     "stories": "No. of Stories",
-    "landSize": "Land Size (m²)",
+    "unitFromSettings": "Change the unit in your profile settings.",
+    "landSize": "Land Size",
     "landShape": "Land Shape",
     "zoningType": "Zoning Type",
     "ceilingHeight": "Ceiling Height (m)",
-    "balconySize": "Balcony Size (m²)",
+    "balconySize": "Balcony Size",
     "acType": "AC Type",
     "acInstallation": "AC Installation",
     "solarType": "Solar Type",
@@ -413,7 +420,7 @@
     "propertyDetails": "Property Details",
     "yearBuilt": "Year Built",
     "stories": "No. of Stories",
-    "landSize": "Land Size (m²)",
+    "landSize": "Land Size",
     "landShape": "Land Shape",
     "zoning": "Zoning",
     "ceilingHeight": "Ceiling Height",
@@ -967,6 +974,7 @@
     "featureMessaging": "Message any seller or agent on Sewili",
     "intro": "A free account browses every listing, saves searches and applies for rentals. This adds the one thing it cannot do.",
     "messagingRequired": "Messaging requires a Standard account.",
+    "propertiesRequired": "Searching properties requires a Standard account.",
     "monthly": "Monthly",
     "opening": "Opening payment…",
     "perMonth": "per month",

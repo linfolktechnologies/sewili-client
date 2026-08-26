@@ -2,9 +2,31 @@
 <html lang="en" class="light scroll-smooth" dir="ltr">
 <head>
   <meta charset="utf-8">
-  <title>Real Estate Website - Powered by Linfolk Technologies</title>
+
+  <!-- The defaults, for the moment before Angular has decided what this page
+       actually is, and for any crawler that never runs the script. SeoService
+       replaces title, description, canonical and the og:/twitter: pairs on
+       every route change - see shared/services/seo.service.ts.
+
+       The old title named the template vendor rather than the site, which is
+       what a search result would have shown. -->
+  <title>Sewili - Property for sale and rent in Sri Lanka</title>
+  <meta name="description" content="Browse houses, apartments and land for sale or rent across Sri Lanka. Search by suburb, price and property type, book a viewing, and talk to the agent or owner directly.">
+
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103e7b">
+  <link rel="canonical" href="https://sewili.com/">
+
+  <!-- What a shared link looks like in a message or a post. Static defaults
+       here; the per-page versions are set at runtime. -->
+  <meta property="og:site_name" content="Sewili">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sewili - Property for sale and rent in Sri Lanka">
+  <meta property="og:description" content="Browse houses, apartments and land for sale or rent across Sri Lanka.">
+  <meta property="og:url" content="https://sewili.com/">
+  <meta name="twitter:card" content="summary_large_image">
+
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon-s.svg">
   <link href="assets/libs/@iconscout/unicons/css/line.css" type="text/css" rel="stylesheet">
   <link href="assets/libs/@mdi/font/css/materialdesignicons.min.css" rel="stylesheet" type="text/css">

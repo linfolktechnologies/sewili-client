@@ -1,0 +1,356 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+
+    <!-- Holding the page's shape rather than a spinner in the middle of
+         nothing: the hero, the score panel and the cards land where these are. -->
+    <div class="container relative" *ngIf="isLoading">
+        <div class="agd-skeleton agd-skeleton-hero"></div>
+        <div class="grid lg:grid-cols-3 grid-cols-1 gap-6 mt-8">
+            <div class="agd-skeleton agd-skeleton-card" *ngFor="let card of [1,2,3]"></div>
+        </div>
+    </div>
+
+    <!-- No such agency. Said on the page rather than by a redirect, so the
+         address stays in the bar and the person can see what they pasted. -->
+    <div class="container relative" *ngIf="!isLoading && !profile">
+        <div class="agd-empty-page">
+            <i class="mdi mdi-office-building-outline"></i>
+            <h1>Agency not found</h1>
+            <p>We could not find an agency with that address.</p>
+            <a [routerLink]="['/agents']" class="agd-btn agd-btn-primary mt-6">
+                <i class="mdi mdi-arrow-left"></i>Back to agencies
+            </a>
+        </div>
+    </div>
+
+    <ng-container *ngIf="!isLoading && profile as p">
+        <div class="container relative">
+
+            <!-- ================= HERO ================= -->
+            <header class="agd-hero">
+                <div class="agd-hero-cover"
+                     [style.background]="'linear-gradient(120deg, ' + brand + ' 0%, rgba(7,21,48,0.92) 100%)'">
+                    <img *ngIf="p.agency.coverImage" [src]="p.agency.coverImage" alt=""
+                         class="agd-hero-photo" (error)="hide($event)" />
+                </div>
+
+                <div class="agd-hero-body">
+                    <!-- The mark on its own plate, so a logo of any colour
+                         survives a brand colour of any colour. -->
+                    <div class="agd-hero-logo">
+                        <span class="agd-hero-initials">{{ initials(p.agency.name) }}</span>
+                        <img *ngIf="p.agency.logoImage" [src]="p.agency.logoImage" [alt]="p.agency.name"
+                             (error)="hide($event)" />
+                    </div>
+
+                    <div class="agd-hero-text">
+                        <h1 class="agd-hero-name">
+                            {{ p.agency.name }}
+                            <span class="agd-verified" *ngIf="p.agency.domainVerified"
+                                  [title]="'Domain verified: ' + (p.agency.domainName || '')">
+                                <i class="mdi mdi-check-decagram"></i>Verified
+                            </span>
+                        </h1>
+
+                        <p class="agd-hero-title" *ngIf="p.agency.title">{{ p.agency.title }}</p>
+
+                        <p class="agd-hero-areas" *ngIf="p.agency.areas.length">
+                            <i class="mdi mdi-map-marker-outline"></i>
+                            {{ p.agency.areas.join(' · ') }}
+                        </p>
+
+                        <div class="agd-hero-facts">
+                            <span><strong>{{ p.agency.liveListings }}</strong> listings</span>
+                            <span><strong>{{ p.agency.employeeCount }}</strong>
+                                {{ p.agency.employeeCount === 1 ? 'agent' : 'agents' }}</span>
+                            <span *ngIf="p.agency.domainName">
+                                <i class="mdi mdi-web"></i>{{ p.agency.domainName }}</span>
+                        </div>
+                    </div>
+
+                    <div class="agd-hero-actions">
+                        <button type="button" class="agd-btn agd-btn-primary"
+                                *ngIf="canReview" (click)="writeReview()">
+                            <i class="mdi" [class.mdi-star-outline]="!hasOwnReview"
+                               [class.mdi-pencil-outline]="hasOwnReview"></i>
+                            {{ hasOwnReview ? 'Edit your review' : 'Write a review' }}
+                        </button>
+
+                        <!-- Signing in is the one blocked reason with something
+                             to do about it, so it gets a button rather than a
+                             sentence. -->
+                        <a class="agd-btn agd-btn-primary" *ngIf="isSignedOut"
+                           [routerLink]="['/auth/login']"
+                           [queryParams]="{ returnUrl: '/agents/' + p.agency.agentCode }">
+                            <i class="mdi mdi-login"></i>Sign in to review
+                        </a>
+
+                        <a class="agd-btn agd-btn-ghost" [routerLink]="['/agents']">
+                            <i class="mdi mdi-arrow-left"></i>All agencies
+                        </a>
+                    </div>
+                </div>
+            </header>
+
+            <p class="agd-blocked" *ngIf="blockedReason && !isSignedOut">
+                <i class="mdi mdi-information-outline"></i>{{ blockedReason }}
+            </p>
+
+            <div class="agd-layout">
+                <!-- ================= SCORE ================= -->
+                <aside class="agd-side">
+                    <section class="agd-panel agd-score">
+                        <h2 class="agd-panel-title">Rating</h2>
+
+                        <div class="agd-score-total" *ngIf="p.agency.score.stars">
+                            <span class="agd-score-number">{{ p.agency.score.stars.toFixed(1) }}</span>
+                            <app-star-rating [value]="p.agency.score.stars" size="lg"
+                                             [label]="p.agency.score.stars + ' out of 5'" />
+                            <p class="agd-score-count">
+                                {{ p.agency.score.totalReviewCount }}
+                                {{ p.agency.score.totalReviewCount === 1 ? 'review' : 'reviews' }}
+                            </p>
+                        </div>
+
+                        <div class="agd-score-none" *ngIf="!p.agency.score.stars">
+                            <i class="mdi mdi-star-outline"></i>
+                            <p>No reviews yet</p>
+                            <span>Be the first to rate this agency.</span>
+                        </div>
+
+                        <!-- Both halves, not only the total. A single number
+                             cannot be argued with, and an agency rated well as
+                             a firm but poorly through its people deserves to
+                             see which is which - so does the reader. -->
+                        <div class="agd-score-split" *ngIf="p.agency.score.stars">
+                            <p class="agd-split-note">
+                                Half the score is the agency itself, half is the average across its agents.
+                            </p>
+
+                            <div class="agd-split-row">
+                                <span class="agd-split-label">
+                                    <i class="mdi mdi-office-building-outline"></i>The agency
+                                </span>
+                                <span class="agd-split-bar">
+                                    <span class="agd-split-fill"
+                                          [style.width.%]="percent(p.agency.score.agencyStars)"></span>
+                                </span>
+                                <span class="agd-split-value">
+                                    {{ p.agency.score.agencyStars ? p.agency.score.agencyStars.toFixed(1) : '–' }}
+                                    <small>{{ p.agency.score.agencyReviewCount }}</small>
+                                </span>
+                            </div>
+
+                            <div class="agd-split-row">
+                                <span class="agd-split-label">
+                                    <i class="mdi mdi-account-group-outline"></i>Its agents
+                                </span>
+                                <span class="agd-split-bar">
+                                    <span class="agd-split-fill"
+                                          [style.width.%]="percent(p.agency.score.staffStars)"></span>
+                                </span>
+                                <span class="agd-split-value">
+                                    {{ p.agency.score.staffStars ? p.agency.score.staffStars.toFixed(1) : '–' }}
+                                    <small>{{ p.agency.score.staffReviewCount }}</small>
+                                </span>
+                            </div>
+
+                            <p class="agd-split-foot" *ngIf="p.agency.score.ratedStaffCount">
+                                Averaged across {{ p.agency.score.ratedStaffCount }}
+                                {{ p.agency.score.ratedStaffCount === 1 ? 'rated agent' : 'rated agents' }}.
+                            </p>
+                        </div>
+                    </section>
+
+                    <section class="agd-panel" *ngIf="p.agency.description">
+                        <h2 class="agd-panel-title">About</h2>
+                        <p class="agd-about">{{ p.agency.description }}</p>
+                    </section>
+                </aside>
+
+                <!-- ================= TEAM AND REVIEWS ================= -->
+                <div class="agd-main">
+                    <nav class="agd-tabs" role="tablist">
+                        <button type="button" role="tab" [attr.aria-selected]="tab === 'reviews'"
+                                [class.agd-tab-on]="tab === 'reviews'" (click)="showTab('reviews')">
+                            Reviews
+                            <span class="agd-tab-count">{{ p.agency.score.totalReviewCount }}</span>
+                        </button>
+
+                        <!-- Everything its people have on the market. Fetched
+                             when this is first opened rather than with the
+                             page: most visitors come for the rating, and a page
+                             of listings nobody looks at is a slower page for
+                             everybody to save a click for some. -->
+                        <button type="button" role="tab" [attr.aria-selected]="tab === 'listings'"
+                                [class.agd-tab-on]="tab === 'listings'" (click)="showTab('listings')">
+                            Listings
+                            <span class="agd-tab-count">{{ p.agency.liveListings }}</span>
+                        </button>
+
+                        <button type="button" role="tab" [attr.aria-selected]="tab === 'team'"
+                                [class.agd-tab-on]="tab === 'team'" (click)="showTab('team')">
+                            Our agents
+                            <span class="agd-tab-count">{{ p.staff.length }}</span>
+                        </button>
+                    </nav>
+
+                    <!-- ---------- reviews ---------- -->
+                    <section *ngIf="tab === 'reviews'">
+                        <app-review-list
+                            [reviews]="reviews"
+                            emptyText="Nobody has reviewed this agency yet."
+                            (edit)="editReview($event)"
+                            (withdraw)="withdrawReview($event)" />
+
+                        <button type="button" class="agd-more" *ngIf="hasMoreReviews"
+                                [disabled]="isLoadingReviews" (click)="loadMoreReviews()">
+                            {{ isLoadingReviews ? 'Loading…' : 'Show more reviews' }}
+                        </button>
+                    </section>
+
+                    <!-- ---------- what they have on the market ---------- -->
+                    <section *ngIf="tab === 'listings'">
+                        <!-- Only the filters with something behind them. An
+                             empty one is a dead end dressed as a choice. -->
+                        <div class="agd-filters" *ngIf="listingFilters.length > 1">
+                            <button type="button" class="agd-filter"
+                                    *ngFor="let f of listingFilters"
+                                    [class.agd-filter-on]="listingFilter === f.key"
+                                    (click)="setListingFilter(f.key)">
+                                {{ f.label }}<span>{{ f.count }}</span>
+                            </button>
+                        </div>
+
+                        <!-- Holding the grid's shape rather than a spinner in
+                             the middle of nothing. -->
+                        <div class="agd-listing-grid" *ngIf="isLoadingListings && !listings.length">
+                            <div class="agd-skeleton agd-skeleton-listing" *ngFor="let card of [1,2,3,4,5,6]"></div>
+                        </div>
+
+                        <div class="agd-listing-grid" *ngIf="listings.length">
+                            <a class="agd-listing" *ngFor="let listing of listings; trackBy: trackByListing"
+                               [routerLink]="['/advert', 'details', listing.advertCode || listing.id]">
+
+                                <div class="agd-listing-media">
+                                    <img *ngIf="listing.coverImage" [src]="listing.coverImage"
+                                         [alt]="listing.title" loading="lazy" (error)="hide($event)" />
+                                    <span class="agd-listing-placeholder" *ngIf="!listing.coverImage">
+                                        <i class="mdi mdi-home-city-outline"></i>
+                                    </span>
+
+                                    <span class="agd-listing-status" [class.agd-closed]="listing.closedAs">
+                                        {{ statusLabel(listing) }}
+                                    </span>
+
+                                    <span class="agd-listing-featured"
+                                          *ngIf="listing.isFeatured && !listing.closedAs" title="Featured">
+                                        <i class="mdi mdi-star"></i>
+                                    </span>
+                                </div>
+
+                                <div class="agd-listing-body">
+                                    <p class="agd-listing-price">{{ priceLabel(listing) }}</p>
+                                    <p class="agd-listing-title">{{ listing.title }}</p>
+
+                                    <p class="agd-listing-where" *ngIf="listingLocation(listing)">
+                                        <i class="mdi mdi-map-marker-outline"></i>{{ listingLocation(listing) }}
+                                    </p>
+
+                                    <div class="agd-listing-facts">
+                                        <span *ngIf="listing.bedrooms">
+                                            <i class="mdi mdi-bed-outline"></i>{{ listing.bedrooms }}</span>
+                                        <span *ngIf="listing.bathrooms">
+                                            <i class="mdi mdi-shower"></i>{{ listing.bathrooms }}</span>
+                                        <span *ngIf="listing.propertyType">
+                                            <i class="mdi mdi-home-outline"></i>{{ spaced(listing.propertyType) }}</span>
+                                    </div>
+
+                                    <!-- On a closed listing the useful facts are
+                                         when it went and how long it took, which
+                                         is the whole point of leaving it here. -->
+                                    <p class="agd-listing-closed" *ngIf="listing.closedAs">
+                                        {{ listing.closedAs }} {{ listing.closedOn | date: 'mediumDate' }}
+                                        <span *ngIf="listing.daysAdvertised">
+                                            &middot; {{ listing.daysAdvertised }} days advertised</span>
+                                    </p>
+                                </div>
+                            </a>
+                        </div>
+
+                        <div class="agd-empty" *ngIf="!isLoadingListings && !listings.length">
+                            <i class="mdi mdi-home-search-outline"></i>
+                            <p>Nothing on the market under this filter.</p>
+                        </div>
+
+                        <button type="button" class="agd-more" *ngIf="hasMoreListings"
+                                [disabled]="isLoadingListings" (click)="loadMoreListings()">
+                            {{ isLoadingListings ? 'Loading&hellip;' : 'Show more listings' }}
+                        </button>
+
+                        <!-- Said plainly, so the tab's count and the cards under
+                             it not matching reads as a page size rather than a
+                             mistake. -->
+                        <p class="agd-showing" *ngIf="listings.length && listings.length < listingTotal">
+                            Showing {{ listings.length }} of {{ listingTotal }}
+                        </p>
+                    </section>
+
+                    <!-- ---------- the team ---------- -->
+                    <section *ngIf="tab === 'team'">
+                        <div class="agd-team" *ngIf="p.staff.length">
+                            <article class="agd-member" *ngFor="let member of p.staff">
+                                <a class="agd-member-link" [routerLink]="['/profile', member.userName]">
+                                    <span class="agd-member-avatar">
+                                        <span class="agd-member-initials">{{ initials(member.fullName) }}</span>
+                                        <img *ngIf="member.profileImage" [src]="member.profileImage"
+                                             [alt]="member.fullName" (error)="hide($event)" />
+                                    </span>
+
+                                    <span class="agd-member-body">
+                                        <span class="agd-member-name">
+                                            {{ member.fullName }}
+                                            <span class="agd-principal" *ngIf="member.isPrincipal">Principal</span>
+                                        </span>
+                                        <span class="agd-member-job" *ngIf="member.job">{{ member.job }}</span>
+
+                                        <span class="agd-member-rating">
+                                            <app-star-rating [value]="member.stars" size="sm"
+                                                             [label]="(member.stars || 0) + ' out of 5'" />
+                                            <span *ngIf="member.stars">
+                                                {{ member.stars.toFixed(1) }} · {{ member.reviewCount }}
+                                            </span>
+                                            <span class="agd-member-unrated" *ngIf="!member.stars">Not yet rated</span>
+                                        </span>
+
+                                        <span class="agd-member-listings">
+                                            {{ member.liveListings }}
+                                            {{ member.liveListings === 1 ? 'listing' : 'listings' }}
+                                        </span>
+                                    </span>
+                                </a>
+
+                                <!-- Each agent is reviewed on their own. Somebody
+                                     who dealt with one person at a large firm has
+                                     an opinion about that person, and folding it
+                                     into the agency's average loses it. -->
+                                <button type="button" class="agd-member-review"
+                                        *ngIf="canReview" (click)="reviewStaff(member)">
+                                    <i class="mdi mdi-star-outline"></i>Review
+                                </button>
+                            </article>
+                        </div>
+
+                        <div class="agd-empty" *ngIf="!p.staff.length">
+                            <i class="mdi mdi-account-group-outline"></i>
+                            <p>This agency has not added any agents yet.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </ng-container>
+</section>
+
+<app-footer />

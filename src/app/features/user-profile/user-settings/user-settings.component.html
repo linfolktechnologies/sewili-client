@@ -26,26 +26,50 @@
 			</div>
 		</section>
 
+		<!-- Two units, not one. A building is read in square feet here and land
+		     in perches, and the same person uses both in the same sentence - so
+		     one "Dimensions" control could only ever be right about half of it.
+		     The list it replaced also mixed area units with lengths and was never
+		     sent anywhere: it lived in a localStorage blob and changed nothing. -->
 		<section class="setting-card">
 			<div class="setting-head">
 				<i class="mdi mdi-ruler-square-compass text-blue-600"></i>
 				<div>
-					<h6>Dimensions</h6>
-					<p>Select your preferred unit for area and measurement values.</p>
+					<h6>{{ 'settings.units' | t }}</h6>
+					<p>{{ 'settings.unitsHint' | t }}</p>
 				</div>
 			</div>
 
-			<div class="grid md:grid-cols-2 gap-3 mt-4">
-				<button
-					type="button"
-					class="choice-chip"
-					*ngFor="let unit of dimensionOptions"
-					[class.active]="settings.dimension === unit.value"
-					(click)="settings.dimension = unit.value"
-				>
-					<i class="mdi mdi-ruler"></i>
-					{{ unit.label }}
-				</button>
+			<div class="mt-4">
+				<label class="font-medium text-sm">{{ 'settings.buildingArea' | t }}</label>
+				<div class="grid md:grid-cols-2 gap-3 mt-2">
+					<button
+						type="button"
+						class="choice-chip"
+						*ngFor="let unit of buildingUnitOptions"
+						[class.active]="settings.areaUnit === unit"
+						(click)="settings.areaUnit = unit"
+					>
+						<i class="mdi mdi-floor-plan"></i>
+						{{ units.label(unit) }}
+					</button>
+				</div>
+			</div>
+
+			<div class="mt-4">
+				<label class="font-medium text-sm">{{ 'settings.landArea' | t }}</label>
+				<div class="grid md:grid-cols-2 gap-3 mt-2">
+					<button
+						type="button"
+						class="choice-chip"
+						*ngFor="let unit of landUnitOptions"
+						[class.active]="settings.landUnit === unit"
+						(click)="settings.landUnit = unit"
+					>
+						<i class="mdi mdi-vector-square"></i>
+						{{ units.label(unit) }}
+					</button>
+				</div>
 			</div>
 		</section>
 

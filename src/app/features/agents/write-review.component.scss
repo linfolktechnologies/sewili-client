@@ -1,0 +1,298 @@
+// Writing a review.
+//
+// A single narrow column. The form asks for one opinion and a few paragraphs
+// about it, and spreading that across a wide page makes it look like a survey.
+
+:host {
+  --wr-surface: #ffffff;
+  --wr-line: rgba(148, 163, 184, 0.22);
+  --wr-line-strong: rgba(148, 163, 184, 0.4);
+  --wr-ink: #0f172a;
+  --wr-ink-soft: #475569;
+  --wr-ink-faint: #64748b;
+  --wr-accent: #2563eb;
+  --wr-accent-soft: rgba(37, 99, 235, 0.1);
+}
+
+:host-context(.dark) {
+  --wr-surface: #0f172a;
+  --wr-line: rgba(148, 163, 184, 0.16);
+  --wr-line-strong: rgba(148, 163, 184, 0.3);
+  --wr-ink: #e2e8f0;
+  --wr-ink-soft: #94a3b8;
+  --wr-ink-faint: #94a3b8;
+  --wr-accent: #60a5fa;
+  --wr-accent-soft: rgba(96, 165, 250, 0.14);
+}
+
+.wr-shell {
+  max-width: 680px;
+  margin: 0 auto;
+  background: var(--wr-surface);
+  border: 1px solid var(--wr-line);
+  border-radius: 20px;
+  padding: 26px;
+  box-shadow: 0 20px 44px -32px rgba(15, 23, 42, 0.45);
+}
+
+.wr-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--wr-ink-faint);
+  text-decoration: none;
+  margin-bottom: 18px;
+
+  &:hover { color: var(--wr-accent); }
+}
+
+// ---------------- who this is about ----------------
+
+.wr-subject {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 22px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--wr-line);
+}
+
+.wr-subject-avatar {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1d4ed8, #0f172a);
+  display: grid;
+  place-items: center;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #fff;
+  }
+}
+
+// A person is round and a firm is square, the same as everywhere else on the
+// site - the shape is how a reader knows which they are rating at a glance.
+.wr-subject-round { border-radius: 999px; }
+
+.wr-subject-initials {
+  color: #fff;
+  font-weight: 700;
+  font-size: 21px;
+}
+
+.wr-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--wr-ink-faint);
+}
+
+.wr-subject-name {
+  margin: 3px 0 0;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--wr-ink);
+}
+
+.wr-subject-meta {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--wr-ink-faint);
+}
+
+// ---------------- fields ----------------
+
+.wr-field { margin-bottom: 22px; }
+
+.wr-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--wr-ink);
+}
+
+.wr-required { color: #dc2626; }
+
+.wr-rating {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--wr-line);
+  border-radius: 14px;
+  background: rgba(148, 163, 184, 0.05);
+}
+
+.wr-rating-word {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--wr-ink-soft);
+}
+
+.wr-input {
+  width: 100%;
+  border: 1px solid var(--wr-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: var(--wr-ink);
+  background: var(--wr-surface);
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+
+  &::placeholder { color: var(--wr-ink-faint); }
+
+  &:focus {
+    border-color: var(--wr-accent);
+    box-shadow: 0 0 0 4px var(--wr-accent-soft);
+  }
+}
+
+.wr-textarea {
+  resize: vertical;
+  min-height: 150px;
+  line-height: 1.65;
+}
+
+.wr-count {
+  margin: 6px 0 0;
+  text-align: right;
+  font-size: 12px;
+  color: var(--wr-ink-faint);
+}
+
+.wr-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #dc2626;
+}
+
+.wr-guidance {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--wr-accent-soft);
+  color: var(--wr-ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 22px;
+
+  i { font-size: 17px; color: var(--wr-accent); flex: 0 0 auto; }
+}
+
+// ---------------- actions ----------------
+
+.wr-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.wr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 12px 26px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.wr-btn-primary {
+  background: var(--wr-accent);
+  color: #fff;
+
+  &:hover:not(:disabled) { filter: brightness(1.08); color: #fff; }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.wr-btn-ghost {
+  background: transparent;
+  border-color: var(--wr-line-strong);
+  color: var(--wr-ink-soft);
+
+  &:hover { border-color: var(--wr-accent); color: var(--wr-accent); }
+}
+
+// ---------------- blocked and loading ----------------
+
+.wr-blocked {
+  text-align: center;
+  padding: 34px 10px;
+
+  i { font-size: 48px; color: var(--wr-ink-faint); opacity: 0.5; }
+
+  h1 {
+    margin: 14px 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--wr-ink);
+  }
+
+  p {
+    margin: 0 auto 22px;
+    max-width: 46ch;
+    color: var(--wr-ink-faint);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .wr-btn { margin: 0 4px; }
+}
+
+.wr-skeleton {
+  height: 420px;
+  border-radius: 16px;
+  background: linear-gradient(
+    100deg,
+    rgba(148, 163, 184, 0.12) 30%,
+    rgba(148, 163, 184, 0.22) 50%,
+    rgba(148, 163, 184, 0.12) 70%
+  );
+  background-size: 220% 100%;
+  animation: wr-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes wr-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -20% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-skeleton { animation: none; }
+}
+
+@media (max-width: 767px) {
+  .wr-shell { padding: 20px; border-radius: 16px; }
+
+  .wr-subject-name { font-size: 20px; }
+
+  .wr-actions {
+    flex-direction: column-reverse;
+
+    .wr-btn { width: 100%; }
+  }
+}

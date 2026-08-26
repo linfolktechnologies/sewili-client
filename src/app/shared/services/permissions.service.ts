@@ -1,0 +1,113 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, of } from 'rxjs';
+import { catchError, map, shareReplay, tap } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
+
+/**
+ * The policy names this client gates on.
+ *
+ * Names, not role lists. Who satisfies a policy is a set of rows an
+ * administrator edits in the console, and copying that decision into a
+ * TypeScript constant means writing it a second time in a second language,
+ * where it goes stale the first time somebody changes it.
+ */
+export const POLICY = {
+  /** The property register, and the menu item that reaches it. */
+  propertiesBrowse: 'Properties.Browse',
+
+  /** Writing to the person behind a listing. */
+  messagingSend: 'Messaging.Send'
+} as const;
+
+interface MyPermissions {
+  roles: string[];
+  isSuperUser: boolean;
+  policies: string[];
+  entities: Record<string, Record<string, string>>;
+}
+
+/**
+ * What the signed-in person may do, asked once.
+ *
+ * A convenience for drawing a screen, never a substitute for the check. Every
+ * endpoint authorizes itself: hiding a menu item is being tidy, and the route
+ * guard that uses this is being tidy too - what actually stops somebody is the
+ * API refusing them.
+ *
+ * Anonymous callers get a 401, which resolves to "nothing" rather than an
+ * error. Not being signed in is the ordinary case on a public site, not a
+ * fault worth surfacing.
+ */
+@Injectable({ providedIn: 'root' })
+export class PermissionsService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.userUrl}access/my-permissions`;
+
+  private readonly held = signal<string[]>([]);
+  private readonly loaded = signal(false);
+
+  /** Every policy the caller satisfies. Empty until the first load lands. */
+  readonly policies = this.held.asReadonly();
+
+  readonly isLoaded = this.loaded.asReadonly();
+
+  private inFlight: Observable<string[]> | null = null;
+
+  /**
+   * Reads the caller's permissions, once.
+   *
+   * Shared rather than re-requested: the navbar, a guard and a page can all
+   * ask at the same moment on the first navigation, and three identical
+   * requests to answer one question is three chances to disagree.
+   */
+  load(force = false): Observable<string[]> {
+    if (this.loaded() && !force) {
+      return of(this.held());
+    }
+
+    if (this.inFlight && !force) {
+      return this.inFlight;
+    }
+
+    this.inFlight = this.http.get<any>(this.url).pipe(
+      map((response) => {
+        const content = (response?.responseBody?.content
+          ?? response?.ResponseBody?.Content) as MyPermissions | null;
+
+        return content?.policies ?? [];
+      }),
+      catchError(() => of([] as string[])),
+      tap((policies) => {
+        this.held.set(policies);
+        this.loaded.set(true);
+        this.inFlight = null;
+      }),
+      shareReplay(1)
+    );
+
+    return this.inFlight;
+  }
+
+  /** Whether the caller satisfies a policy, from what has already been read. */
+  has(policy: string): boolean {
+    return this.held().some((name) => name.toLowerCase() === policy.toLowerCase());
+  }
+
+  /** A signal for a template, so a menu item redraws when the answer arrives. */
+  can(policy: string) {
+    return computed(() => this.has(policy));
+  }
+
+  /** Reads if it has to, then answers. For a guard, which cannot wait on a signal. */
+  check(policy: string): Observable<boolean> {
+    return this.load().pipe(map(() => this.has(policy)));
+  }
+
+  /** After signing in or out, and after a plan is bought. */
+  forget(): void {
+    this.held.set([]);
+    this.loaded.set(false);
+    this.inFlight = null;
+  }
+}

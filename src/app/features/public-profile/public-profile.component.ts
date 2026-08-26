@@ -1,11 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Title, Meta } from '@angular/platform-browser';
+import { SeoService } from '../../shared/services/seo.service';
 import { map, switchMap } from 'rxjs/operators';
 import { NavbarFullComponent } from '../../components/navbar-full/navbar-full.component';
 import { FooterComponent } from '../../shared/widgets/footer/footer.component';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { AgentReview, AgentsService } from '../agents/agents.service';
+import { ReviewListComponent } from '../agents/review-list.component';
+import { StarRatingComponent } from '../agents/star-rating.component';
 import {
   PublicListing,
   PublicProfile,
@@ -43,7 +46,15 @@ interface SnapshotTile {
 @Component({
   selector: 'app-public-profile',
   standalone: true,
-  imports: [CommonModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe],
+  imports: [
+    CommonModule,
+    RouterLink,
+    NavbarFullComponent,
+    FooterComponent,
+    TranslatePipe,
+    StarRatingComponent,
+    ReviewListComponent
+  ],
   templateUrl: './public-profile.component.html',
   styleUrl: './public-profile.component.scss'
 })
@@ -51,10 +62,22 @@ export class PublicProfileComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly profiles = inject(PublicProfileService);
-  private readonly titleService = inject(Title);
-  private readonly meta = inject(Meta);
+  private readonly seo = inject(SeoService);
+  private readonly agents = inject(AgentsService);
 
   profile: PublicProfile | null = null;
+
+  // ---------- what people said about them ----------
+  //
+  // Loaded separately from the profile, and after it, so the page draws as
+  // soon as the profile lands. A rating is worth waiting a moment for; the
+  // listings somebody came to see are not.
+  reviews: AgentReview[] = [];
+  reviewCount = 0;
+  myStars: number | null = null;
+  canReviewMe = false;
+  isLoadingReviews = false;
+  private reviewPage = 1;
   isLoading = true;
 
   /** The handle that was asked for, kept so the empty state can name it. */
@@ -95,6 +118,7 @@ export class PublicProfileComponent implements OnInit {
           this.profile = profile;
           this.applyDefaultFilter();
           this.applyPageTitle();
+          this.loadReviews();
         },
         error: () => {
           this.isLoading = false;
@@ -120,7 +144,8 @@ export class PublicProfileComponent implements OnInit {
 
   private applyPageTitle(): void {
     if (!this.profile) {
-      this.titleService.setTitle('Profile not found | Sewili');
+      // Nothing here to index: the handle does not exist.
+      this.seo.noIndex('Profile not found | Sewili');
       return;
     }
 
@@ -128,14 +153,17 @@ export class PublicProfileComponent implements OnInit {
       ? ` - ${this.profile.agency.name}`
       : '';
 
-    this.titleService.setTitle(`${this.profile.fullName}${suffix} | Sewili`);
-
-    // What a shared link shows. Only what is on the page already: the
+    // Through the shared service, so this page gets a canonical and a share
+    // card like every other one. Only what is on the page already: the
     // description a search engine gets should never be a fact the visitor
     // cannot also see.
-    this.meta.updateTag({
-      name: 'description',
-      content: `${this.profile.fullName}, ${this.profile.roleLabel}. ${this.profile.stats.liveListings} listings on Sewili.`
+    this.seo.apply({
+      title: `${this.profile.fullName}${suffix} | Sewili`,
+      description: `${this.profile.fullName}, ${this.profile.roleLabel}. `
+        + `${this.profile.stats.liveListings} listings on Sewili.`,
+      canonicalPath: `/profile/${this.profile.userName}`,
+      image: this.profile.profileImage || undefined,
+      type: 'profile'
     });
   }
 
@@ -476,6 +504,79 @@ export class PublicProfileComponent implements OnInit {
    * this is always a working URL and only ever a smaller one. Anything else is
    * handed back untouched.
    */
+  /**
+   * Their reviews, when they work for an agency.
+   *
+   * Skipped for a private seller. They are not offering a service to be rated,
+   * and the endpoint would refuse a review of them anyway - asking for a list
+   * that is always empty is a request made to draw nothing.
+   */
+  private loadReviews(): void {
+    this.reviews = [];
+    this.reviewCount = 0;
+    this.myStars = null;
+    this.canReviewMe = false;
+    this.reviewPage = 1;
+
+    if (!this.profile?.isAgencyMember || !this.handle) {
+      return;
+    }
+
+    this.agents.staffReviews(this.handle, 1).subscribe((page) => {
+      if (!page) {
+        return;
+      }
+
+      this.reviews = page.reviews ?? [];
+      this.reviewCount = page.totalRecords ?? 0;
+      this.canReviewMe = page.eligibility?.canReview === true;
+
+      // The server's figure, computed over every review. Averaging what this
+      // page received would print the mean of twenty beside "25 reviews".
+      this.myStars = page.stars ?? null;
+    });
+  }
+
+  loadMoreReviews(): void {
+    if (this.isLoadingReviews || !this.handle) {
+      return;
+    }
+
+    this.isLoadingReviews = true;
+
+    this.agents.staffReviews(this.handle, this.reviewPage + 1).subscribe((page) => {
+      if (page?.reviews?.length) {
+        this.reviews = [...this.reviews, ...page.reviews];
+        this.reviewPage = page.pageNo;
+      } else {
+        // Nothing came back, so stop offering. Leaving the button up after an
+        // empty page invites somebody to press it forever.
+        this.reviewCount = this.reviews.length;
+      }
+
+      this.isLoadingReviews = false;
+    });
+  }
+
+  get hasMoreReviews(): boolean {
+    return this.reviews.length > 0 && this.reviews.length < this.reviewCount;
+  }
+
+  /**
+   * Sends them to the form, which lives under the agency this person works
+   * for - a review of an agent is read on the agency's page too, and giving it
+   * two addresses would give it two places to be wrong.
+   */
+  writeReview(): void {
+    const code = this.profile?.agency?.agentCode;
+
+    if (!code) {
+      return;
+    }
+
+    this.router.navigate(['/agents', code, 'review', this.handle]);
+  }
+
   sized(url: string, variant: 'thumb' | 'cover'): string {
     const value = String(url || '').trim();
 

@@ -6,6 +6,9 @@ import { environment } from '../../../environments/environment';
 
 /** The agency behind an employee. Absent for a private seller. */
 export interface PublicAgency {
+  /** The public identifier, e.g. "AGY-9M3XK7RP2W". What links to its page. */
+  agentCode: string;
+
   id: number;
   name: string;
   title: string;
@@ -164,6 +167,7 @@ export class PublicProfileService {
       // private seller an agency row too.
       agency: raw.isAgencyMember && agency
         ? {
+            agentCode: this.text(agency.agentCode),
             id: Number(agency.id ?? 0),
             name: this.text(agency.name),
             title: this.text(agency.title),

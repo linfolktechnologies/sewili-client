@@ -1,0 +1,76 @@
+<div class="ep-backdrop" (click)="cancel()">
+    <div class="ep-dialog" (click)="$event.stopPropagation()" role="dialog" aria-modal="true"
+         aria-labelledby="existingPropertyTitle">
+
+        <header class="ep-head">
+            <span class="ep-icon"><i class="mdi mdi-home-search-outline"></i></span>
+            <div>
+                <h2 id="existingPropertyTitle">A property is already listed at this address</h2>
+                <p *ngIf="addressLabel">{{ addressLabel }}</p>
+            </div>
+        </header>
+
+        <div class="ep-body" *ngIf="property as p">
+            <!-- Pictures first. The question is "is this your place?", and a
+                 person answers that from a photograph faster than from a list
+                 of measurements. -->
+            <div class="ep-gallery" *ngIf="images.length">
+                <div class="ep-gallery-main">
+                    <img [src]="images[activeImage]" [alt]="p.name || 'Property'" (error)="hide($event)" />
+                </div>
+
+                <div class="ep-thumbs" *ngIf="images.length > 1">
+                    <button type="button" *ngFor="let image of images; let i = index"
+                            class="ep-thumb" [class.ep-thumb-on]="i === activeImage"
+                            (click)="show(i)" [attr.aria-label]="'Photo ' + (i + 1)">
+                        <img [src]="image" alt="" (error)="hide($event)" />
+                    </button>
+                </div>
+            </div>
+
+            <div class="ep-noimage" *ngIf="!images.length">
+                <i class="mdi mdi-image-off-outline"></i>
+                <p>No photographs on record</p>
+            </div>
+
+            <div class="ep-detail">
+                <h3 class="ep-name">{{ p.name || 'Unnamed property' }}</h3>
+
+                <div class="ep-facts" *ngIf="facts.length">
+                    <span class="ep-fact" *ngFor="let fact of facts">
+                        <i class="mdi" [ngClass]="fact.icon"></i>{{ fact.label }}
+                    </span>
+                </div>
+
+                <p class="ep-description" *ngIf="p.description">{{ p.description }}</p>
+
+                <!-- The honest measure of "is this really the same place". A
+                     property carrying four adverts is one somebody has listed
+                     repeatedly, which is a different situation from one listed
+                     once by somebody else. -->
+                <p class="ep-history">
+                    <i class="mdi mdi-history"></i>
+                    On record since {{ p.createdOn | date: 'MMMM y' }}
+                    <span *ngIf="p.advertCount">
+                        &middot; {{ p.advertCount }} {{ p.advertCount === 1 ? 'advert' : 'adverts' }} so far
+                    </span>
+                </p>
+            </div>
+        </div>
+
+        <footer class="ep-foot">
+            <p class="ep-note">
+                <i class="mdi mdi-information-outline"></i>
+                Attaching fills the property details in from this record. Cancelling leaves what
+                you have typed — your advert is posted against this address either way.
+            </p>
+
+            <div class="ep-actions">
+                <button type="button" class="ep-btn ep-btn-ghost" (click)="cancel()">Cancel</button>
+                <button type="button" class="ep-btn ep-btn-primary" (click)="attach()">
+                    <i class="mdi mdi-link-variant"></i>Attach to this property
+                </button>
+            </div>
+        </footer>
+    </div>
+</div>

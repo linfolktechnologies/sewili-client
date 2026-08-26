@@ -1080,3 +1080,65 @@ $line: rgba(16, 62, 123, 0.12);
 		font-size: 25px;
 	}
 }
+
+// ---------------- what people said ----------------
+//
+// Agency members only. A private seller is not offering a service to be rated,
+// so this section never draws for them - see the template's guard.
+
+.pp-reviews {
+  margin-top: 34px;
+}
+
+.pp-reviews-head-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pp-review-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  background: #2563eb;
+  cursor: pointer;
+
+  &:hover { filter: brightness(1.08); }
+
+  i { font-size: 16px; }
+}
+
+.pp-review-more {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: #fff;
+  color: #475569;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { border-color: #2563eb; color: #2563eb; }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+:host-context(.dark) .pp-review-more {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #94a3b8;
+}
+
+@media (max-width: 767px) {
+  .pp-reviews-head-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

@@ -1,0 +1,818 @@
+// An agency's page.
+//
+// Tokens rather than literals, so the dark theme is a block of overrides at the
+// bottom instead of a `.dark` selector beside every colour in the file.
+
+:host {
+  --agd-surface: #ffffff;
+  --agd-line: rgba(148, 163, 184, 0.22);
+  --agd-line-strong: rgba(148, 163, 184, 0.4);
+  --agd-ink: #0f172a;
+  --agd-ink-soft: #475569;
+  --agd-ink-faint: #64748b;
+  --agd-accent: #2563eb;
+  --agd-shadow: 0 20px 44px -30px rgba(15, 23, 42, 0.5);
+}
+
+:host-context(.dark) {
+  --agd-surface: #0f172a;
+  --agd-line: rgba(148, 163, 184, 0.16);
+  --agd-line-strong: rgba(148, 163, 184, 0.3);
+  --agd-ink: #e2e8f0;
+  --agd-ink-soft: #94a3b8;
+  --agd-ink-faint: #94a3b8;
+  --agd-accent: #60a5fa;
+  --agd-shadow: 0 20px 44px -30px rgba(2, 6, 23, 0.85);
+}
+
+// ---------------- hero ----------------
+
+.agd-hero {
+  background: var(--agd-surface);
+  border: 1px solid var(--agd-line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--agd-shadow);
+}
+
+.agd-hero-cover {
+  position: relative;
+  height: 168px;
+
+  .agd-hero-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.agd-hero-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 0 26px 24px;
+}
+
+.agd-hero-logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  margin-top: -46px;
+  flex: 0 0 108px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1d4ed8, #0f172a);
+  border: 4px solid var(--agd-surface);
+  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.6);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #fff;
+  }
+}
+
+.agd-hero-initials {
+  color: #fff;
+  font-weight: 700;
+  font-size: 34px;
+  letter-spacing: 0.02em;
+}
+
+.agd-hero-text {
+  flex: 1 1 300px;
+  padding-top: 14px;
+  min-width: 0;
+}
+
+.agd-hero-name {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--agd-ink);
+}
+
+.agd-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #059669;
+  background: rgba(16, 185, 129, 0.12);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.agd-hero-title {
+  margin: 5px 0 0;
+  color: var(--agd-ink-soft);
+  font-size: 15px;
+}
+
+.agd-hero-areas {
+  margin: 8px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--agd-ink-faint);
+  font-size: 13px;
+
+  i { font-size: 16px; }
+}
+
+.agd-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--agd-ink-faint);
+
+  span { display: inline-flex; align-items: center; gap: 5px; }
+  strong { color: var(--agd-ink); font-size: 15px; font-weight: 650; }
+  i { font-size: 15px; }
+}
+
+.agd-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+}
+
+// ---------------- buttons ----------------
+
+.agd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.16s ease;
+
+  i { font-size: 17px; }
+}
+
+.agd-btn-primary {
+  background: var(--agd-accent);
+  color: #fff;
+
+  &:hover { filter: brightness(1.08); color: #fff; }
+}
+
+.agd-btn-ghost {
+  background: transparent;
+  border-color: var(--agd-line-strong);
+  color: var(--agd-ink-soft);
+
+  &:hover { border-color: var(--agd-accent); color: var(--agd-accent); }
+}
+
+// The rule, said out loud. A missing button is a broken page; a sentence
+// explaining why there is no button is an answer.
+.agd-blocked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #b45309;
+  font-size: 14px;
+
+  i { font-size: 18px; }
+}
+
+// ---------------- layout ----------------
+
+.agd-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+  margin-top: 24px;
+  align-items: start;
+}
+
+.agd-side {
+  display: grid;
+  gap: 18px;
+  position: sticky;
+  top: 96px;
+}
+
+.agd-panel {
+  background: var(--agd-surface);
+  border: 1px solid var(--agd-line);
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.agd-panel-title {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--agd-ink-faint);
+}
+
+.agd-about {
+  margin: 0;
+  color: var(--agd-ink-soft);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+// ---------------- the score ----------------
+
+.agd-score-total { text-align: center; }
+
+.agd-score-number {
+  display: block;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--agd-ink);
+  margin-bottom: 8px;
+}
+
+.agd-score-count {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--agd-ink-faint);
+}
+
+.agd-score-none {
+  text-align: center;
+  padding: 12px 0 4px;
+
+  i { font-size: 34px; color: var(--agd-ink-faint); opacity: 0.5; }
+
+  p {
+    margin: 8px 0 2px;
+    font-weight: 600;
+    color: var(--agd-ink);
+    font-size: 15px;
+  }
+
+  span { font-size: 13px; color: var(--agd-ink-faint); }
+}
+
+.agd-score-split {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--agd-line);
+}
+
+.agd-split-note {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--agd-ink-faint);
+}
+
+.agd-split-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.agd-split-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--agd-ink-soft);
+  white-space: nowrap;
+
+  i { font-size: 15px; color: var(--agd-ink-faint); }
+}
+
+.agd-split-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.agd-split-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #f97316);
+  transition: width 0.4s ease;
+}
+
+.agd-split-value {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--agd-ink);
+  white-space: nowrap;
+
+  // How many opinions are behind the figure. 5.0 from one person and 5.0 from
+  // forty are not the same claim.
+  small {
+    font-weight: 400;
+    color: var(--agd-ink-faint);
+    margin-left: 3px;
+
+    &::before { content: '('; }
+    &::after { content: ')'; }
+  }
+}
+
+.agd-split-foot {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--agd-ink-faint);
+}
+
+// ---------------- tabs ----------------
+
+.agd-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--agd-line);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    padding: 11px 16px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--agd-ink-faint);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.16s ease, border-color 0.16s ease;
+
+    &:hover { color: var(--agd-ink); }
+  }
+}
+
+.agd-tab-on {
+  color: var(--agd-accent) !important;
+  border-bottom-color: var(--agd-accent) !important;
+}
+
+.agd-tab-count {
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(148, 163, 184, 0.18);
+  color: inherit;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.agd-more {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  border: 1px solid var(--agd-line-strong);
+  background: var(--agd-surface);
+  color: var(--agd-ink-soft);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { border-color: var(--agd-accent); color: var(--agd-accent); }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+// ---------------- the team ----------------
+
+.agd-team {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.agd-member {
+  position: relative;
+  background: var(--agd-surface);
+  border: 1px solid var(--agd-line);
+  border-radius: 16px;
+  padding: 16px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    border-color: rgba(37, 99, 235, 0.35);
+    box-shadow: 0 10px 28px -20px rgba(15, 23, 42, 0.45);
+  }
+}
+
+.agd-member-link {
+  display: flex;
+  gap: 12px;
+  text-decoration: none;
+  align-items: flex-start;
+}
+
+.agd-member-avatar {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1d4ed8, #0f172a);
+  display: grid;
+  place-items: center;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.agd-member-initials {
+  color: #fff;
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.agd-member-body {
+  min-width: 0;
+  flex: 1;
+  display: block;
+}
+
+.agd-member-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  font-size: 15px;
+  color: var(--agd-ink);
+}
+
+.agd-principal {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--agd-accent);
+  background: rgba(37, 99, 235, 0.12);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.agd-member-job {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--agd-ink-faint);
+}
+
+.agd-member-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--agd-ink);
+}
+
+.agd-member-unrated { font-weight: 400; color: var(--agd-ink-faint); }
+
+.agd-member-listings {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--agd-ink-faint);
+}
+
+.agd-member-review {
+  margin-top: 12px;
+  width: 100%;
+  border: 1px solid var(--agd-line-strong);
+  background: transparent;
+  color: var(--agd-ink-soft);
+  border-radius: 10px;
+  padding: 7px;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  &:hover { border-color: var(--agd-accent); color: var(--agd-accent); }
+}
+
+// ---------------- empty and skeleton ----------------
+
+.agd-empty {
+  text-align: center;
+  padding: 46px 20px;
+  border: 1px dashed var(--agd-line-strong);
+  border-radius: 16px;
+  color: var(--agd-ink-faint);
+
+  i { font-size: 36px; opacity: 0.5; display: block; margin-bottom: 8px; }
+  p { margin: 0; font-size: 14px; }
+}
+
+.agd-empty-page {
+  text-align: center;
+  padding: 80px 20px;
+
+  i { font-size: 54px; color: var(--agd-ink-faint); opacity: 0.5; }
+
+  h1 {
+    margin: 14px 0 6px;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--agd-ink);
+  }
+
+  p { margin: 0; color: var(--agd-ink-faint); }
+}
+
+.agd-skeleton {
+  border-radius: 20px;
+  background: linear-gradient(
+    100deg,
+    rgba(148, 163, 184, 0.12) 30%,
+    rgba(148, 163, 184, 0.22) 50%,
+    rgba(148, 163, 184, 0.12) 70%
+  );
+  background-size: 220% 100%;
+  animation: agd-shimmer 1.4s ease-in-out infinite;
+}
+
+.agd-skeleton-hero { height: 280px; }
+.agd-skeleton-card { height: 200px; }
+
+@keyframes agd-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -20% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agd-skeleton { animation: none; }
+  .agd-split-fill { transition: none; }
+}
+
+// ---------------- narrow screens ----------------
+
+@media (max-width: 1023px) {
+  .agd-layout { grid-template-columns: 1fr; }
+
+  // Unstuck: a sidebar that follows the scroll on a narrow screen is just a
+  // panel that will not go away.
+  .agd-side { position: static; }
+}
+
+@media (max-width: 767px) {
+  .agd-hero-cover { height: 120px; }
+
+  .agd-hero-body {
+    padding: 0 18px 20px;
+    gap: 14px;
+  }
+
+  .agd-hero-logo {
+    width: 82px;
+    height: 82px;
+    flex: 0 0 82px;
+    margin-top: -34px;
+  }
+
+  .agd-hero-initials { font-size: 26px; }
+  .agd-hero-text { flex: 1 1 100%; padding-top: 0; }
+  .agd-hero-name { font-size: 21px; }
+
+  .agd-hero-actions {
+    flex: 1 1 100%;
+    padding-top: 0;
+
+    .agd-btn { flex: 1; justify-content: center; }
+  }
+
+  .agd-team { grid-template-columns: 1fr; }
+}
+
+// ---------------- what they have on the market ----------------
+
+.agd-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.agd-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--agd-line);
+  background: var(--agd-surface);
+  color: var(--agd-ink-soft);
+  border-radius: 999px;
+  padding: 7px 15px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  span {
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(148, 163, 184, 0.2);
+    border-radius: 999px;
+    padding: 1px 7px;
+  }
+
+  &:hover { border-color: var(--agd-line-strong); color: var(--agd-ink); }
+}
+
+.agd-filter-on {
+  background: var(--agd-accent);
+  border-color: var(--agd-accent);
+  color: #fff;
+
+  &:hover { color: #fff; }
+
+  span { background: rgba(255, 255, 255, 0.22); }
+}
+
+.agd-listing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.agd-listing {
+  display: block;
+  background: var(--agd-surface);
+  border: 1px solid var(--agd-line);
+  border-radius: 16px;
+  overflow: hidden;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: rgba(37, 99, 235, 0.4);
+    box-shadow: var(--agd-shadow);
+  }
+}
+
+.agd-listing-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: rgba(148, 163, 184, 0.12);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.agd-listing-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--agd-ink-faint);
+  font-size: 34px;
+  opacity: 0.45;
+}
+
+.agd-listing-status {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgba(37, 99, 235, 0.92);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+// Sold and rented read differently from available on purpose: the same badge
+// in the same colour would make a closed listing look like an offer.
+.agd-listing-status.agd-closed { background: rgba(15, 23, 42, 0.82); }
+
+.agd-listing-featured {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #f59e0b;
+  font-size: 15px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+
+.agd-listing-body { padding: 14px 16px 16px; }
+
+.agd-listing-price {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--agd-ink);
+}
+
+.agd-listing-title {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--agd-ink-soft);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.agd-listing-where {
+  margin: 7px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--agd-ink-faint);
+
+  i { font-size: 14px; }
+}
+
+.agd-listing-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--agd-line);
+  font-size: 12px;
+  color: var(--agd-ink-faint);
+
+  span { display: inline-flex; align-items: center; gap: 4px; }
+  i { font-size: 14px; }
+}
+
+.agd-listing-closed {
+  margin: 9px 0 0;
+  font-size: 12px;
+  color: var(--agd-ink-faint);
+}
+
+.agd-skeleton-listing { height: 268px; border-radius: 16px; }
+
+.agd-showing {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--agd-ink-faint);
+}
+
+@media (max-width: 767px) {
+  .agd-listing-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+}

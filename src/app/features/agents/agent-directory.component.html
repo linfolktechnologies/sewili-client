@@ -1,0 +1,171 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+
+        <!-- ================= HEADER ================= -->
+        <header class="ad-head">
+            <div>
+                <h1 class="ad-title">Real estate agencies</h1>
+                <p class="ad-sub">
+                    Ratings written by people who dealt with them — half from the agency itself,
+                    half from the agents who work there.
+                </p>
+            </div>
+
+            <p class="ad-count" *ngIf="!isLoading">
+                <strong>{{ totalRecords }}</strong>
+                {{ totalRecords === 1 ? 'agency' : 'agencies' }}
+                <span *ngIf="hasFilters">match your search</span>
+            </p>
+        </header>
+
+        <!-- ================= SEARCH ================= -->
+        <div class="ad-search">
+            <div class="ad-search-field">
+                <i class="mdi mdi-magnify"></i>
+                <input type="text"
+                       [(ngModel)]="query"
+                       (ngModelChange)="onQueryChanged()"
+                       placeholder="Search by agency name" />
+                <button type="button" class="ad-clear" *ngIf="query"
+                        (click)="query = ''; onQueryChanged()" aria-label="Clear search">
+                    <i class="mdi mdi-close"></i>
+                </button>
+            </div>
+
+            <!-- Collapsed on a phone, where four rows of filters would push the
+                 results themselves off the screen. -->
+            <button type="button" class="ad-filter-toggle" (click)="showFilters = !showFilters">
+                <i class="mdi mdi-tune-variant"></i>
+                Filters
+                <span class="ad-filter-dot" *ngIf="hasFilters"></span>
+            </button>
+
+            <div class="ad-sort">
+                <label for="agencySort">Sort</label>
+                <select id="agencySort" [ngModel]="sortBy" (ngModelChange)="setSort($event)">
+                    <option *ngFor="let sort of sorts" [value]="sort.value">{{ sort.label }}</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- ================= FILTERS ================= -->
+        <div class="ad-filters" [class.ad-filters-open]="showFilters">
+            <div class="ad-filter-group">
+                <span class="ad-filter-label">Rating</span>
+                <button type="button" class="ad-chip"
+                        *ngFor="let stars of starFilters"
+                        [class.ad-chip-on]="minimumStars === stars"
+                        (click)="setStars(stars)">
+                    <i class="mdi mdi-star"></i>{{ stars }}+
+                </button>
+            </div>
+
+            <div class="ad-filter-group">
+                <span class="ad-filter-label">Trust</span>
+                <button type="button" class="ad-chip"
+                        [class.ad-chip-on]="verifiedOnly"
+                        (click)="toggleVerified()">
+                    <i class="mdi mdi-check-decagram"></i>Verified domain
+                </button>
+            </div>
+
+            <div class="ad-filter-group ad-filter-areas" *ngIf="areas.length">
+                <span class="ad-filter-label">Area</span>
+                <button type="button" class="ad-chip"
+                        *ngFor="let value of areas.slice(0, 14)"
+                        [class.ad-chip-on]="area === value"
+                        (click)="setArea(value)">{{ value }}</button>
+            </div>
+
+            <button type="button" class="ad-reset" *ngIf="hasFilters" (click)="clearFilters()">
+                <i class="mdi mdi-close-circle-outline"></i>Clear all
+            </button>
+        </div>
+
+        <!-- ================= LOADING ================= -->
+        <!-- Holding the grid's shape rather than a spinner in the middle of
+             nothing, so the cards land where the skeletons stood. -->
+        <div class="ad-grid" *ngIf="isLoading">
+            <div class="ad-skeleton" *ngFor="let card of [1,2,3,4,5,6]"></div>
+        </div>
+
+        <!-- ================= EMPTY ================= -->
+        <div class="ad-empty" *ngIf="!isLoading && !agencies.length">
+            <i class="mdi mdi-office-building-outline"></i>
+            <h2>No agencies found</h2>
+            <p *ngIf="hasFilters">Nothing matches these filters. Try widening them.</p>
+            <p *ngIf="!hasFilters">No agencies have joined yet.</p>
+            <button type="button" class="ad-btn ad-btn-primary" *ngIf="hasFilters" (click)="clearFilters()">
+                Clear filters
+            </button>
+        </div>
+
+        <!-- ================= RESULTS ================= -->
+        <div class="ad-grid" *ngIf="!isLoading && agencies.length">
+            <a class="ad-card"
+               *ngFor="let agency of agencies"
+               [routerLink]="['/agents', agency.agentCode]">
+
+                <div class="ad-card-cover" [style.background]="'linear-gradient(120deg, ' + brand(agency) + ' 0%, rgba(7,21,48,0.92) 100%)'">
+                    <img *ngIf="agency.coverImage" [src]="agency.coverImage" alt="" (error)="hide($event)" />
+
+                    <span class="ad-verified" *ngIf="agency.domainVerified" title="Domain verified">
+                        <i class="mdi mdi-check-decagram"></i>
+                    </span>
+                </div>
+
+                <div class="ad-card-body">
+                    <!-- The logo on its own plate, so a mark of any colour
+                         survives a brand colour of any colour. -->
+                    <span class="ad-logo">
+                        <span class="ad-logo-initials">{{ initials(agency.name) }}</span>
+                        <img *ngIf="agency.logoImage" [src]="agency.logoImage" [alt]="agency.name"
+                             (error)="hide($event)" />
+                    </span>
+
+                    <h2 class="ad-name">{{ agency.name }}</h2>
+                    <p class="ad-agency-title" *ngIf="agency.title">{{ agency.title }}</p>
+
+                    <div class="ad-rating">
+                        <app-star-rating [value]="agency.score.stars" size="sm"
+                                         [label]="ratingLabel(agency)" />
+                        <span class="ad-rating-text"
+                              [class.ad-rating-none]="!agency.score.stars">{{ ratingLabel(agency) }}</span>
+                    </div>
+
+                    <p class="ad-areas" *ngIf="agency.areas.length">
+                        <i class="mdi mdi-map-marker-outline"></i>
+                        {{ agency.areas.slice(0, 3).join(' · ') }}
+                        <span *ngIf="agency.areas.length > 3">+{{ agency.areas.length - 3 }}</span>
+                    </p>
+
+                    <div class="ad-facts">
+                        <span><strong>{{ agency.liveListings }}</strong> listings</span>
+                        <span><strong>{{ agency.employeeCount }}</strong>
+                            {{ agency.employeeCount === 1 ? 'agent' : 'agents' }}</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- ================= PAGING ================= -->
+        <nav class="ad-pager" *ngIf="!isLoading && totalPages > 1" aria-label="Pagination">
+            <button type="button" [disabled]="pageNo === 1" (click)="goToPage(pageNo - 1)" aria-label="Previous page">
+                <i class="mdi mdi-chevron-left"></i>
+            </button>
+
+            <button type="button" *ngFor="let page of pages"
+                    [class.ad-page-on]="page === pageNo"
+                    [attr.aria-current]="page === pageNo ? 'page' : null"
+                    (click)="goToPage(page)">{{ page }}</button>
+
+            <button type="button" [disabled]="pageNo === totalPages" (click)="goToPage(pageNo + 1)" aria-label="Next page">
+                <i class="mdi mdi-chevron-right"></i>
+            </button>
+        </nav>
+    </div>
+</section>
+
+<app-footer />

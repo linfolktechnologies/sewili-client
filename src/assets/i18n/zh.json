@@ -32,7 +32,9 @@
     "viewAllNotifications": "查看全部通知",
     "noNotifications": "暂无通知。",
     "language": "语言",
-    "chooseLanguage": "选择语言"
+    "chooseLanguage": "选择语言",
+    "properties": "房源",
+    "agents": "中介"
   },
   "profile": {
     "title": "我的账户",
@@ -52,6 +54,10 @@
     "sold": "已售出"
   },
   "settings": {
+    "landArea": "土地面积",
+    "buildingArea": "建筑面积",
+    "unitsHint": "全站面积的显示与录入方式。",
+    "units": "计量单位",
     "title": "设置",
     "subtitle": "网站为你呈现的方式。这些设置会跟随你的账户。",
     "language": "语言",
@@ -165,11 +171,12 @@
     "squareMeter": "平方米",
     "yearBuilt": "建成年份",
     "stories": "楼层数",
-    "landSize": "土地面积（m²）",
+    "unitFromSettings": "可在个人设置中更改单位。",
+    "landSize": "土地面积",
     "landShape": "地块形状",
     "zoningType": "土地用途",
     "ceilingHeight": "层高（米）",
-    "balconySize": "阳台面积（m²）",
+    "balconySize": "阳台面积",
     "acType": "空调类型",
     "acInstallation": "空调安装方式",
     "solarType": "太阳能类型",
@@ -409,7 +416,7 @@
     "propertyDetails": "房产详情",
     "yearBuilt": "建成年份",
     "stories": "楼层数",
-    "landSize": "土地面积（m²）",
+    "landSize": "土地面积",
     "landShape": "地块形状",
     "zoning": "土地用途",
     "ceilingHeight": "层高",
@@ -930,6 +937,7 @@
     "featureMessaging": "可向任何卖家或中介发消息",
     "intro": "免费账户可浏览房源、保存搜索并提交租房申请。此套餐补上它唯一做不到的事。",
     "messagingRequired": "发消息需要 Standard 账户。",
+    "propertiesRequired": "搜索房源需要标准账户。",
     "monthly": "按月",
     "opening": "正在打开支付…",
     "perMonth": "每月",

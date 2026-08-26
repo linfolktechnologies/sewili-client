@@ -8,6 +8,7 @@ import { AuthLoginService } from '../../features/auth/auth.service';
 import { Inject, PLATFORM_ID } from '@angular/core';
 import { LanguageSwitcherComponent } from '../../shared/i18n/language-switcher/language-switcher.component';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { POLICY, PermissionsService } from '../../shared/services/permissions.service';
 
 @Component({
   selector: 'app-navbar-full',
@@ -24,6 +25,20 @@ import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 export class NavbarFullComponent implements OnDestroy {
   isLoggedIn : boolean = false;
   isAdmin: boolean = false;
+  /**
+   * Whether the Properties item is drawn.
+   *
+   * The server's answer, not a role name read off the token. Who satisfies
+   * Properties.Browse is a row an administrator edits in the console, and a
+   * copy of that list in here would go stale the first time they edit it.
+   *
+   * Hiding the item is tidiness. What actually stops a basic account is the
+   * route guard and, behind that, the endpoints refusing them.
+   */
+  canBrowseProperties(): boolean {
+    return this.permissions.has(POLICY.propertiesBrowse);
+  }
+
   userDisplayName = 'User';
   userAvatar = '/assets/images/client/01.jpg';
   userEmail = '';
@@ -104,6 +119,7 @@ export class NavbarFullComponent implements OnDestroy {
     private loginService: AuthLoginService,
     private notificationService: NotificationService,
     private messageService: MessageService,
+    private permissions: PermissionsService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) { }
 
@@ -288,6 +304,23 @@ export class NavbarFullComponent implements OnDestroy {
     return '';
   }
 
+  /**
+   * Reads what this account may do, once the session is known.
+   *
+   * Forgotten and re-read rather than cached across a sign-in: the answer
+   * belongs to whoever is signed in now, and a menu item left over from the
+   * previous account is a door drawn for somebody who cannot open it.
+   */
+  private refreshPermissions(): void {
+    if (!this.isLoggedIn) {
+      this.permissions.forget();
+
+      return;
+    }
+
+    this.permissions.load(true).subscribe();
+  }
+
   private setAdminState(): void {
     const roles = this.loginService.getRoles();
     this.isAdmin = roles.some(role => String(role).toLowerCase().includes('admin'));
@@ -301,12 +334,14 @@ export class NavbarFullComponent implements OnDestroy {
       this.userDisplayName = 'User';
       this.userEmail = '';
       this.userAvatar = '/assets/images/client/01.jpg';
+      this.refreshPermissions();
       return;
     }
 
     if (!forceServerCheck) {
       this.setAdminState();
       this.hydrateUserInfo();
+      this.refreshPermissions();
       return;
     }
 
@@ -322,6 +357,8 @@ export class NavbarFullComponent implements OnDestroy {
           this.userEmail = '';
           this.userAvatar = '/assets/images/client/01.jpg';
         }
+
+        this.refreshPermissions();
       })
       .catch(() => {
         this.isLoggedIn = this.loginService.loggedIn();
@@ -331,6 +368,8 @@ export class NavbarFullComponent implements OnDestroy {
           this.userEmail = '';
           this.userAvatar = '/assets/images/client/01.jpg';
         }
+
+        this.refreshPermissions();
       });
   }
 

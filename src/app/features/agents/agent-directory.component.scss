@@ -1,0 +1,508 @@
+// The agency directory.
+//
+// Tokens rather than literals, so the dark theme is a block of overrides at the
+// bottom instead of a `.dark` selector beside every colour in the file.
+
+:host {
+  --ad-surface: #ffffff;
+  --ad-line: rgba(148, 163, 184, 0.22);
+  --ad-line-strong: rgba(148, 163, 184, 0.4);
+  --ad-ink: #0f172a;
+  --ad-ink-soft: #475569;
+  --ad-ink-faint: #64748b;
+  --ad-accent: #2563eb;
+  --ad-accent-soft: rgba(37, 99, 235, 0.1);
+  --ad-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.45);
+}
+
+:host-context(.dark) {
+  --ad-surface: #0f172a;
+  --ad-line: rgba(148, 163, 184, 0.16);
+  --ad-line-strong: rgba(148, 163, 184, 0.3);
+  --ad-ink: #e2e8f0;
+  --ad-ink-soft: #94a3b8;
+  --ad-ink-faint: #94a3b8;
+  --ad-accent: #60a5fa;
+  --ad-accent-soft: rgba(96, 165, 250, 0.14);
+  --ad-shadow: 0 18px 40px -28px rgba(2, 6, 23, 0.8);
+}
+
+// ---------------- header ----------------
+
+.ad-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.ad-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ad-ink);
+}
+
+.ad-sub {
+  margin: 6px 0 0;
+  max-width: 60ch;
+  color: var(--ad-ink-soft);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.ad-count {
+  margin: 0;
+  color: var(--ad-ink-faint);
+  font-size: 14px;
+
+  strong { color: var(--ad-ink); font-size: 16px; }
+}
+
+// ---------------- search row ----------------
+
+.ad-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.ad-search-field {
+  position: relative;
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-line);
+  border-radius: 999px;
+  padding: 0 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+
+  &:focus-within {
+    border-color: var(--ad-accent);
+    box-shadow: 0 0 0 4px var(--ad-accent-soft);
+  }
+
+  > i { color: var(--ad-ink-faint); font-size: 19px; }
+
+  input {
+    flex: 1;
+    border: 0;
+    outline: none;
+    background: transparent;
+    padding: 12px 10px;
+    font-size: 15px;
+    color: var(--ad-ink);
+
+    &::placeholder { color: var(--ad-ink-faint); }
+  }
+}
+
+.ad-clear {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ad-ink-faint);
+  padding: 4px;
+  line-height: 1;
+
+  &:hover { color: var(--ad-ink); }
+}
+
+.ad-filter-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--ad-line);
+  background: var(--ad-surface);
+  color: var(--ad-ink);
+  border-radius: 999px;
+  padding: 11px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover { border-color: var(--ad-line-strong); }
+}
+
+// A dot rather than a count: the point is "something is on", and a number
+// there invites reading it as a result count.
+.ad-filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ad-accent);
+}
+
+.ad-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  label { font-size: 14px; color: var(--ad-ink-faint); }
+
+  select {
+    border: 1px solid var(--ad-line);
+    background: var(--ad-surface);
+    color: var(--ad-ink);
+    border-radius: 999px;
+    padding: 11px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    outline: none;
+
+    &:focus { border-color: var(--ad-accent); }
+  }
+}
+
+// ---------------- filter chips ----------------
+
+.ad-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 0;
+  margin-bottom: 24px;
+}
+
+.ad-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ad-filter-areas { flex: 1 1 100%; }
+
+.ad-filter-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ad-ink-faint);
+  margin-right: 2px;
+}
+
+.ad-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--ad-line);
+  background: var(--ad-surface);
+  color: var(--ad-ink-soft);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  i { font-size: 14px; }
+
+  &:hover { border-color: var(--ad-line-strong); color: var(--ad-ink); }
+}
+
+.ad-chip-on {
+  background: var(--ad-accent);
+  border-color: var(--ad-accent);
+  color: #fff;
+
+  &:hover { color: #fff; }
+}
+
+.ad-reset {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ad-accent);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &:hover { text-decoration: underline; }
+}
+
+// ---------------- grid ----------------
+
+.ad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.ad-card {
+  display: block;
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-line);
+  border-radius: 18px;
+  overflow: hidden;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: rgba(37, 99, 235, 0.4);
+    box-shadow: var(--ad-shadow);
+  }
+}
+
+.ad-card-cover {
+  position: relative;
+  height: 96px;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.ad-verified {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #059669;
+  font-size: 17px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+
+.ad-card-body {
+  position: relative;
+  padding: 0 20px 20px;
+}
+
+.ad-logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-top: -31px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1d4ed8, #0f172a);
+  border: 3px solid var(--ad-surface);
+  box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.55);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #fff;
+  }
+}
+
+.ad-logo-initials {
+  color: #fff;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+
+.ad-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ad-ink);
+  line-height: 1.35;
+}
+
+.ad-agency-title {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--ad-ink-faint);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ad-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ad-rating-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ad-ink);
+}
+
+// An agency nobody has rated says so quietly. Dressing "no reviews" in the
+// same weight as a real rating makes an absence look like a result.
+.ad-rating-none {
+  font-weight: 400;
+  color: var(--ad-ink-faint);
+}
+
+.ad-areas {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ad-ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  i { font-size: 15px; color: var(--ad-ink-faint); }
+
+  span {
+    color: var(--ad-ink-faint);
+    font-size: 12px;
+  }
+}
+
+.ad-facts {
+  display: flex;
+  gap: 18px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--ad-line);
+  font-size: 13px;
+  color: var(--ad-ink-faint);
+
+  strong { color: var(--ad-ink); font-weight: 650; }
+}
+
+// ---------------- skeleton ----------------
+
+.ad-skeleton {
+  height: 268px;
+  border-radius: 18px;
+  background: linear-gradient(
+    100deg,
+    rgba(148, 163, 184, 0.12) 30%,
+    rgba(148, 163, 184, 0.22) 50%,
+    rgba(148, 163, 184, 0.12) 70%
+  );
+  background-size: 220% 100%;
+  animation: ad-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ad-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -20% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-skeleton { animation: none; }
+  .ad-card:hover { transform: none; }
+}
+
+// ---------------- empty ----------------
+
+.ad-empty {
+  text-align: center;
+  padding: 60px 20px;
+  border: 1px dashed var(--ad-line-strong);
+  border-radius: 18px;
+
+  i { font-size: 44px; color: var(--ad-ink-faint); opacity: 0.55; }
+
+  h2 {
+    margin: 12px 0 4px;
+    font-size: 19px;
+    font-weight: 650;
+    color: var(--ad-ink);
+  }
+
+  p { margin: 0; color: var(--ad-ink-faint); font-size: 14px; }
+}
+
+.ad-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 22px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  margin-top: 18px;
+}
+
+.ad-btn-primary {
+  background: var(--ad-accent);
+  color: #fff;
+
+  &:hover { filter: brightness(1.08); }
+}
+
+// ---------------- paging ----------------
+
+.ad-pager {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 34px;
+
+  button {
+    min-width: 40px;
+    height: 40px;
+    border: 1px solid var(--ad-line);
+    background: var(--ad-surface);
+    color: var(--ad-ink-soft);
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+
+    &:hover:not(:disabled) { border-color: var(--ad-accent); color: var(--ad-accent); }
+
+    &:disabled { opacity: 0.4; cursor: default; }
+  }
+}
+
+.ad-page-on {
+  background: var(--ad-accent) !important;
+  border-color: var(--ad-accent) !important;
+  color: #fff !important;
+}
+
+// ---------------- narrow screens ----------------
+
+@media (max-width: 767px) {
+  .ad-title { font-size: 23px; }
+
+  // Kept, not hidden: sorting a directory is not an advanced option, and
+  // dropping it on a phone leaves the default order as the only order.
+  .ad-search-field { flex: 1 1 100%; }
+  .ad-filter-toggle { flex: 1; justify-content: center; }
+  .ad-sort { flex: 1; label { display: none; } select { width: 100%; } }
+
+  // Collapsed behind the Filters button: four rows of chips above the results
+  // would push the results themselves off a phone screen.
+  .ad-filters {
+    display: none;
+
+    &.ad-filters-open {
+      display: flex;
+      padding: 14px;
+      border: 1px solid var(--ad-line);
+      border-radius: 14px;
+      background: var(--ad-surface);
+    }
+  }
+
+  .ad-grid { grid-template-columns: 1fr; }
+}

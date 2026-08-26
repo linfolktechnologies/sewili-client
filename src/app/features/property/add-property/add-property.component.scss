@@ -537,3 +537,175 @@ input[type="file"] {
   .feature-price strong { color: #e2e8f0; }
   .feature-description { color: #94a3b8; }
 }
+
+// ---------------- the address picker ----------------
+
+// One line for the address and a quieter one for its area, so a street name
+// shared by two towns is still distinguishable in the dropdown.
+.addr-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0;
+}
+
+.addr-option-line {
+  font-size: 14px;
+  color: inherit;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.addr-option-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  opacity: 0.7;
+
+  i { font-size: 13px; }
+}
+
+.addr-empty {
+  padding: 14px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #64748b;
+}
+
+.addr-checking {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+// ---------------- withholding the address ----------------
+
+.addr-optout {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  margin-bottom: 6px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.07);
+
+  input {
+    margin-top: 3px;
+    flex: 0 0 auto;
+    cursor: pointer;
+  }
+
+  label {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+.addr-optout-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+:host-context(.dark) .addr-optout-label { color: #e2e8f0; }
+
+// The consequence, stated where the choice is made rather than discovered
+// later from an empty inbox.
+.addr-optout-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #b45309;
+
+  i { font-size: 14px; flex: 0 0 auto; margin-top: 1px; }
+}
+
+// ---------------- the pin ----------------
+
+.addr-map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.05);
+}
+
+.addr-map-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.addr-map-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+
+  i { font-size: 17px; color: #2563eb; }
+}
+
+:host-context(.dark) .addr-map-title { color: #e2e8f0; }
+
+.addr-map-value {
+  font-size: 12px;
+  color: #475569;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.addr-map-empty {
+  font-family: inherit;
+  color: #64748b;
+}
+
+.addr-map-clear {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  color: #2563eb;
+  margin-left: 6px;
+
+  &:hover { text-decoration: underline; }
+}
+
+.addr-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #2563eb;
+  background: transparent;
+  color: #2563eb;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover { background: #2563eb; color: #fff; }
+
+  i { font-size: 17px; }
+}
+
+@media (max-width: 639px) {
+  .addr-map { flex-direction: column; align-items: stretch; }
+  .addr-map-btn { justify-content: center; }
+}

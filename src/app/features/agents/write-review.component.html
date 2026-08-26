@@ -1,0 +1,121 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+
+        <div class="wr-shell" *ngIf="isLoading">
+            <div class="wr-skeleton"></div>
+        </div>
+
+        <div class="wr-shell" *ngIf="!isLoading && !profile">
+            <div class="wr-blocked">
+                <i class="mdi mdi-office-building-outline"></i>
+                <h1>Agency not found</h1>
+                <p>We could not find an agency with that address.</p>
+                <a [routerLink]="['/agents']" class="wr-btn wr-btn-primary">Back to agencies</a>
+            </div>
+        </div>
+
+        <ng-container *ngIf="!isLoading && profile">
+
+            <!-- Stopped here rather than at the submit button: a page that lets
+                 somebody write four paragraphs and then refuses them has wasted
+                 their time to be tidy about a check it could have made first. -->
+            <div class="wr-shell" *ngIf="!canReview">
+                <div class="wr-blocked">
+                    <i class="mdi mdi-shield-account-outline"></i>
+                    <h1>You cannot review this</h1>
+                    <p>{{ blockedReason }}</p>
+
+                    <a class="wr-btn wr-btn-primary"
+                       *ngIf="profile.eligibility.reason === 'signedOut'"
+                       [routerLink]="['/auth/login']"
+                       [queryParams]="{ returnUrl: returnUrl }">Sign in</a>
+
+                    <a class="wr-btn wr-btn-ghost" [routerLink]="['/agents', code]">
+                        Back to {{ profile.agency.name }}
+                    </a>
+                </div>
+            </div>
+
+            <form class="wr-shell" *ngIf="canReview" (ngSubmit)="submit()" novalidate>
+                <a class="wr-back" [routerLink]="['/agents', code]">
+                    <i class="mdi mdi-arrow-left"></i>Back to {{ profile.agency.name }}
+                </a>
+
+                <!-- ---------- who this is about ---------- -->
+                <header class="wr-subject">
+                    <span class="wr-subject-avatar" [class.wr-subject-round]="isAboutStaff">
+                        <span class="wr-subject-initials">{{ initials(subjectName) }}</span>
+                        <img *ngIf="subjectImage" [src]="subjectImage" [alt]="subjectName"
+                             (error)="hide($event)" />
+                    </span>
+
+                    <div>
+                        <p class="wr-eyebrow">{{ isEditing ? 'Editing your review of' : 'Reviewing' }}</p>
+                        <h1 class="wr-subject-name">{{ subjectName }}</h1>
+                        <p class="wr-subject-meta" *ngIf="isAboutStaff">
+                            {{ member?.job || 'Agent' }} at {{ profile.agency.name }}
+                        </p>
+                    </div>
+                </header>
+
+                <!-- ---------- the rating ---------- -->
+                <div class="wr-field">
+                    <label class="wr-label" for="ratingStars">
+                        Your rating <span class="wr-required">*</span>
+                    </label>
+
+                    <div class="wr-rating" id="ratingStars">
+                        <app-star-rating [value]="rating" [interactive]="true" size="lg"
+                                         (valueChange)="rating = $event" />
+                        <span class="wr-rating-word" *ngIf="ratingWord">{{ ratingWord }}</span>
+                    </div>
+
+                    <p class="wr-error" *ngIf="submitted && rating < 1">
+                        <i class="mdi mdi-alert-circle-outline"></i>Pick a rating from one to five stars.
+                    </p>
+                </div>
+
+                <!-- ---------- headline ---------- -->
+                <div class="wr-field">
+                    <label class="wr-label" for="reviewTitle">Headline</label>
+                    <input id="reviewTitle" type="text" class="wr-input"
+                           [(ngModel)]="title" name="title" maxlength="120"
+                           placeholder="Sum it up in a few words" />
+                </div>
+
+                <!-- ---------- the review ---------- -->
+                <div class="wr-field">
+                    <label class="wr-label" for="reviewComment">Your review</label>
+                    <textarea id="reviewComment" class="wr-input wr-textarea"
+                              [(ngModel)]="comment" name="comment" rows="7"
+                              [maxlength]="maxComment"
+                              [placeholder]="isAboutStaff
+                                ? 'What were they like to deal with? How did they communicate, and would you use them again?'
+                                : 'What were they like to deal with? How did the agency communicate, and would you use them again?'"></textarea>
+                    <p class="wr-count">{{ commentLeft }} characters left</p>
+                </div>
+
+                <!-- What the site expects, said before the review is written
+                     rather than after it is rejected. -->
+                <p class="wr-guidance">
+                    <i class="mdi mdi-information-outline"></i>
+                    Write about your own experience. Reviews are published under your name and can be
+                    edited or withdrawn at any time.
+                </p>
+
+                <div class="wr-actions">
+                    <button type="submit" class="wr-btn wr-btn-primary" [disabled]="isSaving">
+                        <i class="mdi mdi-check"></i>
+                        {{ isSaving ? 'Saving…' : (isEditing ? 'Update review' : 'Post review') }}
+                    </button>
+
+                    <a class="wr-btn wr-btn-ghost" [routerLink]="['/agents', code]">Cancel</a>
+                </div>
+            </form>
+        </ng-container>
+    </div>
+</section>
+
+<app-footer />

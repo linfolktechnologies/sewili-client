@@ -13,6 +13,8 @@ import { AuthLoginService } from '../../auth/auth.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { AdvertViewService } from '../../../shared/services/advert-view.service';
 import { RecommendationService } from '../recommendation.service';
+import { SeoService } from '../../../shared/services/seo.service';
+import { AreaUnitsService } from '../../../shared/services/area-units.service';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -98,6 +100,38 @@ interface RelatedProperty {
   styleUrl: './advert-details.component.scss'
 })
 export class AdvertDetailsComponent {
+
+  /**
+   * The building's area in the unit this reader uses, with the unit on it.
+   *
+   * squareMeter is the canonical column; squareFeet is the fallback for rows
+   * written before the two were kept in step, when each was typed separately
+   * and they could disagree.
+   */
+  get buildingAreaDisplay(): string {
+    const metres = Number(this.details?.squareMeter);
+
+    const canonical = Number.isFinite(metres) && metres > 0
+      ? metres
+      : this.units.toSquareMetres(this.toNumber(this.details?.squareFeet), 'SquareFeet');
+
+    return this.units.format(canonical, this.units.buildingUnit());
+  }
+
+  /**
+   * The land, in perches unless the account says otherwise.
+   *
+   * Stored in square metres and shown bare before this - "505" beside a label
+   * that says Land Size, which a buyer here reads as perches. It is twenty.
+   */
+  get landSizeDisplay(): string {
+    return this.units.format(this.toNumber(this.details?.landSize), this.units.landUnit(), 2);
+  }
+
+  /** The balcony follows the building's unit; it is part of the building. */
+  get balconyDisplay(): string {
+    return this.units.format(this.toNumber(this.details?.balconySize), this.units.buildingUnit(), 1);
+  }
   @ViewChild('advertSlider', { static: false }) advertSlider?: ElementRef<HTMLElement>;
   slider: any;
   advert: any;
@@ -204,7 +238,9 @@ export class AdvertDetailsComponent {
     private sanitizer: DomSanitizer,
     private advertViews: AdvertViewService,
     private recommendations: RecommendationService,
-    private userPlans: UserPlanService
+    private userPlans: UserPlanService,
+    private seo: SeoService,
+    public units: AreaUnitsService
   ) { }
 
   onBookNow(event: Event): void {
@@ -269,6 +305,9 @@ export class AdvertDetailsComponent {
   }
 
   ngOnInit() {
+    // Which units this reader uses, before any figure is drawn.
+    this.units.load().subscribe();
+
     this.route.params.subscribe((params) => {
       this.advert = null; // Clear previous data
       this.details = null;
@@ -294,6 +333,7 @@ export class AdvertDetailsComponent {
       next: (data) => {
         this.advert = data.responseBody.content;
         this.hydrateDetails();
+        this.describePageForSearch();
 
         // Reported once the advert is known, by its row id.
         //
@@ -343,6 +383,121 @@ export class AdvertDetailsComponent {
       listingType: this.details?.advertType === 1 || this.details?.advertType === 4 ? 'Rent' : 'Sale',
       price: this.details?.price || this.details?.minimumPrice || null
     });
+  }
+
+  /**
+   * Tells a search engine and a link preview what this page is.
+   *
+   * A listing is the page worth being found for, so it gets the most care: the
+   * title carries the address and what is being offered, the description is the
+   * listing's own words, and the JSON-LD block is what turns a plain blue link
+   * into a result with a price and a photograph on it.
+   *
+   * The canonical is the code URL, never the numeric one. Both resolve, which
+   * is deliberate so existing links keep working - but two addresses for one
+   * page is duplicate content unless one of them is declared the real one.
+   */
+  private describePageForSearch(): void {
+    const d = this.details;
+
+    if (!d) {
+      return;
+    }
+
+    const code = String(this.advert?.advertCode ?? '').trim();
+    const identifier = code || String(this.toNumber(d.listingId) || '');
+    const offer = this.isRentalType() ? 'for rent' : 'for sale';
+
+    // The listing's own title and what is being offered, and nothing else.
+    //
+    // The address used to be appended too, which read as a duplicate whenever
+    // the title was already an address - which it usually is - and pushed the
+    // whole thing past what a search result displays, so it was cut mid-street.
+    // The address is still in the description and the structured data, where
+    // there is room for it.
+    this.seo.apply({
+      title: `${d.title} ${offer}`,
+      description: String(d.description || '').trim(),
+      canonicalPath: identifier ? `/advert/details/${identifier}` : undefined,
+      image: this.galleryImages[0],
+      type: 'product',
+
+      // An advert nobody can see yet has nothing to offer a search engine, and
+      // indexing it would produce a result that 404s for everybody else.
+      noIndex: this.isAwaitingApproval()
+    });
+
+    this.seo.setStructuredData(this.buildListingStructuredData(identifier, offer));
+  }
+
+  /**
+   * schema.org for one listing.
+   *
+   * Modelled as a Product with an Offer rather than a bare Residence: the price
+   * is the fact that earns the rich result, and only an Offer can carry it.
+   * Fields that are genuinely unknown are left out rather than guessed - a
+   * fabricated value in structured data is worse than an absent one, and gets
+   * the markup ignored wholesale if it disagrees with the page.
+   */
+  private buildListingStructuredData(identifier: string, offer: string): unknown {
+    const d = this.details;
+
+    if (!d) {
+      return null;
+    }
+
+    const price = this.toNumber(d.minimumValue ?? d.price);
+
+    const data: any = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: d.title,
+      description: String(d.description || '').trim() || undefined,
+      category: this.getPropertyTypeLabel(),
+      url: identifier ? `https://sewili.com/advert/details/${identifier}` : undefined,
+      image: this.galleryImages.length ? this.galleryImages : undefined,
+      sku: identifier || undefined
+    };
+
+    if (price > 0) {
+      data.offers = {
+        '@type': 'Offer',
+        price,
+        priceCurrency: 'LKR',
+        availability: d.closedAs
+          ? 'https://schema.org/SoldOut'
+          : 'https://schema.org/InStock',
+        url: data.url
+      };
+    }
+
+    const address = String(d.addressText || '').trim();
+
+    if (address) {
+      data.brand = undefined;
+      data.additionalProperty = [{
+        '@type': 'PropertyValue',
+        name: 'Address',
+        value: address
+      }];
+    }
+
+    // Room counts, where the property actually has them.
+    const rooms: any[] = [];
+
+    if (this.toNumber(d.bedRooms) > 0) {
+      rooms.push({ '@type': 'PropertyValue', name: 'Bedrooms', value: this.toNumber(d.bedRooms) });
+    }
+
+    if (this.toNumber(d.bathRooms) > 0) {
+      rooms.push({ '@type': 'PropertyValue', name: 'Bathrooms', value: this.toNumber(d.bathRooms) });
+    }
+
+    if (rooms.length) {
+      data.additionalProperty = [...(data.additionalProperty || []), ...rooms];
+    }
+
+    return data;
   }
 
   private hydrateDetails(): void {

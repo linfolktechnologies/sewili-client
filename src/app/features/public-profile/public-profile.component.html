@@ -297,6 +297,43 @@
                 </aside>
             </div>
 
+            <!-- ================= WHAT PEOPLE SAID =================
+                 Agency members only, and deliberately so. A private seller is
+                 not offering a service to be rated - letting strangers score
+                 somebody for selling their own flat turns a listing into a
+                 target, and there is nothing to review.
+
+                 The same list the agency's page shows, so a rating means the
+                 same thing wherever it is read. -->
+            <section class="pp-reviews" *ngIf="p.isAgencyMember && (reviews.length || canReviewMe)">
+                <div class="pp-panel-head pp-team-head">
+                    <div>
+                        <h2>Reviews</h2>
+                        <p *ngIf="myStars">
+                            Rated {{ myStars.toFixed(1) }} out of 5 from
+                            {{ reviewCount }} {{ reviewCount === 1 ? 'review' : 'reviews' }}.
+                        </p>
+                        <p *ngIf="!myStars">Nobody has reviewed {{ p.fullName }} yet.</p>
+                    </div>
+
+                    <div class="pp-reviews-head-right">
+                        <app-star-rating [value]="myStars" size="md"
+                                         [label]="(myStars || 0) + ' out of 5'" />
+                        <button type="button" class="pp-review-btn" *ngIf="canReviewMe" (click)="writeReview()">
+                            <i class="mdi mdi-star-outline"></i>Write a review
+                        </button>
+                    </div>
+                </div>
+
+                <app-review-list [reviews]="reviews"
+                                 emptyText="No reviews yet. Be the first to write one." />
+
+                <button type="button" class="pp-review-more" *ngIf="hasMoreReviews"
+                        [disabled]="isLoadingReviews" (click)="loadMoreReviews()">
+                    {{ isLoadingReviews ? 'Loading…' : 'Show more reviews' }}
+                </button>
+            </section>
+
             <!-- ================= THE TEAM =================
                  Agency members only. Each card is a link to that person's own
                  page, which is this same page under a different handle - so a

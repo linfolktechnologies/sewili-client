@@ -65,18 +65,28 @@
                 </p>
 
                 <div class="stats-grid mt-6">
+                    <!-- One area, in the unit this reader uses.
+                         There were two tiles here, square feet and square
+                         metres, showing the same measurement twice - so a
+                         quarter of the at-a-glance summary said nothing new.
+                         Square feet unless the account chose otherwise. -->
                     <div class="metric-card" *ngIf="showSizeFields()">
                         <i class="mdi mdi-ruler-square-compass text-blue-600"></i>
                         <div>
-                            <p class="label">{{ 'detail.squareFeet' | t }}</p>
-                            <p class="value">{{ d.squareFeet | number }}</p>
+                            <p class="label">{{ 'advert.floorArea' | t }}</p>
+                            <p class="value">{{ buildingAreaDisplay }}</p>
                         </div>
                     </div>
-                    <div class="metric-card" *ngIf="showSizeFields()">
-                        <i class="mdi mdi-ruler text-blue-600"></i>
+
+                    <!-- The figure a buyer here actually asks for first, and it
+                         was buried in the list below with no unit beside it -
+                         a bare "505" reads as perches and is wrong by a factor
+                         of twenty-five. -->
+                    <div class="metric-card" *ngIf="showLandSize() && landSizeDisplay">
+                        <i class="mdi mdi-texture-box text-blue-600"></i>
                         <div>
-                            <p class="label">{{ 'detail.squareMeter' | t }}</p>
-                            <p class="value">{{ d.squareMeter | number }}</p>
+                            <p class="label">{{ 'detail.landSize' | t }}</p>
+                            <p class="value">{{ landSizeDisplay }}</p>
                         </div>
                     </div>
                     <div class="metric-card" *ngIf="showBedBathRooms()">
@@ -91,6 +101,25 @@
                         <div>
                             <p class="label">{{ 'search.bathrooms' | t }}</p>
                             <p class="value">{{ d.bathRooms }}</p>
+                        </div>
+                    </div>
+
+                    <!-- How many floors the house has, or which floor the flat
+                         is on. Both were only in the long list below, and both
+                         change what somebody is looking at. -->
+                    <div class="metric-card" *ngIf="showNoOfStories() && d.noOfStories">
+                        <i class="mdi mdi-office-building-outline text-blue-600"></i>
+                        <div>
+                            <p class="label">{{ 'detail.stories' | t }}</p>
+                            <p class="value">{{ d.noOfStories }}</p>
+                        </div>
+                    </div>
+
+                    <div class="metric-card" *ngIf="showFloorLevel() && d.floorLevel">
+                        <i class="mdi mdi-stairs text-blue-600"></i>
+                        <div>
+                            <p class="label">{{ 'search.floorLevel' | t }}</p>
+                            <p class="value">{{ d.floorLevel }}</p>
                         </div>
                     </div>
                 </div>
@@ -157,7 +186,7 @@
                         <div class="feature-item" *ngIf="showLandSize()">
                             <i class="mdi mdi-texture-box text-blue-600"></i>
                             <span>{{ 'detail.landSize' | t }}</span>
-                            <strong>{{ d.landSize }}</strong>
+                            <strong>{{ landSizeDisplay }}</strong>
                         </div>
                         <div class="feature-item" *ngIf="showLandOnlyFields()">
                             <i class="mdi mdi-vector-square text-blue-600"></i>
@@ -177,7 +206,7 @@
                         <div class="feature-item" *ngIf="showBalconySize()">
                             <i class="mdi mdi-balcony text-blue-600"></i>
                             <span>{{ 'detail.balconySize' | t }}</span>
-                            <strong>{{ d.balconySize }} m²</strong>
+                            <strong>{{ balconyDisplay }}</strong>
                         </div>
                     </div>
                 </div>

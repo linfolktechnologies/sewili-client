@@ -115,43 +115,19 @@
                     <a [routerLink]="['/property', 'add']" >{{ 'nav.addPost' | t }}</a>
                 </li>
 
-                <li class="has-submenu parent-parent-menu-item" *ngIf="isAdmin">
-                    <a [routerLink]="[]" (click)="subManu('property-item')">{{ 'nav.pages' | t }}</a><span class="menu-arrow"></span>
-                    <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth/login','/auth/register','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404'].includes(manuOpen) ? 'open' : ''">
-                        <li><a [routerLink]="'/aboutus'" class="sub-menu-item">{{ 'nav.aboutUs' | t }}</a></li>
-                        <li><a [routerLink]="'/features'" class="sub-menu-item">{{ 'nav.features' | t }}</a></li>
-                        <li><a [routerLink]="'/pricing'" class="sub-menu-item">{{ 'nav.pricing' | t }}</a></li>
-                        <li><a [routerLink]="'/faqs'" class="sub-menu-item">{{ 'nav.faqs' | t }}</a></li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('auth-item')"> {{ 'nav.authPages' | t }} </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['auth-item','/auth/login','/auth/register','/auth-re-password'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/auth/login'" class="sub-menu-item">{{ 'nav.login' | t }}</a></li>
-                                <li><a [routerLink]="'/auth/register'" class="sub-menu-item">{{ 'nav.signup' | t }}</a></li>
-                                <li><a [routerLink]="'/auth-re-password'" class="sub-menu-item">{{ 'nav.resetPassword' | t }}</a></li>
-                            </ul>  
-                        </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('utility-item')"> {{ 'nav.utility' | t }} </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['utility-item','/terms','/privacy'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/terms'" class="sub-menu-item">{{ 'nav.terms' | t }}</a></li>
-                                <li><a [routerLink]="'/privacy'" class="sub-menu-item">{{ 'nav.privacy' | t }}</a></li>
-                            </ul>  
-                        </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('blog-item')"> {{ 'nav.blog' | t }} </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['blog-item','/blogs','/blog-sidebar','/blog-detail'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/blogs'" class="sub-menu-item"> {{ 'nav.blogs' | t }}</a></li>
-                                <li><a [routerLink]="'/blog-sidebar'" class="sub-menu-item"> {{ 'nav.blogSidebar' | t }}</a></li>
-                                <li><a [routerLink]="'/blog-detail'" class="sub-menu-item"> {{ 'nav.blogDetail' | t }}</a></li>
-                            </ul> 
-                        </li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('special-item')"> {{ 'nav.special' | t }} </a><span class="submenu-arrow"></span>
-                            <ul class="submenu" [ngClass]="['special-item','/comingsoon','/maintenance','/404'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/comingsoon'" class="sub-menu-item">{{ 'nav.comingSoon' | t }}</a></li>
-                                <li><a [routerLink]="'/maintenance'" class="sub-menu-item">{{ 'nav.maintenance' | t }}</a></li>
-                                <li><a [routerLink]="'/404'" class="sub-menu-item">{{ 'nav.error404' | t }}</a></li>
-                            </ul>  
-                        </li>
-                    </ul>
+                <!-- The property register. Standard tier and above: the
+                     item is hidden for a basic account and the route refuses
+                     it, so the menu never advertises a door that is locked. -->
+                <li *ngIf="canBrowseProperties()">
+                    <a [routerLink]="['/property', 'explore']" class="sub-menu-item">{{ 'nav.properties' | t }}</a>
                 </li>
-        
+
+                <!-- The agency directory. Open to everyone, including people
+                     who are not signed in: this is where somebody deciding who
+                     to list with lands, and a wall in front of it asks for a
+                     commitment before offering a reason. -->
+                <li><a [routerLink]="['/agents']" class="sub-menu-item">{{ 'nav.agents' | t }}</a></li>
+
                 <li><a routerLink="/contact" class="sub-menu-item">{{ 'nav.contact' | t }}</a></li>
             </ul>
         </div>

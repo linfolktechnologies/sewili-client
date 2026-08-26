@@ -15,6 +15,11 @@
       <p>{{ 'plans.messagingRequired' | t }}</p>
     </div>
 
+    <div class="pricing-note plans-reason" *ngIf="reason === 'properties'">
+      <i class="mdi mdi-home-search-outline"></i>
+      <p>{{ 'plans.propertiesRequired' | t }}</p>
+    </div>
+
     <!-- One thing, two cadences - so the choice is how often you pay, not what
          you get. A toggle says that; two competing cards would not. -->
     <div class="interval-toggle" *ngIf="!isLoading && plans.length > 1">

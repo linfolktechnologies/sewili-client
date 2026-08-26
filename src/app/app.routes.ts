@@ -29,7 +29,6 @@ import { UnauthorizedComponent } from './pages/special/unauthorized/unauthorized
 import { ContactComponent } from './pages/contact/contact.component';
 import { IndexEightComponent } from './pages/index/index-eight/index-eight.component';
 import { PropertyDetailTwoComponent } from './pages/listing/property-detail/property-detail-two/property-detail-two.component';
-import { AgentsComponent } from './pages/agents/agents/agents.component';
 import { AgentProfileComponent } from './pages/agents/agent-profile/agent-profile.component';
 import { AgenciesComponent } from './pages/agencies/agencies/agencies.component';
 import { AgencyProfileComponent } from './pages/agencies/agency-profile/agency-profile.component';
@@ -111,7 +110,17 @@ export const routes: Routes = [
       loadComponent: () =>
         import('./features/agency-plan/agency-setup.component').then((m) => m.AgencySetupComponent)
     },
-    {'path':'agents', component:AgentsComponent},
+    // The agency directory, and everything that hangs off it: an agency's
+    // page, and writing a review of a firm or of one of its agents.
+    //
+    // Takes over /agents from the theme's static sample page, which listed
+    // invented agents with invented ratings - a demo screen sitting on the
+    // address the real thing belongs at.
+    {
+      path: 'agents',
+      loadChildren: () =>
+        import('./features/agents/agents.routes').then((m) => m.AGENTS_ROUTES)
+    },
     {'path':'agent-profile', component:AgentProfileComponent},
     {'path':'agencies', component:AgenciesComponent},
     {'path':'agency-profile', component:AgencyProfileComponent},

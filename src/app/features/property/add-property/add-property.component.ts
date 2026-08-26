@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ViewChild, ElementRef, HostListener, Pipe, PipeTransform } from '@angular/core';
+import { Component, ViewChild, ElementRef, HostListener, Pipe, PipeTransform, inject } from '@angular/core';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { SidebarComponent } from '../../../shared/widgets/sidebar/sidebar.component';
@@ -25,6 +25,18 @@ import { ImageWatermarkService } from '../../../shared/common/services/image-wat
 import { AgencyBrandingService } from '../../../shared/services/agency-branding.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
+import { AreaUnitsService } from '../../../shared/services/area-units.service';
+import {
+  AddressSearchService,
+  AddressSuggestion,
+  AddressSuggestionResult,
+  ExistingProperty
+} from '../../../shared/services/address-search.service';
+import {
+  MapPickerComponent,
+  MapPoint
+} from '../../../shared/components/map-picker/map-picker.component';
+import { ExistingPropertyDialogComponent } from '../../../shared/components/existing-property-dialog/existing-property-dialog.component';
 
 @Pipe({
   name: 'fileSize',
@@ -45,11 +57,67 @@ export class FileSizePipe implements PipeTransform {
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule, TranslatePipe],
+  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule, TranslatePipe, MapPickerComponent, ExistingPropertyDialogComponent],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })
 export class AddPropertyComponent {
+
+  /**
+   * The units this account reads areas in. Public because the template shows
+   * the unit beside each field - a number with no unit on it is a number
+   * somebody will type the wrong thing into.
+   */
+  readonly units = inject(AreaUnitsService);
+
+  get buildingAreaPlaceholder(): string {
+    return this.units.buildingUnit() === 'SquareMetre' ? 'e.g. 111' : 'e.g. 1200';
+  }
+
+  get landSizePlaceholder(): string {
+    const unit = this.units.landUnit();
+
+    // A believable block in each unit, so the example never reads as absurd:
+    // 20 perches, half an acre and a fifth of a hectare are all the same
+    // order of land, and 505 m² is that block in metres.
+    if (unit === 'Perch') {
+      return 'e.g. 20';
+    }
+
+    if (unit === 'Acre') {
+      return 'e.g. 0.5';
+    }
+
+    if (unit === 'Hectare') {
+      return 'e.g. 0.2';
+    }
+
+    return 'e.g. 505';
+  }
+
+  /**
+   * An existing property's area, in the unit this form is showing.
+   *
+   * Prefers the stored square metres and falls back to the square feet column,
+   * because the two were captured independently for years and disagree on
+   * older rows - and of the two, the one the seller last typed is unknowable.
+   * Metres is the canonical column going forward, so it wins.
+   */
+  private storedAreaToInput(squareMetres: unknown, squareFeet: unknown): number | string {
+    const metres = Number(squareMetres);
+
+    const canonical = Number.isFinite(metres) && metres > 0
+      ? metres
+      : this.units.toSquareMetres(this.toNullableFloat(squareFeet), 'SquareFeet');
+
+    return this.units.round(this.units.fromSquareMetres(canonical, this.units.buildingUnit())) ?? '';
+  }
+
+  /** What the one area box holds, as square metres. */
+  private enteredBuildingArea(formData: any): number | null {
+    return this.units.toSquareMetres(
+      this.toNullableFloat(formData.buildingArea), this.units.buildingUnit());
+  }
   currentStep = 1;
   isPhotoStep = false;
   isEditMode = false;
@@ -201,7 +269,43 @@ export class AddPropertyComponent {
    */
   existingImages: Array<{ url: string; title?: string }> = [];
   addAddressManually: boolean = false;
-  selectedAddress: any = null;
+  selectedAddress: AddressSuggestion | null = null;
+
+  /**
+   * Whether the address search could be reached.
+   *
+   * "Nothing matched what you typed" and "the address search is down" need
+   * different words on screen. Showing the first when the second is true sends
+   * somebody round in circles retyping a street that exists.
+   */
+  addressSearchAvailable = true;
+
+  // ---------- the address picker ----------
+
+  private readonly addresses = inject(AddressSearchService);
+
+  /** The map modal, and the point it is editing. */
+  isMapOpen = false;
+  mapPoint: MapPoint | null = null;
+
+  /**
+   * The property already at the chosen address, when there is one.
+   *
+   * The advert endpoint has always reused the property at an address, quietly.
+   * This is what stops that being a surprise.
+   */
+  existingProperty: ExistingProperty | null = null;
+  isCheckingAddress = false;
+
+  /**
+   * The address row picked from the autocomplete.
+   *
+   * Sent with the advert so the address is reused by id rather than matched on
+   * its parts. Matching on parts is fragile in a way that matters: one "Rd"
+   * against a "Road" turns one doorway into two addresses, each with its own
+   * property hanging off it.
+   */
+  selectedAddressId: number | null = null;
   selectedCityId: number | null = null;
   isSubmitting = false;
   isDragOver = false;
@@ -269,6 +373,11 @@ export class AddPropertyComponent {
     // a request mid-upload would either stall it or let one photo through bare.
     this.agencyBranding.load().subscribe();
 
+    // Which units this account reads. Loaded before the form is drawn so the
+    // labels and any existing values are already in the right unit - switching
+    // them afterwards would silently reinterpret whatever is in the boxes.
+    this.units.load().subscribe();
+
     this.propertyForm = this.fb.group({
       advertType: [0, [Validators.required, Validators.min(1)]],
       title: ['', Validators.required],
@@ -279,13 +388,26 @@ export class AddPropertyComponent {
       city: [''],
       stateOrProvince: [''],
       postalCode: [''],
-      lat: ['51.3896'],
-      long: ['0.4527'],
+      // Null until somebody places a pin. This used to default to
+      // 51.3896 / 0.4527 - a field in Kent - and sent it on every advert, which
+      // is why every address in the database pointed at England.
+      lat: [null],
+      long: [null],
       maximumValue: ['', [Validators.min(0)]],
       minimumValue: ['', [Validators.required, Validators.min(0)]],
       propertyType: [0, Validators.required],
       district: [''],
       addAddressManually: [false],
+
+      // "I prefer not to add the address."
+      //
+      // The city, district and province are still recorded - a listing with no
+      // location at all is unsearchable and helps nobody - but the street and
+      // unit are replaced server-side with a generated code, so two people
+      // withholding an address in the same city do not collide onto one
+      // property.
+      preferNoAddress: [false],
+
       searchAddress: [''],
       phone: ['', Validators.required],
       
@@ -308,8 +430,9 @@ export class AddPropertyComponent {
       price: [''],
       corporateFees: [''],
       // Core Stats
-      squareFeet: [''],
-      squareMeter: [''],
+      // One area, in whichever unit this account reads. Both stored
+      // columns are worked out from it on save.
+      buildingArea: [''],
       yearBuilt: [''],
       noOfStories: [''],
       floorLevel: [''],
@@ -351,6 +474,26 @@ export class AddPropertyComponent {
 
     this.configureFormByAdvertType(Number(this.propertyForm.get('advertType')?.value || 0));
 
+    // "I prefer not to add the address" outranks both other modes.
+    //
+    // It hides the search and the street fields and drops their validators,
+    // because a field that is required and invisible is a form that refuses to
+    // submit and will not say why.
+    this.propertyForm.get('preferNoAddress')?.valueChanges.subscribe(() => {
+      this.applyAddressValidators();
+
+      if (this.propertyForm.get('preferNoAddress')?.value) {
+        this.propertyForm.get('searchAddress')?.setValue('');
+        this.selectedAddress = null;
+        this.selectedAddressId = null;
+        this.existingProperty = null;
+
+        // The province and district pickers stay on screen in this mode, so
+        // the list behind them has to be loaded.
+        this.onProvinceFocus();
+      }
+    });
+
     // Watch for addAddressManually changes
     this.propertyForm.get('addAddressManually')?.valueChanges.subscribe(value => {
       this.addAddressManually = value;
@@ -358,12 +501,8 @@ export class AddPropertyComponent {
         // Clear search address when switching to manual
         this.propertyForm.get('searchAddress')?.setValue('');
         this.selectedAddress = null;
-        // Add validators for manual address fields
-        this.propertyForm.get('unitNo')?.setValidators([Validators.required]);
-        this.propertyForm.get('street')?.setValidators([Validators.required]);
-        this.propertyForm.get('city')?.setValidators([Validators.required]);
-        this.propertyForm.get('stateOrProvince')?.setValidators([Validators.required]);
-        this.propertyForm.get('postalCode')?.setValidators([Validators.required]);
+        this.selectedAddressId = null;
+        this.existingProperty = null;
         this.onProvinceFocus();
       } else {
         // Clear manual address fields when switching to search
@@ -372,23 +511,19 @@ export class AddPropertyComponent {
         this.propertyForm.get('city')?.setValue('');
         this.propertyForm.get('stateOrProvince')?.setValue('');
         this.propertyForm.get('postalCode')?.setValue('');
-        this.propertyForm.get('lat')?.setValue('51.3896');
-        this.propertyForm.get('long')?.setValue('0.4527');
+
+        // Null, not 51.3896 / 0.4527. That pair is a field in Kent, and it was
+        // sent on every advert this form has ever submitted - so every address
+        // in the database pointed at England. Nothing is the honest value for
+        // "no pin placed", and the server falls back to the city.
+        this.propertyForm.get('lat')?.setValue(null);
+        this.propertyForm.get('long')?.setValue(null);
+
         this.districtList = [];
         this.cityList = [];
-        // Remove validators for manual address fields
-        this.propertyForm.get('unitNo')?.clearValidators();
-        this.propertyForm.get('street')?.clearValidators();
-        this.propertyForm.get('city')?.clearValidators();
-        this.propertyForm.get('stateOrProvince')?.clearValidators();
-        this.propertyForm.get('postalCode')?.clearValidators();
       }
-      // Update validity
-      this.propertyForm.get('unitNo')?.updateValueAndValidity();
-      this.propertyForm.get('street')?.updateValueAndValidity();
-      this.propertyForm.get('city')?.updateValueAndValidity();
-      this.propertyForm.get('stateOrProvince')?.updateValueAndValidity();
-      this.propertyForm.get('postalCode')?.updateValueAndValidity();
+
+      this.applyAddressValidators();
     });
 
     this.provinceInput$
@@ -468,14 +603,19 @@ export class AddPropertyComponent {
         tap(() => this.addressLoading = false),
         catchError(() => {
           this.addressLoading = false;
-          return of([]);
+
+          return of({ suggestions: [], isAvailable: false } as AddressSuggestionResult);
         })
       )
-      .subscribe(results => {
-        this.addressResults = results.map((addr: any) => ({
-          ...addr,
-          fullAddress: `${addr.unit} ${addr.street}, ${addr.city}, ${addr.stateOrProvince} ${addr.postalCode}`
-        }));
+      .subscribe(result => {
+        this.addressSearchAvailable = result.isAvailable;
+
+        // displayName arrives already composed - unit, street, address line,
+        // city, district, province - built the same way by the indexer and by
+        // the Logstash pipeline, so the line is identical whichever wrote the
+        // document. Composing it again here would be a third opinion about the
+        // same address.
+        this.addressResults = result.suggestions;
       });
 
     this.route.queryParamMap.subscribe(params => {
@@ -557,17 +697,20 @@ export class AddPropertyComponent {
           minRentalDurationCustom,
           bathRooms: advert?.bathRooms ?? property?.bathRooms ?? '',
           bedRooms: advert?.bedRooms ?? property?.bedRooms ?? '',
-          squareFeet: advert?.squareFeet ?? property?.squareFeet ?? '',
-          squareMeter: advert?.squareMeter ?? property?.squareMeter ?? '',
+          buildingArea: this.storedAreaToInput(
+            advert?.squareMeter ?? property?.squareMeter,
+            advert?.squareFeet ?? property?.squareFeet),
           yearBuilt: advert?.yearBuilt ?? property?.yearBuilt ?? '',
           noOfStories: advert?.noOfStories ?? property?.noOfStories ?? '',
           floorLevel: advert?.floorLevel ?? property?.floorLevel ?? '',
-          landSize: advert?.landSize ?? property?.landSize ?? '',
+          landSize: this.units.round(
+            this.units.fromSquareMetres(advert?.landSize ?? property?.landSize, this.units.landUnit())) ?? '',
           landShape: advert?.landShape ?? property?.landShape ?? '',
           isLandApproved: Boolean(advert?.isLandApproved ?? property?.isLandApproved),
           zoningType: advert?.zoningType ?? property?.zoningType ?? '',
           ceilingHeight: advert?.ceilingHeight ?? property?.ceilingHeight ?? '',
-          balconySize: advert?.balconySize ?? property?.balconySize ?? '',
+          balconySize: this.units.round(
+            this.units.fromSquareMetres(advert?.balconySize ?? property?.balconySize, this.units.buildingUnit())) ?? '',
           ac: Boolean(advert?.ac ?? property?.ac),
           acType: advert?.acType ?? property?.acType ?? '',
           acInstallationType: advert?.acInstallationType ?? property?.acInstallationType ?? '',
@@ -833,8 +976,10 @@ export class AddPropertyComponent {
       return;
     }
 
-    // Check if address is provided (either manual or search)
-    if (!this.addAddressManually && !this.selectedAddress) {
+    // An address is needed unless it was deliberately withheld. In that mode
+    // the city and province carry the location and are required by the form
+    // itself, so there is nothing extra to check here.
+    if (this.isSearchingAddress && !this.selectedAddress) {
       this.toastr.error('Please select an address from the search results.');
       return;
     }
@@ -860,6 +1005,19 @@ export class AddPropertyComponent {
       phone: formData.phone,
       stateOrProvince: formData.stateOrProvince,
       postalCode: formData.postalCode,
+      district: this.toNullableString(formData.district),
+
+      // The row picked out of the autocomplete, so the server reuses that
+      // exact address instead of matching on its parts. Matching on parts is
+      // what still happens for a hand-typed address, and it is fragile: one
+      // "Rd" against a "Road" and the same doorway becomes a second address
+      // with a second property hanging off it.
+      addressBookId: this.selectedAddressId,
+
+      // False when they ticked "I prefer not to add the address". The server
+      // keeps the city, district and province and generates the street and
+      // unit, so two withheld addresses in one city stay separate properties.
+      hasExactAddress: !this.preferNoAddress,
       maximumValue: this.toNullableNumber(formData.maximumValue),
       minimumValue: this.toNullableNumber(formData.minimumValue),
       propertyType: this.toNullableInteger(formData.propertyType),
@@ -879,17 +1037,26 @@ export class AddPropertyComponent {
       // Additional DTO fields
       price: this.toNullableNumber(formData.price),
       corporateFees: this.toNullableNumber(formData.corporateFees),
-      squareFeet: this.toNullableFloat(formData.squareFeet),
-      squareMeter: this.toNullableFloat(formData.squareMeter),
+      // Entered once, stored twice. Both columns are still written because
+      // search filters, cards and the detail page all read them directly -
+      // deriving them here keeps every one of those working and, unlike the two
+      // boxes this replaced, keeps them agreeing with each other.
+      squareFeet: this.units.round(
+        this.units.fromSquareMetres(this.enteredBuildingArea(formData), 'SquareFeet')),
+      squareMeter: this.units.round(
+        this.units.fromSquareMetres(this.enteredBuildingArea(formData), 'SquareMetre')),
       yearBuilt: this.toNullableInteger(formData.yearBuilt),
       noOfStories: this.toNullableInteger(formData.noOfStories),
       floorLevel: this.toNullableInteger(formData.floorLevel),
-      landSize: this.toNullableFloat(formData.landSize),
+      // Stored in square metres whatever the seller typed.
+      landSize: this.units.round(
+        this.units.toSquareMetres(this.toNullableFloat(formData.landSize), this.units.landUnit())),
       landShape: this.toNullableInteger(formData.landShape),
       isLandApproved: this.toNullableBool(formData.isLandApproved),
       zoningType: this.toNullableInteger(formData.zoningType),
       ceilingHeight: this.toNullableFloat(formData.ceilingHeight),
-      balconySize: this.toNullableFloat(formData.balconySize),
+      balconySize: this.units.round(
+        this.units.toSquareMetres(this.toNullableFloat(formData.balconySize), this.units.buildingUnit())),
       solarType: this.toNullableInteger(formData.solarType),
       hasWater: this.toNullableBool(formData.hasWater),
       hasOnGridElectricity: this.toNullableBool(formData.hasOnGridElectricity),
@@ -917,19 +1084,49 @@ export class AddPropertyComponent {
       requestData.maximumValue = null;
     }
 
-    // If using search address, override with selected address data
-    if (!this.addAddressManually && this.selectedAddress) {
-      requestData.lat = this.selectedAddress.lat;
-      requestData.long = this.selectedAddress.long;
-      requestData.unitNo = this.selectedAddress.unit;
-      requestData.street = this.selectedAddress.street;
-      requestData.city = this.selectedAddress.city;
-      if (this.selectedAddress.cityId) {
-        requestData.cityId = this.selectedAddress.cityId;
+    // A chosen address wins over whatever is in the boxes.
+    //
+    // The form is patched on selection, so these normally agree - this is the
+    // guard for the case where they do not, such as a stale value left in a
+    // control the patch does not touch.
+    //
+    // The phone number is deliberately not taken from the address any more. It
+    // belongs to whoever last listed a property there, and copying it onto a
+    // new advert publishes a stranger's number - which is also why the address
+    // search never returns one.
+    if (this.isSearchingAddress && this.selectedAddress) {
+      const chosen = this.selectedAddress;
+
+      requestData.unitNo = chosen.unit ?? '';
+      requestData.street = chosen.street ?? '';
+      requestData.city = chosen.cityName ?? '';
+      requestData.stateOrProvince = chosen.stateOrProvince ?? '';
+      requestData.postalCode = chosen.postalCode ?? '';
+      requestData.district = chosen.district ?? requestData.district;
+
+      if (chosen.cityId) {
+        requestData.cityId = chosen.cityId;
       }
-      requestData.stateOrProvince = this.selectedAddress.stateOrProvince;
-      requestData.postalCode = this.selectedAddress.postalCode;
-      requestData.phone = this.selectedAddress.phone;
+
+      // The form's pin wins over the address's own, because the form's is
+      // either the address's to begin with or a correction somebody just made
+      // on the map.
+      requestData.lat = formData.lat ?? chosen.lat ?? null;
+      requestData.long = formData.long ?? chosen.long ?? null;
+    }
+
+    // A withheld address sends no street and no unit at all. The server
+    // generates both - it is the only place that can guarantee they are
+    // unique - and sending blanks makes it plain that nothing was typed.
+    if (this.preferNoAddress) {
+      requestData.unitNo = '';
+      requestData.street = '';
+      requestData.addressBookId = null;
+
+      // No pin either. The point of withholding an address is not to say where
+      // the property is, and a precise coordinate would say it exactly.
+      requestData.lat = null;
+      requestData.long = null;
     }
 
     console.log('Request Data:', requestData);
@@ -983,8 +1180,7 @@ export class AddPropertyComponent {
           flooringType: '',
           price: '',
           corporateFees: '',
-          squareFeet: '',
-          squareMeter: '',
+          buildingArea: '',
           yearBuilt: '',
           noOfStories: '',
           floorLevel: '',
@@ -1108,24 +1304,238 @@ export class AddPropertyComponent {
     });
   }
 
+  // ==================== the address picker ====================
+
+  /**
+   * Which of the three address modes is on.
+   *
+   * They are ordered, not independent: withholding the address wins over
+   * entering it by hand, which wins over searching for one. Treating them as
+   * three unrelated booleans is how a form ends up in two modes at once.
+   */
+  get preferNoAddress(): boolean {
+    return this.propertyForm.get('preferNoAddress')?.value === true;
+  }
+
+  get isSearchingAddress(): boolean {
+    return !this.preferNoAddress && !this.addAddressManually;
+  }
+
+  get isTypingAddress(): boolean {
+    return !this.preferNoAddress && this.addAddressManually;
+  }
+
+  /**
+   * Puts required-ness where the visible fields are.
+   *
+   * Run on every mode change rather than inline in each branch, because with
+   * three modes the rule is a function of the mode rather than a thing to
+   * toggle - and a control that is required while hidden is a form that
+   * refuses to submit without saying why.
+   */
+  private applyAddressValidators(): void {
+    // Street and unit: only when somebody is actually typing one. Withheld
+    // addresses have them generated server-side.
+    const street = this.isTypingAddress ? [Validators.required] : [];
+
+    // City and province: required in both of those modes. A listing with no
+    // location at all cannot be searched for and helps nobody - which is the
+    // whole reason the withheld option keeps them.
+    const region = this.isSearchingAddress ? [] : [Validators.required];
+
+    this.setValidators('unitNo', street);
+    this.setValidators('street', street);
+    this.setValidators('postalCode', street);
+    this.setValidators('city', region);
+    this.setValidators('stateOrProvince', region);
+  }
+
+  private setValidators(name: string, validators: any[]): void {
+    const control = this.propertyForm.get(name);
+
+    if (!control) {
+      return;
+    }
+
+    control.setValidators(validators.length ? validators : null);
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Fills the form in from a chosen address, hidden fields included.
+   *
+   * All of it, not just what is on screen: the city id and the coordinates are
+   * what the advert is actually saved with, and a form showing the right
+   * address while carrying the wrong id is worse than one showing nothing.
+   */
+  onSelectAddress(selected: AddressSuggestion | null): void {
+    this.selectedAddress = selected ?? null;
+    this.selectedAddressId = selected?.id ?? null;
+    this.existingProperty = null;
+
+    if (!selected) {
+      return;
+    }
+
+    this.propertyForm.patchValue({
+      unitNo: selected.unit ?? '',
+      street: selected.street ?? '',
+      city: selected.cityName ?? '',
+      district: selected.district ?? '',
+      stateOrProvince: selected.stateOrProvince ?? '',
+      postalCode: selected.postalCode ?? '',
+      lat: selected.lat ?? null,
+      long: selected.long ?? null
+    }, { emitEvent: false });
+
+    this.selectedCityId = selected.cityId ?? null;
+
+    // Ask before they describe a house that is already described.
+    this.checkForExistingProperty(selected.id);
+  }
+
+  /**
+   * "There is already a property here - is this an advert for that one?"
+   *
+   * Asked on selection rather than on submit, because on submit it is too
+   * late: the person has already filled in forty fields describing a property
+   * the answer would have filled in for them.
+   *
+   * A failure is silent. The advert endpoint reuses the property at an address
+   * either way - it always has - so not being able to ask costs the offer to
+   * prefill, and nothing else.
+   */
+  private checkForExistingProperty(addressId: number): void {
+    this.isCheckingAddress = true;
+
+    this.addresses.propertyAt(addressId).subscribe(result => {
+      this.isCheckingAddress = false;
+
+      if (result?.exists && result.property) {
+        this.existingProperty = result.property;
+      }
+    });
+  }
+
+  /**
+   * Fills the property fields in from the one already at this address.
+   *
+   * Only the fields that describe the building, and only where they hold
+   * something. The price, the title and the description are this advert's
+   * own - two people letting the same flat are not making the same offer -
+   * and copying them would put a stranger's words in somebody's listing.
+   */
+  attachToExistingProperty(property: ExistingProperty): void {
+    const patch: any = {};
+
+    if (property.bedRooms != null) { patch.bedRooms = property.bedRooms; }
+    if (property.bathRooms != null) { patch.bathRooms = property.bathRooms; }
+    if (property.yearBuilt != null) { patch.yearBuilt = property.yearBuilt; }
+    if (property.noOfStories != null) { patch.noOfStories = property.noOfStories; }
+
+    // Stored in square metres, shown in whichever unit this account reads.
+    if (property.squareMeter != null || property.squareFeet != null) {
+      patch.buildingArea = this.storedAreaToInput(property.squareMeter, property.squareFeet);
+    }
+
+    if (property.landSize != null) {
+      patch.landSize = this.units.round(
+        this.units.fromSquareMetres(property.landSize, this.units.landUnit()));
+    }
+
+    const propertyType = this.parsePropertyTypeValue(property.propertyType);
+
+    if (propertyType) {
+      patch.propertyType = propertyType;
+    }
+
+    this.propertyForm.patchValue(patch);
+    this.existingProperty = null;
+    this.toastr.success('Property details filled in from the existing record.');
+  }
+
+  /** Closes the dialog and leaves what they typed alone. */
+  dismissExistingProperty(): void {
+    this.existingProperty = null;
+  }
+
+  // ---------- the map ----------
+
+  /**
+   * Whether to offer the map at all.
+   *
+   * Only once there is an address to place. Offering it over an empty form
+   * invites dropping a pin in a field and calling that the address.
+   */
+  get canPlaceOnMap(): boolean {
+    if (this.preferNoAddress) {
+      return false;
+    }
+
+    if (this.isSearchingAddress) {
+      return !!this.selectedAddress;
+    }
+
+    return !!(this.propertyForm.get('street')?.value && this.propertyForm.get('city')?.value);
+  }
+
+  get hasMapPoint(): boolean {
+    const lat = this.propertyForm.get('lat')?.value;
+    const long = this.propertyForm.get('long')?.value;
+
+    return !!(lat && long);
+  }
+
+  /** The address, as one line, for the map's header. */
+  get addressLabel(): string {
+    if (this.selectedAddress?.displayName) {
+      return this.selectedAddress.displayName;
+    }
+
+    const form = this.propertyForm.value;
+
+    return [form.unitNo, form.street, form.city, form.district, form.stateOrProvince]
+      .map((part: any) => String(part || '').trim())
+      .filter(Boolean)
+      .join(', ');
+  }
+
+  openMap(): void {
+    const lat = this.propertyForm.get('lat')?.value;
+    const long = this.propertyForm.get('long')?.value;
+
+    this.mapPoint = lat && long ? { lat: String(lat), long: String(long) } : null;
+    this.isMapOpen = true;
+  }
+
+  onMapConfirmed(point: MapPoint): void {
+    this.propertyForm.patchValue({ lat: point.lat, long: point.long });
+    this.isMapOpen = false;
+    this.toastr.success('Location saved.');
+  }
+
+  onMapDismissed(): void {
+    this.isMapOpen = false;
+  }
+
+  clearMapPoint(): void {
+    this.propertyForm.patchValue({ lat: null, long: null });
+  }
+
   onSearchAddress(event: { term: string; items: any[] }) {
     this.searchAddressInput$.next(event.term);
   }
 
+  /**
+   * Suggestions for what has been typed so far.
+   *
+   * Through the service, which reads the gateway address out of the
+   * environment. This used to POST to a hardcoded http://localhost:7002, which
+   * bypassed the gateway entirely and could only have worked on the machine it
+   * was written on.
+   */
   fetchAddressResults(address: string) {
-    if (!address) return of([]);
-    const body = { Address: address };
-    return this.http.post<any>('http://localhost:7002/api/AddressSearch/SearchAddress', body).pipe(
-      switchMap(res => {
-        const content = res?.responseBody?.content || [];
-        return of(content.filter((item: null) => item != null));
-      })
-    );
-  }
-
-  onSelectAddress(selectedAddress: any) {
-    this.selectedAddress = selectedAddress;
-    console.log('Selected address:', selectedAddress);
+    return this.addresses.suggest(address, 10);
   }
 
   fetchDistricts(provinceName: string, term: string) {

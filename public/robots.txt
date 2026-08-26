@@ -1,0 +1,33 @@
+# What a crawler may read.
+#
+# Everything public is open: the listings are the reason this site exists and
+# the whole point is to be found. What is closed is what is either private or
+# worthless in an index - somebody's dashboard, an inbox, a checkout return, a
+# sign-in form. Those pages need an account to mean anything, so a crawler
+# reaching them gets a login wall and files it as thin content.
+
+User-agent: *
+
+Disallow: /user-profile
+Disallow: /agent
+Disallow: /messages
+Disallow: /advert/message
+Disallow: /auth
+Disallow: /rentalApplication
+Disallow: /renterProfile
+Disallow: /advert-media
+Disallow: /inspection
+Disallow: /plans/complete
+Disallow: /agency/setup
+Disallow: /unauthorized
+Disallow: /404
+
+# Search results pages with filters on them are near-duplicates of each other
+# and of the listings they contain. The unfiltered page is worth indexing; the
+# thousand permutations of it are not.
+Disallow: /*?*page=
+Disallow: /*?*filter=
+
+Allow: /
+
+Sitemap: https://sewili.com/sitemap.xml

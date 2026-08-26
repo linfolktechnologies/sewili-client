@@ -1,5 +1,27 @@
 @import url('https://cdn.jsdelivr.net/npm/lightgallery@2.0.0-beta.4/css/lightgallery.css');
 @import 'ngx-toastr/toastr';
+@import 'leaflet/dist/leaflet.css';
+
+// The map pin, drawn as a divIcon rather than an image.
+//
+// Leaflet's default marker resolves its PNGs relative to the document,
+// which in a bundled app is a 404 and an invisible pin. This needs no
+// image files at all. Global for the same reason as the import above.
+.mp-pin {
+  display: grid;
+  place-items: center;
+}
+
+.mp-pin-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45), 0 4px 10px rgba(15, 23, 42, 0.45);
+  cursor: grab;
+}
+
 
 .logo {
   width: 130px;

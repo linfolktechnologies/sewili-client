@@ -44,6 +44,18 @@ export function errorInterceptor(
   const wasRefreshRetried = request.headers.has('x-refresh-retry');
   const isLoginRequest = /loginkc|sociallogin/i.test(request.url);
 
+  // Calls that must never cost somebody their session.
+  //
+  // The 401 path below refreshes the token and, if the retry is refused too,
+  // concludes the session is dead: it clears every auth key and redirects to
+  // /unauthorized. That is right for a request the person is waiting on, and
+  // badly wrong for a background lookup - a single misconfigured service, or
+  // one endpoint this account simply cannot reach, then signs them out of the
+  // whole site while they are in the middle of filling in a form.
+  //
+  // Marked requests fail quietly instead and let their caller decide.
+  const skipsAuthRedirect = request.headers.get('x-optional-auth') === '1';
+
   // NOTE: errorInterceptor runs before TokenInterceptor, so the Authorization
   // header has NOT been added yet at this point. Check storage instead.
   const isUserLoggedIn =
@@ -66,8 +78,9 @@ export function errorInterceptor(
           return handleUnauthorized(router);
         }
 
-        // Login 401s and unauthenticated requests bubble up without refresh.
-        if (isLoginRequest || !isUserLoggedIn) {
+        // Login 401s, unauthenticated requests and optional lookups bubble up
+        // without refresh - and without ending the session.
+        if (isLoginRequest || !isUserLoggedIn || skipsAuthRedirect) {
           const message = getApiErrorMessage(error) || 'Unauthorized';
           return throwError(() => new Error(message));
         }
@@ -81,7 +94,9 @@ export function errorInterceptor(
               ).trim();
 
               if (!refreshedAccessToken) {
-                return handleUnauthorized(router);
+                return skipsAuthRedirect
+                  ? throwError(() => new Error('Unauthorized'))
+                  : handleUnauthorized(router);
               }
 
               localStorage.setItem('token', refreshedAccessToken);
@@ -97,7 +112,9 @@ export function errorInterceptor(
 
               return next(retryRequest);
             }),
-            catchError(() => handleUnauthorized(router))
+            catchError(() => skipsAuthRedirect
+              ? throwError(() => new Error('Unauthorized'))
+              : handleUnauthorized(router))
           );
       }
 
