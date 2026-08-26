@@ -490,7 +490,7 @@
                         class="advert-card group rounded-xl bg-white dark:bg-slate-900 overflow-hidden w-full mx-auto cursor-pointer"
                         [class.advert-card--suggested]="item.isRecommendation"
                         [class.advert-card--featured]="isFeaturedCard(item) && !item.isRecommendation"
-                        [routerLink]="['/advert', 'details', item.id]" (click)="onCardOpened(item)">
+                        [routerLink]="['/advert', 'details', item.advertCode || item.id]" (click)="onCardOpened(item)">
                         <div class="lg:grid lg:grid-cols-[280px_minmax(0,1fr)_260px]">
                             <div class="relative min-h-[240px] md:min-h-[260px] lg:min-h-full md:shrink-0">
                                 <img class="h-full w-full object-cover" [src]="getPropertyImage(item)"

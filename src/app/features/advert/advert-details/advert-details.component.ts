@@ -71,6 +71,10 @@ interface AgentSummary {
 /** A neighbouring listing, as the strip beside this one draws it. */
 interface RelatedProperty {
   id: number;
+
+  /** The public identifier the link is built from. Empty falls back to the id. */
+  code: string;
+
   title: string;
   location: string;
   price: number;
@@ -281,10 +285,6 @@ export class AdvertDetailsComponent {
       const id = params['id'];
       if (id) {
         this.getAdvert(id);
-
-        // Reported on open, not on load of the data: a page somebody opened is
-        // a view whether or not the advert came back.
-        this.advertViews.track(id);
       }
     });
   }
@@ -294,6 +294,16 @@ export class AdvertDetailsComponent {
       next: (data) => {
         this.advert = data.responseBody.content;
         this.hydrateDetails();
+
+        // Reported once the advert is known, by its row id.
+        //
+        // It used to be reported from the route parameter before the fetch, on
+        // the reasoning that an opened page is a view either way. That stopped
+        // working when the parameter became a code: the tracking route is
+        // constrained to a long, so a code 404s - and a 404 anywhere sends the
+        // whole page to the error screen. The id is only knowable after the
+        // advert comes back.
+        this.advertViews.track(this.toNumber(this.details?.listingId) || null);
         this.recordViewSignal();
         this.checkIfAlreadyAppliedForCurrentAdvert();
         console.log('Advert data:', this.advert);
@@ -592,6 +602,7 @@ export class AdvertDetailsComponent {
     const district = this.pick(row?.district, null);
 
     return {
+      code: String(row?.advertCode ?? row?.AdvertCode ?? '').trim(),
       id: this.toNumber(row?.id),
       title: this.pick(row?.title, 'Listing'),
       location: [suburb, district].filter(Boolean).join(', ') || 'Location on listing',

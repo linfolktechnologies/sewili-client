@@ -615,7 +615,7 @@
                             </p>
 
                             <a class="related-card" *ngFor="let item of relatedProperties"
-                               [routerLink]="['/advert', 'details', item.id]">
+                               [routerLink]="['/advert', 'details', item.code || item.id]">
                                 <div class="related-thumb" *ngIf="item.image; else relatedFallback">
                                     <img [src]="item.image" [alt]="item.title" loading="lazy"
                                          class="w-full h-full object-cover" />

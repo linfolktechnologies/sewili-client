@@ -141,7 +141,7 @@
 
                         <div class="pp-listing-grid" *ngIf="visibleListings.length; else noListings">
                             <a class="pp-listing" *ngFor="let listing of visibleListings; trackBy: trackByListingId"
-                               [routerLink]="['/advert', 'details', listing.id]">
+                               [routerLink]="['/advert', 'details', listing.advertCode || listing.id]">
                                 <div class="pp-listing-media">
                                     <img *ngIf="listing.coverImage" [src]="sized(listing.coverImage, 'cover')"
                                          [alt]="listing.title" loading="lazy" (error)="onImageError($event)" />

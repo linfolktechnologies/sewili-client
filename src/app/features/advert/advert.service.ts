@@ -46,8 +46,22 @@ export class AdvertService {
     );
   }
 
-  getAdvertById(id: string): Observable<ResponseModel> {
-    return this.http.get<ResponseModel>(this.advertUrl + "getAdvert?advertId=" + id);
+  /**
+   * One advert, by whichever identifier the URL carried.
+   *
+   * A code goes as advertCode and a row id as advertId - the API accepts
+   * either while links already in the wild are still numeric. Codes are what
+   * the site builds now: an integer in a public address is a cursor over the
+   * table, and the advert code also carries the title, which is what makes the
+   * URL worth anything to a search engine.
+   */
+  getAdvertById(id: string | number): Observable<ResponseModel> {
+    const value = String(id ?? '').trim();
+    const parameter = /^\d+$/.test(value) ? 'advertId' : 'advertCode';
+
+    return this.http.get<ResponseModel>(
+      `${this.advertUrl}getAdvert?${parameter}=${encodeURIComponent(value)}`
+    );
   }
 
   /**

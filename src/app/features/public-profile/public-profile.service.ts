@@ -31,6 +31,10 @@ export interface PublicTeamMember {
 /** One listing on somebody's profile. */
 export interface PublicListing {
   id: number;
+
+  /** The public identifier the card links by. Empty falls back to the id. */
+  advertCode: string;
+
   title: string;
   coverImage: string;
   advertType: string;
@@ -187,6 +191,7 @@ export class PublicProfileService {
       listings: Array.isArray(raw.listings)
         ? raw.listings.map((listing: any) => ({
             id: Number(listing?.id ?? 0),
+            advertCode: this.text(listing?.advertCode),
             title: this.text(listing?.title),
             coverImage: this.text(listing?.coverImage),
             advertType: this.text(listing?.advertType),

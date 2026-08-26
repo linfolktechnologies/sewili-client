@@ -155,7 +155,9 @@ export class IndexEightComponent implements OnInit {
       beds: String(this.pickFirst(item?.bedrooms, item?.Bedrooms, item?.bedRooms, item?.BedRooms, property?.bedRooms, item?.beds, item?.noOfRooms, 'N/A')),
       baths: String(this.pickFirst(item?.bathrooms, item?.Bathrooms, item?.bathRooms, item?.BathRooms, property?.bathRooms, item?.baths, item?.noOfBathrooms, 'N/A')),
       price,
-      detailLink: ['/advert', 'details', String(item?.id || '')]
+      // The code when there is one: it carries the title, which is the half of
+      // the URL a search engine can read.
+      detailLink: ['/advert', 'details', String(item?.advertCode || item?.id || '')]
     };
   }
 

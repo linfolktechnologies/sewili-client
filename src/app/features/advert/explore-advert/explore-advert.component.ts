@@ -1545,6 +1545,9 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
       // What the API now says about a paid promotion. Read here rather than
       // left to the spread, so a card built from either source carries it.
+      // The public identifier the card links by. The row id stays for the
+      // calls that still take one.
+      advertCode: this.firstNonEmptyString(item?.advertCode, item?.AdvertCode),
       isFeatured: this.toBoolean(item?.isFeatured ?? item?.IsFeatured),
       featureType: item?.featureType ?? item?.FeatureType ?? null,
       closedAs: item?.closedAs ?? item?.ClosedAs ?? null,
