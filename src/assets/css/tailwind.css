@@ -13,6 +13,25 @@
 /* Tailwind CSS */
 @import "tailwindcss";
 
+/* Where to look for class names.
+ *
+ * Stated explicitly rather than left to Tailwind v4's automatic source
+ * detection, which walks up from this file to find a project root and then
+ * scans what it decides is relevant. That heuristic produced a 152 KB
+ * stylesheet locally and a 31 KB one on the deploy host from the same commit -
+ * the deployed JavaScript carried the card markup while the deployed CSS was
+ * missing every class it needed, so the listings rendered as unstyled blocks
+ * with no grid, no column spans and no heights.
+ *
+ * An explicit path makes the output a function of the source rather than of
+ * the build environment.
+ *
+ * Note that tailwind.config.js is NOT the source of this any more. Its
+ * `content` array is v3 configuration, and v4 ignores the file entirely unless
+ * it is pulled in with @config - so that array has been doing nothing.
+ */
+@source "../../../src";
+
 /* Dark mode */
 @custom-variant dark (&:where(.dark, .dark *));
 
