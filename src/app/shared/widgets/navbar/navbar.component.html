@@ -62,7 +62,7 @@
     <!--Login button Start-->
     <ul class="buy-button list-none mb-0">
       <li class="inline mb-0" *ngIf="!isLoggedIn">
-        <a routerLink="auth-login" class="btn btn-icon bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white rounded-full">
+        <a routerLink="/auth/login" class="btn btn-icon bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white rounded-full">
           <i data-feather="user" class="size-4 stroke-[3]"></i>
         </a>
       </li>
@@ -234,7 +234,7 @@
                 '/features',
                 '/pricing',
                 '/faqs',
-                '/auth-login',
+                '/auth/login',
                 '/auth-signup',
                 '/auth-re-password',
                 '/terms',
@@ -331,7 +331,7 @@
                 [ngClass]="
                   [
                     'auth-item',
-                    '/auth-login',
+                    '/auth/login',
                     '/auth-signup',
                     '/auth-re-password'
                   ].includes(manuOpen)
@@ -340,7 +340,7 @@
                 "
               >
                 <li>
-                  <a routerLink="/auth-login" class="sub-menu-item">{{ 'nav.login' | t }}</a>
+                  <a routerLink="/auth/login" class="sub-menu-item">{{ 'nav.login' | t }}</a>
                 </li>
                 <li>
                   <a routerLink="/auth-signup" class="sub-menu-item">{{ 'nav.signup' | t }}</a>

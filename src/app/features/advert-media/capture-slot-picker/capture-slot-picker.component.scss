@@ -270,3 +270,151 @@
     }
   }
 }
+
+/* Who is free, under the time on each chip. */
+.slot-chip .crew-hint {
+  display: block;
+  margin-top: 0.15rem;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.slot-chip.is-selected .crew-hint {
+  color: #dbeafe;
+}
+
+.crew-chosen {
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.8rem;
+
+  span {
+    color: #3b5ba9;
+  }
+}
+
+/* The chooser sits above the picker, which is itself a dialog. */
+.crew-chooser {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.crew-chooser-panel {
+  width: min(30rem, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+.crew-chooser-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+
+  h4 { margin: 0; font-size: 1rem; }
+  p { margin: 0.2rem 0 0; color: #64748b; font-size: 0.78rem; }
+}
+
+.crew-close {
+  border: 0;
+  background: none;
+  color: #64748b;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.crew-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem 1.1rem 1.1rem;
+}
+
+.crew-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #1d4ed8;
+    background: #f8fafc;
+  }
+}
+
+.crew-avatar {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.crew-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+
+  strong { font-size: 0.88rem; }
+  small { color: #64748b; font-size: 0.7rem; }
+}
+
+.crew-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  color: #f59e0b;
+  font-size: 0.78rem;
+
+  em {
+    margin-left: 0.3rem;
+    color: #475569;
+    font-style: normal;
+    font-size: 0.72rem;
+  }
+
+  /* An absent rating is not a bad one, so it does not draw empty stars. */
+  &.is-new {
+    color: #94a3b8;
+    font-size: 0.72rem;
+  }
+}
+
+.crew-profile {
+  flex: 0 0 auto;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}

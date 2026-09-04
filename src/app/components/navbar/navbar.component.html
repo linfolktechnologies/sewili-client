@@ -28,7 +28,7 @@
 
         <ul class="buy-button list-none mb-0">
             <li class="inline mb-0" *ngIf="!isLoggedIn">
-                <a [routerLink]="'/auth-login'" class="btn btn-icon bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
+                <a [routerLink]="'/auth/login'" class="btn btn-icon bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
             </li>
             <li class="inline mb-0 relative group" *ngIf="isLoggedIn">
                 <button class="btn btn-icon bg-transparent border-none p-0 relative focus:outline-none">
@@ -189,7 +189,7 @@
 
                 <li class="has-submenu parent-parent-menu-item" *ngIf="isAdmin">
                     <a [routerLink]="[]" (click)="subManu('property-item')">{{ 'nav.pages' | t }}</a><span class="menu-arrow"></span>
-                    <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth-login','/auth-register','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404','agent-item','/agents','/agent-profile','agencies-item','/agencies','/agency-profile'].includes(manuOpen) ? 'open' : ''">
+                    <ul class="submenu" [ngClass]="['property-item','auth-item','utility-item','blog-item','special-item','/aboutus','/features','/pricing','/faqs','/auth/login','/auth-register','/auth-re-password','/terms','/privacy','/blogs','/blog-sidebar','/blog-detail','/comingsoon','/maintenance','/404','agent-item','/agents','/agent-profile','agencies-item','/agencies','/agency-profile'].includes(manuOpen) ? 'open' : ''">
                         <li><a [routerLink]="'/aboutus'" class="sub-menu-item">{{ 'nav.aboutUs' | t }}</a></li>
                         <li><a [routerLink]="'/features'" class="sub-menu-item">{{ 'nav.features' | t }}</a></li>
                         <li><a [routerLink]="'/pricing'" class="sub-menu-item">{{ 'nav.pricing' | t }}</a></li>
@@ -208,7 +208,7 @@
                         </li>
                         <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('auth-item')"> {{ 'nav.authPages' | t }} </a><span class="submenu-arrow"></span>
                             <ul class="submenu" [ngClass]="['auth-item','/auth/login','/auth/register','/auth-re-password'].includes(manuOpen) ? 'open' : ''">
-                                <li><a [routerLink]="'/auth-login'" class="sub-menu-item">{{ 'nav.login' | t }}</a></li>
+                                <li><a [routerLink]="'/auth/login'" class="sub-menu-item">{{ 'nav.login' | t }}</a></li>
                                 <li><a [routerLink]="'/auth/register'" class="sub-menu-item">{{ 'nav.signup' | t }}</a></li>
                                 <li><a [routerLink]="'/auth-re-password'" class="sub-menu-item">{{ 'nav.resetPassword' | t }}</a></li>
                             </ul>  

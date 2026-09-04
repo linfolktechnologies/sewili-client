@@ -78,6 +78,16 @@ export interface AgentAccessStatus {
 
   /** How many real agencies they work for, verified or not. */
   agencyCount?: number;
+
+  /**
+   * The agency this account administers, verified or not.
+   *
+   * Separate from employer.agentId, which is only ever the verified one:
+   * verification decides whose branding a profile may wear, not which agency's
+   * work this person is allowed to see. Anything comparing a person against an
+   * agency's own advert wants this one.
+   */
+  agentId?: number | null;
 }
 
 /** The branding an employee's profile borrows from their agency. */

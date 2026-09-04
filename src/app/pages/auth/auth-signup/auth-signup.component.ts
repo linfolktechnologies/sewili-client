@@ -29,6 +29,9 @@ export class AuthSignupComponent implements
   currentStep = 1;
   isSubmitting = false;
   isSocialSubmit = false;
+  /** Footer year on the brand panel. */
+  date: number = new Date().getFullYear();
+
   returnUrl = '';
   forceAgentOnboarding = false;
   private forceAgentUserCode = '';

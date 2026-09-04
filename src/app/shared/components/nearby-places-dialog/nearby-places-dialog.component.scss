@@ -1,0 +1,327 @@
+// The nearby-places confirmation panel.
+//
+// Colours are literal rather than themed because the rest of this codebase's
+// dialogs are - the existing-property dialog beside it does the same - and one
+// component reaching for tokens nothing else defines would break in dark mode
+// rather than adapt to it.
+
+.nearby-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.nearby-panel {
+  width: min(680px, 100%);
+
+  // Capped against the viewport, not the content. Eight kilometres of Colombo
+  // returns sixty places, and a panel that grows to fit them puts its own save
+  // button below the fold.
+  max-height: min(86vh, 780px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+  overflow: hidden;
+}
+
+.nearby-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.4rem 1rem;
+  border-bottom: 1px solid #eef2f7;
+
+  h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: #64748b;
+  }
+}
+
+.nearby-close {
+  margin-inline-start: auto;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: #f1f5f9;
+  color: #475569;
+  cursor: pointer;
+
+  &:hover { background: #e2e8f0; }
+}
+
+.nearby-loading,
+.nearby-empty {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: #64748b;
+
+  i {
+    font-size: 2.5rem;
+    color: #cbd5e1;
+  }
+
+  h4 {
+    margin: 0.6rem 0 0.3rem;
+    font-size: 1rem;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 0.9rem;
+  border: 3px solid #e2e8f0;
+  border-top-color: #103e7b;
+  border-radius: 50%;
+  animation: nearby-spin 0.7s linear infinite;
+}
+
+@keyframes nearby-spin { to { transform: rotate(360deg); } }
+
+.nearby-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.9rem 1.4rem 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  font-size: 0.78rem;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover { border-color: #cbd5e1; }
+
+  &--on {
+    background: #103e7b;
+    border-color: #103e7b;
+    color: #fff;
+  }
+}
+
+.chip-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.nearby-bulk {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.25rem 1.4rem 0.6rem;
+
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 0.78rem;
+    color: #103e7b;
+    cursor: pointer;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+.nearby-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.6rem;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.nearby-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+
+  & + & { margin-top: 2px; }
+
+  &:hover { background: #f8fafc; }
+
+  &.is-confirmed {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+  }
+
+  // Dimmed, not hidden. A row that vanishes on a mis-click cannot be got
+  // back, and the whole point of the panel is that the decision is reversible
+  // until Save.
+  &.is-removed {
+    opacity: 0.45;
+
+    .row-text strong { text-decoration: line-through; }
+  }
+}
+
+.row-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: #eff6ff;
+  color: #103e7b;
+  font-size: 1.05rem;
+}
+
+.row-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+
+  strong {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #0f172a;
+
+    // Long names truncate rather than wrapping to three lines and pushing the
+    // buttons out of reach.
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    font-size: 0.74rem;
+    color: #94a3b8;
+  }
+}
+
+.row-distance {
+  flex: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-actions {
+  flex: none;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.act {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s ease;
+
+  &--yes {
+    color: #16a34a;
+    &:hover { border-color: #86efac; background: #f0fdf4; }
+    &.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+  }
+
+  &--no {
+    color: #dc2626;
+    &:hover { border-color: #fecaca; background: #fef2f2; }
+    &.on { background: #dc2626; border-color: #dc2626; color: #fff; }
+  }
+}
+
+.nearby-foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.4rem;
+  border-top: 1px solid #eef2f7;
+  background: #fbfdff;
+}
+
+.nearby-tally {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+
+  strong { color: #0f172a; }
+}
+
+.nearby-buttons {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-ghost,
+.btn-solid {
+  border-radius: 9px;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-ghost {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+
+  &:hover { background: #f1f5f9; }
+}
+
+.btn-solid {
+  border: 1px solid #103e7b;
+  background: #103e7b;
+  color: #fff;
+
+  &:hover { background: #0d2e5c; }
+}
+
+@media (max-width: 560px) {
+  .nearby-panel { max-height: 92vh; }
+
+  .row-distance { display: none; }
+
+  .nearby-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nearby-buttons { margin-inline-start: 0; }
+
+  .btn-ghost, .btn-solid { flex: 1; }
+}

@@ -1,0 +1,206 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="support-hero">
+  <div class="container">
+    <p class="eyebrow">Customer support</p>
+    <h1>How can we help?</h1>
+    <p class="lede">Search the answers below, talk to somebody now, or leave it with us.</p>
+
+    <div class="hero-search">
+      <i class="mdi mdi-magnify"></i>
+      <input type="search" [(ngModel)]="search" placeholder="Search help — try 'apply', 'payment', 'inspection'"
+        aria-label="Search help" />
+      <button type="button" class="clear" *ngIf="search" (click)="search = ''" aria-label="Clear search">
+        <i class="mdi mdi-close"></i>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="support-body">
+  <div class="container support-grid">
+
+    <!-- ============ answers ============ -->
+    <div class="support-main">
+      <h2 class="section-title">
+        Common questions
+        <span *ngIf="search">· {{ visibleFaqs.length }} match{{ visibleFaqs.length === 1 ? '' : 'es' }}</span>
+      </h2>
+
+      <div class="faq-list">
+        <article class="faq-item" *ngFor="let faq of visibleFaqs; let i = index" [class.is-open]="openFaq === i">
+          <button type="button" class="faq-q" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq === i">
+            <span>{{ faq.question }}</span>
+            <i class="mdi" [class.mdi-plus]="openFaq !== i" [class.mdi-minus]="openFaq === i"></i>
+          </button>
+          <div class="faq-a" *ngIf="openFaq === i">
+            <p>{{ faq.answer }}</p>
+          </div>
+        </article>
+
+        <!-- Nothing matched: the moment to offer a person, not an empty list. -->
+        <div class="faq-empty" *ngIf="!visibleFaqs.length">
+          <i class="mdi mdi-comment-question-outline"></i>
+          <h3>No answer for “{{ search }}”</h3>
+          <p>That is what support is for — ask us directly and we will sort it out.</p>
+          <button type="button" class="btn-primary" (click)="startChat()">Talk to support</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ways to reach a person ============ -->
+    <aside class="support-side">
+
+      <div class="side-card is-chat">
+        <div class="side-head">
+          <span class="side-icon"><i class="mdi mdi-message-text-outline"></i></span>
+          <div>
+            <h3>Talk to us now</h3>
+            <p>Everyone on support is told at once. The first one free answers.</p>
+          </div>
+        </div>
+
+        <input type="text" [(ngModel)]="chatSubject" maxlength="200"
+          placeholder="What is it about? (optional)" aria-label="Chat subject" />
+
+        <button type="button" class="btn-primary block" [disabled]="isStartingChat" (click)="startChat()">
+          <i class="mdi mdi-send"></i>
+          <span>{{ isStartingChat ? 'Connecting…' : 'Start a support chat' }}</span>
+        </button>
+
+        <p class="side-error" *ngIf="chatError">{{ chatError }}</p>
+        <p class="side-note" *ngIf="!isSignedIn">You will be asked to sign in first.</p>
+      </div>
+
+      <!-- Somewhere to get back to a conversation already under way -->
+      <div class="side-card" *ngIf="myChats.length">
+        <h3 class="side-title">Your conversations</h3>
+        <a class="chat-row" *ngFor="let chat of myChats" [routerLink]="['/support/chat', chat.chatCode]">
+          <span class="chat-row-main">
+            <strong>{{ chat.subject || 'Support conversation' }}</strong>
+            <small>{{ chat.chatCode }} · {{ chat.lastMessageOn || chat.createdOn | date: 'd MMM, HH:mm' }}</small>
+          </span>
+          <span class="pill" [class.is-live]="chat.status === 'Active'"
+            [class.is-waiting]="chat.status === 'Waiting'">{{ chat.statusName }}</span>
+        </a>
+      </div>
+
+      <div class="side-card">
+        <div class="side-head">
+          <span class="side-icon is-ticket"><i class="mdi mdi-ticket-confirmation-outline"></i></span>
+          <div>
+            <h3>Leave it with us</h3>
+            <p>Better for anything needing a look at your account, a payment or a listing.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-ghost block" (click)="openWizard()">Raise a support ticket</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ ticket wizard ============ -->
+<div class="wizard-overlay" *ngIf="wizardOpen" (click)="closeWizard()">
+  <div class="wizard" (click)="$event.stopPropagation()">
+
+    <header class="wizard-head">
+      <div>
+        <h2>Raise a support ticket</h2>
+        <p *ngIf="!submittedReference">Step {{ step }} of {{ lastStep }}</p>
+      </div>
+      <button type="button" class="icon-btn" (click)="closeWizard()" aria-label="Close">
+        <i class="mdi mdi-close"></i>
+      </button>
+    </header>
+
+    <!-- Progress: shows how much is left, which is what stops people abandoning -->
+    <div class="wizard-steps" *ngIf="!submittedReference">
+      <span *ngFor="let s of [1,2,3,4]" [class.is-done]="s < step" [class.is-now]="s === step"></span>
+    </div>
+
+    <div class="wizard-body">
+
+      <!-- 1: what is it about -->
+      <ng-container *ngIf="step === 1">
+        <h3 class="wizard-q">What do you need help with?</h3>
+        <button type="button" class="topic" *ngFor="let topic of topics"
+          [class.is-picked]="selectedTopic === topic.value" (click)="chooseTopic(topic.value)">
+          <i class="mdi" [ngClass]="topic.icon"></i>
+          <span>
+            <strong>{{ topic.label }}</strong>
+            <small>{{ topic.hint }}</small>
+          </span>
+          <i class="mdi mdi-chevron-right"></i>
+        </button>
+      </ng-container>
+
+      <!-- 2: which listing -->
+      <ng-container *ngIf="step === 2 && needsAdvert">
+        <h3 class="wizard-q">Which listing is it about?</h3>
+
+        <p class="wizard-hint" *ngIf="isLoadingAdverts">Loading your listings…</p>
+
+        <p class="wizard-hint" *ngIf="!isLoadingAdverts && !myAdverts.length">
+          You have no listings yet, so we will treat this as a general question.
+        </p>
+
+        <button type="button" class="advert" *ngFor="let advert of myAdverts"
+          [class.is-picked]="selectedAdvertId === advert.id" (click)="selectedAdvertId = advert.id">
+          <img [src]="advert.coverImage || 'assets/images/placeholder.png'" alt="" />
+          <span>{{ advert.title }}</span>
+          <i class="mdi mdi-check-circle" *ngIf="selectedAdvertId === advert.id"></i>
+        </button>
+      </ng-container>
+
+      <!-- 3: tell us -->
+      <ng-container *ngIf="step === 3">
+        <h3 class="wizard-q">Tell us what happened</h3>
+        <p class="wizard-hint">
+          What you expected, what happened instead, and anything with a reference number on it.
+        </p>
+        <textarea [(ngModel)]="description" rows="6" maxlength="4000"
+          placeholder="I tried to…, and instead…"></textarea>
+        <p class="wizard-count" [class.is-short]="description.trim().length < 10">
+          {{ description.trim().length }} characters — at least 10 needed
+        </p>
+      </ng-container>
+
+      <!-- 4: check, then done -->
+      <ng-container *ngIf="step === 4">
+        <div class="wizard-done" *ngIf="submittedReference">
+          <i class="mdi mdi-check-circle-outline"></i>
+          <h3>Ticket raised</h3>
+          <p>Your reference is <strong>{{ submittedReference }}</strong>. We have emailed you a copy
+            and support will reply to it.</p>
+          <button type="button" class="btn-ghost" (click)="closeWizard()">Done</button>
+        </div>
+
+        <ng-container *ngIf="!submittedReference">
+          <h3 class="wizard-q">Does this look right?</h3>
+          <dl class="wizard-review">
+            <dt>About</dt>
+            <dd>{{ selectedTopicLabel }}</dd>
+            <ng-container *ngIf="selectedAdvertId">
+              <dt>Listing</dt>
+              <dd>{{ selectedAdvertTitle }}</dd>
+            </ng-container>
+            <dt>What happened</dt>
+            <dd class="pre">{{ description }}</dd>
+          </dl>
+          <p class="wizard-error" *ngIf="submitError">{{ submitError }}</p>
+        </ng-container>
+      </ng-container>
+    </div>
+
+    <footer class="wizard-foot" *ngIf="!submittedReference">
+      <button type="button" class="btn-ghost" *ngIf="step > 1" (click)="back()">Back</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn-primary" *ngIf="step < lastStep" [disabled]="!canContinue"
+        (click)="next()">Continue</button>
+      <button type="button" class="btn-primary" *ngIf="step === lastStep" [disabled]="isSubmitting"
+        (click)="submit()">{{ isSubmitting ? 'Sending…' : 'Send ticket' }}</button>
+    </footer>
+  </div>
+</div>
+
+<app-footer></app-footer>

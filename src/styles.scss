@@ -91,3 +91,421 @@ ng-select.ng-invalid.ng-touched .ng-select-container {
     max-width: 1440px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Auth shell
+
+   Sign in and sign up share one layout: a brand panel on the left and the form
+   on the right. Both pages were a card floating on a full bleed photograph,
+   which left the form competing with the picture for attention and, once the
+   Google button and the wizard's steps were added, running off the bottom of
+   the screen.
+
+   The shell is exactly one viewport tall and never scrolls the page. Only the
+   form column scrolls, and only when a step genuinely does not fit - so the
+   logo and the first field are always where the eye lands.
+   --------------------------------------------------------------------------- */
+.auth-shell {
+  display: grid;
+
+  /* minmax(0, 1fr), not 1fr. A grid column defaults to min-width:auto, so it
+     refuses to shrink below its content's minimum - the Google button and the
+     long subtitle - and the column pushes past the viewport instead. That is
+     why the form ran off the right edge of a phone. */
+  grid-template-columns: minmax(0, 1fr);
+
+  /* dvh, not vh: on a phone vh counts the space behind the browser's own bars,
+     so the submit button sits under the address bar. */
+  min-height: 100dvh;
+  background: #f6f8fc;
+}
+
+.dark .auth-shell { background: #020617; }
+
+@media (min-width: 1024px) {
+  .auth-shell {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+/* The brand half. Deep navy over the photograph rather than a black scrim: the
+   brand colour is #103e7b and the panel should read as Sewili, not as a dimmed
+   stock image. */
+.auth-brand {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3rem 3.25rem;
+  overflow: hidden;
+  color: #eaf1ff;
+  isolation: isolate;
+}
+
+@media (min-width: 1024px) {
+  .auth-brand { display: flex; }
+}
+
+.auth-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image: url('/assets/images/bg/01.jpg');
+  background-size: cover;
+  background-position: center;
+
+  /* Held back so it reads as texture under the colour, not as a photo. */
+  transform: scale(1.05);
+}
+
+.auth-brand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 90% at 15% 0%, rgba(74, 127, 219, 0.55), transparent 60%),
+    linear-gradient(160deg, rgba(16, 62, 123, 0.94), rgba(7, 21, 48, 0.97));
+}
+
+.auth-brand-points {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-brand-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(234, 241, 255, 0.86);
+}
+
+.auth-brand-points i {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: #7aacff;
+  font-size: 1.05rem;
+}
+
+/* The form half. */
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  overflow-y: auto;
+
+  /* Same reason as the column above: a flex item will not shrink past its
+     content's minimum without this. */
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .auth-panel { padding: 2.5rem 2rem; }
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 26rem;
+
+  /* Without this the card refuses to shrink below its widest child. Google's
+     sign in button is an iframe of a fixed width - wider than the button drawn
+     inside it - so on a phone the card stayed at its full width and the form
+     ran off the right of the screen. */
+  min-width: 0;
+}
+
+/* Google renders its button centred inside a fixed width iframe, most of which
+   is empty. Clipping that surround is what lets the button sit on a narrow
+   screen without dragging the page wider than the phone. */
+.auth-google {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* Wider, because the agent path puts two columns of fields side by side. */
+.auth-card.is-wide { max-width: 36rem; }
+
+/* The logo is a 938x469 image - two to one. Left unconstrained it rendered at
+   its natural size and dwarfed the form, which is what "make the logo a proper
+   matching size" was about. Height is fixed and the width follows the ratio. */
+.auth-logo {
+  height: 2.75rem;
+  width: auto;
+}
+
+/* Rendered white rather than swapped for a light asset.
+
+   logo-light.png and logo-dark.png are byte for byte the same file - dark
+   artwork under both names - so the "light" one disappears against the navy
+   panel exactly as the dark one would. Inverting to flat white is what makes it
+   legible without waiting on a new asset, and it is correct for this logo
+   because the artwork is a single colour. */
+.auth-brand .auth-logo {
+  height: 3rem;
+  filter: brightness(0) invert(1);
+}
+
+/* Same reason, for the small logo above the form when the site is in dark mode:
+   the variant shown there is that same dark artwork. */
+.dark .auth-panel .auth-logo { filter: brightness(0) invert(1); }
+
+.auth-field-error {
+  margin-top: 0.375rem;
+  color: #dc2626;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+/* One rule for every text input on these two pages, so the wizard's steps and
+   the sign in form cannot drift apart. */
+.auth-input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #dfe5ef;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-input::placeholder { color: #94a3b8; }
+
+.auth-input:focus {
+  outline: none;
+  border-color: #103e7b;
+  box-shadow: 0 0 0 3px rgba(16, 62, 123, 0.12);
+}
+
+.dark .auth-input {
+  border-color: #1e293b;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.auth-input.ng-invalid.ng-touched { border-color: #dc2626; }
+
+/* Full width, and a real button so Enter submits the form. */
+.auth-submit {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #103e7b;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.auth-submit:hover:not(:disabled) { background: #0d2e5c; }
+.auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #94a3b8;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.dark .auth-divider::before,
+.dark .auth-divider::after { background: #1e293b; }
+
+/* ---------------------------------------------------------------------------
+   Status pages: 401, 404, 500
+
+   One layout for all three. They were three full bleed screens, each with a
+   logo drawn at whatever size it felt like and a message somewhere in the
+   middle of a lot of nothing. A person who hits one of these is already not
+   getting what they came for; the page's whole job is to say what happened and
+   offer the shortest way out, so it is a small card and not a landing page.
+
+   What differs between them is the accent and the wording - the shape does not,
+   because they are the same moment.
+   --------------------------------------------------------------------------- */
+.status-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 2rem 1.25rem;
+  background: #f6f8fc;
+}
+
+.dark .status-page { background: #020617; }
+
+.status-card {
+  width: 100%;
+  max-width: 30rem;
+  min-width: 0;
+  padding: 2.25rem 2rem 2rem;
+  border: 1px solid #e6ebf3;
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.07);
+  text-align: center;
+}
+
+.dark .status-card {
+  border-color: #1e293b;
+  background: #0f172a;
+  box-shadow: none;
+}
+
+.status-logo {
+  height: 2.25rem;
+  width: auto;
+  margin: 0 auto 1.5rem;
+}
+
+/* The code, set large and faint, with the icon sitting on it. Says which of the
+   three this is at a glance, without a paragraph having to. */
+.status-mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 5.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.status-code {
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--status-ghost, #e8eefb);
+  user-select: none;
+}
+
+.dark .status-code { color: var(--status-ghost-dark, #172033); }
+
+.status-icon {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 9999px;
+  background: var(--status-tint, #e8eefb);
+  color: var(--status-accent, #103e7b);
+  font-size: 1.5rem;
+}
+
+.status-card h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.dark .status-card h1 { color: #f1f5f9; }
+
+.status-card p {
+  margin: 0 auto 1.5rem;
+  max-width: 24rem;
+  color: #64748b;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.status-btn {
+  padding: 0.6rem 1.15rem;
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.status-btn.is-primary {
+  background: #103e7b;
+  color: #ffffff;
+}
+
+.status-btn.is-primary:hover { background: #0d2e5c; }
+
+.status-btn.is-secondary {
+  border-color: #dfe5ef;
+  background: #ffffff;
+  color: #334155;
+}
+
+.status-btn.is-secondary:hover { border-color: #103e7b; color: #103e7b; }
+
+.dark .status-btn.is-secondary {
+  border-color: #1e293b;
+  background: transparent;
+  color: #cbd5e1;
+}
+
+/* A quiet line under the buttons for the detail somebody reporting the problem
+   would need, and nobody else reads. */
+.status-note {
+  margin: 1.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid #eef2f7;
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.dark .status-note { border-top-color: #1e293b; }
+
+.status-note a { color: #103e7b; font-weight: 600; }
+.dark .status-note a { color: #7aacff; }
+
+/* Per status accents. Only the colour changes. */
+.status-page.is-denied {
+  --status-accent: #b45309;
+  --status-tint: #fef3c7;
+  --status-ghost: #fdf0d5;
+  --status-ghost-dark: #2a2113;
+}
+
+.status-page.is-missing {
+  --status-accent: #103e7b;
+  --status-tint: #e0ecff;
+  --status-ghost: #e8eefb;
+  --status-ghost-dark: #172033;
+}
+
+.status-page.is-broken {
+  --status-accent: #b91c1c;
+  --status-tint: #fee2e2;
+  --status-ghost: #fde8e8;
+  --status-ghost-dark: #2b1518;
+}

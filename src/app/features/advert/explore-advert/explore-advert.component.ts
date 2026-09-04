@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, TrackByFunction } from '@angular/core';
-import { NgSelectModule } from '@ng-select/ng-select';
+import { FormsModule, NgForm } from '@angular/forms';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, QueryList, TrackByFunction, ViewChild, ViewChildren, inject } from '@angular/core';
+import { NgSelectComponent, NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { RequestModel } from '../../../shared/models/request.model';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
@@ -9,8 +9,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PropertySearchRequest } from '../../property/extensions/property.search.request';
 import { RecommendationService, RecommendedAd } from '../recommendation.service';
 import { AdvertService } from '../advert.service';
-import { Subject, takeUntil, finalize, of } from 'rxjs';
-import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
+import { Subject, fromEvent, takeUntil, finalize, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
 import { AuthLoginService } from '../../auth/auth.service';
 import { UserService } from '../../user-profile/user.service';
@@ -29,6 +29,9 @@ interface Property {
 }
 
 type ListingMode = 'all' | 'rent' | 'buy' | 'auction';
+import {
+  NearbyPlacesService, PlaceSuggestion, placeIcon, placeLabel
+} from '../../../shared/services/nearby-places.service';
 
 interface PropertyTypeOption {
   label: string;
@@ -42,11 +45,31 @@ interface SavedSearchSnapshot {
 }
 
 export interface Filters {
+  // Around a place. Optional throughout - a search with no place set sends
+  // none of them, and the server treats their absence as "anywhere".
+  NearPlaceId?: number;
+  NearLatitude?: number;
+  NearLongitude?: number;
+  NearRadiusKm?: number;
+
   Province?: string;
   District?: string;
+
+  /**
+   * One city. Kept for saved searches written before the multi-select and for
+   * anything else that only ever names one; the server prefers Cities when
+   * both arrive.
+   */
   City?: string;
+
+  /** Several towns at once - what the location panel sends now. */
+  Cities?: string[];
+
   WithinArea?: number;
   Title?: string;
+
+  /** An exact advert code. The Title box also accepts one, by shape. */
+  AdvertPublicCode?: string;
   PropertyType?: number;
   NoOfRooms?: number;
   RoomsNoOrMore?: boolean;
@@ -170,11 +193,80 @@ export interface AgencyBrand {
   styleUrl: './explore-advert.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class AdvertComponent implements OnInit, OnDestroy {
+export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
   adverts: any[] = [];
   maxPrice: any;
   minPrice: any;
   property: any;
+
+  // ---- search around a place ----
+  //
+  // A place from the directory plus a radius. The point is what reaches the
+  // query - the id travels too, so the server can include listings in the same
+  // city that carry no coordinates of their own rather than silently hiding
+  // them.
+
+  private readonly nearbyPlaces = inject(NearbyPlacesService);
+
+  readonly placeInput$ = new Subject<string>();
+  placeSuggestions: PlaceSuggestion[] = [];
+  placeLoading = false;
+  selectedPlace: PlaceSuggestion | null = null;
+  nearRadiusKm = 5;
+
+  readonly placeIcon = placeIcon;
+  readonly placeLabel = placeLabel;
+
+  /** Wires the dropdown to the cached suggest endpoint. */
+  private watchPlaceInput(): void {
+    this.placeInput$
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap(term => {
+          this.placeLoading = true;
+          return this.nearbyPlaces.suggest(term, 12);
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(matches => {
+        this.placeSuggestions = matches;
+        this.placeLoading = false;
+        this.cdr.markForCheck();
+      });
+  }
+
+  onPlaceSelected(place: PlaceSuggestion | null): void {
+    this.selectedPlace = place || null;
+
+    if (!place) {
+      this.clearPlace();
+      return;
+    }
+
+    this.filters.NearPlaceId = place.id;
+    this.filters.NearLatitude = place.latitude;
+    this.filters.NearLongitude = place.longitude;
+    this.filters.NearRadiusKm = this.nearRadiusKm;
+
+    this.currentPage = 1;
+    this.getAdvertsList();
+  }
+
+  clearPlace(): void {
+    this.selectedPlace = null;
+
+    // Deleted rather than set to null. The filter object is sent as-is, and a
+    // null NearRadiusKm would still be a key the server has to interpret.
+    delete (this.filters as any).NearPlaceId;
+    delete (this.filters as any).NearLatitude;
+    delete (this.filters as any).NearLongitude;
+    delete (this.filters as any).NearRadiusKm;
+
+    this.currentPage = 1;
+    this.getAdvertsList();
+  }
+
 
   filters: Filters = {};
   selectedListingMode: ListingMode = 'all';
@@ -225,6 +317,15 @@ export class AdvertComponent implements OnInit, OnDestroy {
   private readonly activeSavedSearchStorageKey = 'activeSavedAdvertSearch';
   private readonly savedSearchDraftStorageKey = 'savedAdvertSearchDraft';
 
+  /**
+   * What the address bar was last known to say.
+   *
+   * The page both writes the URL and reads it back, so without this the write
+   * would be indistinguishable from somebody pressing back and would set off
+   * another search.
+   */
+  private lastSyncedSearchUrl = '';
+
   // Loading state
   isLoading = false;
   private readonly favouritePendingIds = new Set<number>();
@@ -264,7 +365,63 @@ export class AdvertComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef
   ) { }
 
+  /**
+   * The filter panel, watched so the address bar can keep up with it.
+   *
+   * Searching is still something the visitor asks for - this does not run one.
+   * But the URL is meant to describe what is on screen, and until now it only
+   * described the last search that had been submitted: picking three towns and
+   * then opening a result lost the towns, because nothing had told the address
+   * bar about them.
+   */
+  @ViewChild('filterForm') private filterForm?: NgForm;
+
+  /** The filter form's own element - it is the panel's scroll container. */
+  @ViewChild('filterForm', { read: ElementRef }) private filterFormEl?: ElementRef<HTMLElement>;
+
+  @ViewChildren(NgSelectComponent) private selects?: QueryList<NgSelectComponent>;
+
+  private readonly zone = inject(NgZone);
+
+  ngAfterViewInit(): void {
+    this.filterForm?.valueChanges
+      ?.pipe(debounceTime(300), takeUntil(this.destroy$))
+      .subscribe(() => this.syncSearchToUrl());
+
+    this.closeSelectsOnPanelScroll();
+  }
+
+  /**
+   * An open dropdown is appended to the body and positioned once, so scrolling
+   * the filter panel underneath it would leave it floating over whatever moved
+   * into its place. It is closed instead.
+   *
+   * Bound outside Angular: this fires on every scroll frame, and change
+   * detection over a template this size on each one is felt. The zone is
+   * re-entered only when there is actually something open to close.
+   */
+  private closeSelectsOnPanelScroll(): void {
+    const el = this.filterFormEl?.nativeElement;
+    if (!el) {
+      return;
+    }
+
+    this.zone.runOutsideAngular(() => {
+      fromEvent(el, 'scroll', { passive: true })
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(() => {
+          const open = (this.selects?.toArray() ?? []).filter((s) => s.isOpen);
+          if (open.length === 0) {
+            return;
+          }
+
+          this.zone.run(() => open.forEach((s) => s.close()));
+        });
+    });
+  }
+
   ngOnInit(): void {
+    this.watchPlaceInput();
     this.seo.apply({
       title: 'Property for sale and rent in Sri Lanka | Sewili',
       description: 'Search houses, apartments, land and commercial property across Sri Lanka. '
@@ -276,7 +433,17 @@ export class AdvertComponent implements OnInit, OnDestroy {
     this.applySavedSearchDraft();
     this.syncAreaRangeWithFilters();
     this.setLoadingState(true);
-    this.restorePreviousPage();
+
+    // The address bar is the search.
+    //
+    // Every filter lands in the query string, so a search can be copied to
+    // somebody else, bookmarked, or returned to with the back button - all
+    // three fall out of the same decision, and none of them need the page to
+    // remember anything between visits.
+    //
+    // This subscription is the only place that reads them. It fires on the
+    // first load and again on every back and forward, which is exactly the set
+    // of moments the form has to be rebuilt from the URL.
     this.route.queryParams
       .pipe(takeUntil(this.destroy$))
       .subscribe(params => {
@@ -285,6 +452,14 @@ export class AdvertComponent implements OnInit, OnDestroy {
           this.currentPage = 1;
         }
 
+        // Our own write, coming back round. Re-applying it would be harmless
+        // but re-running the search would not: every search would run twice,
+        // once for the request and once for the address bar catching up.
+        if (this.serializeParams(params) === this.lastSyncedSearchUrl) {
+          return;
+        }
+
+        this.applySearchFromQueryParams(params);
         this.getAdvertsList();
       });
 
@@ -334,8 +509,31 @@ export class AdvertComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.selectedListingMode = normalized.mode;
-    this.filters = this.normalizeSavedSearchFilters(normalized.filters) as Filters;
+    this.applyFiltersToForm(normalized.mode, normalized.filters);
+    this.persistActiveSavedSearchSelection(normalized);
+    localStorage.removeItem(this.savedSearchDraftStorageKey);
+  }
+
+  /**
+   * Puts a stored filter set back on screen.
+   *
+   * Shared by the saved-search draft and by a search resumed with the back
+   * button: both are the same job - a bag of filters becoming a filled-in form
+   * again - and the price sliders, the rental-duration control and the
+   * province/district disclosure all have to be brought along or the panel
+   * disagrees with the results beside it.
+   */
+  private applyFiltersToForm(mode: ListingMode, rawFilters: Record<string, unknown>): void {
+    this.selectedListingMode = mode;
+    this.filters = this.normalizeSavedSearchFilters(rawFilters) as Filters;
+
+    // The pair is shown when it holds something, so a restored search never
+    // filters by a province with nothing on screen accounting for it.
+    this.searchByProvinceOrDistrict = Boolean(this.filters.Province || this.filters.District);
+    if (this.filters.Province) {
+      this.loadDistricts(this.filters.Province);
+    }
+
     this.applySavedRentalDurationDraft();
     this.priceRangeMin = Number.isFinite(this.toNullableNumber(this.filters.minPrice) ?? NaN)
       ? this.clampPriceToListingRange(this.toNullableNumber(this.filters.minPrice) ?? this.priceRangeMin)
@@ -343,8 +541,185 @@ export class AdvertComponent implements OnInit, OnDestroy {
     this.priceRangeMax = Number.isFinite(this.toNullableNumber(this.filters.maxPrice) ?? NaN)
       ? this.clampPriceToListingRange(this.toNullableNumber(this.filters.maxPrice) ?? this.priceRangeMax)
       : this.priceRangeMax;
-    this.persistActiveSavedSearchSelection(normalized);
-    localStorage.removeItem(this.savedSearchDraftStorageKey);
+  }
+
+  /**
+   * Rebuilds the form from the address bar.
+   *
+   * Runs before the search on every load, so a pasted link, a bookmark and a
+   * press of the back button all arrive at the same place: the filters that
+   * address describes, and results that match them.
+   *
+   * normalizeSavedSearchFilters does the reading. It already accepts a loose
+   * bag of strings in either casing, which is exactly what query parameters
+   * are, so nothing here has to know the shape of forty filters a second time.
+   */
+  private applySearchFromQueryParams(params: Record<string, unknown>): void {
+    const mode = this.readModeParam(params['mode']);
+    const page = Number(params['page']);
+
+    this.applyFiltersToForm(mode, params);
+
+    // Only what the URL actually carried. A bare /advert/explore is a fresh
+    // search, and must not inherit the page somebody was on last time.
+    this.currentPage = Number.isFinite(page) && page > 0 ? Math.trunc(page) : 1;
+    this.applyPlaceFromQueryParams(params);
+    this.syncAreaRangeWithFilters();
+    this.lastSyncedSearchUrl = this.serializeParams(params);
+  }
+
+  /**
+   * Puts the "around a place" search back, box and slider included.
+   *
+   * Rebuilt from the URL rather than looked up again: the four values that run
+   * the search are all there, and the name is carried alongside them precisely
+   * so this does not have to ask the places service to resolve an id before it
+   * can draw anything.
+   */
+  private applyPlaceFromQueryParams(params: Record<string, unknown>): void {
+    const id = Number(params['NearPlaceId']);
+    const latitude = Number(params['NearLatitude']);
+    const longitude = Number(params['NearLongitude']);
+
+    if (!Number.isFinite(id) || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      this.selectedPlace = null;
+      return;
+    }
+
+    const radius = Number(params['NearRadiusKm']);
+    this.nearRadiusKm = Number.isFinite(radius) && radius > 0 ? radius : this.nearRadiusKm;
+
+    this.selectedPlace = {
+      id,
+      name: this.toOptionalString(params['NearPlaceName']) ?? 'Selected place',
+      placeType: '',
+      cityName: null,
+      district: null,
+      latitude,
+      longitude
+    };
+
+    this.filters.NearPlaceId = id;
+    this.filters.NearLatitude = latitude;
+    this.filters.NearLongitude = longitude;
+    this.filters.NearRadiusKm = this.nearRadiusKm;
+  }
+
+  /** Key order is not meaningful in a query string, so it must not be here. */
+  private serializeParams(params: Record<string, unknown>): string {
+    const normalized: Record<string, string[]> = {};
+
+    for (const key of Object.keys(params).sort()) {
+      const value = (params as any)[key];
+      if (value === null || value === undefined || value === '') {
+        continue;
+      }
+      normalized[key] = (Array.isArray(value) ? value : [value]).map((v) => String(v));
+    }
+
+    return JSON.stringify(normalized);
+  }
+
+  /** Validated rather than cast: the value arrives from a URL anyone can edit. */
+  private readModeParam(value: unknown): ListingMode {
+    const modes: ListingMode[] = ['all', 'rent', 'buy', 'auction'];
+    const candidate = String(value ?? '').trim() as ListingMode;
+
+    return modes.includes(candidate) ? candidate : 'all';
+  }
+
+  /**
+   * The current search, as query parameters.
+   *
+   * Only what is set: an empty filter is the absence of a parameter rather than
+   * an empty one, so an untouched search stays at a bare /advert/explore and a
+   * shared link carries nothing the sender did not choose.
+   */
+  private buildSearchQueryParams(): Record<string, string | string[]> {
+    const params: Record<string, string | string[]> = {};
+    const filters = this.buildNormalizedSavedSearchFilters();
+
+    for (const [key, value] of Object.entries(filters)) {
+      if (value === null || value === undefined || value === '') {
+        continue;
+      }
+
+      if (Array.isArray(value)) {
+        // Repeated keys rather than one comma-joined value: a town with a comma
+        // in its name would quietly split into two otherwise.
+        const items = value.map((v) => String(v).trim()).filter((v) => v.length > 0);
+        if (items.length > 0) {
+          params[key] = items;
+        }
+        continue;
+      }
+
+      params[key] = String(value);
+    }
+
+    // "Around a place" is added here rather than in
+    // buildNormalizedSavedSearchFilters, which is shared with saved searches
+    // and deliberately does not carry it. The URL wants more than a saved
+    // search does: without these four the panel could show a place and a
+    // radius that the address knew nothing about, and a shared link dropped
+    // half of what the sender was looking at.
+    //
+    // The name travels too. The other three are enough to run the search, but
+    // not to draw it - restoring from a link would leave the box empty above a
+    // radius slider for a place it could not name.
+    if (this.selectedPlace) {
+      params['NearPlaceId'] = String(this.selectedPlace.id);
+      params['NearPlaceName'] = this.selectedPlace.name;
+      params['NearLatitude'] = String(this.selectedPlace.latitude);
+      params['NearLongitude'] = String(this.selectedPlace.longitude);
+      params['NearRadiusKm'] = String(this.nearRadiusKm);
+    }
+
+    if (this.selectedListingMode && this.selectedListingMode !== 'all') {
+      params['mode'] = this.selectedListingMode;
+    }
+
+    if (this.currentPage > 1) {
+      params['page'] = String(this.currentPage);
+    }
+
+    // Carried through rather than rebuilt: the category comes in from the home
+    // page's own links and is not part of the filter panel.
+    const category = this.route.snapshot.queryParams['category'];
+    if (category) {
+      params['category'] = String(category);
+    }
+
+    return params;
+  }
+
+  /**
+   * Writes the current search into the address bar.
+   *
+   * replaceUrl, deliberately. Every tweak of a filter is not a place somebody
+   * wants to come back to - pushing one history entry per keystroke means
+   * leaving the page takes fifteen presses of back. The entry is rewritten in
+   * place instead, so back goes where it should: whatever they were looking at
+   * before the search.
+   *
+   * Skipped when the address already says this, which is what keeps the write
+   * from feeding the subscription that reads it.
+   */
+  private syncSearchToUrl(): void {
+    const params = this.buildSearchQueryParams();
+    const signature = this.serializeParams(params);
+
+    if (signature === this.lastSyncedSearchUrl) {
+      return;
+    }
+
+    this.lastSyncedSearchUrl = signature;
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: params,
+      replaceUrl: true
+    });
   }
 
   initLocationStreams(): void {
@@ -389,9 +764,12 @@ export class AdvertComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
         debounceTime(300),
         tap(() => { this.cityLoading = true; this.cdr.markForCheck(); }),
-        switchMap((term: string) =>
-          this.masterLocationService.searchCities(this.filters.Province || '', this.filters.District || '', term)
-        ),
+        // By name alone. The multi-select sits above the province/district
+        // pair and works whether or not they are showing, so scoping the
+        // lookup to them would leave it answering nothing in the ordinary case.
+        // ng-select pushes null through the typeahead when it wipes the search
+        // box after a pick, so the term is normalised before it is sent.
+        switchMap((term: string | null) => this.masterLocationService.searchCitiesByName(term ?? '')),
         tap(() => { this.cityLoading = false; this.cdr.markForCheck(); }),
         catchError(() => {
           this.cityLoading = false;
@@ -407,18 +785,61 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   // Location Handlers
   onProvinceChange(): void {
+    // The chosen cities are deliberately left alone. They are no longer a
+    // child of this dropdown - somebody may be comparing towns across two
+    // provinces - so changing the province must not silently empty them.
     this.filters.District = undefined;
-    this.filters.City = undefined;
     this.districtList = [];
-    this.cityList = [];
     if (this.filters.Province) {
       this.loadDistricts(this.filters.Province);
     }
   }
 
   onDistrictChange(): void {
-    this.filters.City = undefined;
-    this.cityList = [];
+    // Nothing to clear: cities stand on their own now.
+  }
+
+  /**
+   * Whether the province and district dropdowns are showing.
+   *
+   * Off by default. Most people search by town, and the two dropdowns above
+   * the thing they actually want made them scroll past a cascade they had no
+   * use for.
+   */
+  searchByProvinceOrDistrict = false;
+
+  onSearchByProvinceOrDistrictChange(): void {
+    if (!this.searchByProvinceOrDistrict) {
+      // Hidden means not applied. Leaving the values set would go on narrowing
+      // every search with nothing on screen to say why.
+      this.filters.Province = undefined;
+      this.filters.District = undefined;
+      this.districtList = [];
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  /** The cities shown as chips, with the overflow counted rather than listed. */
+  get visibleCityChips(): string[] {
+    return (this.filters.Cities ?? []).slice(0, this.maxVisibleCityChips);
+  }
+
+  get hiddenCityChipCount(): number {
+    return Math.max(0, (this.filters.Cities ?? []).length - this.maxVisibleCityChips);
+  }
+
+  /** How many chips fit before the row would wrap past the field. */
+  readonly maxVisibleCityChips = 3;
+
+  removeCity(city: string): void {
+    this.filters.Cities = (this.filters.Cities ?? []).filter((c) => c !== city);
+    this.cdr.markForCheck();
+  }
+
+  clearCities(): void {
+    this.filters.Cities = [];
+    this.cdr.markForCheck();
   }
 
   loadDistricts(provinceName: string): void {
@@ -450,14 +871,10 @@ export class AdvertComponent implements OnInit, OnDestroy {
   }
 
   onCityFocus(): void {
-    if (this.filters.Province && this.filters.District) {
-      this.cityLoading = true;
-      this.masterLocationService.searchCities(this.filters.Province, this.filters.District, '').subscribe(cities => {
-        this.cityList = cities;
-        this.cityLoading = false;
-        this.cdr.markForCheck();
-      });
-    }
+    // Opens with something in it. An autocomplete that is blank until the
+    // first keystroke reads as broken to somebody who does not yet know which
+    // towns exist.
+    this.cityInput$.next('');
   }
 
   getAdvertsList(search?: PropertySearchRequest): void {
@@ -465,8 +882,14 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
     this.applyListingModeToFilters();
 
+    // The slider moves independently of the dropdown, so the radius is
+    // refreshed here rather than only when a place is picked.
+    if (this.selectedPlace) {
+      this.filters.NearRadiusKm = this.nearRadiusKm;
+    }
+
     const searchQuery: RequestModel = {
-      Filters: this.filters,
+      Filters: this.buildOutgoingFilters(),
       Paging: {
         PageNo: this.currentPage,
         PageSize: this.pageSize
@@ -479,11 +902,16 @@ export class AdvertComponent implements OnInit, OnDestroy {
       ]
     };
 
+    // The address bar follows the search, on every route into it - the filter
+    // panel, the mode tabs, the pager. Whatever leaves the page next, the URL
+    // behind it already describes what was on screen.
+    this.syncSearchToUrl();
+
     // What somebody types into the filters says more about what they want
     // than anything they click afterwards.
     this.recommendations.record({
       action: 'search',
-      suburb: this.filters?.City || null,
+      suburb: this.filters?.Cities?.[0] || this.filters?.City || null,
       district: this.filters?.District || null,
       propertyType: this.propertyTypeName(this.filters?.PropertyType),
       bedrooms: this.toNullableNumber(this.filters?.bedRooms),
@@ -499,6 +927,43 @@ export class AdvertComponent implements OnInit, OnDestroy {
         next: (data) => this.handleApiResponse(data),
         error: (err) => this.handleApiError(err)
       });
+  }
+
+  /**
+   * What actually goes to the server.
+   *
+   * The panel's own state is not the request: province and district are only
+   * part of the search while the checkbox is showing them, and an empty city
+   * list is the absence of a filter rather than a filter matching nothing.
+   * Sending either of those verbatim narrows results with nothing on screen to
+   * explain it.
+   */
+  private buildOutgoingFilters(): Filters {
+    const outgoing: Filters = { ...this.filters };
+
+    const cities = (outgoing.Cities ?? [])
+      .map((c) => String(c ?? '').trim())
+      .filter((c) => c.length > 0);
+
+    if (cities.length > 0) {
+      outgoing.Cities = cities;
+
+      // The first town also goes as the old single City, purely so this still
+      // narrows against a backend that predates the Cities filter - there, an
+      // unknown field is dropped and the search would otherwise come back
+      // unfiltered. The current backend prefers Cities and ignores this.
+      // Remove once nothing serving Cities-unaware responses is left.
+      outgoing.City = cities[0];
+    } else {
+      delete outgoing.Cities;
+    }
+
+    if (!this.searchByProvinceOrDistrict) {
+      delete outgoing.Province;
+      delete outgoing.District;
+    }
+
+    return outgoing;
   }
 
   setListingMode(mode: ListingMode): void {
@@ -933,6 +1398,84 @@ export class AdvertComponent implements OnInit, OnDestroy {
     this.getAdvertsList();
   }
 
+  /**
+   * Whether anything is currently narrowing the results.
+   *
+   * Drives whether the clear button is offered at all: a button that undoes
+   * nothing is furniture, and on a panel this long it is one more thing to read
+   * past. Asked of the panel's own state rather than of the query string,
+   * because the builder always writes a price - the slider has to sit
+   * somewhere - so a URL is never empty even when the search is.
+   */
+  hasActiveFilters(): boolean {
+    const f = this.filters;
+
+    if ((f.Cities?.length ?? 0) > 0 || f.City || f.Province || f.District) {
+      return true;
+    }
+
+    if (this.selectedPlace || this.areaRangeValue > this.areaRangeMinLimit) {
+      return true;
+    }
+
+    if (this.toOptionalString(f.Title) || this.toOptionalString(f.AdvertPublicCode)) {
+      return true;
+    }
+
+    // The sliders count only once moved off their ends. Sitting at the full
+    // span is the absence of a price filter, not a price filter that happens
+    // to admit everything.
+    if (this.priceRangeMin > this.getPriceRangeMinLimit() || !this.isPriceMaxUnbounded()) {
+      return true;
+    }
+
+    const numbers = [
+      f.PropertyType, f.bedRooms, f.bathRooms, f.NoOfRooms, f.NoOfRoomsMin, f.NoOfRoomsMax,
+      f.NoOfStories, f.floorLevel, f.CarSpaces, f.MinRentalDuration, f.LandAreaMin, f.LandAreaMax
+    ];
+
+    const flags = [
+      f.IsAirConditioned, f.IsGarage, f.HasCoC, f.hasWater, f.hasOnGridElectricity,
+      f.hasStorageCage, f.hasElevator, f.petsAllowed, f.heater, f.dishwasher,
+      f.heatedWater, f.solar, f.ac, f.RoomsNoOrMore, f.StoriesNoOrMore
+    ];
+
+    return numbers.some((value) => value !== undefined && value !== null)
+      || flags.some((value) => value !== undefined && value !== null)
+      || Boolean(this.toOptionalString(f.AvailableBefore));
+  }
+
+  /**
+   * Empties the panel and searches again.
+   *
+   * The listing mode is deliberately left alone. It is the tab somebody chose -
+   * they are still browsing rentals, just without narrowing - and throwing them
+   * back to All would be answering a question they did not ask.
+   *
+   * Everything else goes, the address bar included: getAdvertsList writes the
+   * URL, so a cleared panel leaves a clean /advert/explore behind it rather
+   * than a link that still describes the search that was just discarded.
+   */
+  clearAllFilters(): void {
+    this.filters = {};
+    this.searchByProvinceOrDistrict = false;
+    this.districtList = [];
+
+    this.clearPlace();
+    this.nearRadiusKm = 5;
+
+    this.areaRangeValue = this.areaRangeMinLimit;
+    this.syncPriceRangeWithListingMode();
+
+    // Re-applied after the reset: the mode implies an advert type, and clearing
+    // the bag above threw that away along with everything else.
+    this.applyListingModeToFilters();
+
+    this.currentPage = 1;
+    this.getAdvertsList();
+    this.cdr.markForCheck();
+  }
+
   isUserLoggedIn(): boolean {
     return this.authService.loggedIn();
   }
@@ -1017,6 +1560,14 @@ export class AdvertComponent implements OnInit, OnDestroy {
     this.copyStringFilter(filters, 'Province', this.filters.Province);
     this.copyStringFilter(filters, 'District', this.filters.District);
     this.copyStringFilter(filters, 'City', this.filters.City);
+
+    const savedCities = (this.filters.Cities ?? [])
+      .map((c) => String(c ?? '').trim())
+      .filter((c) => c.length > 0);
+
+    if (savedCities.length > 0) {
+      filters['Cities'] = savedCities;
+    }
     this.copyNumberFilter(filters, 'WithinArea', this.filters.WithinArea);
     this.copyStringFilter(filters, 'Title', this.filters.Title);
     this.copyNumberFilter(filters, 'PropertyType', this.filters.PropertyType);
@@ -1374,6 +1925,28 @@ export class AdvertComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * The saved city list, tolerating the single City that older saved searches
+   * hold instead.
+   */
+  private normalizeCityList(value: unknown, fallbackCity: unknown): string[] | undefined {
+    // A repeated query parameter arrives as an array when there are several and
+    // as a bare string when there is one, so ?Cities=Malwana and
+    // ?Cities=Malwana&Cities=Kelaniya reach here as different types. Treating
+    // only the array case would have dropped every single-city search on the
+    // floor - the commonest search there is.
+    const raw = Array.isArray(value) ? value : value === null || value === undefined ? [] : [value];
+
+    const list = raw.map((c) => String(c ?? '').trim()).filter((c) => c.length > 0);
+
+    if (list.length > 0) {
+      return Array.from(new Set(list));
+    }
+
+    const single = this.toOptionalString(fallbackCity);
+    return single ? [single] : undefined;
+  }
+
   private normalizeSavedSearchFilters(filters: unknown): Record<string, unknown> {
     if (!filters || typeof filters !== 'object' || Array.isArray(filters)) {
       return {};
@@ -1384,6 +1957,12 @@ export class AdvertComponent implements OnInit, OnDestroy {
       Province: this.toOptionalString(source['Province'] ?? source['province']),
       District: this.toOptionalString(source['District'] ?? source['district']),
       City: this.toOptionalString(source['City'] ?? source['city']),
+
+      // A saved search written before the multi-select carries one City and no
+      // Cities. Promoting it into the list means reopening it fills the chips
+      // rather than showing an empty field beside results that are filtered.
+      Cities: this.normalizeCityList(source['Cities'] ?? source['cities'], source['City'] ?? source['city']),
+
       WithinArea: this.toOptionalNumber(source['WithinArea'] ?? source['withinArea']),
       Title: this.toOptionalString(source['Title'] ?? source['title']),
       PropertyType: this.toOptionalNumber(source['PropertyType'] ?? source['propertyType']),
@@ -1653,7 +2232,7 @@ export class AdvertComponent implements OnInit, OnDestroy {
       .getRecommendations({
         count: 4,
         listingType: this.selectedListingMode === 'rent' ? 'Rent' : 'Sale',
-        suburb: this.filters?.City || null,
+        suburb: this.filters?.Cities?.[0] || this.filters?.City || null,
         district: this.filters?.District || null,
         excludeIds: shown
       })
@@ -2029,8 +2608,6 @@ export class AdvertComponent implements OnInit, OnDestroy {
   }
 
   onCardOpened(item: any): void {
-    this.saveCurrentPageBeforeNavigation();
-
     this.recommendations.record({
       action: 'click',
       advertId: Number(item?.id) || null,
@@ -2731,26 +3308,8 @@ export class AdvertComponent implements OnInit, OnDestroy {
 
   trackByPageNumber: TrackByFunction<number> = (index: number, page: number) => page;
 
-  // Save current page before navigating to details
-  saveCurrentPageBeforeNavigation(): void {
-    localStorage.setItem('advertPreviousPage', this.currentPage.toString());
-  }
-
-  // Restore previous page from localStorage
-  restorePreviousPage(): void {
-    const savedPage = localStorage.getItem('advertPreviousPage');
-    if (savedPage) {
-      const pageNumber = parseInt(savedPage, 10);
-      if (pageNumber > 0) {
-        this.currentPage = pageNumber;
-        // Clear the saved page after restoring
-        localStorage.removeItem('advertPreviousPage');
-      }
-    } else {
-      // If no saved page, start at page 1
-      this.currentPage = 1;
-    }
-  }
+  // Opening a result used to have to stash the page number somewhere first.
+  // The address bar already holds it, so there is nothing left to save.
 
   // Cleanup on component destroy
   ngOnDestroy(): void {

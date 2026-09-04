@@ -40,6 +40,9 @@ export class LoginComponent implements OnInit {
   isSocialSubmit = false;
   date: any;
   returnUrl = '';
+
+  /** Reveals the password field, for somebody typing a long one on a phone. */
+  showPassword = false;
   private subscription = new Subscription();
   private handledSocialUserKey: string | null = null;
   private awaitingGoogleAuth = false;

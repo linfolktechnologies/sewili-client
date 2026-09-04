@@ -83,18 +83,81 @@
           >
             {{ slot.startTimeLabel }} &ndash; {{ slot.endTimeLabel }}
             <small *ngIf="!slot.isAvailable">Fully booked</small>
+
+            <!-- Who is free, so the time is not the only thing on offer. One
+                 person is named outright; several is a choice, and saying so
+                 explains why clicking opens the cards. -->
+            <small class="crew-hint" *ngIf="slot.isAvailable && crewCount(slot) === 1">
+              {{ slot.videographers[0].name }}
+            </small>
+            <small class="crew-hint" *ngIf="slot.isAvailable && crewCount(slot) > 1">
+              {{ crewCount(slot) }} videographers free
+            </small>
           </button>
         </div>
       </div>
 
       <p class="slot-hint" *ngIf="!activeDay">Pick a highlighted day to see its times.</p>
 
+      <p class="crew-chosen" *ngIf="pendingVideographer">
+        Booking <strong>{{ pendingVideographer.name }}</strong>
+        <span *ngIf="pendingVideographer.reviewCount > 0">
+          &middot; {{ pendingVideographer.rating }}/5 from {{ pendingVideographer.reviewCount }}
+          review{{ pendingVideographer.reviewCount === 1 ? '' : 's' }}
+        </span>
+      </p>
+
       <div class="picker-actions">
         <button type="button" class="secondary" (click)="close()">{{ 'common.cancel' | t }}</button>
-        <button type="button" class="primary" [disabled]="!pendingSlot" (click)="confirm()">
+        <button type="button" class="primary" [disabled]="!canConfirm" (click)="confirm()">
           Use this time
         </button>
       </div>
     </ng-container>
+  </div>
+
+  <!-- Raised only when a slot has more than one person free, which is the only
+       case where there is anything to decide. -->
+  <div class="crew-chooser" *ngIf="chooserSlot" (click)="closeChooser()">
+    <div class="crew-chooser-panel" (click)="$event.stopPropagation()">
+      <div class="crew-chooser-head">
+        <div>
+          <h4>Choose your videographer</h4>
+          <p>{{ chooserSlot.startTimeLabel }} &ndash; {{ chooserSlot.endTimeLabel }}, all free at this time.</p>
+        </div>
+        <button type="button" class="crew-close" (click)="closeChooser()" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="crew-cards">
+        <button
+          type="button"
+          class="crew-card"
+          *ngFor="let person of chooserSlot.videographers"
+          (click)="chooseVideographer(person)"
+        >
+          <span class="crew-avatar">{{ person.name.charAt(0) }}</span>
+
+          <span class="crew-body">
+            <strong>{{ person.name }}</strong>
+
+            <span class="crew-stars" *ngIf="person.reviewCount > 0">
+              <i class="mdi" *ngFor="let filled of stars(person.rating)"
+                 [class.mdi-star]="filled" [class.mdi-star-outline]="!filled"></i>
+              <em>{{ person.rating }}/5 &middot; {{ person.reviewCount }}</em>
+            </span>
+
+            <!-- Said plainly rather than shown as zero stars, which reads as a
+                 bad rating instead of an absent one. -->
+            <span class="crew-stars is-new" *ngIf="person.reviewCount === 0">No reviews yet</span>
+
+            <small>{{ person.completedShoots }} shoot{{ person.completedShoots === 1 ? '' : 's' }} completed</small>
+          </span>
+
+          <a class="crew-profile"
+             [routerLink]="['/videographers', person.userId]"
+             (click)="$event.stopPropagation()">Profile</a>
+        </button>
+      </div>
+    </div>
   </div>
 </div>

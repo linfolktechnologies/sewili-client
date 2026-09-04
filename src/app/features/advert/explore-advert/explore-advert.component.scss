@@ -1174,3 +1174,159 @@
   text-transform: uppercase;
   box-shadow: 0 2px 8px rgba(153, 27, 27, 0.35);
 }
+
+// Search around a place.
+//
+// The dropdown and the radius slider read as one control, so they share a
+// bordered block rather than sitting as two unrelated fields in the column.
+.around-place {
+  margin-top: 1rem;
+  padding: 0.9rem 0.95rem 1rem;
+  border: 1px solid #e8eef6;
+  border-radius: 12px;
+  background: #fbfdff;
+}
+
+.place-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  i {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    background: #eff6ff;
+    color: #103e7b;
+    font-size: 0.9rem;
+  }
+}
+
+.place-option-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+
+  strong {
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    // Some directory names run past sixty characters; truncating keeps every
+    // option one row tall so the list stays scannable.
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: #94a3b8;
+  }
+}
+
+.radius-control {
+  margin-top: 0.85rem;
+}
+
+.radius-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #64748b;
+
+  strong {
+    color: #103e7b;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.radius-slider {
+  width: 100%;
+  margin: 0.4rem 0 0.15rem;
+  accent-color: #103e7b;
+  cursor: pointer;
+}
+
+.radius-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: #cbd5e1;
+}
+
+.radius-clear {
+  margin-top: 0.55rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 0.76rem;
+  color: #dc2626;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+
+:host-context(.dark) {
+  .around-place {
+    background: rgba(15, 23, 42, 0.6);
+    border-color: #1e293b;
+  }
+
+  .place-option i {
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+  }
+
+  .radius-head strong { color: #93c5fd; }
+}
+
+/* The filter panel scrolls on its own.
+ *
+ * It is sticky, and taller than the viewport once a few sections are open, so
+ * the foot of it - Apply Filter included - used to be reachable only by
+ * scrolling the results column to its end first. Capping the panel at the
+ * visible height and scrolling the form inside it decouples the two: the wheel
+ * over the panel moves the filters, the wheel anywhere else moves the page.
+ *
+ * Only from md up, where the panel sits beside the results. Stacked above them
+ * on a phone it should keep flowing with the page - a scroll box inside a
+ * scrolling page is a trap on a touch screen.
+ */
+@media (min-width: 768px) {
+	.filter-panel {
+		display: flex;
+		flex-direction: column;
+		/* 5rem clears the sticky offset (top-20), the rest is breathing room
+		   so the panel does not sit flush against the bottom edge. */
+		max-height: calc(100vh - 6.5rem);
+	}
+
+	.filter-panel__body {
+		flex: 1 1 auto;
+		/* Without this a flex child refuses to shrink below its content and
+		   nothing ever overflows, so nothing ever scrolls. */
+		min-height: 0;
+		overflow-y: auto;
+		/* Keeps the page still once the filters hit their end, rather than
+		   handing the leftover scroll to the document behind them. */
+		overscroll-behavior: contain;
+
+		/* The bar itself is hidden - it scrolls, it just does not draw. The
+		   panel is a form, and a track running down the side of the fields
+		   read as a second, competing page edge. Scrolling by wheel, trackpad,
+		   touch and keyboard is untouched by this. */
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+
+		&::-webkit-scrollbar {
+			width: 0;
+			height: 0;
+			display: none;
+		}
+	}
+}

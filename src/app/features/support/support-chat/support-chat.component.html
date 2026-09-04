@@ -1,0 +1,130 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="support-chat-page">
+  <div class="container">
+
+    <!-- Nothing to show yet -->
+    <div class="chat-shell" *ngIf="isLoading">
+      <div class="chat-empty">
+        <i class="mdi mdi-loading mdi-spin"></i>
+        <p>Opening the conversation…</p>
+      </div>
+    </div>
+
+    <!-- Bad link, wrong person, or a code that no longer exists -->
+    <div class="chat-shell" *ngIf="!isLoading && loadError">
+      <div class="chat-empty is-error">
+        <i class="mdi mdi-lock-outline"></i>
+        <h2>This conversation is not available</h2>
+        <p>{{ loadError }}</p>
+        <a class="btn-primary" [routerLink]="'/support'">Back to support</a>
+      </div>
+    </div>
+
+    <div class="chat-shell" *ngIf="!isLoading && !loadError && chat">
+
+      <header class="chat-head">
+        <div class="chat-who">
+          <span class="chat-avatar" [class.is-staff]="chat.viewerIsStaff">
+            {{ (counterpartName || '?').charAt(0) }}
+          </span>
+          <div>
+            <h1>{{ counterpartName }}</h1>
+            <p class="chat-sub">
+              <span class="chat-dot" [class.is-live]="chat.status === 'Active'"
+                [class.is-waiting]="isWaiting"></span>
+              {{ statusLabel }}
+              <span class="chat-ref">· {{ chat.chatCode }}</span>
+              <span class="chat-live" *ngIf="isLive" title="Live — updates arrive as they are sent">live</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="chat-actions">
+          <button type="button" class="btn-ghost" *ngIf="chat.canClaim" [disabled]="isClaiming"
+            (click)="claim()">
+            {{ isClaiming ? 'Picking up…' : 'Pick up this chat' }}
+          </button>
+          <button type="button" class="btn-ghost is-danger" *ngIf="chat.canClose" (click)="close()">
+            Close chat
+          </button>
+        </div>
+      </header>
+
+      <!-- What it is about, when it is about something -->
+      <div class="chat-context" *ngIf="chat.subject || chat.relatedEntityLabel">
+        <p *ngIf="chat.subject"><strong>Subject</strong> {{ chat.subject }}</p>
+        <p *ngIf="chat.relatedEntityLabel">
+          <strong>Listing</strong>
+          <a [routerLink]="['/advert', chat.relatedEntityId]">{{ chat.relatedEntityLabel }}</a>
+        </p>
+      </div>
+
+      <!--
+        Told plainly rather than left as an empty box. Somebody watching a
+        motionless screen assumes it is broken; saying what is happening buys
+        the minutes it takes for a person to arrive.
+      -->
+      <div class="chat-banner" *ngIf="isWaiting">
+        <i class="mdi mdi-clock-outline"></i>
+        <div>
+          <strong>You are in the queue</strong>
+          <span>Everyone on support has been told. The first person free will join this chat -
+            you can keep typing in the meantime, and they will see it all.</span>
+        </div>
+      </div>
+
+      <div class="chat-transcript" #transcript>
+        <ng-container *ngFor="let message of chat.messages; trackBy: trackMessage">
+
+          <!-- Platform lines: somebody joined, somebody closed it -->
+          <p class="chat-system" *ngIf="message.isSystemMessage">
+            {{ message.body }}
+            <time>{{ message.createdOn | date: 'shortTime' }}</time>
+          </p>
+
+          <div class="chat-line" *ngIf="!message.isSystemMessage" [class.is-mine]="isMine(message)">
+            <div class="chat-bubble">
+              <p class="chat-sender" *ngIf="!isMine(message)">{{ message.senderName || 'Support' }}</p>
+              <p class="chat-body">{{ message.body }}</p>
+              <p class="chat-meta">
+                <time>{{ message.createdOn | date: 'shortTime' }}</time>
+                <i class="mdi" *ngIf="isMine(message)"
+                  [class.mdi-check]="!message.readOn" [class.mdi-check-all]="message.readOn"
+                  [title]="message.readOn ? 'Read' : 'Sent'"></i>
+              </p>
+            </div>
+          </div>
+        </ng-container>
+
+        <p class="chat-system" *ngIf="!chat.messages.length">
+          No messages yet. Say what you need help with.
+        </p>
+      </div>
+
+      <p class="chat-error" *ngIf="actionError">{{ actionError }}</p>
+
+      <footer class="chat-composer" *ngIf="chat.canPost">
+        <textarea [(ngModel)]="draft" (keydown)="onKeydown($event)" rows="1"
+          placeholder="Type your message — Enter to send, Shift+Enter for a new line"
+          aria-label="Message"></textarea>
+        <button type="button" class="btn-primary" [disabled]="!draft.trim() || isSending"
+          (click)="send()">
+          <i class="mdi mdi-send"></i>
+          <span>{{ isSending ? 'Sending…' : 'Send' }}</span>
+        </button>
+      </footer>
+
+      <footer class="chat-closed" *ngIf="!chat.canPost">
+        <i class="mdi mdi-check-circle-outline"></i>
+        <div>
+          <strong>This conversation is closed</strong>
+          <span>It stays here for your records. Start a new one any time from the support page.</span>
+        </div>
+        <a class="btn-ghost" [routerLink]="'/support'">Support</a>
+      </footer>
+    </div>
+  </div>
+</section>
+
+<app-footer></app-footer>

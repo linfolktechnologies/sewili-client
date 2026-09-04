@@ -71,7 +71,7 @@ export class AuthPasswordRecoveryComponent implements OnInit {
     this.userService.recoverPassword(payload).subscribe({
       next: () => {
         this.toastr.success('Password reset successful. Please sign in with your new password.');
-        this.router.navigate(['/auth-login']);
+        this.router.navigate(['/auth/login']);
       },
       error: () => {
         this.toastr.error('Unable to reset password. Please try again.');

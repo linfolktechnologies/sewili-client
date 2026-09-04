@@ -1,7 +1,5 @@
 import { inject } from '@angular/core';
 import {
-  HttpBackend,
-  HttpClient,
   HttpErrorResponse,
   HttpHandlerFn,
   HttpRequest,
@@ -10,7 +8,7 @@ import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { catchError } from 'rxjs/operators';
 import { switchMap, throwError } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { SessionRefreshService } from '../auth/session-refresh.service';
 
 /**
  * How long one refusal speaks for the ones beside it.
@@ -36,10 +34,8 @@ export function errorInterceptor(
 ) {
   const router = inject(Router);
   const toastr = inject(ToastrService);
-  const httpBackend = inject(HttpBackend);
-  const rawHttp = new HttpClient(httpBackend);
+  const session = inject(SessionRefreshService);
 
-  const refreshEndpoint = `${environment.authUrl}auth/refresh`;
   const isRefreshRequest = request.url.includes('/refresh');
   const wasRefreshRetried = request.headers.has('x-refresh-retry');
   const isLoginRequest = /loginkc|sociallogin/i.test(request.url);
@@ -85,37 +81,36 @@ export function errorInterceptor(
           return throwError(() => new Error(message));
         }
 
-        return rawHttp
-          .post<any>(refreshEndpoint, {}, { withCredentials: true })
-          .pipe(
-            switchMap((refreshResponse) => {
-              const refreshedAccessToken = String(
-                refreshResponse?.accessToken || ''
-              ).trim();
+        // One refresh for however many requests were refused at once.
+        //
+        // This used to POST /refresh from here, so six parallel 401s started
+        // six exchanges. Each one rotates the refresh token and the API stores
+        // the newest, so the first to land invalidated the token the other five
+        // were still spending: five refusals, read as a dead session, and the
+        // user signed out at the exact moment their session was renewed. The
+        // service shares a single in-flight exchange between all of them.
+        return session.refresh().pipe(
+          switchMap((renewed) => {
+            if (!renewed) {
+              return skipsAuthRedirect
+                ? throwError(() => new Error('Unauthorized'))
+                : handleUnauthorized(router);
+            }
 
-              if (!refreshedAccessToken) {
-                return skipsAuthRedirect
-                  ? throwError(() => new Error('Unauthorized'))
-                  : handleUnauthorized(router);
-              }
+            const retryRequest = request.clone({
+              withCredentials: true,
+              setHeaders: {
+                Authorization: `Bearer ${session.currentToken()}`,
+                'x-refresh-retry': '1',
+              },
+            });
 
-              localStorage.setItem('token', refreshedAccessToken);
-              sessionStorage.setItem('token', refreshedAccessToken);
-
-              const retryRequest = request.clone({
-                withCredentials: true,
-                setHeaders: {
-                  Authorization: `Bearer ${refreshedAccessToken}`,
-                  'x-refresh-retry': '1',
-                },
-              });
-
-              return next(retryRequest);
-            }),
-            catchError(() => skipsAuthRedirect
-              ? throwError(() => new Error('Unauthorized'))
-              : handleUnauthorized(router))
-          );
+            return next(retryRequest);
+          }),
+          catchError(() => skipsAuthRedirect
+            ? throwError(() => new Error('Unauthorized'))
+            : handleUnauthorized(router))
+        );
       }
 
       const apiErrorMessage = getApiErrorMessage(error);
@@ -171,7 +166,7 @@ export function errorInterceptor(
 }
 
 const AUTH_STORAGE_KEYS = [
-  'isLoggedIn', 'token', 'Availability', 'authUser',
+  'isLoggedIn', 'token', 'Availability', 'userRolesEnc', 'authUser',
   'userName', 'userCode', 'documentId', 'userImage',
   'firstName', 'lastName', 'fullName', 'email', 'phone',
   'rentalApplications', 'isFirstTimeLogin', 'auth_state_changed_at',

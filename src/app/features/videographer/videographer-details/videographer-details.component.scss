@@ -1,0 +1,243 @@
+:host { display: block; }
+
+.crew-page {
+  max-width: 52rem;
+
+  /* Clears the fixed navbar. */
+  margin: 0 auto;
+  padding: 7rem 1.25rem 4rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+.crew-state {
+  padding: 1rem 0;
+  color: #64748b;
+  font-size: 0.9rem;
+
+  &.is-error { color: #b91c1c; }
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.profile-avatar {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-id h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.profile-score {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+
+  strong { color: #0f172a; font-size: 0.9rem; }
+
+  &.is-new {
+    margin: 0.3rem 0 0;
+    color: #94a3b8;
+    font-size: 0.85rem;
+  }
+}
+
+.score-stars { color: #f59e0b; }
+.score-meta { color: #64748b; font-size: 0.8rem; }
+
+.profile-meta {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.breakdown-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.breakdown-label {
+  flex: 0 0 2.4rem;
+  color: #475569;
+  font-size: 0.78rem;
+
+  i { color: #f59e0b; margin-left: 0.15rem; }
+}
+
+.breakdown-track {
+  flex: 1 1 auto;
+  height: 8px;
+  border-radius: 9999px;
+  background: #eef2f7;
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: #f59e0b;
+}
+
+.breakdown-count {
+  flex: 0 0 2rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.review-form {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  background: #f8fbff;
+
+  h2 { margin: 0; font-size: 1.05rem; color: #0f172a; }
+}
+
+.form-sub {
+  margin: 0.2rem 0 0.9rem;
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.star-input {
+  display: flex;
+  gap: 0.2rem;
+  margin-bottom: 0.9rem;
+}
+
+.star-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #cbd5e1;
+  cursor: pointer;
+
+  &.is-on { color: #f59e0b; }
+}
+
+.review-field {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cbd5f5;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.86rem;
+  resize: vertical;
+
+  &:focus {
+    outline: none;
+    border-color: #1d4ed8;
+  }
+}
+
+.form-error {
+  margin: 0 0 0.6rem;
+  color: #b91c1c;
+  font-size: 0.8rem;
+}
+
+.form-notice {
+  margin-top: 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.85rem;
+}
+
+.primary {
+  border: 1px solid #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+  padding: 0.6rem 1.1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.reviews {
+  margin-top: 2rem;
+
+  h2 { margin: 0 0 0.9rem; font-size: 1.05rem; color: #0f172a; }
+}
+
+.review {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid #eef2f7;
+
+  &:last-child { border-bottom: 0; }
+
+  h3 { margin: 0.35rem 0 0.2rem; font-size: 0.92rem; color: #0f172a; }
+  p { margin: 0; color: #475569; font-size: 0.86rem; line-height: 1.6; }
+  small { display: block; margin-top: 0.35rem; color: #94a3b8; font-size: 0.72rem; }
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  strong { font-size: 0.88rem; color: #0f172a; }
+}
+
+.review-stars {
+  color: #f59e0b;
+  font-size: 0.82rem;
+}
+
+.review-mine {
+  padding: 0.1rem 0.4rem;
+  border-radius: 9999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.66rem;
+  font-weight: 700;
+}

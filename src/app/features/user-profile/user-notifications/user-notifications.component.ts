@@ -22,6 +22,11 @@ export class UserNotificationsComponent implements OnInit {
     // stream is already open.
     this.notificationService.start();
     this.notificationService.refresh();
+
+    // Opening this page is the clearest case of having seen them. Marking here
+    // rather than in refresh(): refresh also runs on every page load from the
+    // navbar, which would clear the badge for somebody who never looked.
+    this.notificationService.markViewed();
   }
 
   get notifications(): AppNotification[] {
@@ -32,9 +37,21 @@ export class UserNotificationsComponent implements OnInit {
     return this.notificationService.unreadCount();
   }
 
+  /** Arrivals not yet looked at. What the bell's badge counts. */
+  get unviewedCount(): number {
+    return this.notificationService.unviewedCount();
+  }
+
+
+  /** An approval and a rejection share one topic; the link is what separates them. */
+  isRejection(item: AppNotification): boolean {
+    return !!item.type?.includes('advert-moderated')
+      && !item.link?.startsWith('/advert/details/');
+  }
 
   iconFor(item: AppNotification): string {
-    if (item.type?.includes('advert-moderated')) return 'mdi-close-octagon-outline';
+    if (this.isRejection(item)) return 'mdi-close-octagon-outline';
+    if (item.type?.includes('advert-moderated')) return 'mdi-check-circle-outline';
     if (item.type?.includes('application-submitted')) return 'mdi-file-document-outline';
     if (item.type?.includes('advert-submitted')) return 'mdi-clipboard-check-outline';
     if (item.type?.includes('order-paid')) return 'mdi-camera-outline';
@@ -43,7 +60,7 @@ export class UserNotificationsComponent implements OnInit {
 
   /** Drives the existing icon colours: rejection, message or system. */
   toneFor(item: AppNotification): string {
-    if (item.type?.includes('advert-moderated')) return 'rejection';
+    if (this.isRejection(item)) return 'rejection';
     if (item.type?.includes('application-submitted')) return 'message';
     return 'system';
   }

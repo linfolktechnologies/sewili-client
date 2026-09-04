@@ -19,6 +19,7 @@ import { GlobalService } from './shared/common/global.service';
 import { EncryptionService } from './shared/common/encryption.service';
 import { UserService } from './features/user-profile/user.service';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { SessionRefreshService, refreshSessionOnStartup } from './core/auth/session-refresh.service';
 import { TokenInterceptor } from './shared/interceptors/token.interceptor';
 import { WithCredentialsInterceptor } from './core/interceptors/with.credentials.interceptor';
 import { tokenInterceptor } from './core/interceptors/token.interceptor';
@@ -36,6 +37,21 @@ export const appConfig: ApplicationConfig = {
       multi: true,
       deps: [I18nService],
       useFactory: (i18n: I18nService) => () => i18n.init()
+    },
+    // Renews an expired session before the first screen is drawn.
+    //
+    // A returning visitor arrives with an access token that expired while the
+    // tab was closed and a refresh cookie that did not. Without this the app
+    // painted as signed in, fired its opening requests, collected a 401 on each
+    // and only then went looking for the refresh token - so the first thing the
+    // person saw was either a flash of broken state or the sign in page. The
+    // exchange happens here instead, before anything renders, and resolves
+    // either way: a failure just means the app starts as a visitor.
+    {
+      provide: APP_INITIALIZER,
+      multi: true,
+      deps: [SessionRefreshService],
+      useFactory: refreshSessionOnStartup
     },
     provideHttpClient(
       withInterceptors([httpAuthInterceptor, languageInterceptor, errorInterceptor]),

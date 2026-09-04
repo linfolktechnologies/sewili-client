@@ -51,6 +51,26 @@ export class NavbarFullComponent implements OnDestroy {
     return this.notificationService.unreadCount();
   }
 
+  /**
+   * What the badge on the bell shows.
+   *
+   * Arrivals nobody has looked at, not arrivals nobody has clicked. The old
+   * count was the second of those, so everything ever received but not acted on
+   * stayed in it - one new notification appeared as fifteen.
+   */
+  get unviewedNotificationsCount(): number {
+    return this.notificationService.unviewedCount();
+  }
+
+  /**
+   * How many were new when the pane was opened.
+   *
+   * Held separately because opening the pane is what clears the count: reading
+   * the live one here would print "0 new" over the very arrivals it is
+   * describing.
+   */
+  newOnOpen = 0;
+
   /** Conversations waiting. Kept live by the same stream the bell reads. */
   get unreadMessagesCount(): number {
     return this.messageService.unreadCount();
@@ -76,23 +96,38 @@ export class NavbarFullComponent implements OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     this.notificationsOpen = !this.notificationsOpen;
+
+    // Opening it is the moment they stop being news, so the badge clears here
+    // rather than waiting for each one to be clicked - which is what nobody
+    // did, and why the count only ever grew.
+    if (this.notificationsOpen) {
+      this.newOnOpen = this.notificationService.unviewedCount();
+      this.notificationService.markViewed();
+    }
   }
 
   closeNotifications(): void {
     this.notificationsOpen = false;
   }
 
+  /** An approval and a rejection share one topic; the link is what separates them. */
+  private isRejection(item: AppNotification): boolean {
+    return !!item.type?.includes('advert-moderated')
+      && !item.link?.startsWith('/advert/details/');
+  }
+
   notificationIcon(item: AppNotification): string {
-    if (item.type?.includes('advert-moderated')) return 'mdi-close-octagon-outline';
+    if (this.isRejection(item)) return 'mdi-close-octagon-outline';
+    if (item.type?.includes('advert-moderated')) return 'mdi-check-circle-outline';
     if (item.type?.includes('application-submitted')) return 'mdi-file-document-outline';
     if (item.type?.includes('advert-submitted')) return 'mdi-clipboard-check-outline';
     if (item.type?.includes('order-paid')) return 'mdi-camera-outline';
     return 'mdi-bell-outline';
   }
 
-  /** Rejections read as a problem; everything else is neutral. */
+  /** Rejections read as a problem; everything else, an approval included, is neutral. */
   notificationTone(item: AppNotification): string {
-    return item.type?.includes('advert-moderated') ? 'rejection' : 'message';
+    return this.isRejection(item) ? 'rejection' : 'message';
   }
 
   timeAgo(value: string): string {

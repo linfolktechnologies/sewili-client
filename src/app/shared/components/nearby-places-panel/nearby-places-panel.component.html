@@ -1,0 +1,42 @@
+<!-- Nothing at all rather than an empty box. A listing whose city has no
+     places mapped should not carry a heading over a blank space. -->
+<section class="places-panel" *ngIf="!isLoading && places.length">
+
+  <header class="places-head">
+    <h4>{{ heading }}</h4>
+    <p>{{ subheading }}</p>
+  </header>
+
+  <div class="places-groups">
+    <div class="places-group" *ngFor="let group of grouped; trackBy: trackByType">
+
+      <div class="group-head">
+        <span class="group-icon"><i [class]="icon(group.type)"></i></span>
+        <span class="group-name">{{ label(group.type) }}</span>
+        <span class="group-count">{{ group.places.length }}</span>
+      </div>
+
+      <ul class="group-list">
+        <li *ngFor="let place of group.places; trackBy: trackById">
+          <span class="place-name">{{ displayName(place) }}</span>
+
+          <!-- Only when there is one. A city match has no distance, and a
+               dash or a zero would read as a measurement. -->
+          <span class="place-distance" *ngIf="place.distanceKm !== null && place.distanceKm !== undefined">
+            {{ distance(place.distanceKm) }}
+          </span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <button type="button" class="places-more" *ngIf="hiddenCount && !showAll" (click)="showAll = true">
+    Show {{ hiddenCount }} more
+    <i class="mdi mdi-chevron-down"></i>
+  </button>
+
+  <button type="button" class="places-more" *ngIf="showAll && hiddenCount" (click)="showAll = false">
+    Show less
+    <i class="mdi mdi-chevron-up"></i>
+  </button>
+</section>

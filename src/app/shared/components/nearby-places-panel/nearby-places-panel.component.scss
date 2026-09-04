@@ -1,0 +1,139 @@
+// The nearby-places panel on an advert's details page.
+//
+// Colours are literal, matching the surrounding advert-details styling rather
+// than reaching for tokens that page does not define.
+
+.places-panel {
+  padding: 1.25rem 1.4rem 1.1rem;
+  border: 1px solid #e8eef6;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.places-head {
+  margin-bottom: 1rem;
+
+  h4 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 0.3rem 0 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #94a3b8;
+  }
+}
+
+.places-groups {
+  display: grid;
+
+  // Two columns where there is room, one where there is not. auto-fit rather
+  // than a fixed count so a listing with a single group does not leave half
+  // the panel empty.
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.group-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #eff6ff;
+  color: #103e7b;
+  font-size: 0.95rem;
+}
+
+.group-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.group-count {
+  margin-inline-start: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 2.15rem;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.18rem 0;
+  }
+}
+
+.place-name {
+  min-width: 0;
+  font-size: 0.82rem;
+  color: #475569;
+
+  // Truncated rather than wrapped. Some of these names run to sixty
+  // characters, and a three-line entry breaks the rhythm of the column.
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place-distance {
+  margin-inline-start: auto;
+  flex: none;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #103e7b;
+  font-variant-numeric: tabular-nums;
+}
+
+.places-more {
+  margin-top: 0.9rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #103e7b;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+
+:host-context(.dark) {
+  .places-panel {
+    background: #0f172a;
+    border-color: #1e293b;
+  }
+
+  .places-head h4,
+  .group-name { color: #e2e8f0; }
+
+  .place-name { color: #cbd5e1; }
+
+  .group-icon {
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+  }
+
+  .place-distance,
+  .places-more { color: #93c5fd; }
+}

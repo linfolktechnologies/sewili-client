@@ -200,7 +200,11 @@ export class MarketingVideoRequestComponent implements OnInit {
     this.isHolding = true;
 
     // The package id is the catalogue product code, as checkout also assumes.
-    this.paymentService.holdSlot(selection.startDate, this.advertId, this.selectedPackageId)
+    // The videographer travels with it: the buyer picked this person off a card
+    // with their rating on it, so the API books them or refuses rather than
+    // quietly handing the job to whoever else is spare.
+    this.paymentService.holdSlot(
+      selection.startDate, this.advertId, this.selectedPackageId, selection.videographerUserId)
       .subscribe({
         next: (hold) => {
           this.isHolding = false;

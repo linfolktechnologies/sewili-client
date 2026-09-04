@@ -180,6 +180,19 @@ export interface BuyNowInput extends BillingDetailsInput {
   Item: AddCartItemInput;
 }
 
+/** One videographer offered for one slot, with enough to choose between them. */
+export interface SlotVideographer {
+  userId: number;
+  name: string;
+
+  /** Mean of their visible reviews, 0 when they have none yet. */
+  rating: number;
+  reviewCount: number;
+
+  /** Shoots actually completed. A 5 from one job is not five jobs. */
+  completedShoots: number;
+}
+
 export interface CaptureSlotDto {
   /** UTC instant, sent back verbatim when ordering. */
   startDate: string;
@@ -188,6 +201,45 @@ export interface CaptureSlotDto {
   startTimeLabel: string;
   endTimeLabel: string;
   isAvailable: boolean;
+
+  /**
+   * Who is free at this time.
+   *
+   * The buyer used to see a bare "available" and the API handed the job to
+   * whoever came first in the crew list. Somebody is coming to your property,
+   * so they are named and chosen. Empty on a slot that cannot be booked.
+   */
+  videographers: SlotVideographer[];
+}
+
+/** A crew member's public page: who they are and how they have done. */
+export interface VideographerProfile {
+  userId: number;
+  name: string;
+  rating: number;
+  reviewCount: number;
+  completedShoots: number;
+
+  /** How many gave each star, index 0 is one star through index 4 for five. */
+  ratingBreakdown: number[];
+  reviews: VideographerReview[];
+
+  /**
+   * Set when the signed in reader has a completed shoot with this person that
+   * they have not reviewed. The only case where the form may be offered.
+   */
+  reviewableBookingId?: number | null;
+  reviewableBookingLabel?: string | null;
+}
+
+export interface VideographerReview {
+  id: number;
+  reviewerName: string;
+  rating: number;
+  title?: string | null;
+  comment?: string | null;
+  createdOn: string;
+  isMine: boolean;
 }
 
 export interface CaptureDayDto {
@@ -293,15 +345,54 @@ export class PaymentService {
    * time while this buyer fills in the form. The hold lapses on its own, so
    * abandoning the page puts the slot back on sale.
    */
-  holdSlot(startDate: string, advertId?: number | null, productCode?: string | null):
-    Observable<CaptureHoldDto | null> {
+  holdSlot(
+    startDate: string,
+    advertId?: number | null,
+    productCode?: string | null,
+    videographerUserId?: number | null
+  ): Observable<CaptureHoldDto | null> {
     return this.http
       .post<ResponseModel>(environment.paymentUrl + 'schedule/hold', {
         StartDate: startDate,
         AdvertId: advertId ?? null,
-        ProductCode: productCode ?? null
+        ProductCode: productCode ?? null,
+
+        // Named, so the API books this person or refuses. Left null it falls
+        // back to the old behaviour and allocates whoever is free.
+        VideographerUserId: videographerUserId ?? null
       })
       .pipe(map((response) => this.content<CaptureHoldDto>(response)));
+  }
+
+  /** Bookable crew with their ratings, for the directory page. */
+  getVideographers(): Observable<SlotVideographer[]> {
+    return this.http
+      .get<ResponseModel>(environment.paymentUrl + 'schedule/crew', { headers: this.skip404 })
+      .pipe(map((response) => this.content<SlotVideographer[]>(response) ?? []));
+  }
+
+  /** One crew member's page. Readable signed out; the review form is not. */
+  getVideographer(userId: number): Observable<VideographerProfile | null> {
+    return this.http
+      .get<ResponseModel>(environment.paymentUrl + 'schedule/crew/' + userId, { headers: this.skip404 })
+      .pipe(map((response) => this.content<VideographerProfile>(response)));
+  }
+
+  /** A verdict on a completed shoot. The API checks the booking is the caller's. */
+  submitVideographerReview(payload: {
+    mediaBookingId: number;
+    rating: number;
+    title?: string | null;
+    comment?: string | null;
+  }): Observable<VideographerReview | null> {
+    return this.http
+      .post<ResponseModel>(environment.paymentUrl + 'schedule/crew/review', {
+        MediaBookingId: payload.mediaBookingId,
+        Rating: payload.rating,
+        Title: payload.title ?? null,
+        Comment: payload.comment ?? null
+      })
+      .pipe(map((response) => this.content<VideographerReview>(response)));
   }
 
   /** Drops this buyer's own hold, e.g. when they pick a different slot. */

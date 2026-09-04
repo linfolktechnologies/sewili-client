@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './login/login.component';
 import { LoggedInAuthGuard } from '../../shared/guards/loggedin.guard';
-import { RegisterComponent } from './register/register.component';
 import { LogoutHandlerComponent } from './logout/logout.handler.component';
 
 export const AUTH_ROUTES: Routes = [
@@ -14,10 +13,21 @@ export const AUTH_ROUTES: Routes = [
     path: 'logout',
     component: LogoutHandlerComponent,
   },
+  // Forwarded, not served.
+  //
+  // This used to render features/auth/register, whose form carries no
+  // formGroup, whose inputs carry no formControlName and whose Register button
+  // does nothing but preventDefault. It looked like a signup page and could not
+  // sign anybody up. The real one - the four step wizard that handles private
+  // sellers, agents with an auth code and agents without - has always lived at
+  // /auth-signup, which is where the sign in page sends people.
+  //
+  // Kept as a redirect rather than removed because the address is in the wild:
+  // the navbar pointed at it until now, and browsers have it in their history.
   {
     path: 'register',
-    component: RegisterComponent,
-    canActivate: [LoggedInAuthGuard],
+    redirectTo: '/auth-signup',
+    pathMatch: 'full',
   },
 
   // Agency invitations were emailed pointing here for a while, against a route

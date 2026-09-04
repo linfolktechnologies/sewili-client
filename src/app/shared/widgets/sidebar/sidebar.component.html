@@ -162,7 +162,7 @@
         [ngClass]="
           [
             '/auth-item',
-            '/login',
+            '/auth/login',
             '/signup',
             '/signup-success',
             '/reset-password',
@@ -180,7 +180,7 @@
           [ngClass]="
             [
               '/auth-item',
-              '/login',
+              '/auth/login',
               '/signup',
               '/signup-success',
               '/reset-password',
@@ -191,8 +191,8 @@
           "
         >
           <ul>
-            <li [ngClass]="activeManu === '/login' ? 'active ms-0' : ''">
-              <a routerLink="/login">{{ 'nav.login' | t }}</a>
+            <li [ngClass]="activeManu === '/auth/login' ? 'active ms-0' : ''">
+              <a routerLink="/auth/login">{{ 'nav.login' | t }}</a>
             </li>
             <li [ngClass]="activeManu === '/signup' ? 'active ms-0' : ''">
               <a routerLink="/signup">{{ 'nav.signup' | t }}</a>

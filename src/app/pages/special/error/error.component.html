@@ -1,35 +1,30 @@
-<section class="relative bg-blue-600/5">
-    <div class="container-fluid relative">
-        <div class="grid grid-cols-1">
-            <div class="flex flex-col min-h-screen justify-center md:px-10 py-10 px-4">
-                <div class="text-center">
-                    <!-- Sized to match the navbar. The file is 938x469, and
-                         with no width on it the browser drew it at that,
-                         which put a logo half the height of the screen above
-                         the message somebody came here to read. -->
-                    <a href="/"><img [src]="'/assets/images/logo-dark.png'" class="mx-auto w-[130px] h-auto" alt="Sewili Realestate Logo"></a>
-                </div>
-                <div class="title-heading text-center my-auto">
-                    <img [src]="'/assets/images/error.png'" class="mx-auto" alt="">
-                    <h1 class="mt-3 mb-6 md:text-4xl text-3xl font-bold">Page Not Found?</h1>
-                    <p class="text-slate-400">Whoops, this is embarassing. <br> Looks like the page you were looking for wasn't found.</p>
-                    
-                    <div class="mt-4">
-                        <a [routerLink]="'/'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md">Back to Home</a>
-                    </div>
-                </div>
-                <div class="text-center">
-                    <div class="flex items-center justify-center gap-2">
-                      <img src="assets/images/linfolk-logo.png" alt="Sewili Realestate Logo" class="h-6">
-                      <p class="mb-0 text-slate-400">© <script>document.write(new Date().getFullYear())</script> Linfolk Technologies Pty Ltd. All rights reserved.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+<section class="status-page is-missing">
+  <div class="status-card">
+    <a routerLink="/">
+      <img src="assets/images/logo-dark.png" class="status-logo dark:hidden" alt="Sewili" />
+      <img src="assets/images/logo-light.png" class="status-logo hidden dark:block" alt="Sewili" />
+    </a>
+
+    <div class="status-mark">
+      <span class="status-code">404</span>
+      <span class="status-icon"><i class="mdi mdi-map-search-outline"></i></span>
     </div>
+
+    <h1>{{ 'status.notFoundTitle' | t }}</h1>
+    <p>{{ 'status.notFoundBody' | t }}</p>
+
+    <div class="status-actions">
+      <!-- Back first. Somebody who mistyped or followed a stale link wants the
+           page they were on, not the front door. -->
+      <button type="button" class="status-btn is-primary" (click)="goBack()">
+        {{ 'status.goBack' | t }}
+      </button>
+      <a routerLink="/" class="status-btn is-secondary">{{ 'status.goHome' | t }}</a>
+      <a routerLink="/advert/explore" class="status-btn is-secondary">{{ 'status.browseListings' | t }}</a>
+    </div>
+
+    <p class="status-note">
+      {{ 'status.addressLabel' | t }} <span dir="ltr">{{ attemptedUrl }}</span>
+    </p>
+  </div>
 </section>
-
-<div class="fixed bottom-3 end-3 z-10">
-    <a [routerLink]="'/'" class="back-button btn btn-icon bg-blue-600 hover:bg-blue-700 text-white !rounded-full"><i data-feather="arrow-left" class="size-4"></i></a>
-</div>
-

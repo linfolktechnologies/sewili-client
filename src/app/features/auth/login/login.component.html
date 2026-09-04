@@ -1,197 +1,157 @@
-<!-- <section
-  class="h-screen flex items-center justify-center relative overflow-hidden bg-no-repeat bg-center bg-cover"
->
-  <div
-    class="absolute inset-0 bg-gradient-to-b from-transparent to-black"
-  ></div>
-  <div class="container">
-    <div class="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1">
-      <div
-        class="relative overflow-hidden bg-white dark:bg-slate-900 shadow-md dark:shadow-gray-800 rounded-md"
-      >
-        <div class="p-6">
-          <a routerLink="/">
-            <img
-              src="../../../assets/images/logo-dark.png"
-              class="mx-auto block dark:hidden"
-              alt="Sewili Realestate Logo"
-            />
-            <img
-              src="../../../assets/images/logo-light.png"
-              class="mx-auto dark:block hidden"
-              alt="Sewili Realestate Logo"
-            />
-          </a>
-          <h5 class="my-6 text-xl font-semibold">Login</h5>
-          <form class="text-start" [formGroup]="loginForm" name="loginForm">
-            <div class="grid grid-cols-1">
-              <div class="mb-4">
-                <label class="font-medium" for="LoginEmail"
-                  >{{ 'form.email' | t }}</label
-                >
-                <input
-                  type="text"
-                  class="form-control"
-                  formControlName="username"
-                  autocomplete="off"
-                  placeholder="Username or Email"
-                />
-                <span class="mt-2">Username is required </span>
-              </div>
+<section class="auth-shell">
+  <!-- The brand half. Desktop only: on a phone this would push the form below
+       the fold, and the form is the reason anybody opened the page. -->
+  <aside class="auth-brand">
+    <a [routerLink]="'/'" class="inline-block">
+      <img src="assets/images/logo-light.png" class="auth-logo" alt="Sewili" />
+    </a>
 
-              <div class="mb-4">
-                <label class="font-medium" for="LoginPassword">{{ 'form.password' | t }}</label>
-                <input
-                  type="password"
-                  class="form-control"
-                  formControlName="password"
-                  autocomplete="off"
-                  id="review"
-                  placeholder="Enter your password"
-                />
-                <span class="mt-2">Password is required </span>
-              </div>
+    <div>
+      <h1 class="text-[2rem] leading-tight font-bold text-white mb-3">
+        {{ 'auth.brandHeadline' | t }}
+      </h1>
+      <p class="text-[0.95rem] leading-relaxed text-white/70 mb-8 max-w-[26rem]">
+        {{ 'auth.brandSubline' | t }}
+      </p>
 
-              <div class="flex justify-between mb-4">
-                <div class="flex items-center mb-0">
-                  <input
-                    class="form-checkbox rounded border-gray-200 dark:border-gray-800 text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2"
-                    type="checkbox"
-                    value=""
-                    id="RememberMe"
-                  />
-                  <label
-                    class="form-checkbox-label text-slate-400"
-                    for="RememberMe"
-                    >Remember me</label
-                  >
-                </div>
-                <p class="text-slate-400 mb-0">
-                  <a routerLink="/reset-password" class="text-slate-400"
-                    >Forgot password ?</a
-                  >
-                </p>
-              </div>
+      <ul class="auth-brand-points">
+        <li>
+          <i class="mdi mdi-home-search-outline"></i>
+          <span>{{ 'auth.brandPointSearch' | t }}</span>
+        </li>
+        <li>
+          <i class="mdi mdi-file-document-outline"></i>
+          <span>{{ 'auth.brandPointApply' | t }}</span>
+        </li>
+        <li>
+          <i class="mdi mdi-shield-check-outline"></i>
+          <span>{{ 'auth.brandPointVerified' | t }}</span>
+        </li>
+      </ul>
+    </div>
 
-              <div class="mb-4">
-                <a
-                  href="#"
-                  (click)="login($event)"
-                  class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full"
-                  >Login / Sign in</a
-                >
-              </div>
+    <p class="text-xs text-white/45 mb-0">
+      &copy; {{ date }} Linfolk Technologies Pty Ltd
+    </p>
+  </aside>
 
-              <div class="text-center">
-                <span class="text-slate-400 me-2">Don't have an account ?</span>
-                <a
-                  routerLink="/signup"
-                  class="text-black dark:text-white font-medium"
-                  >Sign Up</a
-                >
-              </div>
-            </div>
-          </form>
-        </div>
+  <!-- The form half. -->
+  <div class="auth-panel">
+    <div class="auth-card">
+      <!-- Only where the brand panel is not drawn, so the logo never appears twice. -->
+      <a [routerLink]="'/'" class="inline-block mb-8 lg:hidden">
+        <img src="assets/images/logo-dark.png" class="auth-logo dark:hidden" alt="Sewili" />
+        <img src="assets/images/logo-light.png" class="auth-logo hidden dark:block" alt="Sewili" />
+      </a>
 
-        <div class="px-6 py-2 bg-slate-50 dark:bg-slate-800 text-center">
-          <p class="mb-0 text-slate-400">
-            © {{ date }} Linfolk Technologies Pty Ltd. All rights reserved.
-            <a href="https://shreethemes.in/" target="_blank" class="text-reset"
-              >Shreethemes</a
-            >.
+      <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-1.5">
+        {{ 'auth.loginTitle' | t }}
+      </h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-7">
+        {{ 'auth.loginSubtitle' | t }}
+      </p>
+
+      <!-- ngSubmit rather than a click handler on an anchor: this is a form, so
+           Enter should send it and the browser should treat it as one. -->
+      <form [formGroup]="loginForm" (ngSubmit)="login($event)" autocomplete="off" novalidate>
+        <div class="mb-4">
+          <!-- The field takes either, and the API resolves it. Labelling it
+               "Email address" over a box that also accepts a username is how
+               somebody with a username decides they have no account. -->
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5" for="LoginEmail">
+            {{ 'auth.usernameOrEmail' | t }}
+          </label>
+          <input
+            id="LoginEmail"
+            type="text"
+            class="auth-input"
+            formControlName="username"
+            autocomplete="username"
+            [placeholder]="'auth.usernameOrEmail' | t"
+          />
+          <!-- Shown once they have actually touched it. The old page printed
+               "Username is required" under an empty field the moment the page
+               loaded, so the form opened already telling the visitor off. -->
+          <p class="auth-field-error"
+             *ngIf="loginForm.get('username')?.touched && loginForm.get('username')?.invalid">
+            {{ 'validation.requiredField' | t }}
           </p>
         </div>
-      </div>
+
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5" for="LoginPassword">
+            {{ 'form.password' | t }}
+          </label>
+
+          <div class="relative">
+            <input
+              id="LoginPassword"
+              [type]="showPassword ? 'text' : 'password'"
+              class="auth-input pe-11"
+              formControlName="password"
+              autocomplete="current-password"
+              [placeholder]="'form.password' | t"
+            />
+            <!-- Typing a password blind on a phone is the commonest reason a
+                 sign in fails twice before it works. -->
+            <button
+              type="button"
+              class="absolute inset-y-0 end-0 px-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              (click)="showPassword = !showPassword"
+              [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+            >
+              <i class="mdi" [class.mdi-eye-outline]="!showPassword" [class.mdi-eye-off-outline]="showPassword"></i>
+            </button>
+          </div>
+
+          <p class="auth-field-error"
+             *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid">
+            {{ 'validation.requiredField' | t }}
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 mb-6">
+          <label class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-0 cursor-pointer" for="RememberMe">
+            <input
+              id="RememberMe"
+              type="checkbox"
+              class="size-4 rounded border-gray-300 dark:border-slate-700 accent-blue-600"
+            />
+            {{ 'auth.rememberMe' | t }}
+          </label>
+
+          <a [routerLink]="'/auth-re-password'"
+             class="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400">
+            {{ 'auth.forgotPassword' | t }}
+          </a>
+        </div>
+
+        <button type="submit" class="auth-submit mb-6">
+          {{ 'auth.loginTitle' | t }}
+        </button>
+
+        <p class="auth-divider mb-5">{{ 'auth.orContinueWith' | t }}</p>
+
+        <div class="auth-google mb-7" (click)="handleGoogleButtonClick()">
+          <asl-google-signin-button
+            type="standard"
+            size="large"
+            text="continue_with"
+            theme="outline"
+          ></asl-google-signin-button>
+        </div>
+
+        <!-- The only way to sign up. The navbar no longer carries a second
+             entry point, so this link is it. -->
+        <p class="text-center text-sm text-slate-500 dark:text-slate-400 mb-0">
+          {{ 'auth.noAccount' | t }}
+          <a [routerLink]="'/auth-signup'"
+             [queryParams]="returnUrl ? { returnUrl: returnUrl } : null"
+             class="ms-1 font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400">
+            {{ 'nav.signup' | t }}
+          </a>
+        </p>
+      </form>
     </div>
   </div>
 </section>
-
-
-<app-back-to-home /> -->
-<section class="md:h-screen py-36 flex items-center relative overflow-hidden zoom-image">
-  <div class="absolute inset-0 image-wrap z-1 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover"></div>
-  <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black z-2" id="particles-snow"></div>
-  <div class="container relative z-3">
-      <div class="flex justify-center">
-          <div class="max-w-[400px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
-              <a [routerLink]="'/'"><img
-                src="../../../assets/images/logo-dark.png"
-                class="mx-auto block dark:hidden"
-                alt="Sewili Realestate Logo"
-              /></a>
-              <h5 class="my-6 text-xl font-semibold">Login</h5>
-              <form class="text-start" [formGroup]="loginForm" name="loginForm">
-                  <div class="grid grid-cols-1">
-                      <div class="mb-4">
-                          <label class="font-medium required-label" for="LoginEmail">{{ 'form.email' | t }}</label>
-                          <input
-                  type="text"
-                  class="form-control form-input border !border-gray-200 dark:!border-gray-800 mt-3"
-                  formControlName="username"
-                  autocomplete="off"
-                  placeholder="Username or Email"
-                />
-                <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
-                <span class="mt-2">Username is required </span>
-                      </div>
-
-                      <div class="mb-4">
-                          <label class="font-medium required-label" for="password">{{ 'form.password' | t }}</label>
-                          <input
-                          type="password"
-                          class="form-control form-input border !border-gray-200 dark:!border-gray-800 mt-3"
-                          formControlName="password"
-                          autocomplete="off"
-                          id="review"
-                          placeholder="Enter your password"
-                        />
-                        <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
-                        <span class="mt-2">Password is required </span>
-                      </div>
-
-                      <div class="flex justify-between mb-4">
-                          <div class="flex items-center mb-0">
-                              <input class="form-checkbox size-4 appearance-none rounded border border-gray-200 dark:border-gray-800 accent-blue-600 checked:appearance-auto dark:accent-blue-600 focus:border-blue-300 focus:ring-0 focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2" type="checkbox" value="" id="RememberMe">
-                              <label class="form-checkbox-label text-slate-400" for="RememberMe">Remember me</label>
-                          </div>
-                          <p class="text-slate-400 mb-0"><a [routerLink]="'/auth-re-password'" class="text-slate-400">Forgot password ?</a></p>
-                      </div>
-
-                      <div class="mb-4">
-                        <a
-                        href="#"
-                        (click)="login($event)"
-                        class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full"
-                        >Login / Sign in</a
-                      >
-                      </div>
-
-                      <div class="relative my-5">
-                        <div class="absolute inset-0 flex items-center">
-                          <span class="w-full border-t border-gray-200"></span>
-                        </div>
-                        <div class="relative flex justify-center text-xs uppercase">
-                          <span class="bg-white px-3 text-slate-400 dark:bg-slate-900">{{ 'auth.orContinueWith' | t }}</span>
-                        </div>
-                      </div>
-
-                      <div class="grid grid-cols-1 gap-3 mb-4">
-                        <div class="flex justify-center" (click)="handleGoogleButtonClick()">
-                          <asl-google-signin-button type="standard" size="large" text="continue_with" theme="outline"></asl-google-signin-button>
-                        </div>
-                      </div>
-
-                        <div class="text-center">
-                          <span class="text-slate-400 me-2">Don't have an account ?</span> <a [routerLink]="'/auth-signup'" [queryParams]="returnUrl ? { returnUrl: returnUrl } : null" class="text-black dark:text-white font-bold">Sign Up</a>
-                      </div>
-                  </div>
-              </form>
-          </div>
-      </div>
-  </div>
-</section>
-<div class="fixed bottom-3 end-3 z-10">
-  <a [routerLink]="'/'" class="back-button btn btn-icon bg-blue-600 hover:bg-blue-700 text-white !rounded-full"><i data-feather="arrow-left" class="size-4"></i></a>
-</div>
-

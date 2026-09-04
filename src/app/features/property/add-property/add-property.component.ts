@@ -36,6 +36,7 @@ import {
   MapPickerComponent,
   MapPoint
 } from '../../../shared/components/map-picker/map-picker.component';
+import { NearbyPlacesDialogComponent } from '../../../shared/components/nearby-places-dialog/nearby-places-dialog.component';
 import { ExistingPropertyDialogComponent } from '../../../shared/components/existing-property-dialog/existing-property-dialog.component';
 
 @Pipe({
@@ -57,7 +58,7 @@ export class FileSizePipe implements PipeTransform {
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule, TranslatePipe, MapPickerComponent, ExistingPropertyDialogComponent],
+  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule, TranslatePipe, MapPickerComponent, ExistingPropertyDialogComponent, NearbyPlacesDialogComponent],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })
@@ -417,6 +418,10 @@ export class AddPropertyComponent {
       minRentalDuration: [null],
       minRentalDurationOption: [''],
       minRentalDurationCustom: [null],
+
+      // Off unless the landlord asks for it, and rentals only -
+      // configureFormByAdvertType clears it if the advert turns out to be a sale.
+      isInspectionRequired: [false],
       ac: [false],
       heater: [false],
       solar: [false],
@@ -695,6 +700,7 @@ export class AddPropertyComponent {
           minRentalDuration: minRentalDurationValue,
           minRentalDurationOption,
           minRentalDurationCustom,
+          isInspectionRequired: Boolean(advert?.isInspectionRequired ?? advert?.IsInspectionRequired ?? false),
           bathRooms: advert?.bathRooms ?? property?.bathRooms ?? '',
           bedRooms: advert?.bedRooms ?? property?.bedRooms ?? '',
           buildingArea: this.storedAreaToInput(
@@ -1025,6 +1031,11 @@ export class AddPropertyComponent {
       bathRooms: this.toNullableInteger(formData.bathRooms),
       bedRooms: this.toNullableInteger(formData.bedRooms),
       minRentalDuration: this.toNullableFloat(formData.minRentalDuration),
+
+      // getRawValue() reaches disabled controls too, so a sale advert would
+      // still send whatever was ticked before the type was changed. Asked of
+      // the advert type rather than of the box.
+      isInspectionRequired: this.isRentalType() && Boolean(formData.isInspectionRequired),
       ac: Boolean(formData.ac),
       heater: Boolean(formData.heater),
       solar: Boolean(formData.solar),
@@ -1127,7 +1138,18 @@ export class AddPropertyComponent {
       // the property is, and a precise coordinate would say it exactly.
       requestData.lat = null;
       requestData.long = null;
+
+      // And no nearby places. They are derived from the pin, so publishing
+      // them would describe the surroundings of a location the advertiser
+      // deliberately withheld - "300 m from Royal College" locates a house
+      // about as precisely as its street would.
+      this.nearbyPlaceIds = [];
     }
+
+    // The places confirmed against the pin. An empty array is a legitimate
+    // answer - the advertiser looked and confirmed nothing - and is sent as
+    // such rather than omitted.
+    requestData.nearbyPlaceIds = this.nearbyPlaceIds;
 
     console.log('Request Data:', requestData);
 
@@ -1512,6 +1534,60 @@ export class AddPropertyComponent {
     this.propertyForm.patchValue({ lat: point.lat, long: point.long });
     this.isMapOpen = false;
     this.toastr.success('Location saved.');
+
+    // Straight on to what is around it.
+    //
+    // Here rather than at submit: this question depends on nothing but the
+    // pin, and asking now - while the person is still thinking about where the
+    // property is - gets a better answer than asking at the end of a long form
+    // when they only want to be finished.
+    this.nearbyLat = Number(point.lat);
+    this.nearbyLong = Number(point.long);
+
+    if (Number.isFinite(this.nearbyLat) && Number.isFinite(this.nearbyLong)) {
+      this.isNearbyOpen = true;
+    }
+  }
+
+  /**
+   * The places the advertiser confirmed are near this listing.
+   *
+   * Held on the form rather than saved as they are picked: the advert does not
+   * exist yet, so there is nothing to attach them to. They travel with the
+   * create request and the server writes the join rows once it has an id.
+   */
+  nearbyPlaceIds: number[] = [];
+  isNearbyOpen = false;
+  nearbyLat = 0;
+  nearbyLong = 0;
+
+  onNearbySaved(placeIds: number[]): void {
+    this.nearbyPlaceIds = placeIds;
+    this.isNearbyOpen = false;
+
+    this.toastr.success(
+      placeIds.length
+        ? placeIds.length + ' nearby ' + (placeIds.length === 1 ? 'place' : 'places') + ' added.'
+        : 'No nearby places added.');
+  }
+
+  onNearbyDismissed(): void {
+    this.isNearbyOpen = false;
+  }
+
+  /** Re-opens the panel without making somebody move the pin again. */
+  openNearby(): void {
+    const lat = Number(this.propertyForm.get('lat')?.value);
+    const long = Number(this.propertyForm.get('long')?.value);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(long) || (!lat && !long)) {
+      this.toastr.info('Place the pin on the map first.');
+      return;
+    }
+
+    this.nearbyLat = lat;
+    this.nearbyLong = long;
+    this.isNearbyOpen = true;
   }
 
   onMapDismissed(): void {
@@ -2023,6 +2099,7 @@ export class AddPropertyComponent {
     const minRentalDurationControl = this.propertyForm.get('minRentalDuration');
     const minRentalDurationOptionControl = this.propertyForm.get('minRentalDurationOption');
     const minRentalDurationCustomControl = this.propertyForm.get('minRentalDurationCustom');
+    const inspectionRequiredControl = this.propertyForm.get('isInspectionRequired');
 
     minimumValueControl?.setValidators([Validators.required, Validators.min(0)]);
 
@@ -2041,7 +2118,14 @@ export class AddPropertyComponent {
       minRentalDurationOptionControl?.enable({ emitEvent: false });
       minRentalDurationControl?.enable({ emitEvent: false });
       this.onMinRentalDurationOptionChange(String(minRentalDurationOptionControl?.value || ''));
+      inspectionRequiredControl?.enable({ emitEvent: false });
     } else {
+      // A sale has no application to hold back, so the box goes away and takes
+      // its value with it. Otherwise switching Rental to Sale halfway through
+      // leaves a tick nobody can see, on a flag the server would refuse anyway.
+      inspectionRequiredControl?.setValue(false, { emitEvent: false });
+      inspectionRequiredControl?.disable({ emitEvent: false });
+
       minRentalDurationOptionControl?.setValue('', { emitEvent: false });
       minRentalDurationOptionControl?.clearValidators();
       minRentalDurationOptionControl?.disable({ emitEvent: false });

@@ -13,6 +13,12 @@ export interface AppNotification {
   entityType?: string | null;
   entityId?: number | null;
   isRead: boolean;
+
+  /**
+   * The person has seen it arrive. Weaker than {@link isRead}, which means they
+   * clicked into it.
+   */
+  isViewed: boolean;
   createdOn: string;
 }
 
@@ -41,6 +47,19 @@ export class NotificationService implements OnDestroy {
   private readonly baseUrl = environment.notificationUrl + 'notifications/';
 
   /**
+   * Which inbox this app is. The API files each notification against the
+   * application the work belongs in, and only hands back that application's.
+   *
+   * Without it a superadmin signed in here saw the console's moderation queue
+   * in their own bell - "New advert to review", linking to /adverts, a page
+   * this app does not have.
+   *
+   * A query parameter rather than a header because the live feed is an
+   * EventSource, and EventSource cannot set headers.
+   */
+  private readonly audience = 'client';
+
+  /**
    * Everything the stream has delivered, newest first.
    *
    * The raw feed, including message notifications. Nothing draws this directly:
@@ -63,6 +82,16 @@ export class NotificationService implements OnDestroy {
 
   /** Unread bell notifications. Messages are counted by the message icon. */
   readonly unreadCount = signal(0);
+
+  /**
+   * What the badge shows: arrivals the person has not looked at yet.
+   *
+   * Not {@link unreadCount}. Read only ever flipped when somebody clicked one
+   * item, so anyone who opened the bell and acted on nothing kept that count
+   * forever - one new arrival on top of fourteen already-seen rows showed as
+   * fifteen, which is the whole complaint.
+   */
+  readonly unviewedCount = signal(0);
   readonly connected = signal(false);
 
   private source: EventSource | null = null;
@@ -98,15 +127,48 @@ export class NotificationService implements OnDestroy {
 
   refresh(): void {
     this.http
-      .get<any>(this.baseUrl + 'list', { withCredentials: true })
+      .get<any>(this.baseUrl + 'list', {
+        params: { audience: this.audience },
+        withCredentials: true
+      })
       .pipe(map((response) => this.content(response)))
       .subscribe({
         next: (content) => {
           this.allItems.set(content?.items ?? []);
           this.unreadCount.set(content?.unreadCount ?? 0);
+          this.unviewedCount.set(content?.unviewedCount ?? 0);
         },
         error: () => { }
       });
+  }
+
+  /**
+   * Reports that the person has now seen what is in the bell.
+   *
+   * Called when the pane or the notifications page opens, which is the moment
+   * the arrivals stop being news. Read state is untouched: whether they opened
+   * any of them is a separate question, and answering it here would either mark
+   * everything handled because somebody glanced at a dropdown, or keep the
+   * badge lit for anyone who reads their notifications without acting.
+   *
+   * The count drops locally first so the badge clears on the click rather than
+   * on the round trip.
+   */
+  markViewed(): void {
+    if (this.unviewedCount() === 0) {
+      return;
+    }
+
+    this.allItems.set(this.allItems().map((item) => ({ ...item, isViewed: true })));
+    this.unviewedCount.set(0);
+
+    this.http
+      .post<any>(
+        this.baseUrl + 'markViewed',
+        { Audience: this.audience },
+        { withCredentials: true }
+      )
+      .subscribe({ error: () => { } });
   }
 
   markRead(notificationId?: number): Observable<any> {
@@ -142,7 +204,8 @@ export class NotificationService implements OnDestroy {
     }
 
     try {
-      const source = new EventSource(this.baseUrl + 'stream', { withCredentials: true });
+      const url = `${this.baseUrl}stream?audience=${encodeURIComponent(this.audience)}`;
+      const source = new EventSource(url, { withCredentials: true });
       this.source = source;
 
       source.addEventListener('notification', (event: MessageEvent) => {
@@ -158,11 +221,15 @@ export class NotificationService implements OnDestroy {
 
             this.allItems.set([incoming, ...this.allItems()].slice(0, 50));
 
-            if (!incoming.isRead) {
-              // The message icon counts its own. Bumping this too would show
-              // the same arrival twice, in two places.
-              if (!isMessage(incoming)) {
+            // The message icon counts its own. Bumping these too would show
+            // the same arrival twice, in two places.
+            if (!isMessage(incoming)) {
+              if (!incoming.isRead) {
                 this.unreadCount.set(this.unreadCount() + 1);
+              }
+
+              if (!incoming.isViewed) {
+                this.unviewedCount.set(this.unviewedCount() + 1);
               }
             }
           } catch { }
@@ -175,6 +242,16 @@ export class NotificationService implements OnDestroy {
 
           if (Number.isFinite(parsed)) {
             this.unreadCount.set(parsed);
+          }
+        });
+      });
+
+      source.addEventListener('unviewed', (event: MessageEvent) => {
+        this.zone.run(() => {
+          const parsed = Number(event.data);
+
+          if (Number.isFinite(parsed)) {
+            this.unviewedCount.set(parsed);
           }
         });
       });
@@ -227,8 +304,16 @@ export class NotificationService implements OnDestroy {
   routeFor(item: AppNotification): { path: any[]; queryParams: Record<string, string> } {
     const entityId = item.entityId ?? 0;
 
+    // One topic, two outcomes. Moderation now raises this for approvals as
+    // well - before, approving an advert notified nobody at all - so the
+    // destination cannot assume the decision went against the owner. An
+    // approved listing goes to the listing; sending it to the rejection screen
+    // would head the page with the reason it was turned down, for one that was
+    // not.
     if (item.type?.includes('advert-moderated') && entityId > 0) {
-      return { path: ['/user-profile', 'listings', 'rejection', entityId], queryParams: {} };
+      return item.link?.startsWith('/advert/details/')
+        ? { path: ['/advert', 'details', entityId], queryParams: {} }
+        : { path: ['/user-profile', 'listings', 'rejection', entityId], queryParams: {} };
     }
 
     // Applicants, not applications: this is someone applying to the user, not

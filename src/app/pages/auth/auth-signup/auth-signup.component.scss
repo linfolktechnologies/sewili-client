@@ -102,3 +102,56 @@
   }
 }
 
+
+/* The wizard's inputs, matched to the sign in page.
+
+   Restated here rather than rewriting the class on twenty-odd inputs: the
+   markup keeps .form-input, and this makes it look like .auth-input so the two
+   pages cannot drift apart visually. */
+:host ::ng-deep .form-input,
+:host ::ng-deep textarea.form-input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #dfe5ef;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder { color: #94a3b8; }
+
+  &:focus {
+    outline: none;
+    border-color: #103e7b;
+    box-shadow: 0 0 0 3px rgba(16, 62, 123, 0.12);
+  }
+}
+
+:host ::ng-deep .dark .form-input,
+:host ::ng-deep .dark textarea.form-input {
+  border-color: #1e293b;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+/* Labels sit closer to their field than the theme's default, so a four step
+   form reads as four short groups rather than one long column. */
+:host ::ng-deep label.font-semibold,
+:host ::ng-deep label.font-medium {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+:host ::ng-deep .dark label.font-semibold,
+:host ::ng-deep .dark label.font-medium { color: #cbd5e1; }
+
+/* Back and Next, matched to the sign in button. */
+:host ::ng-deep .btn {
+  padding: 0.7rem 1rem;
+  border-radius: 0.6rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+}

@@ -23,8 +23,12 @@
         <div class="grid md:grid-cols-12 grid-cols-1 gap-[30px]">
             <div class="lg:col-span-4 md:col-span-6">
                 <div
-                    class="shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
-                    <form (ngSubmit)="applyFilters()">
+                    class="filter-panel shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
+                    <!-- The form scrolls inside the panel rather than with the
+                         page. Sticky alone left the bottom of a long filter list
+                         unreachable until the results column had been scrolled
+                         all the way down; the two now move independently. -->
+                    <form #filterForm="ngForm" class="filter-panel__body" (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
                             <div>
                                 <label class="font-medium">{{ 'search.listingMode' | t }}</label>
@@ -42,7 +46,7 @@
                                     <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
                                     <input name="search" id="searchname" type="text" [(ngModel)]="filters.Title"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
-                                        [placeholder]="'common.search' | t">
+                                        [placeholder]="'search.titleOrCode' | t">
                                 </div>
                             </div>
 
@@ -81,38 +85,149 @@
                                 </button>
 
                                 <div class="section-content" *ngIf="!isSectionCollapsed('location')">
-                                    <div>
-                                        <label class="font-medium">{{ 'form.province' | t }}</label>
-                                        <ng-select [items]="provinceList" bindLabel="name" bindValue="nameEn"
-                                            placeholder="Select Province" [(ngModel)]="filters.Province" name="province"
-                                            [loading]="provinceLoading" [typeahead]="provinceInput$" [minTermLength]="0"
-                                            (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
-                                            (change)="onProvinceChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
-                                        </ng-select>
-                                    </div>
-
-                                    <div>
-                                        <label class="font-medium">{{ 'form.district' | t }}</label>
-                                        <ng-select [items]="districtList" bindLabel="name" bindValue="nameEn"
-                                            placeholder="Select District" [(ngModel)]="filters.District" name="district"
-                                            [loading]="districtLoading" [typeahead]="districtInput$" [minTermLength]="0"
-                                            appendTo="body"
-                                            [disabled]="!filters.Province"
-                                            (search)="onDistrictSearch($event)"
-                                            (change)="onDistrictChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
-                                        </ng-select>
-                                    </div>
-
+                                    <!-- Towns first, and several of them.
+                                         Somebody deciding where to live is usually weighing three
+                                         or four, and the province/district cascade that used to
+                                         sit above this made them work through two dropdowns they
+                                         did not want to reach the one they did. -->
                                     <div>
                                         <label class="font-medium">{{ 'form.city' | t }}</label>
                                         <ng-select [items]="cityList" bindLabel="name" bindValue="nameEn"
-                                            placeholder="Select City" [(ngModel)]="filters.City" name="city"
+                                            placeholder="Search and select cities" [(ngModel)]="filters.Cities" name="cities"
+                                            [multiple]="true" [closeOnSelect]="false" [hideSelected]="true"
+                                            [clearSearchOnAdd]="true"
                                             [loading]="cityLoading" [typeahead]="cityInput$" [minTermLength]="0"
                                             appendTo="body"
-                                            [disabled]="!filters.Province || !filters.District"
-                                            (focus)="onCityFocus()" (search)="onCitySearch($event)" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                            (focus)="onCityFocus()" (search)="onCitySearch($event)"
+                                            class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+
+                                            <!-- The chips are drawn below the control rather than
+                                                 inside it, so a long selection cannot push the
+                                                 input out of the panel. The field keeps its height
+                                                 whatever is selected.
+
+                                                 The template is deliberately empty: it exists only
+                                                 to suppress ng-select's own in-field chips. A count
+                                                 here read as stray text next to whatever was being
+                                                 typed, and said nothing the chips below do not. -->
+                                            <ng-template ng-multi-label-tmp></ng-template>
                                         </ng-select>
+
+                                        <div class="flex flex-wrap items-center gap-2 mt-2" *ngIf="(filters.Cities || []).length">
+                                            <span *ngFor="let city of visibleCityChips"
+                                                class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-blue-600/10 text-blue-600">
+                                                {{ city }}
+                                                <button type="button" class="leading-none" (click)="removeCity(city)"
+                                                    [attr.aria-label]="'Remove ' + city">
+                                                    <i class="mdi mdi-close"></i>
+                                                </button>
+                                            </span>
+
+                                            <!-- The overflow is counted, not listed. Past a few the
+                                                 row wraps well past the field and pushes the rest
+                                                 of the panel down the page. -->
+                                            <span *ngIf="hiddenCityChipCount > 0"
+                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
+                                                [title]="(filters.Cities || []).join(', ')">
+                                                +{{ hiddenCityChipCount }}
+                                            </span>
+
+                                            <button type="button" class="text-xs text-slate-400 underline" (click)="clearCities()">
+                                                Clear
+                                            </button>
+                                        </div>
                                     </div>
+
+                                    <div class="mt-3">
+                                        <label class="inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" name="searchByProvinceOrDistrict"
+                                                [(ngModel)]="searchByProvinceOrDistrict"
+                                                (ngModelChange)="onSearchByProvinceOrDistrictChange()"
+                                                class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                            <span class="font-medium">Search by province or district</span>
+                                        </label>
+                                    </div>
+
+                                    <ng-container *ngIf="searchByProvinceOrDistrict">
+                                        <div class="mt-3">
+                                            <label class="font-medium">{{ 'form.province' | t }}</label>
+                                            <ng-select [items]="provinceList" bindLabel="name" bindValue="nameEn"
+                                                placeholder="Select Province" [(ngModel)]="filters.Province" name="province"
+                                                [loading]="provinceLoading" [typeahead]="provinceInput$" [minTermLength]="0"
+                                                appendTo="body"
+                                                (focus)="onProvinceFocus()" (search)="onProvinceSearch($event)"
+                                                (change)="onProvinceChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                            </ng-select>
+                                        </div>
+
+                                        <div class="mt-3">
+                                            <label class="font-medium">{{ 'form.district' | t }}</label>
+                                            <ng-select [items]="districtList" bindLabel="name" bindValue="nameEn"
+                                                placeholder="Select District" [(ngModel)]="filters.District" name="district"
+                                                [loading]="districtLoading" [typeahead]="districtInput$" [minTermLength]="0"
+                                                appendTo="body"
+                                                [disabled]="!filters.Province"
+                                                (search)="onDistrictSearch($event)"
+                                                (change)="onDistrictChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                            </ng-select>
+                                        </div>
+                                    </ng-container>
+                                </div>
+                            </div>
+
+                            <!-- Search around a place.
+                                 The question somebody asks when they are
+                                 choosing a neighbourhood rather than a house:
+                                 "what is within 3 km of this school". -->
+                            <div class="around-place">
+                                <label class="font-medium">Search around a place</label>
+
+                                <ng-select
+                                    [items]="placeSuggestions"
+                                    bindLabel="name"
+                                    [(ngModel)]="selectedPlace"
+                                    name="aroundPlace"
+                                    placeholder="School, station, beach…"
+                                    [loading]="placeLoading"
+                                    [typeahead]="placeInput$"
+                                    [minTermLength]="2"
+                                    [clearable]="true"
+                                    appendTo="body"
+                                    (change)="onPlaceSelected($event)"
+                                    class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+
+                                    <ng-template ng-option-tmp let-item="item">
+                                        <span class="place-option">
+                                            <i [class]="placeIcon(item.placeType)"></i>
+                                            <span class="place-option-text">
+                                                <strong>{{ item.name }}</strong>
+                                                <small>{{ placeLabel(item.placeType) }}<span *ngIf="item.cityName"> · {{ item.cityName }}</span></small>
+                                            </span>
+                                        </span>
+                                    </ng-template>
+                                </ng-select>
+
+                                <!-- The radius only matters once a place is
+                                     chosen, so it appears with one rather than
+                                     sitting there inert. -->
+                                <div class="radius-control" *ngIf="selectedPlace">
+                                    <div class="radius-head">
+                                        <span>Within</span>
+                                        <strong>{{ nearRadiusKm }} km</strong>
+                                    </div>
+
+                                    <input type="range" min="1" max="25" step="1"
+                                           [(ngModel)]="nearRadiusKm" name="nearRadius"
+                                           (change)="applyFilters()" class="radius-slider" />
+
+                                    <div class="radius-scale">
+                                        <span>1 km</span>
+                                        <span>25 km</span>
+                                    </div>
+
+                                    <button type="button" class="radius-clear" (click)="clearPlace()">
+                                        <i class="mdi mdi-close"></i> Clear place
+                                    </button>
                                 </div>
                             </div>
 
@@ -436,10 +551,23 @@
                                 <p class="save-search-feedback" *ngIf="saveSearchFeedback">{{ saveSearchFeedback }}</p>
                             </div>
 
-                            <div>
+                            <div class="flex items-center gap-2">
                                 <input type="submit"
                                     class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md w-full"
                                     value="Apply Filter">
+
+                                <!-- Beside Apply rather than at the top of the
+                                     panel: the two are a pair, and somebody who
+                                     has just scrolled the whole panel to reach
+                                     Apply should not have to scroll back up to
+                                     undo it. Offered only when there is
+                                     something to undo. -->
+                                <button *ngIf="hasActiveFilters()" type="button"
+                                    (click)="clearAllFilters()"
+                                    title="Clear all filters"
+                                    class="btn bg-transparent hover:bg-red-600/10 border border-gray-200 dark:border-gray-800 text-red-600 rounded-md whitespace-nowrap">
+                                    Clear
+                                </button>
                             </div>
                         </div>
                     </form>

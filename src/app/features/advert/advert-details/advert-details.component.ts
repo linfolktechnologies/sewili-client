@@ -15,6 +15,9 @@ import { AdvertViewService } from '../../../shared/services/advert-view.service'
 import { RecommendationService } from '../recommendation.service';
 import { SeoService } from '../../../shared/services/seo.service';
 import { AreaUnitsService } from '../../../shared/services/area-units.service';
+import { AgentAccessService } from '../../user-profile/agent-dashboard/agent-access.service';
+
+import { NearbyPlacesPanelComponent } from '../../../shared/components/nearby-places-panel/nearby-places-panel.component';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -95,11 +98,23 @@ interface RelatedProperty {
 @Component({
   selector: 'app-advert-details',
   standalone: true,
-  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, TranslatePipe],
+  imports: [NearbyPlacesPanelComponent, ...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, TranslatePipe],
   templateUrl: './advert-details.component.html',
   styleUrl: './advert-details.component.scss'
 })
 export class AdvertDetailsComponent {
+  /**
+   * The advert whose nearby places the panel should load.
+   *
+   * Read off the loaded details rather than the route, because the route
+   * carries an advert code on public links while the panel needs the numeric
+   * id. Zero until the details arrive, which is what keeps the panel out of
+   * the page while it is still loading.
+   */
+  get nearbyAdvertId(): number {
+    return this.toNumber(this.details?.listingId);
+  }
+
 
   /**
    * The building's area in the unit this reader uses, with the unit on it.
@@ -240,7 +255,8 @@ export class AdvertDetailsComponent {
     private recommendations: RecommendationService,
     private userPlans: UserPlanService,
     private seo: SeoService,
-    public units: AreaUnitsService
+    public units: AreaUnitsService,
+    private agentAccess: AgentAccessService
   ) { }
 
   onBookNow(event: Event): void {
@@ -255,6 +271,13 @@ export class AdvertDetailsComponent {
     event.preventDefault();
 
     if (this.hasAppliedForCurrentAdvert || this.isCheckingApplicationState) {
+      return;
+    }
+
+    // Says why rather than doing nothing: a button that ignores a click is
+    // indistinguishable from one that is broken.
+    if (this.isBlockedByInspection()) {
+      this.dialogService.info(this.getInspectionGateMessage(), { title: 'Inspection required' });
       return;
     }
 
@@ -561,6 +584,9 @@ export class AdvertDetailsComponent {
         property.FeaturedVideoUrl,
         null
       ),
+      // The short code a person quotes to support. Shown under the title, and
+      // deliberately not the slug in the URL, which nobody can read out.
+      advertPublicCode: String(this.pick(ad.advertPublicCode, ad.AdvertPublicCode, '') ?? '').trim(),
       listingId: this.toNumber(this.pick(ad.id, property.id, 0)),
       createdBy: this.toNumber(this.pick(ad.createdBy, property.createdBy, ad.postedUser?.id, 0)),
       createdOn: this.pick(ad.createdOn, property.createdOn, null),
@@ -571,7 +597,14 @@ export class AdvertDetailsComponent {
       imageCount: Array.isArray(ad.files) ? ad.files.length : this.galleryImages.length,
       contactPhone: this.toPhone(this.pick(ad.phone, property.phone, ad.postedUser?.phoneNumber, ad.postedUser?.phone, null)),
       postedUser: this.mapPostedUser(ad.postedUser),
-      agent: this.mapAgent(ad.agent)
+      agent: this.mapAgent(ad.agent),
+
+      // The inspection gate, decided by the server and reported here. The same
+      // three values the application endpoint checks before it accepts
+      // anything, so the button and the endpoint cannot disagree.
+      isInspectionRequired: this.toBool(this.pick(ad.isInspectionRequired, ad.IsInspectionRequired, false)),
+      hasAttendedInspection: this.toBool(this.pick(ad.hasAttendedInspection, ad.HasAttendedInspection, false)),
+      firstInspectionStartDate: this.pick(ad.firstInspectionStartDate, ad.FirstInspectionStartDate, null)
     };
 
     this.galleryImages = this.resolveImageList(ad);
@@ -579,6 +612,7 @@ export class AdvertDetailsComponent {
     this.loadRelatedProperties();
     this.streamingMediaItems = this.buildStreamingMediaItems(this.details.featuredVideoUrl);
     this.inspectionSlots = this.mapInspectionSlots(ad);
+    this.ensureAgencyAdminKnown();
   }
 
   private mapInspectionSlots(ad: any): InspectionSlot[] {
@@ -1138,12 +1172,76 @@ export class AdvertDetailsComponent {
   }
 
   isApplyDisabled(): boolean {
-    return this.hasAppliedForCurrentAdvert || this.isCheckingApplicationState;
+    return this.hasAppliedForCurrentAdvert
+      || this.isCheckingApplicationState
+      || this.isBlockedByInspection();
+  }
+
+  /**
+   * Whether this advert takes applications only from people who have been to an
+   * inspection, and this visitor has not been marked as one of them.
+   *
+   * Being marked present is the whole of it, and the clock has no say: somebody
+   * shown the property on the Tuesday before the Saturday open house has seen
+   * it, and the person who showed them said so. The slot's own time only
+   * decides what an unmarked applicant is told.
+   *
+   * A visitor who is not signed in is not blocked here. They see the ordinary
+   * apply button, which sends them to sign in - being told to attend an
+   * inspection before being told to log in is an odd order to learn things in,
+   * and the server refuses either way.
+   */
+  isBlockedByInspection(): boolean {
+    if (!this.details?.isInspectionRequired || !this.authService.loggedIn()) {
+      return false;
+    }
+
+    return this.details?.hasAttendedInspection !== true;
+  }
+
+  /** True once the earliest inspection on this advert is in the past. */
+  private hasFirstInspectionPassed(): boolean {
+    const start = this.details?.firstInspectionStartDate;
+
+    if (!start) {
+      return false;
+    }
+
+    const startedAt = new Date(start).getTime();
+
+    return Number.isFinite(startedAt) && startedAt <= Date.now();
+  }
+
+  /**
+   * Which of the two waits somebody is in, said plainly.
+   *
+   * A disabled button with no reason reads as a broken page, and the two states
+   * need different things from the reader: one is a date to turn up on, the
+   * other is a landlord who has not marked the register yet.
+   */
+  getInspectionGateMessage(): string {
+    if (!this.isBlockedByInspection()) {
+      return '';
+    }
+
+    if (!this.details?.firstInspectionStartDate) {
+      return 'This landlord takes applications only from people marked as having attended an inspection. None is scheduled yet.';
+    }
+
+    if (!this.hasFirstInspectionPassed()) {
+      return `Attend the inspection on ${this.formatInspectionDate(this.details.firstInspectionStartDate)} to apply.`;
+    }
+
+    return 'You can apply once your attendance at an inspection has been recorded.';
   }
 
   getApplyButtonTitle(): string {
     if (this.isCheckingApplicationState) {
       return 'Checking application status...';
+    }
+
+    if (this.isBlockedByInspection()) {
+      return this.getInspectionGateMessage();
     }
 
     return this.hasAppliedForCurrentAdvert
@@ -1164,7 +1262,19 @@ export class AdvertDetailsComponent {
       return 'Loading your applications';
     }
 
-    return this.hasAppliedForCurrentAdvert ? 'Application submitted' : 'Start application';
+    if (this.hasAppliedForCurrentAdvert) {
+      return 'Application submitted';
+    }
+
+    if (this.isBlockedByInspection()) {
+      if (!this.details?.firstInspectionStartDate) {
+        return 'Inspection required';
+      }
+
+      return this.hasFirstInspectionPassed() ? 'Attendance not recorded' : 'Attend the inspection';
+    }
+
+    return 'Start application';
   }
 
   shouldShowScheduleInspectionButton(): boolean {
@@ -1184,8 +1294,12 @@ export class AdvertDetailsComponent {
   }
 
   isInspectionScheduleClickable(): boolean {
-    // The owner created the slots, so they only view them (not clickable).
-    return !this.isAdvertOwner();
+    // The owner created the slots, so they only view them (not clickable). An
+    // applicant has nothing left to register for either, and every remaining
+    // slot may already have passed.
+    return !this.isAdvertOwner()
+      && !this.hasAppliedForCurrentAdvert
+      && this.inspectionSlots.some((slot) => this.canJoinInspectionSlot(slot));
   }
 
   getInspectionScheduleButtonLabel(): string {
@@ -1206,7 +1320,11 @@ export class AdvertDetailsComponent {
       return;
     }
 
-    this.selectedInspectionIndex = this.inspectionSlots.length > 0 ? 0 : null;
+    // Preselect the first slot somebody could actually take, rather than the
+    // first in the list - which may be last week's.
+    const firstOpen = this.inspectionSlots.findIndex((slot) => this.canJoinInspectionSlot(slot));
+
+    this.selectedInspectionIndex = firstOpen >= 0 ? firstOpen : null;
     this.inspectionConfirmMessage = '';
     this.inspectionConfirmError = '';
     this.showInspectionScheduleModal = true;
@@ -1215,6 +1333,69 @@ export class AdvertDetailsComponent {
   // True when the logged-in user created this advert (owner cannot join inspections).
   isInspectionOwner(): boolean {
     return this.isAdvertOwner();
+  }
+
+  /**
+   * A slot that has already finished.
+   *
+   * Measured from the end rather than the start, so somebody arriving at 12:30
+   * for a twelve-to-one viewing can still register - it is happening, not past.
+   * Falls back to the start where a slot carries no end.
+   */
+  isInspectionSlotPast(slot: InspectionSlot): boolean {
+    const finishesAt = new Date(slot.endDate || slot.startDate).getTime();
+
+    return Number.isFinite(finishesAt) && finishesAt <= Date.now();
+  }
+
+  /**
+   * Whether this visitor can still register for a slot.
+   *
+   * Four reasons they cannot, and they are different in kind: the advert is
+   * theirs, so there is nobody to register with; the inspection has been and
+   * gone; they have already applied, and an application is the thing the
+   * viewing was leading to; or they have already been marked as having seen the
+   * property, which is the same thing arriving one step earlier.
+   */
+  canJoinInspectionSlot(slot: InspectionSlot): boolean {
+    return !this.isInspectionOwner()
+      && !this.hasAppliedForCurrentAdvert
+      && !this.hasBeenMarkedInspected()
+      && !this.isInspectionSlotPast(slot);
+  }
+
+  /**
+   * Somebody running the viewings has recorded this visitor as having seen the
+   * property.
+   *
+   * Held against the advert rather than the slot: having been shown the house
+   * once is what the landlord asked for, so a second registration adds nothing
+   * and would only muddle a register somebody has already marked. The apply
+   * button is the thing that opens instead.
+   */
+  private hasBeenMarkedInspected(): boolean {
+    return this.details?.hasAttendedInspection === true;
+  }
+
+  /** Why a slot cannot be joined, for the button's tooltip. */
+  getInspectionSlotTitle(slot: InspectionSlot): string {
+    if (this.isInspectionOwner()) {
+      return 'You created this advert';
+    }
+
+    if (this.isInspectionSlotPast(slot)) {
+      return 'This inspection has already taken place';
+    }
+
+    if (this.hasAppliedForCurrentAdvert) {
+      return 'You have already applied for this property';
+    }
+
+    if (this.hasBeenMarkedInspected()) {
+      return 'You are marked as having attended an inspection for this property';
+    }
+
+    return 'Join this inspection';
   }
 
   // Non-owners can join a specific slot; opens the confirm modal preselected to it.
@@ -1226,6 +1407,10 @@ export class AdvertDetailsComponent {
     }
 
     if (index < 0 || index >= this.inspectionSlots.length) {
+      return;
+    }
+
+    if (!this.canJoinInspectionSlot(this.inspectionSlots[index])) {
       return;
     }
 
@@ -1255,12 +1440,98 @@ export class AdvertDetailsComponent {
     this.selectedInspectionApplicantsHeading = '';
   }
 
+  /**
+   * Who may be told how many people registered for an inspection.
+   *
+   * Not the visitor picking a time. Who else is coming is the seller's business
+   * and, for the people who registered, nobody else's - and the count is the
+   * door to their names, since it is the button that opens the list. Two people
+   * see it: whoever created the advert, because they are hosting the thing, and
+   * the administrator of the agency the advert belongs to, because then the
+   * advert is the agency's rather than one lister's.
+   */
+  canSeeInspectionRegistrations(): boolean {
+    if (!this.authService.loggedIn()) {
+      return false;
+    }
+
+    return this.isAdvertOwner() || this.isAdminOfAdvertAgency();
+  }
+
+  /**
+   * A tenant admin, and of this advert's agency rather than of some other one.
+   *
+   * The id match is the whole of it. Every agency has administrators, so the
+   * role on its own would show one agency's registrations to the administrator
+   * of the agency down the road.
+   */
+  private isAdminOfAdvertAgency(): boolean {
+    const status = this.agentAccess.status();
+
+    if (status?.isTenantAdmin !== true) {
+      return false;
+    }
+
+    const agencyId = this.getAdvertAgencyId();
+
+    if (agencyId === null) {
+      return false;
+    }
+
+    // The agency they administer. employer is the verified one only, and stands
+    // in for an API that does not send agentId yet.
+    const administers = status.agentId ?? status.employer?.agentId ?? null;
+
+    return administers !== null && administers === agencyId;
+  }
+
+  /**
+   * The agency this advert belongs to, or null when it belongs to a person.
+   *
+   * Registration gives every seller an Agent row, so having one says nothing at
+   * all; isStandalone is what separates an agency from that bookkeeping.
+   */
+  private getAdvertAgencyId(): number | null {
+    const agent = this.details?.agent;
+
+    if (!agent || agent.isStandalone) {
+      return null;
+    }
+
+    return this.toNullableNumber(agent.id);
+  }
+
+  /**
+   * Asks who this person is, once, and only where the answer changes the page.
+   *
+   * The status call is authenticated and costs a round trip, so a visitor
+   * reading a private seller's advert never makes it - which is most of the
+   * traffic this page carries. The owner does not need it either: they can
+   * already see the count by being the owner.
+   */
+  private ensureAgencyAdminKnown(): void {
+    if (!this.authService.loggedIn()
+      || this.agentAccess.status() !== null
+      || this.getAdvertAgencyId() === null
+      || this.isAdvertOwner()) {
+      return;
+    }
+
+    this.agentAccess.refresh().subscribe();
+  }
+
   getInspectionRegisteredUsersLabel(slot: InspectionSlot): string {
     const count = slot.registeredUsersCount;
     return count === 1 ? '1 registered user' : `${count} registered users`;
   }
 
   selectInspectionSlot(index: number): void {
+    const slot = this.inspectionSlots[index];
+
+    if (!slot || !this.canJoinInspectionSlot(slot)) {
+      return;
+    }
+
     this.selectedInspectionIndex = index;
     this.inspectionConfirmError = '';
   }

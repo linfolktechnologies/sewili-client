@@ -1,0 +1,114 @@
+<div class="nearby-backdrop" (click)="dismiss()">
+  <div class="nearby-panel" (click)="$event.stopPropagation()">
+
+    <header class="nearby-head">
+      <div>
+        <h3>What's nearby</h3>
+        <p>
+          Everything the map knows within {{ radiusKm }} km of your pin, all
+          included by default. Remove anything a buyer would not care about.
+        </p>
+      </div>
+
+      <button type="button" class="nearby-close" (click)="dismiss()" aria-label="Close">
+        <i class="mdi mdi-close"></i>
+      </button>
+    </header>
+
+    <div class="nearby-loading" *ngIf="isLoading">
+      <div class="spinner"></div>
+      <p>Looking around your pin…</p>
+    </div>
+
+    <!-- Nothing within the radius. Said plainly: an empty panel reads as the
+         search having failed rather than as the honest answer. -->
+    <div class="nearby-empty" *ngIf="!isLoading && !places.length">
+      <i class="mdi mdi-map-marker-off"></i>
+      <h4>Nothing recorded nearby</h4>
+      <p>
+        We have no schools, stations or landmarks mapped within {{ radiusKm }} km
+        of this pin. You can still publish the listing.
+      </p>
+    </div>
+
+    <ng-container *ngIf="!isLoading && places.length">
+
+      <!-- Filter by kind. Eight kilometres of a city is a long list, and
+           somebody looking for the schools should not have to scroll past
+           forty guest houses to find them. -->
+      <div class="nearby-filters">
+        <button type="button" class="chip" [class.chip--on]="!activeType" (click)="filterBy(null)">
+          All <span class="chip-count">{{ places.length }}</span>
+        </button>
+
+        <button type="button" class="chip" *ngFor="let type of placeTypes"
+                [class.chip--on]="activeType === type" (click)="filterBy(type)">
+          <i [class]="icon(type)"></i>
+          {{ label(type) }}
+        </button>
+      </div>
+
+      <div class="nearby-bulk">
+        <button type="button" (click)="removeAllVisible()">
+          <i class="mdi mdi-close-box-multiple-outline"></i>
+          Remove all {{ activeType ? label(activeType).toLowerCase() : 'shown' }}
+        </button>
+        <button type="button" *ngIf="removedCount" (click)="restoreAll()">
+          <i class="mdi mdi-backup-restore"></i> Put everything back
+        </button>
+      </div>
+
+      <ul class="nearby-list">
+        <li *ngFor="let place of visiblePlaces; trackBy: trackById"
+            class="nearby-row"
+            [class.is-confirmed]="isConfirmed(place)"
+            [class.is-removed]="isRemoved(place)">
+
+          <span class="row-icon"><i [class]="icon(place.placeType)"></i></span>
+
+          <span class="row-text">
+            <strong>{{ displayName(place) }}</strong>
+            <small>
+              {{ label(place.placeType) }}
+              <span *ngIf="place.cityName">· {{ place.cityName }}</span>
+            </small>
+          </span>
+
+          <span class="row-distance">{{ distance(place.distanceKm) }}</span>
+
+          <span class="row-actions">
+            <button type="button" class="act act--yes"
+                    [class.on]="isConfirmed(place)"
+                    (click)="confirm(place)"
+                    [attr.aria-pressed]="isConfirmed(place)"
+                    title="This is nearby">
+              <i class="mdi mdi-check"></i>
+            </button>
+
+            <button type="button" class="act act--no"
+                    [class.on]="isRemoved(place)"
+                    (click)="remove(place)"
+                    [attr.aria-pressed]="isRemoved(place)"
+                    title="Not relevant">
+              <i class="mdi mdi-close"></i>
+            </button>
+          </span>
+        </li>
+      </ul>
+    </ng-container>
+
+    <footer class="nearby-foot" *ngIf="!isLoading">
+      <p class="nearby-tally">
+        <strong>{{ confirmedCount }}</strong> of {{ places.length }} included
+        <span *ngIf="removedCount">· {{ removedCount }} removed</span>
+      </p>
+
+      <div class="nearby-buttons">
+        <button type="button" class="btn-ghost" (click)="dismiss()">Cancel</button>
+        <button type="button" class="btn-solid" (click)="save()">
+          Save {{ confirmedCount }} {{ confirmedCount === 1 ? 'place' : 'places' }}
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>

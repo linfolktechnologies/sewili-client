@@ -1,0 +1,118 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="crew-page">
+  <a class="back-link" routerLink="/videographers">&larr; All videographers</a>
+
+  <p class="crew-state" *ngIf="isLoading">Loading&hellip;</p>
+  <p class="crew-state is-error" *ngIf="loadError">{{ loadError }}</p>
+
+  <ng-container *ngIf="profile as person">
+    <header class="profile-head">
+      <span class="profile-avatar">{{ person.name.charAt(0) }}</span>
+
+      <div class="profile-id">
+        <h1>{{ person.name }}</h1>
+
+        <div class="profile-score" *ngIf="person.reviewCount > 0">
+          <span class="score-stars">
+            <i class="mdi" *ngFor="let filled of stars(person.rating)"
+               [class.mdi-star]="filled" [class.mdi-star-outline]="!filled"></i>
+          </span>
+          <strong>{{ person.rating }}/5</strong>
+          <span class="score-meta">
+            from {{ person.reviewCount }} review{{ person.reviewCount === 1 ? '' : 's' }}
+          </span>
+        </div>
+
+        <p class="profile-score is-new" *ngIf="person.reviewCount === 0">
+          No reviews yet.
+        </p>
+
+        <p class="profile-meta">
+          {{ person.completedShoots }} shoot{{ person.completedShoots === 1 ? '' : 's' }} completed
+        </p>
+      </div>
+    </header>
+
+    <!-- The distribution, so a 4.5 built from praise and one furious review is
+         not read as uniform competence. -->
+    <div class="breakdown" *ngIf="person.reviewCount > 0">
+      <div class="breakdown-row" *ngFor="let star of [5, 4, 3, 2, 1]">
+        <span class="breakdown-label">{{ star }}<i class="mdi mdi-star"></i></span>
+        <span class="breakdown-track">
+          <span class="breakdown-fill" [style.width.%]="barWidth(star)"></span>
+        </span>
+        <span class="breakdown-count">{{ countFor(star) }}</span>
+      </div>
+    </div>
+
+    <!-- Offered only when the API reports a completed shoot of the reader's
+         that carries no review, which is the only case the save accepts. -->
+    <section class="review-form" *ngIf="person.reviewableBookingId">
+      <h2>Review your shoot</h2>
+      <p class="form-sub">{{ person.reviewableBookingLabel }}</p>
+
+      <div class="star-input">
+        <button
+          type="button"
+          *ngFor="let value of starValues"
+          class="star-button"
+          [class.is-on]="draft.rating >= value"
+          (click)="setRating(value)"
+          [attr.aria-label]="value + ' out of 5'"
+        >
+          <i class="mdi" [class.mdi-star]="draft.rating >= value" [class.mdi-star-outline]="draft.rating < value"></i>
+        </button>
+      </div>
+
+      <input
+        type="text"
+        class="review-field"
+        placeholder="Sum it up in a few words (optional)"
+        maxlength="120"
+        [(ngModel)]="draft.title"
+      />
+
+      <textarea
+        class="review-field"
+        rows="4"
+        maxlength="2000"
+        placeholder="How did the shoot go? (optional)"
+        [(ngModel)]="draft.comment"
+      ></textarea>
+
+      <p class="form-error" *ngIf="saveError">{{ saveError }}</p>
+
+      <button type="button" class="primary" [disabled]="isSaving" (click)="submitReview()">
+        {{ isSaving ? 'Posting…' : 'Post review' }}
+      </button>
+    </section>
+
+    <p class="form-notice" *ngIf="notice">{{ notice }}</p>
+
+    <section class="reviews">
+      <h2>Reviews</h2>
+
+      <p class="crew-state" *ngIf="person.reviews.length === 0">
+        Nobody has reviewed this videographer yet.
+      </p>
+
+      <article class="review" *ngFor="let review of person.reviews">
+        <div class="review-head">
+          <strong>{{ review.reviewerName }}</strong>
+          <span class="review-mine" *ngIf="review.isMine">Your review</span>
+          <span class="review-stars">
+            <i class="mdi" *ngFor="let filled of stars(review.rating)"
+               [class.mdi-star]="filled" [class.mdi-star-outline]="!filled"></i>
+          </span>
+        </div>
+
+        <h3 *ngIf="review.title">{{ review.title }}</h3>
+        <p *ngIf="review.comment">{{ review.comment }}</p>
+        <small>{{ review.createdOn | date:'d MMM yyyy' }}</small>
+      </article>
+    </section>
+  </ng-container>
+</section>
+
+<app-footer></app-footer>

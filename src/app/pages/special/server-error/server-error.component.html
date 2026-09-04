@@ -1,0 +1,28 @@
+<section class="status-page is-broken">
+  <div class="status-card">
+    <a routerLink="/">
+      <img src="assets/images/logo-dark.png" class="status-logo dark:hidden" alt="Sewili" />
+      <img src="assets/images/logo-light.png" class="status-logo hidden dark:block" alt="Sewili" />
+    </a>
+
+    <div class="status-mark">
+      <span class="status-code">500</span>
+      <span class="status-icon"><i class="mdi mdi-alert-outline"></i></span>
+    </div>
+
+    <h1>{{ 'status.serverTitle' | t }}</h1>
+    <p>{{ 'status.serverBody' | t }}</p>
+
+    <div class="status-actions">
+      <button type="button" class="status-btn is-primary" (click)="retry()">
+        {{ 'status.tryAgain' | t }}
+      </button>
+      <a routerLink="/" class="status-btn is-secondary">{{ 'status.goHome' | t }}</a>
+      <a routerLink="/support" class="status-btn is-secondary">{{ 'status.contactSupport' | t }}</a>
+    </div>
+
+    <p class="status-note">
+      {{ 'status.occurredAt' | t }} <span dir="ltr">{{ occurredAt }}</span>
+    </p>
+  </div>
+</section>

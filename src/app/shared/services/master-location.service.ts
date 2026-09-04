@@ -86,6 +86,37 @@ export class MasterLocationService {
     );
   }
 
+  /**
+   * Cities by name alone, with no province or district to narrow them.
+   *
+   * searchCities above answers nothing without both, which is right for the
+   * cascading form it was written for - a district cannot be chosen before its
+   * province. The multi-select on the search panel is not that form: somebody
+   * picking three towns to compare should not have to name a province first,
+   * and may well pick towns in different provinces.
+   *
+   * The endpoint already supports it - its City filter is an ILIKE, and
+   * province and district are skipped when empty - so this is the same call
+   * with fewer arguments rather than anything new on the server.
+   */
+  searchCitiesByName(term: string = '', pageSize = 30): Observable<LocationOption[]> {
+    const body = {
+      Filters: { City: (term || '').trim() },
+      Paging: { PageNo: 1, PageSize: pageSize },
+      Sorting: [{ ColumnName: 'Name', SortOrder: 'asc' }]
+    };
+
+    return this.http.post<any>(`${this.baseUrl}/SearchCity`, body).pipe(
+      switchMap(res => {
+        const entities = this.extractEntities(res)
+          .map((c: any) => this.toOption(c, c.cityName, c.cityNameEn))
+          .filter((c: LocationOption) => !!c.name);
+
+        return of(entities);
+      })
+    );
+  }
+
   private toOption(row: any, localized: any, english: any): LocationOption {
     const name = String(localized ?? row?.name ?? '').trim();
 

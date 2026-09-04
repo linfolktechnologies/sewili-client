@@ -25,6 +25,7 @@ import { BlogDetailComponent } from './pages/blog/blog-detail/blog-detail.compon
 import { ComingsoonComponent } from './pages/special/comingsoon/comingsoon.component';
 import { MaintenceComponent } from './pages/special/maintence/maintence.component';
 import { ErrorComponent } from './pages/special/error/error.component';
+import { ServerErrorComponent } from './pages/special/server-error/server-error.component';
 import { UnauthorizedComponent } from './pages/special/unauthorized/unauthorized.component';
 import { ContactComponent } from './pages/contact/contact.component';
 import { IndexEightComponent } from './pages/index/index-eight/index-eight.component';
@@ -73,7 +74,28 @@ export const routes: Routes = [
     {'path':'aboutus', component:AboutusComponent},
     {'path':'features', component:FeaturesComponent},
     {'path':'faqs', component:FaqsComponent},
-    {'path':'auth-login', component:AuthLoginComponent},
+
+    // Customer support: answers, a person to talk to, and a ticket wizard on
+    // one page - and the conversation itself on its own, which is what the
+    // emailed staff link points at.
+    {
+        path: 'support',
+        loadComponent: () => import('./features/support/support-center/support-center.component')
+            .then((m) => m.SupportCenterComponent)
+    },
+    {
+        path: 'support/chat/:code',
+        loadComponent: () => import('./features/support/support-chat/support-chat.component')
+            .then((m) => m.SupportChatComponent)
+    },
+    // Forwarded to the one sign in page.
+    //
+    // There were two, and only /auth/login was maintained: it is where every
+    // guard, every "please sign in" redirect and the navbar send people. This
+    // one was still reachable from the footers and from Access Denied, so a
+    // visitor who followed those links landed on a different, older form than
+    // the rest of the site had just been sending them to.
+    {'path':'auth-login', redirectTo:'/auth/login', pathMatch:'full'},
     {'path':'auth-signup', component:AuthSignupComponent, canDeactivate: [socialAgentOnboardingCanDeactivate]},
     {'path':'auth-re-password', component:AuthRePasswordComponent},
     {'path':'auth-enter-resetcode', component:AuthEnterResetcodeComponent},
@@ -88,6 +110,7 @@ export const routes: Routes = [
     {'path':'maintenance', component:MaintenceComponent},
     {'path':'unauthorized', component:UnauthorizedComponent},
     {'path':'404', component:ErrorComponent},
+    {'path':'500', component:ServerErrorComponent},
     {'path':'contact', component:ContactComponent},
     // Buying an agency, and describing the one you bought. Public rather than
     // guarded: the pricing page is a sales page, and the setup page redirects
@@ -149,6 +172,17 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/advert/advert.routes').then(
             (m) => m.PROPERTY_ROUTES
+          ),
+      },
+      // The crew, publicly. Somebody deciding whether to pay for a shoot wants
+      // to see who would turn up and what people said about them, so this is
+      // readable signed out. Writing a review is what needs an account, and a
+      // completed booking behind it.
+      {
+        path: 'videographers',
+        loadChildren: () =>
+          import('./features/videographer/videographer.routes').then(
+            (m) => m.VIDEOGRAPHER_ROUTES
           ),
       },
       // What a private person can buy for their own account.
@@ -213,4 +247,13 @@ export const routes: Routes = [
             (m) => m.ADVERT_MEDIA_ROUTES
           ),
       },
+
+  // Anything else. There was no wildcard at all, so a mistyped or retired
+  // address matched nothing: Angular logged an error and left the person on
+  // whatever page they were already looking at, with the URL changed under
+  // them. The 404 page existed and only the error interceptor ever reached it.
+  //
+  // Last, because a wildcard placed anywhere earlier swallows every route
+  // declared after it.
+  { path: '**', component: ErrorComponent },
 ];

@@ -16,24 +16,24 @@ export const environment = {
   production: false,
   googleClientId: '286802370442-3vuhnikosm2fbtk1l3of0lr814n0urma.apps.googleusercontent.com',
   facebookAppId: '',
-  baseUrl: 'http://localhost:8080/auth-api/',
-  authUrl: 'http://localhost:8080/auth-api/',
-  advertUrl: 'http://localhost:8080/advert-api/',
-  propertyUrl: 'http://localhost:8080/property-api/',
-  addressUrl: 'http://localhost:8080/addressbook-api/',
-  mediaUrl: 'http://localhost:8080/media-api/',
-  userUrl: 'http://localhost:8080/user-api/',
+  baseUrl: 'http://172.198.161.247:8080/auth-api/',
+  authUrl: 'http://172.198.161.247:8080/auth-api/',
+  advertUrl: 'http://172.198.161.247:8080/advert-api/',
+  propertyUrl: 'http://172.198.161.247:8080/property-api/',
+  addressUrl: 'http://172.198.161.247:8080/addressbook-api/',
+  mediaUrl: 'http://172.198.161.247:8080/media-api/',
+  userUrl: 'http://172.198.161.247:8080/user-api/',
   // Notifications and messages: one service, because they are the same
   // thing to the person receiving them.
-  notificationUrl: 'http://localhost:8080/notification-api/',
-  schedulingUrl: 'http://localhost:8080/scheduling-api/',
+  notificationUrl: 'http://172.198.161.247:8080/notification-api/',
+  schedulingUrl: 'http://172.198.161.247:8080/scheduling-api/',
   // The agency console endpoints live behind the admin API, which the
   // public site now reaches for the agent dashboard section.
-  adminUrl: 'http://localhost:8080/admin-api/',
-  paymentUrl: 'http://localhost:8080/payment-api/',
-  hubUrl: 'https://localhost:5001/hubs/',
-  dockerUrl: 'https://localhost:8081/api/',
-  dockerHubUrl: 'https://localhost:8081/hubs/',
+  adminUrl: 'http://172.198.161.247:8080/admin-api/',
+  paymentUrl: 'http://172.198.161.247:8080/payment-api/',
+  hubUrl: 'https://172.198.161.247:5001/hubs/',
+  dockerUrl: 'https://172.198.161.247:8081/api/',
+  dockerHubUrl: 'https://172.198.161.247:8081/hubs/',
   encryptionKey: 'e0dc1397-9cab-4bf9-a4df-8330c724e3d2',
   // Never put OAuth client secrets in Angular; keep them on the backend only.
 };

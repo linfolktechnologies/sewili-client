@@ -1,0 +1,44 @@
+<app-navbar-full></app-navbar-full>
+
+<section class="crew-page">
+  <div class="crew-head">
+    <h1>Our videographers</h1>
+    <p>
+      The people who shoot marketing video and 360 mapping for Sewili listings.
+      Pick one when you book a capture slot.
+    </p>
+  </div>
+
+  <p class="crew-state" *ngIf="isLoading">Loading the crew&hellip;</p>
+  <p class="crew-state is-error" *ngIf="loadError">{{ loadError }}</p>
+
+  <p class="crew-state" *ngIf="!isLoading && !loadError && crew.length === 0">
+    No videographer is taking bookings at the moment.
+  </p>
+
+  <div class="crew-grid" *ngIf="crew.length > 0">
+    <a class="crew-tile" *ngFor="let person of crew" [routerLink]="['/videographers', person.userId]">
+      <span class="tile-avatar">{{ person.name.charAt(0) }}</span>
+
+      <h2>{{ person.name }}</h2>
+
+      <span class="tile-stars" *ngIf="person.reviewCount > 0">
+        <i class="mdi" *ngFor="let filled of stars(person.rating)"
+           [class.mdi-star]="filled" [class.mdi-star-outline]="!filled"></i>
+        <em>{{ person.rating }}/5</em>
+      </span>
+
+      <!-- Said in words rather than drawn as five empty stars, which reads as a
+           bad score instead of an absent one. -->
+      <span class="tile-stars is-new" *ngIf="person.reviewCount === 0">No reviews yet</span>
+
+      <p class="tile-meta">
+        {{ person.reviewCount }} review{{ person.reviewCount === 1 ? '' : 's' }}
+        &middot;
+        {{ person.completedShoots }} shoot{{ person.completedShoots === 1 ? '' : 's' }} completed
+      </p>
+    </a>
+  </div>
+</section>
+
+<app-footer></app-footer>

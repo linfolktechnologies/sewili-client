@@ -1,14 +1,70 @@
-<section class="min-h-screen py-10 md:py-16 flex items-start md:items-center relative overflow-x-hidden overflow-y-auto zoom-image">
-    <div class="absolute inset-0 image-wrap z-1 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover"></div>
-    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black z-2" id="particles-snow"></div>
-    <div class="container relative z-3">
-        <div class="flex justify-center">
-            <div class="max-w-[900px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md shadow-gyay-200 dark:shadow-gray-700 rounded-md">
-                <a [routerLink]="'/'"><img src="assets/images/logo-dark.png" class="mx-auto" alt="Sewili Realestate Logo"></a>
-                <h5 class="my-6 text-xl font-semibold">Signup</h5>
-                <!-- An invited person has one step, so a counter across it is
-                     noise; the banner tells them what they are joining instead. -->
-                <p class="text-slate-500 mb-6" *ngIf="!isInvited">Step {{ currentStep }} of {{ totalSteps }}</p>
+<section class="auth-shell">
+    <!-- The same brand half the sign in page uses, so the two read as one door
+         rather than two unrelated pages. -->
+    <aside class="auth-brand">
+        <a [routerLink]="'/'" class="inline-block">
+            <img src="assets/images/logo-light.png" class="auth-logo" alt="Sewili" />
+        </a>
+
+        <div>
+            <h1 class="text-[2rem] leading-tight font-bold text-white mb-3">
+                {{ 'auth.registerTitle' | t }}
+            </h1>
+            <p class="text-[0.95rem] leading-relaxed text-white/70 mb-8 max-w-[26rem]">
+                {{ 'auth.registerSubtitle' | t }}
+            </p>
+
+            <ul class="auth-brand-points">
+                <li>
+                    <i class="mdi mdi-home-search-outline"></i>
+                    <span>{{ 'auth.brandPointSearch' | t }}</span>
+                </li>
+                <li>
+                    <i class="mdi mdi-file-document-outline"></i>
+                    <span>{{ 'auth.brandPointApply' | t }}</span>
+                </li>
+                <li>
+                    <i class="mdi mdi-shield-check-outline"></i>
+                    <span>{{ 'auth.brandPointVerified' | t }}</span>
+                </li>
+            </ul>
+        </div>
+
+        <p class="text-xs text-white/45 mb-0">&copy; {{ date }} Linfolk Technologies Pty Ltd</p>
+    </aside>
+
+    <div class="auth-panel">
+        <div class="auth-card is-wide">
+            <a [routerLink]="'/'" class="inline-block mb-7 lg:hidden">
+                <img src="assets/images/logo-dark.png" class="auth-logo dark:hidden" alt="Sewili" />
+                <img src="assets/images/logo-light.png" class="auth-logo hidden dark:block" alt="Sewili" />
+            </a>
+
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-1.5">
+                {{ 'auth.registerTitle' | t }}
+            </h2>
+
+                <!-- A bar rather than "Step 2 of 4". The wizard has two shapes -
+                     an agent path and a private one - and a person reading a
+                     number cannot tell how much is left; a filling bar can be
+                     seen at a glance. An invited person has one step, so a
+                     counter across it is noise and the banner speaks instead. -->
+                <div class="mb-6" *ngIf="!isInvited">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            Step {{ currentStep }} of {{ totalSteps }}
+                        </span>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <span
+                            *ngFor="let step of [].constructor(totalSteps); let i = index"
+                            class="h-1.5 flex-1 rounded-full transition-colors"
+                            [class.bg-blue-600]="i < currentStep"
+                            [class.bg-slate-200]="i >= currentStep"
+                            [class.dark:bg-slate-700]="i >= currentStep"
+                        ></span>
+                    </div>
+                </div>
 
                 <!-- Joining an account that already exists. Shown instead of the
                      form, which for these people could only ever be refused. -->
@@ -427,13 +483,33 @@
                             </div>
                         </div>
 
-                        <!-- Navigation -->
-                        <div class="mb-4 grid grid-cols-2 gap-3">
-                            <button type="button" class="btn border border-gray-300 rounded-md w-full" (click)="prevStep()" [disabled]="currentStep === 1">Back</button>
+                        <!-- Navigation.
+                             Back is dropped on the first step rather than shown
+                             disabled: a greyed control that has never once been
+                             usable is half the row spent saying nothing, and it
+                             invites a click that cannot work. Next then takes
+                             the full width, which is also the bigger target. -->
+                        <div class="mb-5 flex gap-3">
+                            <button
+                                type="button"
+                                class="btn border border-gray-300 dark:border-slate-700 rounded-md flex-1"
+                                (click)="prevStep()"
+                                *ngIf="currentStep > 1"
+                            >Back</button>
 
-                            <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full" (click)="nextStep()" *ngIf="currentStep < totalSteps">Next</button>
+                            <button
+                                type="button"
+                                class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md flex-1"
+                                (click)="nextStep()"
+                                *ngIf="currentStep < totalSteps"
+                            >Next</button>
 
-                            <button type="submit" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md w-full" [disabled]="!canSubmitFromUi" *ngIf="currentStep === totalSteps">
+                            <button
+                                type="submit"
+                                class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md flex-1"
+                                [disabled]="!canSubmitFromUi"
+                                *ngIf="currentStep === totalSteps"
+                            >
                                 {{ isSubmitting ? 'Submitting...' : 'Register' }}
                             </button>
                         </div>
@@ -457,13 +533,12 @@
                              picked would then disagree with the invitation the whole
                              page is built around. Username and password only. -->
                         <div class="grid grid-cols-1 gap-3" *ngIf="canLeavePageViaUi && !isInvited">
-                            <div class="flex justify-center" (click)="handleGoogleButtonClick()">
+                            <div class="auth-google" (click)="handleGoogleButtonClick()">
                                 <asl-google-signin-button type="standard" size="large" text="continue_with" theme="outline"></asl-google-signin-button>
                             </div>
                         </div>
                     </div>
                 </form>
-            </div>
         </div>
     </div>
 </section>

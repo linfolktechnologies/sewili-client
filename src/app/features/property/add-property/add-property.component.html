@@ -344,6 +344,21 @@
                   <span class="field-error" *ngIf="shouldShowRequiredError('minRentalDurationOption')">Minimum Rental Duration required</span>
                 </div>
 
+                <div class="col-span-12" *ngIf="isRentalType()">
+                  <label class="font-medium">Inspection</label>
+                  <div class="feature-toggle mt-2" [class.active]="propertyForm.get('isInspectionRequired')?.value"
+                    (click)="toggleCheckbox('isInspectionRequired')">
+                    <i class="mdi mdi-home-search-outline text-lg"></i>
+                    <span class="flex-1 text-sm font-medium">Applicants must attend an inspection</span>
+                    <i class="mdi toggle-check text-base"
+                      [ngClass]="propertyForm.get('isInspectionRequired')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                  </div>
+                  <p class="field-hint">
+                    Only people you have marked as having attended an inspection can apply. Mark
+                    someone inspected and they can apply straight away, even before the slot.
+                  </p>
+                </div>
+
                 <div class="col-span-12" *ngIf="isRentalType() && propertyForm.get('minRentalDurationOption')?.value === 'custom'">
                   <label class="font-medium required-label">{{ 'search.minRentalYears' | t }}</label>
                   <input formControlName="minRentalDurationCustom" type="number" step="0.1" min="2"
@@ -825,6 +840,16 @@
     [addressLabel]="addressLabel"
     (confirmed)="onMapConfirmed($event)"
     (dismissed)="onMapDismissed()" />
+
+<!-- What is around the pin, for the advertiser to confirm. Opens straight
+     after the map, while they are still thinking about the location. -->
+<app-nearby-places-dialog
+    *ngIf="isNearbyOpen"
+    [latitude]="nearbyLat"
+    [longitude]="nearbyLong"
+    [radiusKm]="8"
+    (saved)="onNearbySaved($event)"
+    (dismissed)="onNearbyDismissed()" />
 
 <!-- "A property is already listed at this address." The advert endpoint has
      always reused the property at an address, silently; this asks first. -->

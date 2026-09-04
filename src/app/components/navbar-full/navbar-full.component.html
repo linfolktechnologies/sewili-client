@@ -23,8 +23,17 @@
             <li class="inline mb-0 align-middle">
                 <app-language-switcher></app-language-switcher>
             </li>
+            <!-- One way in, labelled.
+                 There were two: a bare user icon here and a Signup button at the
+                 end of the row. The icon said nothing about what it did, and the
+                 Signup button pointed at /auth/register - a page whose form has
+                 no bindings and whose button does nothing, so anybody who took
+                 it got a dead end. Signing up now happens from the sign in page,
+                 which is the one link that has always worked. -->
             <li *ngIf="!isLoggedIn" class="inline mb-0">
-                <a [routerLink]="'/auth/login'" class="btn btn-icon bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full"><i data-feather="user" class="size-4 stroke-[3]"></i></a>
+                <a [routerLink]="'/auth/login'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full inline-flex items-center gap-1.5">
+                    <i class="mdi mdi-account-outline text-[16px]"></i>{{ 'nav.login' | t }}
+                </a>
             </li>
             <li *ngIf="isLoggedIn" class="inline mb-0 relative nav-quick-icon">
                 <a [routerLink]="['/messages']" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 relative inline-flex items-center justify-center">
@@ -38,7 +47,7 @@
             <li *ngIf="isLoggedIn" class="inline mb-0 relative group nav-quick-icon">
                 <a href="#" (click)="toggleNotifications($event)" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gray-200 dark:shadow-gray-700 !rounded-full text-slate-600 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 relative inline-flex items-center justify-center">
                     <i class="mdi mdi-bell-outline text-[20px]"></i>
-                    <span class="notify-dot" *ngIf="unreadNotificationsCount > 0">{{ unreadNotificationsCount }}</span>
+                    <span class="notify-dot" *ngIf="unviewedNotificationsCount > 0">{{ unviewedNotificationsCount }}</span>
                 </a>
                 <span class="nav-tooltip">{{ 'nav.notifications' | t }}</span>
 
@@ -49,7 +58,7 @@
                      [class.visible]="notificationsOpen">
                     <div class="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
                         <h6 class="font-semibold text-sm">{{ 'nav.notifications' | t }}</h6>
-                        <span class="text-xs text-blue-600 font-medium">{{ unreadNotificationsCount }} new</span>
+                        <span class="text-xs text-blue-600 font-medium" *ngIf="newOnOpen > 0">{{ newOnOpen }} new</span>
                     </div>
                     <ul class="max-h-80 overflow-auto">
                         <li *ngFor="let item of notifications">
@@ -97,9 +106,6 @@
                         </li>
                     </ul>
                 </div>
-            </li>
-            <li *ngIf="!isLoggedIn"  class="sm:inline ps-1 mb-0 hidden">
-                <a [routerLink]="'/auth/register'" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full">{{ 'nav.signup' | t }}</a>
             </li>
         </ul>
 
