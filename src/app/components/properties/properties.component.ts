@@ -4,6 +4,7 @@ import { Component, Input } from '@angular/core';
 import PropertyData from '../../data/property.json'
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { MediaImageDirective } from '../../shared/directives/media-image.directive';
 interface Property {
   id:number
   image:string
@@ -19,7 +20,7 @@ interface Property {
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink, TranslatePipe],
+    RouterLink, TranslatePipe, MediaImageDirective],
   templateUrl: './properties.component.html',
   styleUrl: './properties.component.scss'
 })

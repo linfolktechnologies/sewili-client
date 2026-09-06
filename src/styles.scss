@@ -509,3 +509,74 @@ ng-select.ng-invalid.ng-touched .ng-select-container {
   --status-ghost: #fde8e8;
   --status-ghost-dark: #2b1518;
 }
+
+/* ---------------------------------------------------------------------------
+   Images arriving
+
+   Photographs come from cloud storage through the media API, and a cold one
+   can take a second. Without this the card is an empty box for that second and
+   then snaps to a picture, which reads as the page being broken and then
+   fixing itself.
+
+   Blurred and slightly scaled up while loading, sharp when the bytes land. The
+   scale hides the blur's soft edge, which would otherwise show as a halo
+   inside the frame.
+
+   Applied by the MediaImageDirective, which removes the loading class on load,
+   on error, and for an image already in the browser cache - so nothing can be
+   left permanently blurred.
+   --------------------------------------------------------------------------- */
+.media-img {
+	transition: filter 420ms ease-out, transform 420ms ease-out, opacity 260ms ease-out;
+}
+
+.media-img-loading {
+	filter: blur(14px);
+	transform: scale(1.04);
+
+	/* Not fully transparent: a faint image reads as loading, an invisible one
+	   reads as missing. */
+	opacity: 0.6;
+}
+
+/* The frame behind the picture while it is still blurred, so the card has
+   shape from the first paint rather than being white. */
+.media-frame {
+	position: relative;
+	overflow: hidden;
+	background: linear-gradient(100deg, #eef2f7 30%, #e3e9f2 50%, #eef2f7 70%);
+	background-size: 200% 100%;
+	animation: media-shimmer 1.4s ease-in-out infinite;
+}
+
+.media-frame:has(> .media-img:not(.media-img-loading)) {
+	animation: none;
+	background: none;
+}
+
+@keyframes media-shimmer {
+	from { background-position: 100% 0; }
+	to   { background-position: -100% 0; }
+}
+
+:host-context(.dark) .media-frame,
+.dark .media-frame {
+	background: linear-gradient(100deg, #1e293b 30%, #263449 50%, #1e293b 70%);
+	background-size: 200% 100%;
+}
+
+/* Someone who has asked not to be shown motion gets the picture, not the
+   choreography. */
+@media (prefers-reduced-motion: reduce) {
+	.media-img,
+	.media-img-loading {
+		transition: none;
+		filter: none;
+		transform: none;
+		opacity: 1;
+	}
+
+	.media-frame {
+		animation: none;
+	}
+}

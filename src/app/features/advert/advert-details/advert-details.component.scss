@@ -905,9 +905,21 @@
 	overflow: hidden;
 }
 
-.media-frame {
+/* Embeds only.
+ *
+ * This was written as a bare `.media-frame` and, being a component style, beat
+ * the global one on specificity - so the 16:9 spacer an iframe needs was also
+ * applied to the gallery slides and the related thumbnails, which share the
+ * class name for the shimmer placeholder. On an 800px column that put roughly
+ * 450px of empty padding above every advert's photographs and pushed the
+ * pictures out from under the slider.
+ *
+ * The modifier is now what carries the layout, so the class can go on
+ * anything that wants the placeholder without inheriting a video's shape.
+ */
+.media-frame--embed,
+.media-frame--video {
 	position: relative;
-	padding-top: 56.25%;
 	background: #0f172a;
 
 	iframe,
@@ -924,8 +936,14 @@
 	}
 }
 
+/* 16:9, for something whose height follows its width. */
+.media-frame--embed {
+	padding-top: 56.25%;
+}
+
+/* A direct file gets a fixed band instead - its own aspect ratio is unknown
+   until it loads, and reserving 16:9 for a portrait clip leaves black bars. */
 .media-frame--video {
-	padding-top: 0;
 	height: 260px;
 }
 

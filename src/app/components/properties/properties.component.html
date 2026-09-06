@@ -8,8 +8,11 @@
         <div *ngFor="let item of displayedProperties"
             class="group property-card rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500"
             [class.property-card--compact]="compactMode">
-            <div class="relative property-card-media">
-                <img [src]="item.image" alt="Property image" loading="lazy" (error)="onCardImageError($event)">
+            <div class="relative property-card-media media-frame">
+                <!-- 240px tall and as wide as the card, so thumb's 300px was
+                     being stretched. blurUp keeps the 10 KB thumbnail as the
+                     placeholder, so the card still paints immediately. -->
+                <img [mediaSrc]="item.image" variant="cover" [blurUp]="true" alt="Property image">
                 <div class="absolute top-4 end-4">
                     <a [routerLink]="[]" class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i class="mdi mdi-heart text-[20px]"></i></a>
                 </div>

@@ -29,8 +29,9 @@
                              onerror="this.parentElement.style.display='none'" />
                     </div>
                     <div #advertSlider class="tiny-one-item" *ngIf="galleryImages.length > 0">
-                        <div *ngFor="let img of galleryImages" class="tiny-slide">
-                            <img [src]="img" class="w-full h-[420px] object-cover" alt="Advert image" />
+                        <div *ngFor="let img of galleryImages" class="tiny-slide media-frame">
+                            <img [mediaSrc]="img" variant="cover" [blurUp]="true"
+                                 class="w-full h-[420px] object-cover" alt="Advert image" />
                         </div>
                     </div>
                     <div *ngIf="galleryImages.length === 0" class="h-[420px] details-hero-fallback flex items-center justify-center">
@@ -150,7 +151,8 @@
                     <h3 class="block-title">{{ 'detail.mediaStreaming' | t }}</h3>
                     <div class="media-grid">
                         <article class="media-card" *ngFor="let media of streamingMediaItems">
-                            <div class="media-frame" *ngIf="media.provider === 'youtube' || media.provider === 'vimeo'">
+                            <div class="media-frame media-frame--embed"
+                                 *ngIf="media.provider === 'youtube' || media.provider === 'vimeo'">
                                 <iframe
                                     [src]="media.embedUrl"
                                     title="Featured video"
@@ -663,8 +665,8 @@
 
                             <a class="related-card" *ngFor="let item of relatedProperties"
                                [routerLink]="['/advert', 'details', item.code || item.id]">
-                                <div class="related-thumb" *ngIf="item.image; else relatedFallback">
-                                    <img [src]="item.image" [alt]="item.title" loading="lazy"
+                                <div class="related-thumb media-frame" *ngIf="item.image; else relatedFallback">
+                                    <img [mediaSrc]="item.image" variant="thumb" [alt]="item.title"
                                          class="w-full h-full object-cover" />
 
                                     <!-- The agency's mark, on its own plate so a

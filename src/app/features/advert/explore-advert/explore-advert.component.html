@@ -620,10 +620,13 @@
                         [class.advert-card--featured]="isFeaturedCard(item) && !item.isRecommendation"
                         [routerLink]="['/advert', 'details', item.advertCode || item.id]" (click)="onCardOpened(item)">
                         <div class="lg:grid lg:grid-cols-[280px_minmax(0,1fr)_260px]">
-                            <div class="relative min-h-[240px] md:min-h-[260px] lg:min-h-full md:shrink-0">
-                                <img class="h-full w-full object-cover" [src]="getPropertyImage(item)"
-                                    [alt]="item.title || item.name || 'Property Image'" (error)="onImageError($event)"
-                                    loading="lazy">
+                            <div class="relative min-h-[240px] md:min-h-[260px] lg:min-h-full md:shrink-0 media-frame">
+                                <!-- cover, not thumb: this box is 280x260, which a 2x
+                                     display renders at 560px - and thumb is 300px at
+                                     quality 60, so it arrived upscaled and soft. -->
+                                <img class="h-full w-full object-cover" [mediaSrc]="getPropertyImage(item)"
+                                    variant="cover" [blurUp]="true"
+                                    [alt]="item.title || item.name || 'Property Image'">
 
                                 <!-- Asked once. Colour, mark and name come back
                                      together, so the band, the chips beside it

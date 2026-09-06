@@ -17,6 +17,7 @@ import { UserService } from '../../user-profile/user.service';
 import { SeoService } from '../../../shared/services/seo.service';
 import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
+import { MediaImageDirective } from '../../../shared/directives/media-image.directive';
 
 interface Property {
   id: number;
@@ -188,7 +189,7 @@ export interface AgencyBrand {
 @Component({
   selector: 'app-grid',
   standalone: true,
-  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink, NavbarFullComponent, FormsModule, PlaceLinePipe, TranslatePipe],
+  imports: [CommonModule, NgSelectModule, FooterComponent, RouterLink, NavbarFullComponent, FormsModule, PlaceLinePipe, TranslatePipe, MediaImageDirective],
   templateUrl: './explore-advert.component.html',
   styleUrl: './explore-advert.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

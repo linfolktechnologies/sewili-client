@@ -18,6 +18,7 @@ import { AreaUnitsService } from '../../../shared/services/area-units.service';
 import { AgentAccessService } from '../../user-profile/agent-dashboard/agent-access.service';
 
 import { NearbyPlacesPanelComponent } from '../../../shared/components/nearby-places-panel/nearby-places-panel.component';
+import { MediaImageDirective } from '../../../shared/directives/media-image.directive';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -98,7 +99,7 @@ interface RelatedProperty {
 @Component({
   selector: 'app-advert-details',
   standalone: true,
-  imports: [NearbyPlacesPanelComponent, ...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, TranslatePipe],
+  imports: [NearbyPlacesPanelComponent, ...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, TranslatePipe, MediaImageDirective],
   templateUrl: './advert-details.component.html',
   styleUrl: './advert-details.component.scss'
 })
