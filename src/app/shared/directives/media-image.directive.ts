@@ -60,6 +60,21 @@ export class MediaImageDirective implements OnChanges, OnDestroy {
    */
   @Input() blurUp = false;
 
+  /**
+   * This image is the one the page is waiting on - fetch it now.
+   *
+   * Everything else here is lazy, which is right for a grid of cards and wrong
+   * for the picture at the top of a detail page: a lazy hero is fetched after
+   * layout and at low priority, so the reader gets an empty frame for the time
+   * it takes the browser to get round to it. Marking the hero eager and high
+   * priority is the difference between the thumbnail arriving with the page and
+   * arriving after it.
+   *
+   * Only ever true for one image on a page. Marking several high priority is
+   * the same as marking none.
+   */
+  @Input() priority = false;
+
   /** Shown when the image fails, instead of a broken-image glyph. */
   @Input() fallback = '/assets/images/placeholder.png';
 
@@ -71,7 +86,8 @@ export class MediaImageDirective implements OnChanges, OnDestroy {
   private upgrade?: HTMLImageElement;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (!changes['mediaSrc'] && !changes['variant'] && !changes['blurUp']) {
+    if (!changes['mediaSrc'] && !changes['variant'] && !changes['blurUp']
+      && !changes['priority']) {
       return;
     }
 
@@ -87,8 +103,15 @@ export class MediaImageDirective implements OnChanges, OnDestroy {
     const img = this.el.nativeElement as HTMLImageElement;
     const source = (this.mediaSrc ?? '').trim();
 
-    this.renderer.setAttribute(img, 'loading', 'lazy');
-    this.renderer.setAttribute(img, 'decoding', 'async');
+    // The hero is fetched immediately; everything else waits until it is
+    // near the viewport. fetchpriority is what actually moves it up the
+    // browser's queue - `eager` alone only means "do not defer".
+    this.renderer.setAttribute(img, 'loading', this.priority ? 'eager' : 'lazy');
+    this.renderer.setAttribute(img, 'fetchpriority', this.priority ? 'high' : 'auto');
+
+    // Sync decoding on the hero: it is the thing being waited for, and a
+    // decode handed to the back of the queue is the same delay by another name.
+    this.renderer.setAttribute(img, 'decoding', this.priority ? 'sync' : 'async');
 
     if (!source) {
       this.renderer.setAttribute(img, 'src', this.fallback);
@@ -112,6 +135,10 @@ export class MediaImageDirective implements OnChanges, OnDestroy {
       if (this.blurUp && wanted !== first && img.getAttribute('src') === first) {
         this.upgrade = new Image();
         this.upgrade.decoding = 'async';
+
+        // Deliberately not high priority, even on the hero. Something readable
+        // is already on screen, so the sharp copy can queue behind whatever
+        // else the page still needs.
         this.upgrade.onload = () => this.renderer.setAttribute(img, 'src', wanted);
         this.upgrade.src = wanted;
       }

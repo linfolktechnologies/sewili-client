@@ -1649,3 +1649,37 @@
   border-radius: 6px;
   padding: 2px 8px;
 }
+
+/* ---------------------------------------------------------------------------
+   Loading skeleton
+   Shown only while the advert itself is in flight. It borrows .media-frame for
+   the shimmer, so there is one animation in the codebase rather than two that
+   drift apart.
+   --------------------------------------------------------------------------- */
+.details-hero-skeleton {
+	height: 420px;
+}
+
+.skeleton-line {
+	height: 18px;
+	border-radius: 6px;
+	background: linear-gradient(100deg, #eef2f7 30%, #e3e9f2 50%, #eef2f7 70%);
+	background-size: 200% 100%;
+	animation: media-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-panel {
+	height: 320px;
+	border-radius: 14px;
+	background: linear-gradient(100deg, #eef2f7 30%, #e3e9f2 50%, #eef2f7 70%);
+	background-size: 200% 100%;
+	animation: media-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.skeleton-line,
+	.skeleton-panel,
+	.details-hero-skeleton {
+		animation: none;
+	}
+}

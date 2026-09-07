@@ -1,6 +1,24 @@
 <app-navbar-full />
 
 <section class="relative md:py-24 pt-24 pb-16">
+
+    <!-- Before the advert comes back there is nothing to draw, and an empty
+         page reads as a broken one. This holds the hero's shape so the layout
+         does not jump when the real thing arrives, and shimmers so it is
+         obviously loading rather than obviously missing. -->
+    <div class="container relative" *ngIf="!details">
+        <div class="grid md:grid-cols-12 grid-cols-1 gap-8">
+            <div class="lg:col-span-8 md:col-span-7">
+                <div class="details-hero-skeleton media-frame rounded-xl"></div>
+                <div class="skeleton-line w-2/3 mt-6"></div>
+                <div class="skeleton-line w-1/3 mt-3"></div>
+            </div>
+            <div class="lg:col-span-4 md:col-span-5">
+                <div class="skeleton-panel"></div>
+            </div>
+        </div>
+    </div>
+
     <div class="container relative" *ngIf="details as d">
         <!-- Only the owner sees this: to everyone else the advert is simply not
              listed until a moderator approves it. -->
@@ -29,8 +47,14 @@
                              onerror="this.parentElement.style.display='none'" />
                     </div>
                     <div #advertSlider class="tiny-one-item" *ngIf="galleryImages.length > 0">
-                        <div *ngFor="let img of galleryImages" class="tiny-slide media-frame">
+                        <!-- The first slide is what the reader is waiting for, so it
+                             is fetched eagerly and the rest stay lazy. blurUp puts the
+                             11 KB thumbnail up first and swaps the 144 KB cover in
+                             behind it once that has decoded. -->
+                        <div *ngFor="let img of galleryImages; let i = index"
+                             class="tiny-slide media-frame">
                             <img [mediaSrc]="img" variant="cover" [blurUp]="true"
+                                 [priority]="i === 0"
                                  class="w-full h-[420px] object-cover" alt="Advert image" />
                         </div>
                     </div>
