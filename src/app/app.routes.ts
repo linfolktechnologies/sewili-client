@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { emailVerifiedGuard } from './shared/guards/email-verified.guard';
 import { BuyComponent } from './pages/buy/buy.component';
 import { SellComponent } from './pages/sell/sell.component';
 import { GridComponent } from './pages/listing/grid-view/grid/grid.component';
@@ -36,7 +37,7 @@ import { AgencyProfileComponent } from './pages/agencies/agency-profile/agency-p
 import { socialAgentOnboardingCanDeactivate } from './shared/guards/social-agent-onboarding.guard';
 import { TenantOnboardingGuard } from './shared/guards/tenant-onboarding.guard';
 
-export const routes: Routes = [
+const appRoutes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   {
     path: 'renterProfile/verifyRenterProfilePeople/:token',
@@ -257,3 +258,25 @@ export const routes: Routes = [
   // declared after it.
   { path: '**', component: ErrorComponent },
 ];
+
+/**
+ * Every route, with the verification check attached to each one.
+ *
+ * Applied here rather than written onto each route by hand. There are around
+ * fifty top level routes and more arriving; a guard that has to be remembered
+ * on each new one is a guard with holes in it, and the holes are invisible -
+ * the route works, it just does not check.
+ *
+ * Only the top level needs it. A lazy child cannot be reached without matching
+ * its parent first, so the parent's guard has already run by then.
+ *
+ * The guard exempts the pages an unverified account still needs, so a blanket
+ * application is safe; see email-verified.guard.ts for which and why.
+ */
+export const routes: Routes = appRoutes.map((route) =>
+  // Skipped for pure redirects, which Angular resolves without running guards,
+  // and for the wildcard, whose 404 has nothing to protect.
+  route.redirectTo || route.path === '**'
+    ? route
+    : { ...route, canActivate: [...(route.canActivate ?? []), emailVerifiedGuard] }
+);

@@ -8,6 +8,9 @@ import { PropertyService } from '../property.service';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { HasRoleDirective } from '../../../shared/common/directives/has.role.directive';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { HasFeatureDirective } from '../../../shared/directives/has-feature.directive';
+import { FeatureLockedComponent } from '../../../shared/widgets/feature-locked/feature-locked.component';
+import { FEATURE } from '../../../shared/services/permissions.service';
 
 interface TimelineItem {
   id: number;
@@ -33,11 +36,15 @@ interface AdvertAgentSummary {
 @Component({
   selector: 'app-property-detail',
   standalone: true,
-  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, HasRoleDirective, TranslatePipe],
+  imports: [...SHARED_IMPORTS, NavbarFullComponent, CommonModule, RouterLink, HasRoleDirective, TranslatePipe,
+    HasFeatureDirective, FeatureLockedComponent],
   templateUrl: './property-detail.component.html',
   styleUrl: './property-detail.component.scss',
 })
 export class PropertyDetailComponent {
+  /** So the template can name features without repeating the codes. */
+  readonly FEATURE = FEATURE;
+
   @ViewChild('propertySlider', { static: false }) propertySlider?: ElementRef<HTMLElement>;
   slider: any;
   property: any;

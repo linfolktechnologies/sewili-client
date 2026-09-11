@@ -1,0 +1,77 @@
+<section class="md:h-screen py-36 flex items-center relative overflow-hidden zoom-image">
+    <div class="absolute inset-0 image-wrap z-1 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black z-2"></div>
+
+    <div class="container relative z-3">
+        <div class="flex justify-center">
+            <div class="max-w-[420px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md dark:shadow-gray-800 rounded-md">
+                <a href="/"><img src="/assets/images/logo-dark.png" class="mx-auto h-8" alt="Sewili"></a>
+
+                <h5 class="my-6 text-xl font-semibold text-center">{{ 'verifyEmail.title' | t }}</h5>
+
+                <p class="text-slate-400 text-sm text-center mb-6">
+                    {{ 'verifyEmail.intro' | t }}
+                    <span class="block font-medium text-slate-600 dark:text-slate-300 mt-1" *ngIf="email">{{ email }}</span>
+                </p>
+
+                <!-- Held back until the status call answers. Rendering first
+                     showed the "type your address" fallback for a moment on
+                     every visit, including the ones that knew the address. -->
+                <form (ngSubmit)="submit()" #verifyForm="ngForm" *ngIf="!isLoading">
+                    <!-- Only when the address could not be determined: someone who
+                         closed the tab, logged out entirely, and came back later. -->
+                    <div class="grid grid-cols-1" *ngIf="needsEmail">
+                        <div class="mb-4 text-start">
+                            <label class="font-semibold" for="verify-email-address">{{ 'form.email' | t }}</label>
+                            <input id="verify-email-address" name="email" type="email" required
+                                   [(ngModel)]="email"
+                                   class="form-input mt-3 rounded-md w-full"
+                                   placeholder="name@example.com">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1">
+                        <div class="mb-4 text-start">
+                            <label class="font-semibold" for="verification-code">{{ 'verifyEmail.codeLabel' | t }}</label>
+
+                            <!-- inputmode numeric brings up the number pad on a phone,
+                                 autocomplete one-time-code lets the browser offer the
+                                 code straight from the email. -->
+                            <input id="verification-code" name="code" type="text" required
+                                   [(ngModel)]="code"
+                                   maxlength="6"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   class="form-input mt-3 rounded-md w-full tracking-[0.5em] text-center text-lg"
+                                   placeholder="------">
+                        </div>
+
+                        <div class="mb-4">
+                            <button type="submit"
+                                    class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md w-full"
+                                    [disabled]="isSubmitting || !code || (needsEmail && !email)">
+                                {{ isSubmitting ? ('verifyEmail.verifying' | t) : ('verifyEmail.verify' | t) }}
+                            </button>
+                        </div>
+
+                        <div class="text-center">
+                            <span class="text-slate-400 me-2">{{ 'verifyEmail.noCode' | t }}</span>
+                            <button type="button" (click)="resend()" [disabled]="isResending || !email"
+                                    class="text-blue-600 font-medium hover:underline disabled:opacity-50">
+                                {{ isResending ? ('verifyEmail.sending' | t) : ('verifyEmail.resend' | t) }}
+                            </button>
+                        </div>
+
+                        <!-- A way out. Without it, someone who mistyped their address
+                             at signup is stuck on this page with no route back. -->
+                        <div class="text-center mt-6 pt-4 border-t border-gray-100 dark:border-gray-800">
+                            <a routerLink="/auth/logout" class="text-slate-400 text-sm hover:text-blue-600">
+                                {{ 'verifyEmail.wrongAccount' | t }}
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

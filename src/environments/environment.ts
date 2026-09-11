@@ -1,39 +1,43 @@
-// The development environment: the local Docker stack on the API gateway.
+// The development environment: the local Docker stack, through the API gateway.
 //
-// It pointed at https://api.sewili.com, and angular.json had no fileReplacements
-// at all - so every build, dev included, talked to production. Production is a
-// deployment or two behind, missing the localization bootstrap and the whole
-// notification service, and the error interceptor turns any 404 into a redirect
-// to /404 - which is why running locally bounced every page to the error page.
+// Every address goes to localhost:8080, which is the YARP gateway from
+// docker-compose (YARP_GATEWAY_PORT). The gateway is what knows where each
+// service lives, so a client never names a service port directly - and the
+// path prefix it matches on (/auth-api/, /advert-api/, ...) is the same one
+// production uses, which is what lets one set of service code work against
+// both.
 //
-// Production builds now swap in environment.prod.ts, which is where the
-// api.sewili.com addresses live.
-// This file can be replaced during build by using the `fileReplacements` array.
-// `ng build --prod` replaces `environment.ts` with `environment.prod.ts`.
-// The list of file replacements can be found in `angular.json`.
+// These were all https://api.sewili.com for a while, which meant running
+// locally talked to production: new endpoints answered 404 because the
+// deployed build did not have them yet, and any experiment ran against real
+// data. Production addresses belong in environment.prod.ts, which angular.json
+// swaps in for the production configuration and nowhere else.
 
 export const environment = {
   production: false,
   googleClientId: '286802370442-3vuhnikosm2fbtk1l3of0lr814n0urma.apps.googleusercontent.com',
   facebookAppId: '',
-  baseUrl: 'https://api.sewili.com/auth-api/',
-  authUrl: 'https://api.sewili.com/auth-api/',
-  advertUrl: 'https://api.sewili.com/advert-api/',
-  propertyUrl: 'https://api.sewili.com/property-api/',
-  addressUrl: 'https://api.sewili.com/addressbook-api/',
-  mediaUrl: 'https://api.sewili.com/media-api/',
-  userUrl: 'https://api.sewili.com/user-api/',
+  baseUrl: 'http://localhost:8080/auth-api/',
+  authUrl: 'http://localhost:8080/auth-api/',
+  advertUrl: 'http://localhost:8080/advert-api/',
+  propertyUrl: 'http://localhost:8080/property-api/',
+  addressUrl: 'http://localhost:8080/addressbook-api/',
+  mediaUrl: 'http://localhost:8080/media-api/',
+  userUrl: 'http://localhost:8080/user-api/',
   // Notifications and messages: one service, because they are the same
   // thing to the person receiving them.
-  notificationUrl: 'https://api.sewili.com/notification-api/',
-  schedulingUrl: 'https://api.sewili.com/scheduling-api/',
+  notificationUrl: 'http://localhost:8080/notification-api/',
+  schedulingUrl: 'http://localhost:8080/scheduling-api/',
   // The agency console endpoints live behind the admin API, which the
   // public site now reaches for the agent dashboard section.
-  adminUrl: 'https://api.sewili.com/admin-api/',
-  paymentUrl: 'https://api.sewili.com/payment-api/',
-  hubUrl: 'https://api.sewili.com/hubs/',
-  dockerUrl: 'https://api.sewili.com/api/',
-  dockerHubUrl: 'https://api.sewili.com/hubs/',
+  adminUrl: 'http://localhost:8080/admin-api/',
+  paymentUrl: 'http://localhost:8080/payment-api/',
+  // Read by nothing at the moment. Kept so the shape of this object matches
+  // environment.prod.ts - a key present in one file and missing from the other
+  // is a build that compiles here and fails there.
+  hubUrl: 'http://localhost:8080/hubs/',
+  dockerUrl: 'http://localhost:8080/api/',
+  dockerHubUrl: 'http://localhost:8080/hubs/',
   encryptionKey: 'e0dc1397-9cab-4bf9-a4df-8330c724e3d2',
   // Never put OAuth client secrets in Angular; keep them on the backend only.
 };

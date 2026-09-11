@@ -111,13 +111,19 @@
         </div>
 
         <div class="flex items-center justify-between gap-3 mb-6">
-          <label class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-0 cursor-pointer" for="RememberMe">
+          <!-- Bound to the form now. It used to be decorative - ticked or
+               not, nothing read it - and the old label promised "keep me
+               signed in", which is a different thing from what it does. -->
+          <label class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-0 cursor-pointer"
+                 for="RememberDevice"
+                 [title]="'auth.rememberDeviceHint' | t">
             <input
-              id="RememberMe"
+              id="RememberDevice"
               type="checkbox"
+              formControlName="rememberDevice"
               class="size-4 rounded border-gray-300 dark:border-slate-700 accent-blue-600"
             />
-            {{ 'auth.rememberMe' | t }}
+            {{ 'auth.rememberDevice' | t }}
           </label>
 
           <a [routerLink]="'/auth-re-password'"

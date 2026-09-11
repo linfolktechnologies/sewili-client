@@ -20,11 +20,43 @@ export const POLICY = {
   messagingSend: 'Messaging.Send'
 } as const;
 
+/**
+ * The feature codes this client asks about.
+ *
+ * Mirrors Features.cs on the server, and is the one place they are written on
+ * this side. What each plan *grants* is not here - that is a table an
+ * administrator edits, and copying the matrix into TypeScript would put the
+ * pricing page a deployment behind the price list.
+ */
+export const FEATURE = {
+  dashboardAccess: 'DASHBOARD_ACCESS',
+  propertyHistory: 'PROPERTY_HISTORY',
+  directMessages: 'DIRECT_MESSAGES',
+  adViewStats: 'AD_VIEW_STATS',
+  adAutoApprove: 'AD_AUTO_APPROVE',
+  analyticsDashboard: 'ANALYTICS_DASHBOARD',
+  marketInformation: 'MARKET_INFORMATION',
+  savedSearches: 'SAVED_SEARCHES',
+  employeeManagement: 'EMPLOYEE_MGMT',
+  adTransfer: 'AD_TRANSFER',
+  propertyManagementDashboard: 'PROPERTY_MGMT_DASHBOARD',
+  imagesPerAd: 'IMAGES_PER_AD',
+  adsPerMonth: 'ADS_PER_MONTH',
+  featuredAdsPerMonth: 'FEATURED_ADS_PER_MONTH',
+  seats: 'SEATS'
+} as const;
+
+/** A limit with this value has no ceiling. */
+export const UNLIMITED = -1;
+
 interface MyPermissions {
   roles: string[];
   isSuperUser: boolean;
   policies: string[];
   entities: Record<string, Record<string, string>>;
+  features?: Record<string, string>;
+  planCode?: string;
+  agencyPlanCode?: string | null;
 }
 
 /**
@@ -46,9 +78,21 @@ export class PermissionsService {
 
   private readonly held = signal<string[]>([]);
   private readonly loaded = signal(false);
+  private readonly featureValues = signal<Record<string, string>>({});
+  private readonly plan = signal<string>('');
+  private readonly agencyPlan = signal<string | null>(null);
 
   /** Every policy the caller satisfies. Empty until the first load lands. */
   readonly policies = this.held.asReadonly();
+
+  /** What the caller's plan includes, as feature code to raw value. */
+  readonly features = this.featureValues.asReadonly();
+
+  /** The plan those features came from, e.g. "PREMIUM". */
+  readonly planCode = this.plan.asReadonly();
+
+  /** The agency's plan, when the caller belongs to one. */
+  readonly agencyPlanCode = this.agencyPlan.asReadonly();
 
   readonly isLoaded = this.loaded.asReadonly();
 
@@ -74,6 +118,12 @@ export class PermissionsService {
       map((response) => {
         const content = (response?.responseBody?.content
           ?? response?.ResponseBody?.Content) as MyPermissions | null;
+
+        // Set here rather than in the tap below, so a failed request leaves
+        // the previous answer alone instead of blanking the plan.
+        this.featureValues.set(content?.features ?? {});
+        this.plan.set(content?.planCode ?? '');
+        this.agencyPlan.set(content?.agencyPlanCode ?? null);
 
         return content?.policies ?? [];
       }),
@@ -104,9 +154,44 @@ export class PermissionsService {
     return this.load().pipe(map(() => this.has(policy)));
   }
 
+  /**
+   * Whether the plan carries a feature, from what has already been read.
+   *
+   * UI hinting only. The endpoint checks the same thing and refuses on its own;
+   * this is what stops the site offering a button that answers with a price.
+   */
+  hasFeature(code: string): boolean {
+    const value = this.featureValues()[code];
+    return typeof value === 'string' && value.toLowerCase() === 'true';
+  }
+
+  /**
+   * The ceiling on a limit, or 0 when the plan does not carry it.
+   *
+   * Zero rather than undefined, so a caller cannot accidentally read "no
+   * answer yet" as "no restriction". Compare against UNLIMITED for no ceiling.
+   */
+  limit(code: string): number {
+    const value = Number(this.featureValues()[code]);
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  /** A signal for a template, so a panel redraws when the plan arrives. */
+  canUse(code: string) {
+    return computed(() => this.hasFeature(code));
+  }
+
+  /** Reads if it has to, then answers. For a guard, which cannot wait on a signal. */
+  checkFeature(code: string): Observable<boolean> {
+    return this.load().pipe(map(() => this.hasFeature(code)));
+  }
+
   /** After signing in or out, and after a plan is bought. */
   forget(): void {
     this.held.set([]);
+    this.featureValues.set({});
+    this.plan.set('');
+    this.agencyPlan.set(null);
     this.loaded.set(false);
     this.inFlight = null;
   }

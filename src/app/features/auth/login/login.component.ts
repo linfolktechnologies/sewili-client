@@ -72,6 +72,11 @@ export class LoginComponent implements OnInit {
     this.loginForm = this.fb.group({
       username: ['', Validators.required],
       password: ['', Validators.required],
+
+      // "Don't ask for a code on this device again." Off by default: silence
+      // means the challenge every time, which is the safe reading. Only read
+      // by the server when the account has an authenticator.
+      rememberDevice: [false],
     });
 
     this.subscription.add(
@@ -115,9 +120,16 @@ export class LoginComponent implements OnInit {
     this.toastr.success('login in progress');
     console.log(JSON.stringify(this.loginForm.value));
     this.authService.login(this.loginForm.value).subscribe({
-      next: () => {
+      next: (response: any) => {
+        // A password alone is not a sign-in for an account with a second
+        // factor. Saying "login success" here and then showing a code prompt
+        // reads as the site changing its mind.
+        if (response?.mfaRequired === true) {
+          this.isSubmit = false;
+          return;
+        }
+
         this.toastr.success('Login success!');
-        console.log(this.loginForm.value);
       },
       error: (error: any) => {
         this.isSubmit = false;

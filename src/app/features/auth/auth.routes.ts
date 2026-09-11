@@ -5,6 +5,28 @@ import { LogoutHandlerComponent } from './logout/logout.handler.component';
 
 export const AUTH_ROUTES: Routes = [
   {
+    // Deliberately not behind LoggedInAuthGuard, which sends a signed-in
+    // visitor away from auth pages. The whole point of this one is that the
+    // person IS signed in and may go nowhere else.
+    path: 'verify-email',
+    loadComponent: () =>
+      import('./verify-email/verify-email.component').then((m) => m.VerifyEmailComponent),
+  },
+  {
+    // The code prompt after a password, for an account that already has an
+    // authenticator. Not guarded: there is deliberately no session yet.
+    path: 'mfa-challenge',
+    loadComponent: () =>
+      import('./mfa-challenge/mfa-challenge.component').then((m) => m.MfaChallengeComponent),
+  },
+  {
+    // Not behind LoggedInAuthGuard, for the same reason verify-email is not:
+    // the whole point is that the person is signed in and has one step left.
+    path: 'mfa-setup',
+    loadComponent: () =>
+      import('./mfa-setup/mfa-setup.component').then((m) => m.MfaSetupComponent),
+  },
+  {
     path: 'login',
     component: LoginComponent,
     canActivate: [LoggedInAuthGuard],

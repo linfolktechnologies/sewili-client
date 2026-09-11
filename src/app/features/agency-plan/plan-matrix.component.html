@@ -1,0 +1,116 @@
+<div class="container relative">
+    <div class="grid grid-cols-1 pb-8 text-center">
+        <h3 class="mb-4 md:text-3xl md:leading-normal text-2xl leading-normal font-semibold">Plans</h3>
+        <p class="text-slate-400 max-w-xl mx-auto">
+            Start free. Move up when you need more listings, more photographs, or the numbers behind them.
+        </p>
+    </div>
+
+    <div *ngIf="isLoading" class="text-center py-10 text-slate-400">Loading plans...</div>
+
+    <ng-container *ngIf="!isLoading && plans.length">
+        <!-- The cards. On a phone this is the whole price list: the comparison
+             table below scrolls sideways, which is fine for checking a detail
+             and useless for choosing. -->
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 grid-cols-1 gap-6 mb-10">
+            <div *ngFor="let plan of plans"
+                 class="rounded-md bg-white dark:bg-slate-900 shadow dark:shadow-gray-800 p-6 relative"
+                 [class.ring-2]="plan.isPopular || plan.code === highlightPlan"
+                 [class.ring-blue-600]="plan.isPopular || plan.code === highlightPlan">
+
+                <span *ngIf="plan.isPopular"
+                      class="absolute -top-3 left-6 bg-blue-600 text-white text-xs px-3 py-1 rounded-full">
+                    Most chosen
+                </span>
+
+                <h6 class="font-semibold text-lg">{{ plan.name }}</h6>
+                <p class="text-slate-400 text-sm mt-1 mb-4 min-h-[40px]">{{ plan.tagline }}</p>
+
+                <div class="mb-5">
+                    <ng-container *ngIf="plan.billingModel === 'Free'">
+                        <span class="text-3xl font-semibold">Free</span>
+                    </ng-container>
+
+                    <ng-container *ngIf="plan.billingModel === 'Flat'">
+                        <span class="text-3xl font-semibold">{{ plan.priceLkr | number }}</span>
+                        <span class="text-slate-400 text-sm"> LKR /month</span>
+                    </ng-container>
+
+                    <!-- The agency tier has no single price: it is a subscription
+                         plus a seat for each member of staff, and printing one
+                         number here would be the wrong one whichever we picked. -->
+                    <ng-container *ngIf="plan.billingModel === 'PerSeat'">
+                        <span class="text-2xl font-semibold">Per seat</span>
+                        <span class="block text-slate-400 text-sm mt-1">Priced by how many people you have.</span>
+                    </ng-container>
+                </div>
+
+                <button type="button" (click)="choose(plan)"
+                        [disabled]="isStarting === plan.code || isCurrent(plan)"
+                        class="btn w-full rounded-md"
+                        [class.bg-blue-600]="!isCurrent(plan)"
+                        [class.hover:bg-blue-700]="!isCurrent(plan)"
+                        [class.border-blue-600]="!isCurrent(plan)"
+                        [class.text-white]="!isCurrent(plan)"
+                        [class.bg-transparent]="isCurrent(plan)"
+                        [class.border]="isCurrent(plan)"
+                        [class.border-slate-200]="isCurrent(plan)"
+                        [class.text-slate-400]="isCurrent(plan)">
+                    <ng-container *ngIf="isCurrent(plan)">Your plan</ng-container>
+                    <ng-container *ngIf="!isCurrent(plan)">
+                        <ng-container *ngIf="isStarting === plan.code">Starting...</ng-container>
+                        <ng-container *ngIf="isStarting !== plan.code">
+                            {{ plan.billingModel === 'Free' ? 'Included' :
+                               plan.audience === 'Agency' ? 'See agency plans' : 'Choose ' + plan.name }}
+                        </ng-container>
+                    </ng-container>
+                </button>
+            </div>
+        </div>
+
+        <!-- The comparison. Wide tables scroll inside their own box rather than
+             pushing the page sideways. -->
+        <div class="overflow-x-auto rounded-md shadow dark:shadow-gray-800 bg-white dark:bg-slate-900">
+            <table class="w-full text-start">
+                <thead class="border-b border-gray-100 dark:border-gray-800">
+                    <tr>
+                        <th class="p-4 text-start min-w-[220px]">Included</th>
+                        <th *ngFor="let plan of plans" class="p-4 text-center min-w-[120px]">
+                            {{ plan.name }}
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr *ngFor="let row of rows"
+                        class="border-b border-gray-100 dark:border-gray-800"
+                        [ngClass]="{ 'bg-blue-600/5': row.code === highlightFeature }">
+                        <td class="p-4">
+                            <span class="font-medium">{{ row.name }}</span>
+                            <span *ngIf="row.description" class="block text-slate-400 text-xs mt-0.5">
+                                {{ row.description }}
+                            </span>
+                        </td>
+
+                        <td *ngFor="let plan of plans" class="p-4 text-center">
+                            <ng-container *ngIf="cell(plan, row.code) as value">
+                                <span *ngIf="value.included && value.label" class="font-medium">
+                                    {{ value.label }}
+                                </span>
+
+                                <i *ngIf="value.included && !value.label"
+                                   class="mdi mdi-check text-green-600 text-lg"
+                                   aria-label="Included"></i>
+
+                                <!-- A dash, not a blank. Somebody comparing plans
+                                     needs to see what a tier leaves out. -->
+                                <span *ngIf="!value.included" class="text-slate-300 dark:text-slate-600"
+                                      aria-label="Not included">&ndash;</span>
+                            </ng-container>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </ng-container>
+</div>

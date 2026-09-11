@@ -267,7 +267,9 @@
     "signInWithGoogle": "Continue with Google",
     "signOutConfirm": "Sign out of your account?",
     "signingIn": "Signing in...",
-    "usernameOrEmail": "Username or email"
+    "usernameOrEmail": "Username or email",
+    "rememberDevice": "Remember this device",
+    "rememberDeviceHint": "You won't be asked for a code on this browser for 30 days. Don't tick this on a shared computer."
   },
   "advert": {
     "forRent": "For Rent",
@@ -1009,5 +1011,16 @@
     "title": "Get more from Sewili",
     "worksOutAt": "Works out at {amount} {currency} a month",
     "yearly": "Yearly"
+  },
+  "verifyEmail": {
+    "title": "Confirm your email",
+    "intro": "We sent a six digit code to",
+    "codeLabel": "Verification code",
+    "verify": "Confirm",
+    "verifying": "Confirming...",
+    "noCode": "Didn't get it?",
+    "resend": "Send a new code",
+    "sending": "Sending...",
+    "wrongAccount": "Signed up with the wrong address? Sign out"
   }
 }

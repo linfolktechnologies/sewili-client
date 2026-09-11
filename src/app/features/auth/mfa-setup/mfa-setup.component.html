@@ -1,0 +1,96 @@
+<section class="md:h-screen py-36 flex items-center relative overflow-hidden zoom-image">
+    <div class="absolute inset-0 image-wrap z-1 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-cover"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-black z-2"></div>
+
+    <div class="container relative z-3">
+        <div class="flex justify-center">
+            <div class="max-w-[480px] w-full m-auto p-6 bg-white dark:bg-slate-900 shadow-md dark:shadow-gray-800 rounded-md">
+                <a href="/"><img src="/assets/images/logo-dark.png" class="mx-auto h-8" alt="Sewili"></a>
+
+                <p class="text-center text-slate-400 text-sm my-6" *ngIf="isLoading">Checking your account...</p>
+
+                <!-- Already done. Shown rather than silently redirecting, so
+                     somebody who followed a stale link learns why nothing
+                     happened. -->
+                <ng-container *ngIf="!isLoading && alreadyComplete">
+                    <h5 class="my-4 text-xl font-semibold text-center">You are already protected</h5>
+                    <p class="text-slate-400 text-sm text-center mb-6">
+                        An authenticator app is set up on this account.
+                    </p>
+                    <a routerLink="/" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md w-full">
+                        Continue
+                    </a>
+                </ng-container>
+
+                <ng-container *ngIf="!isLoading && !alreadyComplete">
+                    <h5 class="my-4 text-xl font-semibold text-center">Set up two-factor authentication</h5>
+
+                    <p class="text-slate-400 text-sm text-center mb-6">
+                        Scan this with Google Authenticator, or any authenticator app,
+                        then enter the six digit code it shows.
+                    </p>
+
+                    <p class="text-center text-slate-400 text-sm" *ngIf="isStarting">Preparing your code...</p>
+
+                    <div class="text-center mb-5" *ngIf="qrCodeDataUri">
+                        <img [src]="qrCodeDataUri" alt="Authenticator QR code"
+                             class="mx-auto rounded-md border border-gray-100 dark:border-gray-800"
+                             width="200" height="200">
+                    </div>
+
+                    <!-- The typed key, for a phone with no camera or an app on
+                         the same device as the browser. -->
+                    <div class="mb-5" *ngIf="secretKey">
+                        <p class="text-slate-400 text-xs text-center mb-2">Can't scan it? Enter this key by hand:</p>
+                        <div class="flex items-center gap-2">
+                            <code class="flex-1 text-center text-sm tracking-wider bg-gray-50 dark:bg-slate-800 rounded-md py-2 px-3 break-all">{{ secretKey }}</code>
+                            <button type="button" (click)="copySecret()"
+                                    class="btn btn-sm bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md"
+                                    title="Copy key">
+                                <i class="mdi mdi-content-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form (ngSubmit)="submit()" *ngIf="qrCodeDataUri">
+                        <div class="grid grid-cols-1">
+                            <div class="mb-4 text-start">
+                                <label class="font-semibold" for="mfa-code">Code from your app</label>
+
+                                <!-- inputmode numeric brings up the number pad on
+                                     a phone; one-time-code lets the browser offer
+                                     the code it can see. -->
+                                <input id="mfa-code" name="code" type="text" required
+                                       [(ngModel)]="code"
+                                       maxlength="6"
+                                       inputmode="numeric"
+                                       autocomplete="one-time-code"
+                                       class="form-input mt-3 rounded-md w-full tracking-[0.5em] text-center text-lg"
+                                       placeholder="------">
+                            </div>
+
+                            <div class="mb-3">
+                                <button type="submit"
+                                        class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md w-full"
+                                        [disabled]="isSubmitting || !code">
+                                    {{ isSubmitting ? 'Checking...' : 'Turn on two-factor' }}
+                                </button>
+                            </div>
+
+                            <!-- A way past. Making this compulsory would turn a
+                                 forgotten phone into an account nobody can
+                                 finish creating; the reminder in the navbar is
+                                 what keeps it from being forgotten instead. -->
+                            <div class="text-center">
+                                <button type="button" (click)="skip()"
+                                        class="text-slate-400 text-sm hover:text-blue-600">
+                                    I'll do this later
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </ng-container>
+            </div>
+        </div>
+    </div>
+</section>

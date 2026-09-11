@@ -50,7 +50,12 @@
                     <p class="text-slate-500 dark:text-slate-400 leading-7 whitespace-pre-line">{{ d.description }}</p>
                 </div>
 
-                <div class="details-block mt-8">
+                <!-- Property history is a paid feature from Standard up. The
+                     else branch is deliberate: hiding the section entirely
+                     would mean somebody on the free plan never learns the
+                     history exists, and the page just looks emptier the less
+                     you pay. -->
+                <div class="details-block mt-8" *hasFeature="FEATURE.propertyHistory; else historyLocked">
                     <h3 class="block-title">{{ 'property.timeline' | t }}</h3>
                     <p class="text-slate-500 dark:text-slate-400 text-sm mb-4">
                         {{ 'property.timelineHint' | t }}
@@ -94,6 +99,17 @@
                         </article>
                     </div>
                 </div>
+
+                <ng-template #historyLocked>
+                    <div class="details-block mt-8">
+                        <app-feature-locked
+                            title="Property history"
+                            description="Previous listings, prices and dates for this property. Included with Standard and above."
+                            plan="STANDARD"
+                            [feature]="FEATURE.propertyHistory">
+                        </app-feature-locked>
+                    </div>
+                </ng-template>
 
                 <div class="w-full leading-[0] border-0 mt-8 details-block" *ngIf="mapEmbedUrl">
                     <h3 class="block-title">{{ 'search.location' | t }}</h3>

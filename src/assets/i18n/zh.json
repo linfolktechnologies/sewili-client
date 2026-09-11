@@ -257,7 +257,9 @@
     "resetCode": "重置码",
     "resetCodeRequired": "请输入重置码。",
     "didNotReceiveCode": "没有收到验证码？",
-    "sendAgain": "重新发送"
+    "sendAgain": "重新发送",
+    "rememberDevice": "记住此设备",
+    "rememberDeviceHint": "30 天内此浏览器不会再要求输入验证码。请勿在共用电脑上勾选。"
   },
   "advert": {
     "forRent": "出租",
@@ -949,5 +951,16 @@
     "title": "解锁更多 Sewili 功能",
     "worksOutAt": "相当于每月 {amount} {currency}",
     "yearly": "按年"
+  },
+  "verifyEmail": {
+    "title": "确认您的邮箱",
+    "intro": "我们已将六位验证码发送至",
+    "codeLabel": "验证码",
+    "verify": "确认",
+    "verifying": "确认中...",
+    "noCode": "没有收到？",
+    "resend": "重新发送验证码",
+    "sending": "发送中...",
+    "wrongAccount": "注册时填错了邮箱？退出登录"
   }
 }

@@ -1,6 +1,14 @@
 <app-navbar-full></app-navbar-full>
 
-<section class="pricing-page">
+<!-- The four tiers from the price list, read from the plan tables rather than
+     written here. First on the page because it answers the question most
+     visitors arrive with; the agency section below it is a different purchase
+     with its own interval to choose. -->
+<section class="relative md:py-24 py-16">
+  <app-plan-matrix [highlightPlan]="highlightPlan" [highlightFeature]="highlightFeature"></app-plan-matrix>
+</section>
+
+<section class="pricing-page" id="agency-plans">
   <div class="container">
     <header class="pricing-head">
       <h1>{{ 'agency.pricingTitle' | t }}</h1>

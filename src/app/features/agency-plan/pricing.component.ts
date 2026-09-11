@@ -6,6 +6,7 @@ import { FooterComponent } from '../../shared/widgets/footer/footer.component';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 import { AgencyPlanService, AgentPlan } from './agency-plan.service';
 import { AuthLoginService } from '../auth/auth.service';
+import { PlanMatrixComponent } from './plan-matrix.component';
 
 /**
  * What it costs to run an agency on Sewili.
@@ -18,7 +19,7 @@ import { AuthLoginService } from '../auth/auth.service';
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [CommonModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe],
+  imports: [CommonModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe, PlanMatrixComponent],
   templateUrl: './pricing.component.html',
   styleUrl: './pricing.component.scss'
 })
@@ -39,10 +40,23 @@ export class PricingComponent implements OnInit {
   hasPlan = false;
   awaitingDetails = false;
 
+  /**
+   * Which tier and which row to highlight, when an upgrade prompt sent them.
+   *
+   * Somebody who arrives here after being refused something needs to find the
+   * reason on a table of fifteen rows. Landing on the price list with no idea
+   * which line was the problem is how a paywall becomes a dead end.
+   */
+  highlightPlan = '';
+  highlightFeature = '';
+
   ngOnInit(): void {
     // Restores the choice somebody made before being asked to sign in. Without
     // it they come back to the default and have to pick again, which reads as
     // the site having forgotten.
+    this.highlightPlan = String(this.route.snapshot.queryParamMap.get('plan') || '').trim().toUpperCase();
+    this.highlightFeature = String(this.route.snapshot.queryParamMap.get('feature') || '').trim().toUpperCase();
+
     const wanted = String(this.route.snapshot.queryParamMap.get('interval') || '').trim();
 
     if (wanted === 'Monthly' || wanted === 'Yearly') {

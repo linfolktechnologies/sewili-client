@@ -9,6 +9,7 @@ import { ToastrService } from 'ngx-toastr';
 import { catchError } from 'rxjs/operators';
 import { switchMap, throwError } from 'rxjs';
 import { SessionRefreshService } from '../auth/session-refresh.service';
+import { UpgradePromptService } from '../../shared/services/upgrade-prompt.service';
 
 /**
  * How long one refusal speaks for the ones beside it.
@@ -35,6 +36,7 @@ export function errorInterceptor(
   const router = inject(Router);
   const toastr = inject(ToastrService);
   const session = inject(SessionRefreshService);
+  const upgrades = inject(UpgradePromptService);
 
   const isRefreshRequest = request.url.includes('/refresh');
   const wasRefreshRetried = request.headers.has('x-refresh-retry');
@@ -111,6 +113,21 @@ export function errorInterceptor(
             ? throwError(() => new Error('Unauthorized'))
             : handleUnauthorized(router))
         );
+      }
+
+      // Not an error: a price.
+      //
+      // Ahead of the generic message handling on purpose. The body carries the
+      // feature that was missing and the plan that carries it, and running it
+      // through getApiErrorMessage would reduce all of that to a red toast
+      // saying something went wrong - when nothing did.
+      if (error.status === 402) {
+        const refusal = UpgradePromptService.parse(error.error);
+
+        if (refusal) {
+          upgrades.require(refusal);
+          return throwError(() => error);
+        }
       }
 
       const apiErrorMessage = getApiErrorMessage(error);

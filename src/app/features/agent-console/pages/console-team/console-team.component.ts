@@ -10,6 +10,7 @@ import {
   TenantSeatPlan
 } from '../../../user-profile/agent-dashboard/tenant-agent.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { FEATURE, PermissionsService, UNLIMITED } from '../../../../shared/services/permissions.service';
 
 /**
  * The people in the agency, the invitations still outstanding, and the paid
@@ -33,6 +34,10 @@ export class ConsoleTeamComponent implements OnInit {
 
   employees: TenantEmployee[] = [];
   invitations: AgentInvitation[] = [];
+  private readonly permissions = inject(PermissionsService);
+
+  readonly FEATURE = FEATURE;
+
   seats: TenantSeat[] = [];
   plans: TenantSeatPlan[] = [];
 
@@ -339,6 +344,28 @@ export class ConsoleTeamComponent implements OnInit {
 
   get activeSeats(): TenantSeat[] {
     return this.seats.filter((s) => s.status === 'Active');
+  }
+
+  /**
+   * How many seats the plan allows, or UNLIMITED.
+   *
+   * The Agent tier does not cap seats - they are bought one at a time, so what
+   * an agency may have is what it has paid for. A cap appears only when
+   * somebody has been given one deliberately, as an override, which is how a
+   * deal for a fixed number gets recorded.
+   */
+  get seatAllowance(): number {
+    return this.permissions.limit(FEATURE.seats);
+  }
+
+  get seatsAreCapped(): boolean {
+    const allowance = this.seatAllowance;
+    return allowance !== UNLIMITED && allowance > 0;
+  }
+
+  /** True once the agency is at its ceiling, so the buy button can say why. */
+  get seatsExhausted(): boolean {
+    return this.seatsAreCapped && this.activeSeats.length >= this.seatAllowance;
   }
 
   lockReason(employee: TenantEmployee): string {

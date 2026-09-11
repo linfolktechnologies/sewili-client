@@ -344,6 +344,15 @@ export class AuthLoginService {
       return;
     }
 
+    // Authenticated, but the session was withheld pending a code. Nothing is
+    // stored and no redirect happens - the person is not signed in yet, and
+    // recording that they are would be the one lie the whole arrangement
+    // exists to avoid.
+    if (response.mfaRequired === true) {
+      this.router.navigate(['/auth/mfa-challenge']);
+      return;
+    }
+
     const user = response.user;
     if (response.isLoggedIn == true) {
       if (isPlatformBrowser(this.platformId)) {
@@ -458,6 +467,178 @@ export class AuthLoginService {
     return this.http.post(this.baseUrl + 'registerKC', model);
   }
 
+  // ---------- email verification ----------
+
+  /**
+   * Confirms the address someone signed up with.
+   *
+   * rawHttp rather than http: the account exists but is allowed to do nothing
+   * until this succeeds, and an interceptor that reacts to auth failures must
+   * not bounce the one request that ends that state.
+   */
+  verifyEmail(email: string, code: string) {
+    return this.rawHttp.post<any>(this.baseUrl + 'verifyEmail', { email, code });
+  }
+
+  /** Sends another code. Answers the same way whether or not the address exists. */
+  resendVerificationCode(email: string) {
+    return this.rawHttp.post<any>(this.baseUrl + 'resendVerificationCode', { email });
+  }
+
+  /**
+   * Whether the signed-in account has confirmed its address, and which one.
+   *
+   * The address comes from the server rather than from storage, because the
+   * flow has to survive closing the tab and logging in again - at which point
+   * the browser remembers nothing.
+   */
+  emailVerificationStatus() {
+    return this.rawHttp.get<any>(this.baseUrl + 'emailVerificationStatus', { withCredentials: true });
+  }
+
+  // ---------- authenticator app ----------
+
+  /**
+   * Whether this account has an authenticator set up.
+   *
+   * Marked optional-auth so a signed-out visitor does not have their session
+   * torn down by the interceptor: the reminder asks on every page, including
+   * public ones, and a 401 there is the ordinary case rather than a fault.
+   */
+  mfaStatus() {
+    return this.rawHttp.get<any>(this.baseUrl + 'mfaStatus', {
+      withCredentials: true,
+      headers: { 'x-optional-auth': '1' }
+    });
+  }
+
+  /** Starts enrolment and returns the QR, the URL behind it, and the typed key. */
+  startMfaSetup() {
+    return this.rawHttp.post<any>(this.baseUrl + 'mfaSetup', {}, { withCredentials: true });
+  }
+
+  /** Proves a code from the app, which is what completes setup. */
+  verifyMfaCode(code: string) {
+    return this.rawHttp.post<any>(this.baseUrl + 'mfaVerify', { code }, { withCredentials: true });
+  }
+
+  /**
+   * Answers the challenge that sign-in raised, and collects the session it
+   * withheld.
+   *
+   * A separate call from verifyMfaCode on purpose: that one adds a factor to
+   * an account already signed in, this one is how a sign-in completes. They
+   * look alike and are opposite - one requires a session, the other exists
+   * because there is not one yet.
+   */
+  mfaChallenge(code: string) {
+    return this.rawHttp
+      .post<any>(this.baseUrl + 'mfaChallenge', { code }, { withCredentials: true })
+      .pipe(map((response: any) => {
+        this.handleLoginResponse(response, null);
+        return response;
+      }));
+  }
+
+  /**
+   * Remembered answer to "has this account set up an authenticator".
+   *
+   * Only a yes is cached, and only for the tab. Setup is one-way, so a true
+   * answer cannot go stale - but a false one must not stick, or somebody who
+   * has just finished would keep being reminded until they reloaded.
+   */
+  private mfaComplete: boolean | null = null;
+
+  markMfaComplete(complete: boolean): void {
+    this.mfaComplete = complete ? true : null;
+
+    try {
+      if (complete) {
+        sessionStorage.setItem('mfaComplete', 'true');
+      } else {
+        sessionStorage.removeItem('mfaComplete');
+      }
+    } catch {
+      // Private windows and blocked storage. The in-memory copy still holds
+      // for this page load, which is the case that matters.
+    }
+  }
+
+  isMfaComplete(): boolean {
+    if (this.mfaComplete === true) {
+      return true;
+    }
+
+    try {
+      return sessionStorage.getItem('mfaComplete') === 'true';
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Remembered answer to "has this account confirmed its address".
+   *
+   * Only ever cached when true. Verification is one way - an account is never
+   * un-verified - so a remembered yes cannot go stale, while a remembered no
+   * would keep somebody locked on the verification page after they had passed
+   * it, which is the failure that matters.
+   */
+  private emailVerified: boolean | null = null;
+
+  markEmailVerified(verified: boolean): void {
+    this.emailVerified = verified ? true : null;
+
+    if (verified) {
+      try {
+        sessionStorage.setItem('emailVerified', 'true');
+      } catch {
+        // Private windows and blocked storage: the in-memory flag still holds
+        // for this tab, and the server is asked again on the next one.
+      }
+    }
+  }
+
+  /**
+   * Whether the signed-in account may go anywhere but the verification page.
+   *
+   * Asked by the guard on every navigation, so a remembered yes answers without
+   * a round trip. Anything else asks the server, because the alternative is
+   * trapping a verified person on a page they have already finished with.
+   */
+  async isEmailVerified(): Promise<boolean> {
+    if (this.emailVerified === true) {
+      return true;
+    }
+
+    try {
+      if (sessionStorage.getItem('emailVerified') === 'true') {
+        this.emailVerified = true;
+        return true;
+      }
+    } catch {
+      // ignored - fall through to the server
+    }
+
+    return new Promise<boolean>((resolve) => {
+      this.emailVerificationStatus().subscribe({
+        next: (response) => {
+          const content = response?.responseBody?.content ?? response?.ResponseBody?.Content ?? {};
+          const verified = content.verified === true;
+
+          this.markEmailVerified(verified);
+          resolve(verified);
+        },
+
+        // The check itself failed - a network blip, the API restarting. Letting
+        // them through is the safer error: the API refuses whatever they try
+        // next on its own, whereas locking everyone out of the whole site
+        // because one status call failed is an outage.
+        error: () => resolve(true)
+      });
+    });
+  }
+
   addAgentToUser(model: AddAgentToUserRequest): Observable<any> {
     return this.http.post(this.baseUrl + 'addAgentToUser', model, { withCredentials: true });
   }
@@ -528,6 +709,13 @@ export class AuthLoginService {
 
     sessionStorage.clear();
     localStorage.clear();
+
+    // The in-memory copy too. clear() above only empties storage, and this
+    // service outlives a sign-out within one page load - so the next person to
+    // sign in on this tab would inherit the previous account's yes.
+    this.emailVerified = null;
+    this.mfaComplete = null;
+
     sessionStorage.setItem('isLoggedIn', 'false');
     localStorage.setItem('isLoggedIn', 'false');
     this.markForcedLoggedOut(true);

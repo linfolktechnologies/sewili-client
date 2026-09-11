@@ -2,6 +2,8 @@ import { Component, OnInit, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { DialogComponent } from './shared/widgets/dialog/dialog.component';
+import { UpgradePromptComponent } from './shared/widgets/upgrade-prompt/upgrade-prompt.component';
+import { MfaReminderComponent } from './shared/widgets/mfa-reminder/mfa-reminder.component';
 
 @Component({
   selector: 'app-root',
@@ -9,7 +11,9 @@ import { DialogComponent } from './shared/widgets/dialog/dialog.component';
   imports: [
     CommonModule, 
     RouterOutlet, 
-    DialogComponent
+    DialogComponent,
+    UpgradePromptComponent,
+    MfaReminderComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'

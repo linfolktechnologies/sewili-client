@@ -56,6 +56,18 @@ export class AdvertFeatureService {
   }
 
   /**
+   * Spends one of the plan's free monthly promotions on an advert.
+   *
+   * Errors are passed on rather than swallowed: unlike the price list above,
+   * this is something the person asked for, and a silent failure would look
+   * like the advert had been promoted when it had not. A 402 is caught by the
+   * error interceptor and turned into an upgrade prompt.
+   */
+  claimFree(advertId: number): Observable<any> {
+    return this.http.post<any>(`${this.url}claimFree`, { AdvertId: advertId });
+  }
+
+  /**
    * Opens a Stripe checkout for a promotion and answers with the URL.
    *
    * Errors are not swallowed here, unlike the price list: somebody has pressed

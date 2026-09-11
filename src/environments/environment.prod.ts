@@ -3,7 +3,11 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: false,
+  // True, at last. This file is what a production build ships and it has been
+  // claiming to be a development one. Nothing reads the flag today, so this
+  // corrects a statement rather than a behaviour - but the first thing that
+  // does read it would have been told the wrong answer.
+  production: true,
   googleClientId: '286802370442-3vuhnikosm2fbtk1l3of0lr814n0urma.apps.googleusercontent.com',
   facebookAppId: '',
   baseUrl: 'https://api.sewili.com/auth-api/',
@@ -21,9 +25,13 @@ export const environment = {
   // public site now reaches for the agent dashboard section.
   adminUrl: 'https://api.sewili.com/admin-api/',
   paymentUrl: 'https://api.sewili.com/payment-api/',
-  hubUrl: 'https://localhost:5001/hubs/',
-  dockerUrl: 'https://localhost:8081/api/',
-  dockerHubUrl: 'https://localhost:8081/hubs/',
+  // Pointed at localhost in a production build, which cannot have worked from
+  // a visitor's browser. Read by nothing at the moment - so this is dead
+  // config corrected rather than a bug fixed - and the gateway has no /hubs
+  // route today either. Whoever wires SignalR up will need to add one.
+  hubUrl: 'https://api.sewili.com/hubs/',
+  dockerUrl: 'https://api.sewili.com/api/',
+  dockerHubUrl: 'https://api.sewili.com/hubs/',
   encryptionKey: 'e0dc1397-9cab-4bf9-a4df-8330c724e3d2',
   // Never put OAuth client secrets in Angular; keep them on the backend only.
 };

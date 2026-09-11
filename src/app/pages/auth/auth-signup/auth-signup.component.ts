@@ -594,8 +594,15 @@ export class AuthSignupComponent implements
           this.authService.finalizeAgentOnboardingSession(response, socialPayload.tenantId || null);
           this.authService.clearForceAgentOnboarding();
           this.authService.clearPendingSocialUserProfile();
-          this.toastr.success('Account setup completed successfully.');
-          this.authService.redirectLoggedInUser('/home');
+          this.toastr.success('Check your email for a confirmation code.');
+
+          // A Google signup gets a code too. Google proved the address to
+          // Google, which is not the same as proving it to us, and one flow is
+          // one flow to keep working rather than two.
+          //
+          // Signed in already, unlike the form path, so nothing needs passing:
+          // the verification page asks the server which address it sent to.
+          this.router.navigate(['/auth/verify-email']);
         },
         error: () => {
           this.toastr.error('Unable to complete account setup. Please try again.');
@@ -647,21 +654,29 @@ export class AuthSignupComponent implements
         this.hasCompletedForcedOnboarding = true;
         this.authService.clearForceAgentOnboarding();
         this.authService.clearPendingSocialUserProfile();
-        this.toastr.success('Registration completed successfully.');
+        this.toastr.success('Check your email for a confirmation code.');
 
-        // Everybody goes to sign in, agencies included. They used to be sent
-        // straight to the pricing page, which meant the first thing a new
-        // agency saw was a bill for an account it had not used yet. The agency
-        // now exists from this moment; what a plan buys is the console, and
-        // the profile asks for it there.
+        // The code comes first now. Registering no longer finishes anything -
+        // the account exists but has proven nothing, so it goes to the code
+        // entry page rather than to sign-in.
+        //
+        // Where they were headed is carried through rather than acted on: the
+        // verification page passes it to sign-in once the address is proven.
         //
         // Somebody who joined through an invitation lands on their profile once
         // signed in: that is where their new employer's branding appears, and
         // where the agency console shows up if they were given approval rights.
         const next = this.returnUrl || (wasInvited ? '/user-profile' : '');
 
-        this.router.navigate(['/auth/login'], {
-          queryParams: next ? { returnUrl: next } : undefined
+        // In navigation state, not the query string. The address ends up in
+        // browser history, in the referrer of anything the page loads, and in
+        // any log that records URLs - and it is only a convenience here, since
+        // the page asks for it when it has no session and none was passed.
+        this.router.navigate(['/auth/verify-email'], {
+          state: {
+            email: payload.email,
+            returnUrl: next || null
+          }
         });
       },
       error: () => {

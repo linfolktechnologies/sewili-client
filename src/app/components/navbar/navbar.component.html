@@ -194,7 +194,10 @@
                         <li><a [routerLink]="'/features'" class="sub-menu-item">{{ 'nav.features' | t }}</a></li>
                         <li><a [routerLink]="'/pricing'" class="sub-menu-item">{{ 'nav.pricing' | t }}</a></li>
                         <li><a [routerLink]="'/faqs'" class="sub-menu-item">Faqs</a></li>
-                        <li class="has-submenu parent-menu-item"><a [routerLink]="[]" (click)="subManu('agent-item')"> Agents </a><span class="submenu-arrow"></span>
+                        <!-- Signed-in visitors only, matching navbar-full. Two
+                             navbars showing different menus to the same person
+                             reads as one of them being broken. -->
+                        <li class="has-submenu parent-menu-item" *ngIf="isLoggedIn"><a [routerLink]="[]" (click)="subManu('agent-item')"> Agents </a><span class="submenu-arrow"></span>
                             <ul class="submenu" [ngClass]="['agent-item','/agents','/agent-profile'].includes(manuOpen) ? 'open' : ''">
                                 <li><a [routerLink]="'/agents'" class="sub-menu-item">Agents</a></li>
                                 <li><a [routerLink]="'/agent-profile'" class="sub-menu-item">Agent Profile</a></li>

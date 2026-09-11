@@ -1,3 +1,13 @@
 <router-outlet></router-outlet>
 <app-dialog/>
+
+<!-- Mounted once, beside the outlet. A refusal for want of a plan can come back
+     from a request on any page, including pages that know nothing about
+     paywalls, and a prompt only present where somebody remembered to put it is
+     a paywall that reads as a broken button everywhere else. -->
+<app-upgrade-prompt/>
+
+<!-- The standing reminder to finish two-factor setup. Mounted here so it
+     follows the person around the site rather than living on one page. -->
+<app-mfa-reminder/>
 <!-- <app-index></app-index> -->

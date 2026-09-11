@@ -9,6 +9,7 @@ import {
   TenantContext
 } from '../user-profile/agent-dashboard/tenant-agent.service';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { FEATURE, PermissionsService } from '../../shared/services/permissions.service';
 
 /**
  * The agency console: a full-page workspace, opened in its own tab.
@@ -72,16 +73,31 @@ export class AgentConsoleComponent implements OnInit {
    * reaches for the agency context, so leaving it as the landing page meant an
    * approver's first screen was one they had no business seeing.
    */
+  /**
+   * The console's sections, and the two independent things that gate them.
+   *
+   * adminOnly asks who this person is; feature asks what the agency pays for.
+   * They are separate on purpose and both must pass: an agency on the right
+   * plan is still full of people who may not manage staff, and an administrator
+   * of an agency that has not bought the tier has nothing to administer.
+   *
+   * A section with no feature is part of the console itself rather than
+   * something sold on top of it.
+   */
   private readonly allSections = [
-    { path: 'overview', label: 'agent.navOverview', icon: 'mdi-view-dashboard-outline', adminOnly: true },
-    { path: 'adverts', label: 'agent.navAdverts', icon: 'mdi-home-city-outline', adminOnly: false },
-    { path: 'team', label: 'agent.navTeam', icon: 'mdi-account-group-outline', adminOnly: true },
-    { path: 'analytics', label: 'agent.navAnalytics', icon: 'mdi-chart-line', adminOnly: true },
-    { path: 'settings', label: 'agent.navSettings', icon: 'mdi-cog-outline', adminOnly: true }
+    { path: 'overview', label: 'agent.navOverview', icon: 'mdi-view-dashboard-outline', adminOnly: true, feature: '' },
+    { path: 'adverts', label: 'agent.navAdverts', icon: 'mdi-home-city-outline', adminOnly: false, feature: '' },
+    { path: 'team', label: 'agent.navTeam', icon: 'mdi-account-group-outline', adminOnly: true, feature: FEATURE.employeeManagement },
+    { path: 'analytics', label: 'agent.navAnalytics', icon: 'mdi-chart-line', adminOnly: true, feature: FEATURE.analyticsDashboard },
+    { path: 'settings', label: 'agent.navSettings', icon: 'mdi-cog-outline', adminOnly: true, feature: '' }
   ];
 
+  private readonly permissions = inject(PermissionsService);
+
   get sections() {
-    return this.allSections.filter((section) => !section.adminOnly || this.isTenantAdmin);
+    return this.allSections.filter((section) =>
+      (!section.adminOnly || this.isTenantAdmin)
+      && (!section.feature || this.permissions.hasFeature(section.feature)));
   }
 
   /** Administers the agency itself, as opposed to only its adverts. */
@@ -90,6 +106,11 @@ export class AgentConsoleComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // The plan, alongside the elevation check. Both answers are needed before
+    // the menu is honest, and asking for them in parallel means the console
+    // does not draw twice.
+    this.permissions.load().subscribe();
+
     this.access.refresh().subscribe(() => {
       this.isChecking = false;
 

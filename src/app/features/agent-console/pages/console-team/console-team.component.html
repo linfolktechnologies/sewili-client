@@ -122,8 +122,15 @@
                 {{ plan.role }}
               </span>
 
+              <!-- Disabled at the ceiling, with the reason on the button
+                   itself. The server refuses it too; this is so an
+                   administrator learns why before spending a click on a
+                   checkout that cannot complete. -->
               <button type="button" class="plan" *ngSwitchDefault
-                      [disabled]="buyingForUserId === employee.userId"
+                      [disabled]="buyingForUserId === employee.userId || seatsExhausted"
+                      [title]="seatsExhausted
+                        ? 'This agency has used all ' + seatAllowance + ' of its seats.'
+                        : ''"
                       (click)="buySeat(employee, plan.role)">
                 <span class="plan-role">{{ plan.role }}</span>
                 <span class="plan-price">{{ plan.totalPrice | number: '1.2-2' }} {{ plan.currency }}</span>
@@ -201,6 +208,18 @@
     <div>
       <h2>{{ 'agent.seats' | t }}</h2>
       <p>{{ 'agent.seatsHint' | t }}</p>
+
+      <!-- Only when there is a ceiling to be near. The Agent tier buys seats
+           one at a time, so "3 seats" with no second number is the honest
+           reading; a limit appears when one has been agreed for this agency. -->
+      <p class="text-slate-400 text-sm mt-1">
+        <ng-container *ngIf="seatsAreCapped">
+          {{ activeSeats.length }} of {{ seatAllowance }} seats in use.
+        </ng-container>
+        <ng-container *ngIf="!seatsAreCapped">
+          {{ activeSeats.length }} seats in use.
+        </ng-container>
+      </p>
     </div>
   </div>
 
