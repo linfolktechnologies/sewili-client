@@ -1,0 +1,87 @@
+<div class="relative">
+    <!-- The closed field. Readonly rather than disabled: it still takes focus
+         and reads out to a screen reader, but typing cannot produce a value the
+         picker did not validate. -->
+    <button type="button"
+            (click)="toggle()"
+            [disabled]="disabled"
+            class="form-input mt-2 w-full flex items-center justify-between text-start disabled:opacity-60"
+            [attr.aria-expanded]="isOpen"
+            aria-haspopup="dialog">
+        <span [class.text-slate-400]="!value">{{ display || placeholder }}</span>
+        <i class="mdi mdi-calendar-month-outline text-slate-400 text-lg"></i>
+    </button>
+
+    <div *ngIf="isOpen"
+         role="dialog"
+         aria-label="Choose a date"
+         class="absolute z-50 mt-2 w-[310px] rounded-md border border-gray-100 dark:border-gray-800
+                bg-white dark:bg-slate-900 shadow-lg p-3">
+
+        <!-- Month and year as dropdowns, which is the whole reason this exists.
+             Reaching 1987 in a native picker means clicking a month arrow
+             several hundred times. -->
+        <div class="flex items-center gap-2 mb-3">
+            <button type="button" (click)="step(-1)" aria-label="Previous month"
+                    class="size-8 shrink-0 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i class="mdi mdi-chevron-left"></i>
+            </button>
+
+            <select class="form-input !py-1 !px-2 text-sm flex-1"
+                    [ngModel]="viewMonth"
+                    (ngModelChange)="onMonthChange($event)"
+                    aria-label="Month">
+                <option *ngFor="let m of monthNames; let i = index" [value]="i">{{ m }}</option>
+            </select>
+
+            <select class="form-input !py-1 !px-2 text-sm w-[90px]"
+                    [ngModel]="viewYear"
+                    (ngModelChange)="onYearChange($event)"
+                    aria-label="Year">
+                <option *ngFor="let y of years" [value]="y">{{ y }}</option>
+            </select>
+
+            <button type="button" (click)="step(1)" aria-label="Next month"
+                    class="size-8 shrink-0 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i class="mdi mdi-chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 mb-1">
+            <span *ngFor="let d of weekdayNames"
+                  class="text-center text-[11px] font-medium text-slate-400 py-1">{{ d }}</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1">
+            <ng-container *ngFor="let week of weeks">
+                <ng-container *ngFor="let day of week">
+                    <!-- Padding cells are rendered as empty spans rather than
+                         skipped, so the grid keeps its shape. -->
+                    <span *ngIf="day === null" class="size-9"></span>
+
+                    <button *ngIf="day !== null"
+                            type="button"
+                            (click)="select(day)"
+                            [disabled]="isDayBlocked(day)"
+                            class="size-9 rounded-md text-sm transition
+                                   disabled:opacity-30 disabled:cursor-not-allowed"
+                            [ngClass]="{
+                              'bg-blue-600 text-white font-semibold': isSelected(day),
+                              'ring-1 ring-blue-600 text-blue-600': isToday(day) && !isSelected(day),
+                              'hover:bg-slate-100 dark:hover:bg-slate-800': !isSelected(day) && !isDayBlocked(day)
+                            }">
+                        {{ day }}
+                    </button>
+                </ng-container>
+            </ng-container>
+        </div>
+
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-gray-100 dark:border-gray-800">
+            <button type="button" (click)="today()"
+                    class="text-xs text-blue-600 hover:underline">Today</button>
+
+            <button type="button" (click)="clear()"
+                    class="text-xs text-slate-400 hover:text-slate-600">Clear</button>
+        </div>
+    </div>
+</div>

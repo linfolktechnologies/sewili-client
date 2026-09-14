@@ -171,6 +171,29 @@
                 <app-nearby-places-panel class="block mt-8"
                     *ngIf="nearbyAdvertId" [advertId]="nearbyAdvertId" />
 
+                <!-- Only when the seller pinned a location. No pin, no section:
+                     a map centred on a city reads as a precise answer, and
+                     somebody deciding whether to drive out to a viewing should
+                     get the pin or nothing. -->
+                <div class="details-block mt-8" *ngIf="mapEmbedUrl">
+                    <h3 class="block-title">{{ 'search.location' | t }}</h3>
+
+                    <p class="text-slate-500 dark:text-slate-400 text-sm mb-4 flex items-start">
+                        <i class="mdi mdi-map-marker-outline text-blue-600 me-2 text-lg"></i>
+                        <span>{{ d.addressText }}</span>
+                    </p>
+
+                    <iframe
+                        [src]="mapEmbedUrl"
+                        style="border:0"
+                        class="w-full h-[420px] rounded-xl"
+                        title="Location"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+
                 <div class="details-block mt-8" *ngIf="streamingMediaItems.length > 0">
                     <h3 class="block-title">{{ 'detail.mediaStreaming' | t }}</h3>
                     <div class="media-grid">

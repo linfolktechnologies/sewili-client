@@ -148,6 +148,16 @@
                                 <span class="me-2 text-[18px]"><i class="uil uil-users-alt"></i></span> {{ 'profile.applicants' | t }}
                             </a>
                         </li>
+                        <!-- What an accepted application becomes. Sits with
+                             applications and applicants because it is the end
+                             of that same thread, from either side of it. -->
+                        <li class="navbar-item account-menu mb-2">
+                            <a routerLink="/user-profile/tenancies"
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
+                                <span class="me-2 text-[18px]"><i class="uil uil-key-skeleton"></i></span> My tenancies
+                            </a>
+                        </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/inspections"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"

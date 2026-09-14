@@ -279,7 +279,13 @@
 
         <div>
           <label class="field-label required-label">{{ 'renter.dateOfBirth' | t }}</label>
-          <input type="date" class="form-input mt-2" [(ngModel)]="petForm.dateOfBirth" name="petDateOfBirth" />
+          <!-- A birth date is the case the native picker is worst at: reaching
+               a year a decade back means clicking the month arrow a hundred
+               times. This one has a year dropdown, and it refuses the year
+               0001 that an unset .NET date arrives as. -->
+          <app-date-picker [(ngModel)]="petForm.dateOfBirth" name="petDateOfBirth"
+                           [max]="todayIso" [min]="'1990-01-01'"
+                           placeholder="Select a date"></app-date-picker>
           <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
           <span class="field-error" *ngIf="isPetFormInvalid('dateOfBirth')">{{ 'validation.dobRequired' | t }}</span>
         </div>
@@ -368,7 +374,23 @@
     <div class="field-block" *ngFor="let field of currentSection.fields" [hidden]="!shouldShowAddressHistoryField(field.name)">
       <label class="field-label" [class.required-label]="field.required">{{ field.label }}</label>
 
-      <input *ngIf="(field.type === 'text' || field.type === 'date' || field.type === 'number' || field.type === 'tel' || field.type === 'email') && !(isAddressHistorySection && field.name === 'address')"
+      <!-- Dates get the picker, not the native control. This form is
+           schema-driven, so every date field in it - a birth date, an address
+           history range, a utility start - was being rendered as
+           <input type="date">, which is where the 01/01/0001 came from: an
+           unset .NET date arrives as year 0001 and the native input renders it
+           as though somebody chose it. The picker treats anything before 1900
+           as no value, and its year dropdown is the difference between picking
+           a birth year and clicking a month arrow four hundred times. -->
+      <app-date-picker *ngIf="field.type === 'date'"
+        [(ngModel)]="formData[field.name]"
+        [name]="field.name"
+        [min]="dateMinFor(field.name)"
+        [max]="dateMaxFor(field.name)"
+        [placeholder]="field.placeholder || 'Select a date'"
+      ></app-date-picker>
+
+      <input *ngIf="(field.type === 'text' || field.type === 'number' || field.type === 'tel' || field.type === 'email') && !(isAddressHistorySection && field.name === 'address')"
         [(ngModel)]="formData[field.name]"
         [name]="field.name"
         [type]="field.type"

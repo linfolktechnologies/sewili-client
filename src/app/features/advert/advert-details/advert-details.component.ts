@@ -155,6 +155,16 @@ export class AdvertDetailsComponent {
   galleryImages: string[] = [];
   relatedProperties: RelatedProperty[] = [];
 
+  /**
+   * The map for this listing, when the seller pinned one.
+   *
+   * Null when they did not, and the section is then not drawn at all. A map
+   * centred on a city because no pin exists looks like a precise answer and is
+   * not one - somebody deciding whether to drive out to a viewing deserves
+   * either the pin or nothing.
+   */
+  mapEmbedUrl: SafeResourceUrl | null = null;
+
   /** True while the strip is being fetched, so it can hold its place. */
   isLoadingRelated = false;
 
@@ -538,6 +548,7 @@ export class AdvertDetailsComponent {
       title: this.pick(ad.title, property.title, this.mock.title),
       description: this.pick(ad.description, property.description, this.mock.description),
       addressText: this.resolveAddressText(address),
+      hasPinnedLocation: this.hasPin(address),
       addressCountry: this.pick(address?.country, 'Sri Lanka'),
       minimumPrice: this.toNumber(this.pick(ad.minimumPrice, ad.minimumValue, property.value, property.minimumPrice, this.mock.minimumValue)),
       maximumPrice: this.toNumber(this.pick(ad.maximumPrice, ad.maximumValue, property.maximumPrice, this.mock.maximumValue)),
@@ -610,6 +621,7 @@ export class AdvertDetailsComponent {
 
     this.galleryImages = this.resolveImageList(ad);
     this.details.imageCount = this.details.imageCount > 0 ? this.details.imageCount : this.galleryImages.length;
+    this.mapEmbedUrl = this.buildMapEmbedUrl(address);
     this.loadRelatedProperties();
     this.streamingMediaItems = this.buildStreamingMediaItems(this.details.featuredVideoUrl);
     this.inspectionSlots = this.mapInspectionSlots(ad);
@@ -822,6 +834,49 @@ export class AdvertDetailsComponent {
 
     const cover = this.pick(ad?.coverImage, ad?.imageUrl, null);
     return cover ? [cover] : [];
+  }
+
+  /**
+   * Whether the seller actually dropped a pin on this listing.
+   *
+   * Both halves must be present and numeric. A blank string, a null, or a
+   * stray "0" from a form that submitted before the map loaded would all
+   * otherwise put the marker in the Gulf of Guinea, which is a confident
+   * answer to a question nobody asked.
+   */
+  private hasPin(address: any): boolean {
+    const lat = Number(String(address?.lat ?? '').trim());
+    const lng = Number(String(address?.long ?? '').trim());
+
+    return Number.isFinite(lat) && Number.isFinite(lng)
+      && !(lat === 0 && lng === 0)
+      && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  }
+
+  /**
+   * The embedded map, or null when there is no pin.
+   *
+   * Deliberately not falling back to a search by address text, which is what
+   * the property page does. There the map is one of several facts on a record;
+   * here it is the answer to "where is this", and a pin the seller placed is a
+   * different claim from a geocoder's guess at a street name. Showing the
+   * guess in the same frame would make the two indistinguishable.
+   *
+   * bypassSecurityTrustResourceUrl because Angular will not put an arbitrary
+   * URL in an iframe src otherwise. Safe here: the coordinates are numbers
+   * checked by hasPin, and they are the only part of the URL that varies.
+   */
+  private buildMapEmbedUrl(address: any): SafeResourceUrl | null {
+    if (!this.hasPin(address)) {
+      return null;
+    }
+
+    const lat = encodeURIComponent(String(address.lat).trim());
+    const lng = encodeURIComponent(String(address.long).trim());
+
+    return this.sanitizer.bypassSecurityTrustResourceUrl(
+      `https://maps.google.com/maps?q=${lat},${lng}&z=15&output=embed`
+    );
   }
 
   private resolveAddressText(address: any): string {

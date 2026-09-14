@@ -1,0 +1,416 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map, switchMap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { ResponseModel } from '../../shared/models/response.mode';
+
+/**
+ * Where an agreement has got to.
+ *
+ * Mirrors sewili.data.domain.Enums.TenantAgreementStatus. Matched by name
+ * rather than by number wherever it is shown: the application enum's numbers
+ * have already moved once and quietly re-labelled every card on the page.
+ */
+export type TenantAgreementStatusName =
+  | 'Draft'
+  | 'OfferedToTenant'
+  | 'TenantAccepted'
+  | 'AwaitingConditionReport'
+  | 'Active'
+  | 'Ended'
+  | 'Cancelled'
+  | 'TenantRejected';
+
+/**
+ * Here, or privately. Mirrors TenantAgreementTrack.
+ *
+ * Typed as plain numbers rather than `as const`: the values are bound to a
+ * radio group and compared against a field the server fills in, and literal
+ * types turn both of those into compile errors about 0 and 1 not overlapping.
+ */
+export const AGREEMENT_TRACK: { withSewili: number; outsideSewili: number } = {
+  withSewili: 0,
+  outsideSewili: 1
+};
+
+/**
+ * A part of a property, for the walkthrough. Mirrors PropertySectionType.
+ *
+ * A type plus a free-text label rather than a member per room: a house with
+ * three bathrooms should not need three enum members.
+ */
+export const PROPERTY_SECTIONS: { value: number; label: string }[] = [
+  { value: 1, label: 'Kitchen' },
+  { value: 2, label: 'Living room' },
+  { value: 3, label: 'Dining room' },
+  { value: 4, label: 'Bedroom' },
+  { value: 5, label: 'Bathroom' },
+  { value: 6, label: 'Ensuite' },
+  { value: 7, label: 'Laundry' },
+  { value: 8, label: 'Hallway' },
+  { value: 9, label: 'Staircase' },
+  { value: 10, label: 'Balcony' },
+  { value: 11, label: 'Garage' },
+  { value: 12, label: 'Garden' },
+  { value: 13, label: 'Exterior' },
+  { value: 14, label: 'Roof' },
+  { value: 15, label: 'Storage' },
+  { value: 16, label: 'Driveway' },
+  { value: 17, label: 'Fence' },
+  { value: 18, label: 'Pool area' },
+  { value: 19, label: 'Meters' },
+  { value: 0, label: 'Other' }
+];
+
+/** A row in "my tenancies", from either side. */
+export interface TenantAgreementSummary {
+  agreementCode: string;
+  rentalApplicationId: number | null;
+  advertId: number;
+  advertTitle: string | null;
+  coverImage: string | null;
+  statusName: string;
+  counterpartyName: string | null;
+  monthlyRent: number;
+  moveInDate: string | null;
+  leaseEndDate: string | null;
+  viewerIsTenant: boolean;
+  actionsWaiting: number;
+}
+
+/** What the applicant sends when they answer the offer. */
+export interface RespondToOfferRequest {
+  rentalApplicationId: number;
+  accept: boolean;
+  note?: string | null;
+
+  /**
+   * yyyy-MM-dd, or null when they accept without committing to a date.
+   *
+   * Sent as a plain date rather than an instant on purpose: a move-in day is
+   * not a moment, and putting a timezone on it is how a date agreed on the 1st
+   * arrives at the landlord as the 31st.
+   */
+  moveInDate?: string | null;
+}
+
+export interface UploadDraftRequest {
+  agreementCode: string;
+  documentPath: string;
+  monthlyRent?: number | null;
+  bondAmount?: number | null;
+  leaseStartDate?: string | null;
+  leaseEndDate?: string | null;
+  leaseMonths?: number | null;
+}
+
+export interface AddConditionSectionRequest {
+  agreementCode: string;
+  sectionType: number;
+  sectionLabel?: string | null;
+  landlordNote?: string | null;
+  imagePaths: string[];
+}
+
+export interface ConditionSectionResponseRequest {
+  itemId: number;
+  accept: boolean;
+  note?: string | null;
+  imagePaths: string[];
+}
+
+/**
+ * The tenancy: everything after an application is accepted.
+ *
+ * Served by property-api, not advert-api - a listing ends when somebody is
+ * accepted, and what follows is about a property somebody now lives in.
+ *
+ * No `api/` in the paths. The gateway's cluster address already ends in /api,
+ * so a client that includes it produces /api/api/... and a 404 that reads like
+ * a missing endpoint.
+ */
+@Injectable({ providedIn: 'root' })
+export class TenancyService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.propertyUrl + 'tenancy/';
+
+  /** The media service refuses documents above this; checked here first so nobody waits for the upload to learn it. */
+  private static readonly maxDocumentBytes = 15_000_000;
+
+  // ---------- the offer ----------
+
+  /**
+   * Accept or decline the landlord's offer.
+   *
+   * Accepting raises the agreement in Draft and tells the landlord to continue;
+   * it does not commit the tenant to anything, because they still have the
+   * terms to read before they sign.
+   */
+  respondToOffer(request: RespondToOfferRequest): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'offer/respond', {
+      ...request,
+      moveInDate: TenancyService.instant(request.moveInDate)
+    });
+  }
+
+  /**
+   * A yyyy-MM-dd day as the UTC instant that starts it.
+   *
+   * Every date column behind these routes is `timestamp with time zone`, and a
+   * bare "2026-10-01" reaches .NET with no zone attached - which Npgsql refuses
+   * to write rather than guess about. Pinning it to UTC midnight here keeps the
+   * day the user actually picked: building the Date from parts and letting the
+   * browser apply its own offset is how a move-in date agreed on the 1st is
+   * stored as the 30th.
+   */
+  private static instant(day: string | null | undefined): string | null {
+    const iso = String(day || '').trim();
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+      // Already an instant, or nothing at all. Either way, unchanged.
+      return iso || null;
+    }
+
+    return `${iso}T00:00:00.000Z`;
+  }
+
+  // ---------- the landlord's wizard ----------
+
+  setTrack(agreementCode: string, track: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'agreement/track', {
+      agreementCode,
+      track
+    });
+  }
+
+  uploadDraft(request: UploadDraftRequest): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'agreement/draft', {
+      ...request,
+      leaseStartDate: TenancyService.instant(request.leaseStartDate),
+      leaseEndDate: TenancyService.instant(request.leaseEndDate)
+    });
+  }
+
+  addConditionSection(request: AddConditionSectionRequest): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'agreement/condition/section', request);
+  }
+
+  /** The id goes on the query string; the route takes no body. */
+  removeConditionSection(itemId: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(
+      this.baseUrl + 'agreement/condition/section/remove',
+      null,
+      { params: { itemId: String(itemId) } }
+    );
+  }
+
+  sendToTenant(agreementCode: string, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'agreement/send', {
+      agreementCode,
+      note: note ?? null
+    });
+  }
+
+  // ---------- the tenant answers the agreement ----------
+
+  respondToAgreement(
+    agreementCode: string,
+    accept: boolean,
+    note?: string | null
+  ): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'agreement/respond', {
+      agreementCode,
+      accept,
+      note: note ?? null
+    });
+  }
+
+  // ---------- the tenancy begins ----------
+
+  setDates(
+    agreementCode: string,
+    moveInDate: string,
+    keyHandoverDate?: string | null
+  ): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'agreement/dates', {
+      agreementCode,
+      moveInDate: TenancyService.instant(moveInDate),
+      keyHandoverDate: TenancyService.instant(keyHandoverDate)
+    });
+  }
+
+  respondToConditionSection(request: ConditionSectionResponseRequest): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'condition/respond', request);
+  }
+
+  submitConditionReport(agreementCode: string, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'condition/submit', {
+      agreementCode,
+      note: note ?? null
+    });
+  }
+
+  finaliseConditionReport(agreementCode: string, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'condition/finalise', {
+      agreementCode,
+      note: note ?? null
+    });
+  }
+
+  // ---------- routine inspections ----------
+
+  /**
+   * Proposes a routine inspection. The times are instants - the landlord
+   * picks a day and a time in their own zone, and the browser turns that into
+   * UTC - unlike move-in dates, which are calendar days.
+   */
+  scheduleInspection(
+    agreementCode: string,
+    startIso: string,
+    endIso: string,
+    note?: string | null
+  ): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'inspection/schedule', {
+      agreementCode,
+      scheduledStart: startIso,
+      scheduledEnd: endIso,
+      intervalMonths: 6,
+      note: note || null
+    });
+  }
+
+  /** The tenant accepts a proposed time, or declines it with a note. */
+  respondToInspection(inspectionId: number, accept: boolean, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'inspection/respond', {
+      inspectionId,
+      accept,
+      note: note || null
+    });
+  }
+
+  /** The landlord proposes a different time; it goes back to the tenant. */
+  rescheduleInspection(
+    inspectionId: number,
+    startIso: string,
+    endIso: string,
+    note?: string | null
+  ): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'inspection/reschedule', {
+      inspectionId,
+      scheduledStart: startIso,
+      scheduledEnd: endIso,
+      note: note || null
+    });
+  }
+
+  // ---------- reading ----------
+
+  /**
+   * One agreement, by its code rather than its id.
+   *
+   * The code is what appears in the email and on the paperwork, so it is the
+   * thing somebody has in front of them when they come looking.
+   */
+  getAgreement(agreementCode: string): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.baseUrl + 'agreement', {
+      params: { agreementCode: String(agreementCode).trim() }
+    });
+  }
+
+  /**
+   * Every agreement this account is a party to, in either role.
+   *
+   * Pass `quiet` from any page that merely decorates itself with the answer.
+   * Without it a refusal goes through the error interceptor's session path: one
+   * refresh, then - if the retry is refused too - every auth key cleared and a
+   * redirect to /unauthorized. That is right for the tenancy page, where the
+   * person is waiting on this call, and was ruinous on the applications page,
+   * where it signed everybody out the moment property-api refused their token.
+   */
+  getMyAgreements(quiet = false): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(
+      this.baseUrl + 'mine',
+      quiet ? { headers: { 'x-optional-auth': '1', 'x-skip-404-redirect': '1' } } : {}
+    );
+  }
+
+  // ---------- files ----------
+
+  /**
+   * Puts a file in the media store and answers with the URL to record.
+   *
+   * The title is unique per upload on purpose. The media service files by
+   * type, resource and title, and clears that folder before writing anything
+   * that is not an advert photograph - so two walkthrough photographs sharing a
+   * title means the second one deletes the first.
+   */
+  uploadFile(file: File, agreementCode: string, kind: 'draft' | 'photo'): Observable<string> {
+    if (kind === 'draft' && file.size > TenancyService.maxDocumentBytes) {
+      return throwError(() => new Error('The agreement can be up to 15 MB. Please choose a smaller file.'));
+    }
+
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    return this.readAsDataUrl(file).pipe(
+      switchMap((dataUrl) =>
+        kind === 'draft'
+          // The agreement goes to the document route, which stores the file
+          // exactly as uploaded. The image route decodes every upload with
+          // ImageMagick to resize it, and a PDF sent there failed with
+          // "FailedToExecuteCommand 'gs'" - Ghostscript is not installed, and
+          // installing it would only have turned the agreement into a
+          // one-page JPEG.
+          ? this.http.post<any>(`${environment.mediaUrl}Images/UploadDocument`, {
+              file: dataUrl,
+              fileName: file.name,
+              title: `tenancy-${agreementCode}-draft`,
+              description: `Tenancy ${agreementCode}`
+            })
+          // 2 is FileResourceType.Property: a photograph of a bathroom is a
+          // picture of the property.
+          : this.http.post<any>(`${environment.mediaUrl}Images/UploadImageCropped`, {
+              id: 0,
+              title: `tenancy-${agreementCode}-${kind}-${stamp}`,
+              description: `Tenancy ${agreementCode}`,
+              file: dataUrl,
+              publicId: '',
+              url: '',
+              relativeUrl: '',
+              imageType: 2,
+              resourceId: 0,
+              fileName: file.name
+            })
+      ),
+      map((response) => {
+        const content = response?.responseBody?.content ?? response?.ResponseBody?.Content;
+        const relative = String(content?.relativeUrl ?? content?.RelativeUrl ?? '').trim();
+        const absolute = String(content?.url ?? content?.Url ?? '').trim();
+
+        if (!relative && !absolute) {
+          throw new Error(
+            String(response?.responseBody?.description ?? 'That file could not be uploaded.')
+          );
+        }
+
+        // Through the gateway rather than the storage provider's own address,
+        // so the stored value outlives whichever provider is behind it.
+        return relative ? `${environment.mediaUrl}Images/${relative}` : absolute;
+      })
+    );
+  }
+
+  private readAsDataUrl(file: File): Observable<string> {
+    return new Observable<string>((observer) => {
+      const reader = new FileReader();
+
+      reader.onerror = () => observer.error(new Error('That file could not be read.'));
+
+      reader.onload = () => {
+        observer.next(String(reader.result ?? ''));
+        observer.complete();
+      };
+
+      reader.readAsDataURL(file);
+    });
+  }
+}

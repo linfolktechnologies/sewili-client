@@ -28,15 +28,143 @@
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon-s.svg">
-  <link href="assets/libs/@iconscout/unicons/css/line.css" type="text/css" rel="stylesheet">
-  <link href="assets/libs/@mdi/font/css/materialdesignicons.min.css" rel="stylesheet" type="text/css">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tiny-slider/2.9.4/tiny-slider.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tiny-slider/2.9.2/min/tiny-slider.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lightgallery/2.8.3/css/lightgallery.min.css" integrity="sha512-QMCloGTsG2vNSnHcsxYTapI6pFQNnUP6yNizuLL5Wh3ha6AraI6HrJ3ABBaw6SIUHqlSTPQDs/SydiR98oTeaQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <!-- The logo on the loading screen. Fetched straight away, at high priority,
+       and it is the same file the navbar shows, so the navbar then has it from
+       cache. -->
+  <link rel="preload" as="image" href="assets/images/logo-dark.png" fetchpriority="high">
+  <!-- The loading screen's own styles, inline so they cost no request and
+       paint with the first byte of HTML. Everything below this is loaded
+       without blocking that paint. -->
+  <style>
+    #app-splash {
+      position: fixed; inset: 0; z-index: 2147483000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px;
+      background: #ffffff;
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+    html.dark #app-splash { background: #0f172a; }
+    #app-splash.splash-done { opacity: 0; visibility: hidden; }
+
+    /* The wordmark. 2:1, like the file, and never wider than the screen. */
+    #app-splash .splash-mark {
+      position: relative; overflow: hidden;
+      width: min(260px, 70vw); aspect-ratio: 2 / 1;
+      animation: splash-breathe 2.4s ease-in-out infinite;
+    }
+    #app-splash .splash-mark img {
+      display: block; width: 100%; height: 100%; object-fit: contain;
+      opacity: 0; transition: opacity .3s ease;
+    }
+    /* Faded in once it has arrived, rather than popping in half drawn. */
+    #app-splash .splash-mark img.splash-logo-ready { opacity: 1; }
+
+    /* A soft band of light passing across the wordmark. */
+    #app-splash .splash-shine {
+      position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+      background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .75) 50%, rgba(255, 255, 255, 0) 100%);
+      transform: translateX(-120%);
+      animation: splash-shine 2.4s ease-in-out infinite;
+    }
+    html.dark #app-splash .splash-shine {
+      background: linear-gradient(100deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, .55) 50%, rgba(15, 23, 42, 0) 100%);
+    }
+
+    #app-splash .splash-bar {
+      width: min(180px, 50vw); height: 3px; border-radius: 3px; overflow: hidden;
+      background: rgba(16, 62, 123, .12);
+    }
+    #app-splash .splash-bar span {
+      display: block; width: 40%; height: 100%; border-radius: 3px; background: #103e7b;
+      animation: splash-slide 1.2s ease-in-out infinite;
+    }
+
+    #app-splash .splash-hint {
+      display: none; margin: 0; max-width: 280px; text-align: center;
+      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #64748b;
+    }
+    #app-splash .splash-hint button {
+      margin-top: 10px; padding: 8px 16px; border: 0; border-radius: 6px; cursor: pointer;
+      font: inherit; color: #ffffff; background: #103e7b;
+    }
+    #app-splash.splash-slow .splash-hint { display: block; }
+
+    @keyframes splash-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+    @keyframes splash-shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(260%); } }
+    @keyframes splash-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      #app-splash .splash-mark,
+      #app-splash .splash-shine,
+      #app-splash .splash-bar span { animation: none; }
+      #app-splash .splash-shine { display: none; }
+    }
+  </style>
+
+  <!-- Connections to the font and library hosts start now, in parallel with
+       everything else, rather than when the stylesheets that need them are
+       finally parsed. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+
+  <!-- Every stylesheet here used to block the first paint: two icon sets (the
+       Material Design one alone is 347 KB), two Google font sheets and two CDN
+       sheets, all before a single pixel could be drawn. They now load without
+       blocking - media="print" is fetched but not applied, and onload switches
+       it on. The loading screen covers the gap and does not lift until they are
+       in (see AppComponent), so no icon or font pops in after it goes. -->
+  <link href="assets/libs/@iconscout/unicons/css/line.css" rel="stylesheet" media="print" onload="this.media='all'" data-async-css>
+  <link href="assets/libs/@mdi/font/css/materialdesignicons.min.css" rel="stylesheet" media="print" onload="this.media='all'" data-async-css>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" data-async-css>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" media="print" onload="this.media='all'" data-async-css>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tiny-slider/2.9.4/tiny-slider.css" rel="stylesheet" media="print" onload="this.media='all'" data-async-css>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/lightgallery/2.8.3/css/lightgallery.min.css" rel="stylesheet" integrity="sha512-QMCloGTsG2vNSnHcsxYTapI6pFQNnUP6yNizuLL5Wh3ha6AraI6HrJ3ABBaw6SIUHqlSTPQDs/SydiR98oTeaQ==" crossorigin="anonymous" referrerpolicy="no-referrer" media="print" onload="this.media='all'" data-async-css>
+  <noscript>
+    <link href="assets/libs/@iconscout/unicons/css/line.css" rel="stylesheet">
+    <link href="assets/libs/@mdi/font/css/materialdesignicons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  </noscript>
+
+  <!-- Deferred rather than removed. It stopped the page being parsed until a
+       CDN answered, yet nothing in the app uses this copy: every slider imports
+       tiny-slider from the npm package. Deferred, it still runs, before the app
+       does, so anything that did rely on it keeps working. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tiny-slider/2.9.2/min/tiny-slider.js" defer></script>
 </head>
 <body class="dark:bg-slate-900 mat-typography">
+  <!-- The loading screen. Outside app-root on purpose: Angular empties
+       app-root the moment it starts, which is before the first page has
+       anything on it. This stays until AppComponent lifts it. -->
+  <div id="app-splash" role="status" aria-live="polite" aria-label="Loading Sewili">
+    <div class="splash-mark">
+      <img src="assets/images/logo-dark.png" alt="Sewili Realestate" width="260" height="130"
+           onload="this.classList.add('splash-logo-ready')">
+      <span class="splash-shine"></span>
+    </div>
+    <div class="splash-bar"><span></span></div>
+    <div class="splash-hint">
+      This is taking longer than usual.
+      <br>
+      <button type="button" onclick="location.reload()">Reload</button>
+    </div>
+    <noscript>
+      <p style="font: 14px system-ui, sans-serif; color: #64748b;">Sewili needs JavaScript. Please turn it on and reload.</p>
+    </noscript>
+  </div>
+
   <app-root></app-root>
+
+  <!-- If the app has still not drawn anything after 15 seconds, say so and
+       offer a reload, rather than animating at somebody indefinitely. -->
+  <script>
+    window.__sewiliSplashTimer = window.setTimeout(function () {
+      var splash = document.getElementById('app-splash');
+      if (splash && !splash.classList.contains('splash-done')) {
+        splash.classList.add('splash-slow');
+      }
+    }, 15000);
+  </script>
 </body>
 </html>

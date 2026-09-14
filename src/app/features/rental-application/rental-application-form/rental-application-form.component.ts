@@ -18,15 +18,25 @@ import {
   RentalApplicationService
 } from '../rental-application.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { DatePickerComponent } from '../../../shared/widgets/date-picker/date-picker.component';
 
 @Component({
   selector: 'app-rental-application-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe, DatePickerComponent],
   templateUrl: './rental-application-form.component.html',
   styleUrl: './rental-application-form.component.scss'
 })
 export class RentalApplicationFormComponent {
+  /**
+   * Today as yyyy-MM-dd, for the date pickers' bounds.
+   *
+   * Computed once per instance rather than in the template: a getter called
+   * from a binding runs on every change detection pass, and this is a constant
+   * for the life of the screen.
+   */
+  readonly todayIso = new Date().toISOString().slice(0, 10);
+
   private readonly renterProfileMinimumCompletion = 50;
   readonly renterProfileMinimumCompletionTarget = this.renterProfileMinimumCompletion;
   readonly leaseYearOptions = [1, 2, 3, 4];
@@ -540,6 +550,12 @@ export class RentalApplicationFormComponent {
         this.isEditMode = true;
 
         this.toastr.success('Rental application saved successfully.');
+
+        // Off to the list, the same place attaching a renter profile lands.
+        // Staying put left a saved application on screen still looking like a
+        // form to fill in, with no sign of where it went - and the only way to
+        // confirm it existed was to navigate away and hope.
+        this.router.navigate(['/user-profile/applications']);
       },
       error: (err) => {
         this.isSubmitting = false;

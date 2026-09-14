@@ -23,6 +23,7 @@ import { UserService } from '../user.service';
 import { ToastrService } from 'ngx-toastr';
 import { ImageWatermarkService } from '../../../shared/common/services/image-watermark.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { DatePickerComponent } from '../../../shared/widgets/date-picker/date-picker.component';
 
 interface AddressHistoryEntry {
   id: string;
@@ -110,11 +111,60 @@ interface PetFormState {
 @Component({
   selector: 'app-user-renter-profile-section',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, NgSelectModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, NgSelectModule, TranslatePipe, DatePickerComponent],
   templateUrl: './user-renter-profile-section.component.html',
   styleUrl: './user-renter-profile-section.component.scss'
 })
 export class UserRenterProfileSectionComponent {
+  /**
+   * Today as yyyy-MM-dd, for the date pickers' bounds.
+   *
+   * Computed once per instance rather than in the template: a getter called
+   * from a binding runs on every change detection pass, and this is a constant
+   * for the life of the screen.
+   */
+  readonly todayIso = new Date().toISOString().slice(0, 10);
+
+  /**
+   * The earliest date a given field may hold.
+   *
+   * Per field rather than one rule, because the fields point in opposite
+   * directions: a birth date and an address history are behind us, a preferred
+   * utility start is ahead. Bounding them also bounds the year dropdown, so
+   * nobody scrolls past forty years that could never be the answer.
+   */
+  dateMinFor(name: string): string {
+    switch (name) {
+      case 'dateOfBirth':
+        return '1900-01-01';
+
+      case 'preferredUtilityDate':
+        return this.todayIso;
+
+      case 'startDate':
+      case 'endDate':
+        // Tenancy history, not ancient history.
+        return '1960-01-01';
+
+      default:
+        return '';
+    }
+  }
+
+  /** The latest date a given field may hold. */
+  dateMaxFor(name: string): string {
+    switch (name) {
+      // A birth date in the future is not a typo worth accepting, and an
+      // address history that has not happened yet is not history.
+      case 'dateOfBirth':
+      case 'startDate':
+        return this.todayIso;
+
+      default:
+        return '';
+    }
+  }
+
   readonly relationshipTypeOptions = [
     { label: 'None', value: 0 },
     { label: 'Mother', value: 1 },

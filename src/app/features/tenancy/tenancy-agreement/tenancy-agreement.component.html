@@ -1,0 +1,715 @@
+<div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
+
+  <div class="flex items-center justify-center py-16" *ngIf="isLoading">
+    <i class="mdi mdi-loading mdi-spin text-3xl text-blue-600"></i>
+  </div>
+
+  <div class="text-center py-16" *ngIf="!isLoading && loadError">
+    <i class="mdi mdi-alert-circle-outline text-4xl text-red-500"></i>
+    <p class="mt-3 text-slate-500 dark:text-slate-400">{{ loadError }}</p>
+    <a routerLink="/user-profile/tenancies" class="btn border border-slate-200 dark:border-gray-800 rounded-md mt-4">
+      Back to my tenancies
+    </a>
+  </div>
+
+  <ng-container *ngIf="!isLoading && agreement">
+
+    <!-- ============================================================
+         What this is, and where it has got to
+         ============================================================ -->
+    <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-100 dark:border-gray-800">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-slate-400">Agreement {{ agreement.agreementCode }}</p>
+        <h5 class="text-xl font-semibold mt-1">{{ agreement.advertTitle || 'Tenancy' }}</h5>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <span *ngIf="agreement.viewerIsTenant">Landlord: {{ agreement.managedByName || 'Not named' }}</span>
+          <span *ngIf="!agreement.viewerIsTenant">Tenant: {{ agreement.tenantName || 'Not named' }}</span>
+        </p>
+      </div>
+
+      <span class="inline-flex items-center gap-2 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-blue-400 px-3 py-1.5 text-sm">
+        <i class="mdi mdi-progress-check"></i>
+        {{ statusLabel }}
+      </span>
+    </div>
+
+    <!-- The terms as they stand, for both sides. -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 py-5 border-b border-slate-100 dark:border-gray-800">
+      <div>
+        <span class="text-xs text-slate-400">Monthly rent</span>
+        <p class="text-sm font-medium mt-1">{{ money(agreement.monthlyRent) }}</p>
+      </div>
+      <div>
+        <span class="text-xs text-slate-400">Bond</span>
+        <p class="text-sm font-medium mt-1">{{ money(agreement.bondAmount) }}</p>
+      </div>
+      <div>
+        <span class="text-xs text-slate-400">Move-in</span>
+        <p class="text-sm font-medium mt-1">{{ readable(agreement.moveInDate) }}</p>
+      </div>
+      <div>
+        <span class="text-xs text-slate-400">Lease ends</span>
+        <p class="text-sm font-medium mt-1">{{ readable(agreement.leaseEndDate) }}</p>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         The landlord's wizard.
+
+         Every step is on the page at once rather than one at a time. The
+         landlord is filling in a form about a property they own, not
+         answering a quiz: they need to see what is still missing before
+         deciding whether to finish now or come back.
+         ============================================================ -->
+    <div *ngIf="agreement.canEditDraft" class="pt-6">
+
+      <div class="flex items-center gap-2 mb-5">
+        <span *ngFor="let step of [1, 2, 3, 4]"
+              class="h-1.5 flex-1 rounded-full"
+              [ngClass]="currentStep > step ? 'bg-green-500' : (currentStep === step ? 'bg-blue-600' : 'bg-slate-200 dark:bg-slate-700')"></span>
+      </div>
+
+      <!-- ---------- Step one ---------- -->
+      <section class="mb-8">
+        <h6 class="font-semibold flex items-center gap-2">
+          <span class="size-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">1</span>
+          How will this agreement be signed?
+        </h6>
+
+        <div class="grid md:grid-cols-2 gap-3 mt-3">
+          <label class="rounded-md border p-4 cursor-pointer"
+                 [ngClass]="track === tracks.withSewili ? 'border-blue-600 bg-blue-50 dark:bg-slate-800' : 'border-slate-200 dark:border-gray-800'">
+            <input type="radio" class="me-2" [value]="tracks.withSewili" [(ngModel)]="track" name="track">
+            <span class="font-medium text-sm">Here on Sewili</span>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+              Upload the draft, the tenant reads and accepts it here, and the move-in condition
+              report is recorded against it.
+            </p>
+          </label>
+
+          <label class="rounded-md border p-4 cursor-pointer"
+                 [ngClass]="track === tracks.outsideSewili ? 'border-blue-600 bg-blue-50 dark:bg-slate-800' : 'border-slate-200 dark:border-gray-800'">
+            <input type="radio" class="me-2" [value]="tracks.outsideSewili" [(ngModel)]="track" name="track">
+            <span class="font-medium text-sm">Privately, off the platform</span>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+              The tenancy is recorded here so you keep the ledger, inspections and repairs.
+              The document itself stays between you and the tenant.
+            </p>
+          </label>
+        </div>
+
+        <button type="button" (click)="saveTrack()" [disabled]="!!busy"
+                class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-3 disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'track' ? 'mdi-loading mdi-spin' : 'mdi-content-save-outline'"></i>
+          Save
+        </button>
+      </section>
+
+      <!-- ---------- Step two ---------- -->
+      <section class="mb-8" *ngIf="trackIsWithSewili">
+        <h6 class="font-semibold flex items-center gap-2">
+          <span class="size-6 rounded-full text-xs flex items-center justify-center"
+                [ngClass]="agreement.draftDocumentPath ? 'bg-green-500 text-white' : 'bg-blue-600 text-white'">2</span>
+          The draft agreement and its terms
+        </h6>
+
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          The tenant reads this document before accepting, so put the full terms in it.
+        </p>
+
+        <div class="mt-3">
+          <label class="font-medium text-sm">Agreement document</label>
+          <!-- The types the media service stores as documents. Anything else
+               is refused there, so it is not offered here. -->
+          <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                 (change)="onDraftPicked($event)"
+                 class="form-input mt-2 w-full">
+          <p class="text-xs text-slate-400 mt-1">PDF or Word document, up to 15 MB.</p>
+
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.draftDocumentPath && !draftFileName">
+            <i class="mdi mdi-file-check-outline me-1"></i>
+            A document is already attached.
+            <a [href]="agreement.draftDocumentPath" target="_blank" rel="noopener" class="text-blue-600 hover:underline">Open it</a>
+          </p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4 mt-4">
+          <div>
+            <label class="font-medium text-sm">Monthly rent</label>
+            <input type="number" min="0" [(ngModel)]="monthlyRent" name="monthlyRent"
+                   class="form-input mt-2 w-full" placeholder="0">
+          </div>
+          <div>
+            <label class="font-medium text-sm">Bond</label>
+            <input type="number" min="0" [(ngModel)]="bondAmount" name="bondAmount"
+                   class="form-input mt-2 w-full" placeholder="0">
+          </div>
+          <div>
+            <label class="font-medium text-sm">Lease starts</label>
+            <app-date-picker [(ngModel)]="leaseStartDate" name="leaseStart"
+                             [defaultToToday]="false"
+                             placeholder="Choose a start date"></app-date-picker>
+          </div>
+          <div>
+            <label class="font-medium text-sm">Lease ends</label>
+            <app-date-picker [(ngModel)]="leaseEndDate" name="leaseEnd"
+                             [defaultToToday]="false"
+                             placeholder="Choose an end date"></app-date-picker>
+          </div>
+          <div>
+            <label class="font-medium text-sm">Or a length, in months</label>
+            <input type="number" min="1" [(ngModel)]="leaseMonths" name="leaseMonths"
+                   class="form-input mt-2 w-full" placeholder="12">
+          </div>
+        </div>
+
+        <button type="button" (click)="saveDraft()" [disabled]="!!busy"
+                class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-4 disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'draft' ? 'mdi-loading mdi-spin' : 'mdi-upload'"></i>
+          Save the draft
+        </button>
+      </section>
+
+      <!-- ---------- Step three ---------- -->
+      <section class="mb-8">
+        <h6 class="font-semibold flex items-center gap-2">
+          <span class="size-6 rounded-full text-xs flex items-center justify-center"
+                [ngClass]="sectionCount > 0 ? 'bg-green-500 text-white' : 'bg-blue-600 text-white'">3</span>
+          The move-in walkthrough
+        </h6>
+
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          One entry per room or area, with photographs of how it looks now. This is the record
+          a bond argument turns on later, so it is worth doing properly.
+        </p>
+
+        <div class="mt-3 space-y-2" *ngIf="sectionCount > 0">
+          <div *ngFor="let item of conditionItems"
+               class="flex items-start justify-between gap-3 rounded-md border border-slate-200 dark:border-gray-800 p-3">
+            <div>
+              <p class="text-sm font-medium">
+                {{ item.sectionLabel || sectionName(item.sectionType) }}
+                <span class="text-xs text-slate-400" *ngIf="item.sectionLabel">({{ sectionName(item.sectionType) }})</span>
+              </p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" *ngIf="item.landlordNote">{{ item.landlordNote }}</p>
+              <p class="text-xs text-slate-400 mt-1">{{ (item.photos || []).length }} photo(s)</p>
+            </div>
+
+            <button type="button" (click)="removeSection(item.id)" [disabled]="!!busy"
+                    class="text-slate-400 hover:text-red-500 disabled:opacity-40" aria-label="Remove">
+              <i class="mdi mdi-trash-can-outline"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-md border border-dashed border-slate-300 dark:border-gray-700 p-4 mt-3">
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="font-medium text-sm">Area</label>
+              <select class="form-input mt-2 w-full" [(ngModel)]="sectionType" name="sectionType">
+                <option *ngFor="let s of sections" [value]="s.value">{{ s.label }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-medium text-sm">Which one</label>
+              <input type="text" [(ngModel)]="sectionLabel" name="sectionLabel"
+                     class="form-input mt-2 w-full" placeholder="Bathroom 2">
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <label class="font-medium text-sm">What to note about it</label>
+            <textarea rows="2" [(ngModel)]="sectionNote" name="sectionNote"
+                      class="form-input mt-2 w-full"
+                      placeholder="Small chip on the basin, otherwise as new."></textarea>
+          </div>
+
+          <div class="mt-4">
+            <label class="font-medium text-sm">Photographs</label>
+            <input type="file" accept="image/*" multiple (change)="onSectionPhotosPicked($event)"
+                   class="form-input mt-2 w-full">
+            <p class="text-xs text-slate-400 mt-1" *ngIf="sectionFiles.length">
+              {{ sectionFiles.length }} selected
+            </p>
+          </div>
+
+          <button type="button" (click)="addSection()" [disabled]="!!busy"
+                  class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md mt-4 disabled:opacity-60">
+            <i class="mdi me-1" [ngClass]="busy === 'section' ? 'mdi-loading mdi-spin' : 'mdi-plus'"></i>
+            Add this area
+          </button>
+        </div>
+      </section>
+
+      <!-- ---------- Step four ---------- -->
+      <section class="pb-2">
+        <h6 class="font-semibold flex items-center gap-2">
+          <span class="size-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">4</span>
+          Send it to the tenant
+        </h6>
+
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Nothing above is visible to the tenant until you send it. After that the draft is
+          locked while they read it.
+        </p>
+
+        <!-- What the tenant will receive. Read from the saved agreement, not
+             the form, because that is what sending sends. -->
+        <div class="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3 rounded-md border border-slate-200 dark:border-gray-800 p-3">
+          <div>
+            <span class="text-xs text-slate-400">Monthly rent</span>
+            <p class="text-sm font-medium mt-1">{{ money(agreement.monthlyRent) }}</p>
+          </div>
+          <div>
+            <span class="text-xs text-slate-400">Bond</span>
+            <p class="text-sm font-medium mt-1">{{ money(agreement.bondAmount) }}</p>
+          </div>
+          <div>
+            <span class="text-xs text-slate-400">Lease starts</span>
+            <p class="text-sm font-medium mt-1">{{ readable(agreement.leaseStartDate) }}</p>
+          </div>
+          <div>
+            <span class="text-xs text-slate-400">Lease ends</span>
+            <p class="text-sm font-medium mt-1">{{ readable(agreement.leaseEndDate) }}</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-amber-700 dark:text-amber-400 mt-2" *ngIf="termsUnsaved">
+          <i class="mdi mdi-alert-outline me-1"></i>
+          You have changed the terms in step 2 but not saved them. Press "Save the draft" first.
+        </p>
+
+        <p class="text-sm text-amber-700 dark:text-amber-400 mt-2" *ngIf="!termsUnsaved && missingTerms.length">
+          <i class="mdi mdi-alert-outline me-1"></i>
+          Not set yet: {{ missingTerms.join(', ') }}. The tenant will see these as "Not set".
+        </p>
+
+        <textarea rows="2" [(ngModel)]="sendNote" name="sendNote"
+                  class="form-input mt-3 w-full"
+                  placeholder="Anything you want to say with it (optional)"></textarea>
+
+        <button type="button" (click)="sendToTenant()" [disabled]="!!busy || !agreement.canSendToTenant || termsUnsaved"
+                class="btn bg-green-600 hover:bg-green-700 text-white rounded-md mt-3 disabled:opacity-50">
+          <i class="mdi me-1" [ngClass]="busy === 'send' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+          Send to the tenant
+        </button>
+
+        <p class="text-xs text-slate-400 mt-2" *ngIf="!agreement.canSendToTenant">
+          Finish the steps above first.
+        </p>
+      </section>
+    </div>
+
+    <!-- ============================================================
+         The tenant reads it and answers
+         ============================================================ -->
+    <div *ngIf="agreement.canRespondToAgreement" class="pt-6">
+      <h6 class="font-semibold">Your agreement is ready to read</h6>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        Read the document and the terms above. Accepting means you agree to them.
+      </p>
+
+      <a *ngIf="agreement.draftDocumentPath"
+         [href]="agreement.draftDocumentPath" target="_blank" rel="noopener"
+         class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md mt-3">
+        <i class="mdi mdi-file-document-outline me-1"></i>
+        Open the agreement
+      </a>
+
+      <textarea rows="2" [(ngModel)]="responseNote" name="responseNote"
+                class="form-input mt-4 w-full"
+                placeholder="Anything you want to raise. Required if you are declining."></textarea>
+
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button type="button" (click)="answerAgreement(true)" [disabled]="!!busy"
+                class="btn bg-green-600 hover:bg-green-700 text-white rounded-md disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'accept' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
+          Accept the agreement
+        </button>
+
+        <button type="button" (click)="answerAgreement(false)" [disabled]="!!busy"
+                class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'decline' ? 'mdi-loading mdi-spin' : 'mdi-close'"></i>
+          Decline
+        </button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         The dates that turn a signed agreement into a tenancy
+         ============================================================ -->
+    <div *ngIf="agreement.canSetDates" class="pt-6 mt-6 border-t border-slate-100 dark:border-gray-800">
+      <h6 class="font-semibold">Move-in and handover</h6>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        Getting the keys and moving in are not always the same day, so they are recorded
+        separately.
+      </p>
+
+      <div class="grid md:grid-cols-2 gap-4 mt-3">
+        <div>
+          <label class="font-medium text-sm">Move-in date</label>
+          <app-date-picker [(ngModel)]="datesMoveIn" name="datesMoveIn"
+                           [defaultToToday]="false"
+                           placeholder="Choose the move-in date"></app-date-picker>
+        </div>
+        <div>
+          <label class="font-medium text-sm">Key handover</label>
+          <app-date-picker [(ngModel)]="datesHandover" name="datesHandover"
+                           [defaultToToday]="false"
+                           placeholder="Choose the handover date"></app-date-picker>
+        </div>
+      </div>
+
+      <button type="button" (click)="saveDates()" [disabled]="!!busy"
+              class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-3 disabled:opacity-60">
+        <i class="mdi me-1" [ngClass]="busy === 'dates' ? 'mdi-loading mdi-spin' : 'mdi-calendar-check'"></i>
+        Save the dates
+      </button>
+    </div>
+
+    <!-- ============================================================
+         The move-in condition report.
+
+         One block for both sides. The tenant answers each area and sends it
+         back; the landlord reads the answers and finalises. Which controls
+         appear comes from the server's Can* flags, as everywhere else here.
+         ============================================================ -->
+    <div *ngIf="!agreement.canEditDraft && sectionCount > 0"
+         class="pt-6 mt-6 border-t border-slate-100 dark:border-gray-800">
+
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="max-w-2xl">
+          <h6 class="font-semibold">Move-in condition report</h6>
+
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.canRespondToConditionReport">
+            Go through each area and say whether it matches what you found when you moved in.
+            Add a photo of anything that is not right. This record is what the bond is settled
+            against when you move out, so it is worth doing carefully.
+          </p>
+
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1"
+             *ngIf="reportStatusName === 'awaitingtenant' && !agreement.canRespondToConditionReport">
+            With the tenant, who is going through each area.
+          </p>
+
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.canFinaliseConditionReport">
+            The tenant has gone through the report. Check their answers, then finalise it to make
+            the tenancy active.
+          </p>
+
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1"
+             *ngIf="reportStatusName === 'tenantsubmitted' && !agreement.canFinaliseConditionReport">
+            Sent to the landlord for review.
+          </p>
+
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="reportStatusName === 'finalised'">
+            Finalised on {{ readable(agreement.moveInReport?.finalisedOn) }}. This is now the record of the property's condition at move-in.
+          </p>
+
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1"
+             *ngIf="reportStatusName === 'awaitingtenant' && agreement.moveInReport?.dueOn">
+            Due back by {{ readable(agreement.moveInReport.dueOn) }}.
+          </p>
+        </div>
+
+        <span *ngIf="agreement.canRespondToConditionReport"
+              class="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-blue-400 px-3 py-1 text-sm">
+          <i class="mdi mdi-clipboard-check-outline"></i>
+          {{ answeredCount }} of {{ sectionCount }} answered
+        </span>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <div *ngFor="let item of conditionItems"
+             class="rounded-md border p-4"
+             [ngClass]="{
+               'border-slate-200 dark:border-gray-800': responseOf(item) === 'pending',
+               'border-green-300 dark:border-green-800': responseOf(item) === 'accepted',
+               'border-red-300 dark:border-red-800': responseOf(item) === 'rejected'
+             }">
+
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium">
+                {{ item.sectionLabel || sectionName(item.sectionType) }}
+                <span class="text-xs text-slate-400" *ngIf="item.sectionLabel">({{ sectionName(item.sectionType) }})</span>
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1" *ngIf="item.landlordNote">
+                <strong>Landlord:</strong> {{ item.landlordNote }}
+              </p>
+              <p class="text-xs text-slate-400 mt-1" *ngIf="!item.landlordNote && landlordPhotos(item).length === 0">
+                The landlord added no notes or photos for this area.
+              </p>
+            </div>
+
+            <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap"
+                  [ngClass]="{
+                    'bg-slate-100 dark:bg-slate-800 text-slate-500': responseOf(item) === 'pending',
+                    'bg-green-50 text-green-700': responseOf(item) === 'accepted',
+                    'bg-red-50 text-red-700': responseOf(item) === 'rejected'
+                  }">
+              {{ responseLabel(item) }}
+            </span>
+          </div>
+
+          <!-- The landlord's photographs: what the area looked like when they handed it over. -->
+          <div class="flex flex-wrap gap-2 mt-3" *ngIf="landlordPhotos(item).length">
+            <a *ngFor="let photo of landlordPhotos(item)" [href]="photo.imagePath" target="_blank" rel="noopener">
+              <img [src]="photo.imagePath" [alt]="photo.caption || 'Landlord photo'"
+                   class="size-20 rounded-md object-cover border border-slate-200 dark:border-gray-800">
+            </a>
+          </div>
+
+          <!-- The tenant's answer, once there is one. -->
+          <div class="mt-3 rounded-md bg-slate-50 dark:bg-slate-800 p-3" *ngIf="responseOf(item) !== 'pending'">
+            <p class="text-xs text-slate-600 dark:text-slate-300">
+              <strong>Tenant:</strong>
+              {{ item.tenantNote || (responseOf(item) === 'accepted' ? 'Matches what I found.' : '') }}
+            </p>
+            <div class="flex flex-wrap gap-2 mt-2" *ngIf="tenantPhotos(item).length">
+              <a *ngFor="let photo of tenantPhotos(item)" [href]="photo.imagePath" target="_blank" rel="noopener">
+                <img [src]="photo.imagePath" [alt]="photo.caption || 'Tenant photo'"
+                     class="size-20 rounded-md object-cover border border-slate-200 dark:border-gray-800">
+              </a>
+            </div>
+          </div>
+
+          <!-- The tenant's controls. An answer can be changed until the report is sent back. -->
+          <ng-container *ngIf="agreement.canRespondToConditionReport">
+            <div class="flex flex-wrap gap-2 mt-3" *ngIf="answeringId !== item.id">
+              <button type="button" (click)="acceptSection(item)" [disabled]="!!busy"
+                      class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi mdi-check me-1"></i>Looks right
+              </button>
+              <button type="button" (click)="openAnswer(item)" [disabled]="!!busy"
+                      class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi mdi-alert-outline me-1"></i>Something is wrong
+              </button>
+            </div>
+
+            <div class="mt-3" *ngIf="answeringId === item.id">
+              <label class="font-medium text-sm">What is wrong?</label>
+              <textarea rows="2" [(ngModel)]="answerNote" name="answerNote"
+                        class="form-input mt-2 w-full"
+                        placeholder="A crack in the floor tile by the door, not mentioned above."></textarea>
+
+              <label class="font-medium text-sm mt-3 block">Photos (optional, up to 10)</label>
+              <input type="file" accept="image/*" multiple (change)="onAnswerPhotosPicked($event)"
+                     class="form-input mt-2 w-full">
+              <p class="text-xs text-slate-400 mt-1" *ngIf="answerFiles.length">{{ answerFiles.length }} selected</p>
+
+              <div class="flex flex-wrap gap-2 mt-3">
+                <button type="button" (click)="saveDisagreement(item)" [disabled]="!!busy"
+                        class="btn bg-red-600 hover:bg-red-700 text-white rounded-md text-sm disabled:opacity-60">
+                  <i class="mdi me-1" [ngClass]="busy === 'answer' ? 'mdi-loading mdi-spin' : 'mdi-content-save-outline'"></i>
+                  Save my note
+                </button>
+                <button type="button" (click)="cancelAnswer()" [disabled]="!!busy"
+                        class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- The tenant sends it back once every area has an answer. -->
+      <div class="mt-5" *ngIf="agreement.canRespondToConditionReport">
+        <textarea rows="2" [(ngModel)]="reportNote" name="reportNote"
+                  class="form-input w-full"
+                  placeholder="Anything else the landlord should know (optional)"></textarea>
+
+        <button type="button" (click)="submitReport()" [disabled]="!!busy || !allAnswered"
+                class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-3 disabled:opacity-50">
+          <i class="mdi me-1" [ngClass]="busy === 'submit' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+          Send the report to the landlord
+        </button>
+
+        <p class="text-xs text-slate-400 mt-2" *ngIf="!allAnswered">
+          Answer every area first. {{ sectionCount - answeredCount }} left.
+        </p>
+      </div>
+
+      <!-- The landlord finalises it. -->
+      <div class="mt-5" *ngIf="agreement.canFinaliseConditionReport">
+        <textarea rows="2" [(ngModel)]="reportNote" name="reportNote"
+                  class="form-input w-full"
+                  placeholder="Anything you want to add (optional)"></textarea>
+
+        <button type="button" (click)="finaliseReport()" [disabled]="!!busy"
+                class="btn bg-green-600 hover:bg-green-700 text-white rounded-md mt-3 disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'finalise' ? 'mdi-loading mdi-spin' : 'mdi-check-decagram'"></i>
+          Finalise the report
+        </button>
+
+        <p class="text-xs text-slate-400 mt-2">
+          Areas the tenant disputed stay on the record exactly as they wrote them.
+        </p>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         Routine inspections.
+
+         The landlord proposes a time; the tenant accepts it, or says it does
+         not suit and why; the landlord proposes another. Every step emails and
+         notifies the other side. What each reader may do comes from the
+         server's flags on each inspection.
+         ============================================================ -->
+    <div *ngIf="showInspections" class="pt-6 mt-6 border-t border-slate-100 dark:border-gray-800">
+      <h6 class="font-semibold">Routine inspections</h6>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.viewerIsManager">
+        Schedule a routine inspection about every six months. The tenant is asked to accept each
+        time, and can ask for another if it does not suit.
+      </p>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.viewerIsTenant">
+        Your landlord schedules a routine inspection about every six months. Accept the time, or say
+        it does not suit and suggest when would.
+      </p>
+
+      <!-- The landlord's calendar and form. -->
+      <div class="grid lg:grid-cols-5 gap-6 mt-4" *ngIf="agreement.canScheduleInspections">
+        <div class="lg:col-span-3 rounded-md border border-slate-200 dark:border-gray-800 p-3">
+          <full-calendar [options]="calendarOptions"></full-calendar>
+          <div class="flex flex-wrap gap-3 mt-3 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-1"><span class="size-2.5 rounded-full bg-amber-500"></span>Waiting for the tenant</span>
+            <span class="inline-flex items-center gap-1"><span class="size-2.5 rounded-full bg-green-600"></span>Confirmed</span>
+            <span class="inline-flex items-center gap-1"><span class="size-2.5 rounded-full bg-red-600"></span>Tenant asked for another time</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2" id="inspection-form">
+          <h6 class="text-sm font-semibold">{{ reschedulingId ? 'Propose a new time' : 'Schedule an inspection' }}</h6>
+
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" *ngIf="!reschedulingId">
+            Suggested: {{ readable(suggestedInspectionDate) }}, {{ suggestionBasis }}.
+            Click a day on the calendar to choose another.
+          </p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" *ngIf="reschedulingId">
+            Choose a time that fits what the tenant said. It goes back to them to accept.
+          </p>
+
+          <label class="font-medium text-sm mt-3 block">Day</label>
+          <app-date-picker [(ngModel)]="inspectionDate" name="inspectionDate"
+                           [min]="today" [defaultToToday]="false"
+                           placeholder="Choose a day"></app-date-picker>
+
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div>
+              <label class="font-medium text-sm">From</label>
+              <select class="form-input mt-2 w-full" [(ngModel)]="inspectionFrom" name="inspectionFrom">
+                <option *ngFor="let t of inspectionTimes" [value]="t">{{ t }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-medium text-sm">To</label>
+              <select class="form-input mt-2 w-full" [(ngModel)]="inspectionTo" name="inspectionTo">
+                <option *ngFor="let t of inspectionTimes" [value]="t">{{ t }}</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="font-medium text-sm mt-3 block">Note to the tenant (optional)</label>
+          <textarea rows="2" [(ngModel)]="inspectionNote" name="inspectionNote"
+                    class="form-input mt-2 w-full"
+                    placeholder="For example: we will check the smoke alarms and the garden."></textarea>
+
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" (click)="scheduleOrReschedule()" [disabled]="!!busy"
+                    class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md disabled:opacity-60">
+              <i class="mdi me-1" [ngClass]="busy === 'inspection' ? 'mdi-loading mdi-spin' : 'mdi-calendar-send'"></i>
+              {{ reschedulingId ? 'Send the new time' : 'Send to the tenant' }}
+            </button>
+            <button type="button" *ngIf="reschedulingId" (click)="cancelReschedule()" [disabled]="!!busy"
+                    class="btn border border-slate-200 dark:border-gray-800 rounded-md disabled:opacity-60">
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-400 mt-4"
+         *ngIf="agreement.viewerIsManager && !agreement.canScheduleInspections && statusIs('AwaitingConditionReport')">
+        Inspections can be scheduled once the move-in condition report is finalised.
+      </p>
+
+      <!-- Every inspection, with what each side may do next. -->
+      <div class="mt-5 space-y-3">
+        <p class="text-sm text-slate-400" *ngIf="inspections.length === 0">No inspections scheduled yet.</p>
+
+        <div *ngFor="let i of inspections" [id]="'inspection-' + i.id"
+             class="rounded-md border border-slate-200 dark:border-gray-800 p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium">
+                <i class="mdi mdi-calendar-clock me-1 text-slate-400"></i>{{ inspectionWhen(i) }}
+              </p>
+              <p class="text-xs text-slate-400 mt-1" *ngIf="i.proposalCount > 1">Time proposal {{ i.proposalCount }}</p>
+            </div>
+            <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap" [ngClass]="inspectionStatusClass(i)">
+              {{ inspectionStatusLabel(i) }}
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-2" *ngIf="i.managerNote">
+            <strong>{{ agreement.viewerIsTenant ? 'Landlord' : 'You' }}:</strong> {{ i.managerNote }}
+          </p>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-1" *ngIf="i.tenantResponseNote">
+            <strong>{{ agreement.viewerIsTenant ? 'You' : 'Tenant' }}:</strong> {{ i.tenantResponseNote }}
+          </p>
+
+          <!-- The tenant answers. -->
+          <div class="flex flex-wrap gap-2 mt-3" *ngIf="i.canRespond && declineId !== i.id">
+            <button type="button" (click)="acceptInspection(i)" [disabled]="!!busy"
+                    class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi mdi-check me-1"></i>Accept this time
+            </button>
+            <button type="button" (click)="openDecline(i)" [disabled]="!!busy"
+                    class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi mdi-calendar-remove me-1"></i>This time does not suit
+            </button>
+          </div>
+
+          <div class="mt-3" *ngIf="declineId === i.id">
+            <label class="font-medium text-sm">Why, and when would suit?</label>
+            <textarea rows="2" [(ngModel)]="declineNote" name="declineNote"
+                      class="form-input mt-2 w-full"
+                      placeholder="I am away that week. Any weekday after the 20th works, mornings are best."></textarea>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button type="button" (click)="sendDecline(i)" [disabled]="!!busy"
+                      class="btn bg-red-600 hover:bg-red-700 text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi me-1" [ngClass]="busy === 'inspection' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+                Send back to the landlord
+              </button>
+              <button type="button" (click)="cancelDecline()" [disabled]="!!busy"
+                      class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </div>
+
+          <!-- The landlord proposes another time. -->
+          <div class="mt-3" *ngIf="i.canReschedule && reschedulingId !== i.id">
+            <button type="button" (click)="startReschedule(i)" [disabled]="!!busy"
+                    class="btn rounded-md text-sm disabled:opacity-60"
+                    [ngClass]="i.statusName === 'RescheduleRequested'
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                      : 'border border-slate-200 dark:border-gray-800'">
+              <i class="mdi mdi-calendar-edit me-1"></i>Propose a new time
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pt-6 mt-6 border-t border-slate-100 dark:border-gray-800">
+      <a routerLink="/user-profile/tenancies" class="text-sm text-blue-600 hover:underline">
+        <i class="mdi mdi-arrow-left me-1"></i>All my tenancies
+      </a>
+    </div>
+  </ng-container>
+</div>

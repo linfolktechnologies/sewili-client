@@ -1,7 +1,7 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpBackend, HttpClient } from '@angular/common/http';
-import { Observable, of, shareReplay } from 'rxjs';
+import { Observable, of, shareReplay, timeout } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { EncryptionService } from '../../shared/common/encryption.service';
@@ -81,6 +81,17 @@ export class SessionRefreshService {
    */
   private readonly skewSeconds = 30;
 
+  /**
+   * The longest the first screen waits for a session refresh.
+   *
+   * The whole app waits for ensureFreshSession before drawing anything, and the
+   * request had no limit at all, so a slow or hung auth-api kept a signed-in
+   * visitor on a blank page for as long as the browser let the request run.
+   * Past this the app starts anyway; the exchange carries on in the background
+   * and the interceptor refreshes again on the first refusal.
+   */
+  private static readonly STARTUP_REFRESH_TIMEOUT_MS = 4000;
+
   /** Where the API's own encrypted role blob is kept, to be sent back as a header. */
   static readonly ROLES_HEADER_KEY = 'userRolesEnc';
 
@@ -110,7 +121,11 @@ export class SessionRefreshService {
     }
 
     return new Promise((resolve) => {
-      this.refresh().subscribe({
+      this.refresh().pipe(
+        // A timeout is not a rejection: the session is left alone rather than
+        // cleared, because a slow server says nothing about whether it is valid.
+        timeout({ first: SessionRefreshService.STARTUP_REFRESH_TIMEOUT_MS, with: () => of(false) })
+      ).subscribe({
         next: (renewed) => {
           // The session is genuinely over, and we know it before anything has
           // rendered. Clearing here is what stops the app painting as signed

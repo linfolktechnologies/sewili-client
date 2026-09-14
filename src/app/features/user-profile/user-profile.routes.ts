@@ -16,6 +16,8 @@ import { UserFavouritesComponent } from './user-favourites/user-favourites.compo
 import { UserInspectionsComponent } from './user-inspections/user-inspections.component';
 import { UserSavedSearchesComponent } from './user-saved-searches/user-saved-searches.component';
 import { UserOrderHistoryComponent } from './user-order-history/user-order-history.component';
+import { TenancyListComponent } from '../tenancy/tenancy-list/tenancy-list.component';
+import { TenancyAgreementComponent } from '../tenancy/tenancy-agreement/tenancy-agreement.component';
 
 export const USER_PROFILE_ROUTES: Routes = [
   {
@@ -42,6 +44,12 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: 'applicants/:id', component: ApplicationActionComponent },
       { path: 'applicants', component: UserApplicantsComponent },
       { path: 'inspections', component: UserInspectionsComponent },
+
+      // The tenancy: what an accepted application turns into. The code rather
+      // than an id in the URL, because the code is what is printed on the
+      // paperwork and quoted in every email about it.
+      { path: 'tenancies/:code', component: TenancyAgreementComponent },
+      { path: 'tenancies', component: TenancyListComponent },
       { path: 'notifications', component: UserNotificationsComponent },
       // Conversations are per listing now, and they are shown with the
       // listing on screen. One inbox, outside the account area.

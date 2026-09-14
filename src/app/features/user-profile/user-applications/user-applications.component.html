@@ -61,7 +61,131 @@
             <p class="text-sm font-medium">{{ item.submittedOn }}</p>
           </li>
         </ul>
+
+        <!-- The landlord picked them, and they have not answered yet. This is
+             the only place the offer can be taken, so it is a button rather
+             than a line of text. -->
+        <div class="pt-4 mt-4 border-t border-slate-100 dark:border-gray-800" *ngIf="canAcceptOffer(item)">
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">
+            Your application was accepted. Take the offer to start the agreement.
+          </p>
+          <button type="button"
+                  (click)="openOfferDialog(item, $event)"
+                  class="btn bg-green-600 hover:bg-green-700 text-white rounded-md w-full">
+            <i class="mdi mdi-handshake-outline me-1"></i>
+            Accept offer
+          </button>
+        </div>
+
+        <!-- Already answered. What it says is where the agreement has got to,
+             because from here the tenant is waiting on somebody else. -->
+        <div class="pt-4 mt-4 border-t border-slate-100 dark:border-gray-800" *ngIf="item.agreement">
+          <div class="flex items-start gap-2">
+            <i class="mdi mdi-file-document-check-outline text-green-600 text-lg mt-0.5"></i>
+            <div>
+              <p class="text-sm font-medium">{{ agreementStateLabel(item.agreement) }}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Agreement {{ item.agreement.code }}<span *ngIf="item.agreement.moveInDate">
+                  &middot; moving in {{ readableDate(item.agreement.moveInDate) }}</span>
+              </p>
+
+              <!-- stopPropagation, because the card behind it is a link to the
+                   listing and would win the click. -->
+              <a [routerLink]="['/user-profile/tenancies', item.agreement.code]"
+                 (click)="$event.stopPropagation()"
+                 class="text-xs text-blue-600 hover:underline inline-block mt-2">
+                Open the tenancy
+                <i class="mdi mdi-arrow-right ms-1"></i>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     Accepting the offer.
+
+     A dialog rather than an inline field: accepting is the moment the tenancy
+     starts existing, and a date typed into a card by mistake is not something
+     the tenant can take back.
+     ===================================================================== -->
+<div *ngIf="offerCard"
+     class="fixed inset-0 z-[1050] flex items-center justify-center p-4 bg-slate-900/60"
+     (click)="closeOfferDialog()">
+
+  <div class="w-full max-w-md rounded-xl bg-white dark:bg-slate-900 shadow-xl overflow-visible"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Accept the offer"
+       (click)="$event.stopPropagation()">
+
+    <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-100 dark:border-gray-800">
+      <div>
+        <h5 class="text-lg font-semibold">Accept this offer</h5>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ offerCard.title }}</p>
+      </div>
+      <button type="button"
+              (click)="closeOfferDialog()"
+              [disabled]="offerSaving"
+              aria-label="Close"
+              class="text-slate-400 hover:text-slate-600 disabled:opacity-40">
+        <i class="mdi mdi-close text-xl"></i>
+      </button>
+    </div>
+
+    <div class="p-5">
+      <label class="font-medium text-sm">
+        When do you plan to move in?
+        <span class="text-red-500">*</span>
+      </label>
+
+      <app-date-picker [(ngModel)]="offerMoveInDate"
+                       [min]="earliestMoveIn"
+                       [max]="latestMoveIn"
+                       [defaultToToday]="false"
+                       placeholder="Choose your move-in date"></app-date-picker>
+
+      <!-- Says where the date came from, so a tenant who is happy with it can
+           press the button without wondering whether they have chosen
+           anything. -->
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-2" *ngIf="isSuggestedDate">
+        <i class="mdi mdi-information-outline me-1"></i>
+        This is the date the listing says the property is available from. Change it if you need a different day.
+      </p>
+
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-2" *ngIf="!isSuggestedDate">
+        The landlord will confirm this date with you in the agreement.
+      </p>
+
+      <div class="mt-4 rounded-md bg-slate-50 dark:bg-slate-800 p-3">
+        <p class="text-xs text-slate-600 dark:text-slate-300">
+          Accepting tells the landlord you want the property and starts the agreement.
+          You will still get the full terms to read before anything is signed.
+        </p>
+      </div>
+
+      <p class="text-sm text-red-600 mt-3" *ngIf="offerError">
+        <i class="mdi mdi-alert-circle-outline me-1"></i>{{ offerError }}
+      </p>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 p-5 pt-0">
+      <button type="button"
+              (click)="closeOfferDialog()"
+              [disabled]="offerSaving"
+              class="btn border border-slate-200 dark:border-gray-800 rounded-md disabled:opacity-40">
+        Cancel
+      </button>
+      <button type="button"
+              (click)="confirmAcceptOffer()"
+              [disabled]="offerSaving"
+              class="btn bg-green-600 hover:bg-green-700 text-white rounded-md disabled:opacity-60">
+        <i class="mdi me-1" [ngClass]="offerSaving ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
+        {{ offerSaving ? 'Accepting...' : 'Accept offer' }}
+      </button>
     </div>
   </div>
 </div>

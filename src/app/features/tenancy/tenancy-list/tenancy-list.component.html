@@ -1,0 +1,63 @@
+<div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
+  <div class="mb-6">
+    <h5 class="text-xl font-semibold">My tenancies</h5>
+    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">
+      Agreements you are part of, whether you are renting or letting.
+    </p>
+  </div>
+
+  <div class="flex items-center justify-center py-16" *ngIf="isLoading">
+    <i class="mdi mdi-loading mdi-spin text-3xl text-blue-600"></i>
+  </div>
+
+  <div class="text-center py-16" *ngIf="!isLoading && loadError">
+    <i class="mdi mdi-alert-circle-outline text-4xl text-red-500"></i>
+    <p class="mt-3 text-slate-500 dark:text-slate-400">{{ loadError }}</p>
+  </div>
+
+  <div class="text-center py-16" *ngIf="!isLoading && !loadError && rows.length === 0">
+    <i class="mdi mdi-home-city-outline text-4xl text-slate-300"></i>
+    <p class="mt-3 text-slate-500 dark:text-slate-400">
+      Nothing here yet. A tenancy starts when an application is accepted on both sides.
+    </p>
+  </div>
+
+  <div class="space-y-3" *ngIf="!isLoading && !loadError && rows.length > 0">
+    <a *ngFor="let row of rows"
+       [routerLink]="['/user-profile/tenancies', row.agreementCode]"
+       class="flex flex-wrap items-center gap-4 rounded-xl border border-slate-100 dark:border-gray-800 p-4 hover:shadow-md transition">
+
+      <img class="size-16 rounded-lg object-cover shrink-0"
+           [src]="row.coverImage || 'assets/images/property/1.jpg'"
+           [alt]="row.advertTitle || 'Property'">
+
+      <div class="flex-1 min-w-[200px]">
+        <p class="text-xs uppercase tracking-wider text-slate-400">{{ row.agreementCode }}</p>
+        <p class="font-medium">{{ row.advertTitle || 'Tenancy' }}</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <span *ngIf="row.viewerIsTenant">Landlord: {{ row.counterpartyName || 'Not named' }}</span>
+          <span *ngIf="!row.viewerIsTenant">Tenant: {{ row.counterpartyName || 'Not named' }}</span>
+        </p>
+      </div>
+
+      <div class="text-end">
+        <p class="text-sm font-semibold">{{ money(row.monthlyRent) }}</p>
+        <p class="text-xs text-slate-400 mt-1">from {{ readable(row.moveInDate) }}</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- A count of what is waiting on this reader, not on the tenancy.
+             A number here is the only reason the page is worth opening. -->
+        <span *ngIf="row.actionsWaiting > 0"
+              class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-medium">
+          <i class="mdi mdi-bell-ring-outline"></i>
+          {{ row.actionsWaiting }} waiting
+        </span>
+
+        <span class="rounded-full px-3 py-1 text-xs" [ngClass]="statusClass(row)">
+          {{ statusLabel(row) }}
+        </span>
+      </div>
+    </a>
+  </div>
+</div>
