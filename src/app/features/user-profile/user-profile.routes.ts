@@ -18,6 +18,7 @@ import { UserSavedSearchesComponent } from './user-saved-searches/user-saved-sea
 import { UserOrderHistoryComponent } from './user-order-history/user-order-history.component';
 import { TenancyListComponent } from '../tenancy/tenancy-list/tenancy-list.component';
 import { TenancyAgreementComponent } from '../tenancy/tenancy-agreement/tenancy-agreement.component';
+import { UserDraftsComponent } from './user-drafts/user-drafts.component';
 
 export const USER_PROFILE_ROUTES: Routes = [
   {
@@ -38,6 +39,10 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: '', redirectTo: 'report', pathMatch: 'full' },
       { path: 'listings/rejection/:id', component: ListingRejectionComponent },
       { path: 'listings', component: UserListingsComponent },
+
+      // Ads started in the wizard and not posted. Kept in the browser, not on
+      // the server, so this page only reads what this device holds.
+      { path: 'drafts', component: UserDraftsComponent },
       { path: 'renter-profile/:sectionKey', component: UserRenterProfileSectionComponent },
       { path: 'renter-profile', component: UserRenterProfileComponent },
       { path: 'applications', component: UserApplicationsComponent },

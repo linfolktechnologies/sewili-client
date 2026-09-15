@@ -5,6 +5,7 @@ import { filter, take } from 'rxjs';
 import { DialogComponent } from './shared/widgets/dialog/dialog.component';
 import { UpgradePromptComponent } from './shared/widgets/upgrade-prompt/upgrade-prompt.component';
 import { MfaReminderComponent } from './shared/widgets/mfa-reminder/mfa-reminder.component';
+import { UnfinishedAdAlertComponent } from './shared/widgets/unfinished-ad-alert/unfinished-ad-alert.component';
 
 @Component({
   selector: 'app-root',
@@ -14,7 +15,8 @@ import { MfaReminderComponent } from './shared/widgets/mfa-reminder/mfa-reminder
     RouterOutlet,
     DialogComponent,
     UpgradePromptComponent,
-    MfaReminderComponent
+    MfaReminderComponent,
+    UnfinishedAdAlertComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'

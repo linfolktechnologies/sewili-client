@@ -85,6 +85,17 @@
                             {{ isClosingActionLoading(item) ? 'Processing...' : getCloseButtonLabel(item) }}
                         </button>
 
+                        <!-- Back into the wizard with this listing loaded.
+                             Stops the click so the card behind it does not
+                             open the listing as well. -->
+                        <a
+                            class="btn listing-edit-btn"
+                            [routerLink]="['/property/add']"
+                            [queryParams]="getEditQueryParams(item)"
+                            (click)="$event.stopPropagation()">
+                            Edit
+                        </a>
+
                         <button
                             type="button"
                             class="btn listing-remove-btn"

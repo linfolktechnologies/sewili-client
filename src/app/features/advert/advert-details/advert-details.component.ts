@@ -180,6 +180,12 @@ export class AdvertDetailsComponent {
   hasAppliedForCurrentAdvert = false;
   isCheckingApplicationState = false;
 
+  /** On somebody else's application for this advert, having taken their invitation. */
+  isJointApplicant = false;
+
+  /** The advert is gone, or closed and not ours to see. */
+  isUnavailable = false;
+
   inspectionSlots: InspectionSlot[] = [];
   showInspectionScheduleModal = false;
   selectedInspectionIndex: number | null = null;
@@ -349,6 +355,8 @@ export class AdvertDetailsComponent {
       this.relatedProperties = [];
       this.hasAppliedForCurrentAdvert = false;
       this.isCheckingApplicationState = false;
+      this.isJointApplicant = false;
+      this.isUnavailable = false;
       this.inspectionSlots = [];
       this.showInspectionScheduleModal = false;
       this.selectedInspectionIndex = null;
@@ -365,6 +373,14 @@ export class AdvertDetailsComponent {
   getAdvert(id: string) {
     this.advertService.getAdvertById(id).subscribe({
       next: (data) => {
+        // Nothing back means gone, or a let property that is only its
+        // poster's to open. Said plainly, rather than filling the page with
+        // the placeholder details it would otherwise show.
+        if (!data?.responseBody?.content) {
+          this.isUnavailable = true;
+          return;
+        }
+
         this.advert = data.responseBody.content;
         this.hydrateDetails();
         this.describePageForSearch();
@@ -1300,9 +1316,13 @@ export class AdvertDetailsComponent {
       return this.getInspectionGateMessage();
     }
 
-    return this.hasAppliedForCurrentAdvert
-      ? 'You already applied for this advert'
-      : 'Start application';
+    if (this.hasAppliedForCurrentAdvert) {
+      return this.isJointApplicant
+        ? 'You are a joint applicant on an application for this property'
+        : 'You already applied for this advert';
+    }
+
+    return 'Start application';
   }
 
   getApplyButtonLabel(): string {
@@ -1319,7 +1339,7 @@ export class AdvertDetailsComponent {
     }
 
     if (this.hasAppliedForCurrentAdvert) {
-      return 'Application submitted';
+      return this.isJointApplicant ? 'Joint applicant' : 'Application submitted';
     }
 
     if (this.isBlockedByInspection()) {
@@ -1806,6 +1826,14 @@ export class AdvertDetailsComponent {
     return this.details?.isActive === false && this.isAdvertOwner();
   }
 
+  /**
+   * Whether to offer Edit: the same ownership test as the banner above, which
+   * matches the signed-in account's userName (and ids) against the poster's.
+   */
+  canEditAdvert(): boolean {
+    return this.toNumber(this.details?.listingId) > 0 && this.isAdvertOwner();
+  }
+
   formatListingDate(value: unknown): string {
     const text = String(value ?? '').trim();
     if (!text) {
@@ -1943,8 +1971,9 @@ export class AdvertDetailsComponent {
       return;
     }
 
+    // The saved copy first, so an application it knows about shows at once...
     const records = this.authService.getStoredRentalApplications();
-    this.hasAppliedForCurrentAdvert = records.some((item: any) => {
+    const knownFromCopy = records.some((item: any) => {
       const recordAdvertId = this.toNumber(
         item?.advert?.id
         ?? item?.Advert?.Id
@@ -1955,7 +1984,36 @@ export class AdvertDetailsComponent {
       );
       return recordAdvertId > 0 && recordAdvertId === advertId;
     });
-    this.isCheckingApplicationState = false;
+    this.hasAppliedForCurrentAdvert = knownFromCopy;
+
+    // ...then the server, which is the only thing that knows. The copy is saved
+    // at sign-in, so an invitation accepted after that was missing from it, and
+    // a joint applicant was offered Apply on the advert they had already
+    // applied for.
+    this.isCheckingApplicationState = !knownFromCopy;
+
+    this.rentalApplicationService.getApplicationStateForAdvert(advertId).subscribe({
+      next: (response: any) => {
+        // The reader may have moved on to another advert meanwhile.
+        if (this.toNumber(this.details?.listingId) !== advertId) {
+          return;
+        }
+
+        const state = response?.responseBody?.content;
+
+        if (state) {
+          this.hasAppliedForCurrentAdvert = !!state.hasApplied;
+          this.isJointApplicant = !!state.hasApplied && !state.isPrimaryApplicant;
+        }
+
+        this.isCheckingApplicationState = false;
+      },
+      // Unanswered, the saved copy stands. The server refuses a second
+      // application either way.
+      error: () => {
+        this.isCheckingApplicationState = false;
+      }
+    });
   }
 
   initSlider() {

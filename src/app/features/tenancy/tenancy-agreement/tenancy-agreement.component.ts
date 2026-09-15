@@ -6,8 +6,10 @@ import { ToastrService } from 'ngx-toastr';
 import {
   AGREEMENT_TRACK,
   PROPERTY_SECTIONS,
+  REPAIR_URGENCY,
   TenancyService
 } from '../tenancy.service';
+import { ChatMessage, MessageService } from '../../../shared/services/message.service';
 import { DatePickerComponent } from '../../../shared/widgets/date-picker/date-picker.component';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, EventInput } from '@fullcalendar/core';
@@ -27,6 +29,26 @@ import interactionPlugin from '@fullcalendar/interaction';
  * are stated once - in the service that enforces them - rather than restated in
  * TypeScript where they can only ever be a second opinion.
  */
+/** The tenant's repair request, before it is sent. */
+type RepairDraft = {
+  sectionType: number;
+  sectionLabel: string;
+  title: string;
+  description: string;
+  urgency: number;
+  files: File[];
+};
+
+/** The manager's booking for one repair: when, and who is doing the work. */
+type RepairBooking = {
+  day: string;
+  time: string;
+  name: string;
+  phone: string;
+  trade: string;
+  cost: number | null;
+};
+
 @Component({
   selector: 'app-tenancy-agreement',
   standalone: true,
@@ -37,6 +59,7 @@ export class TenancyAgreementComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly tenancy = inject(TenancyService);
   private readonly toastr = inject(ToastrService);
+  private readonly messages = inject(MessageService);
 
   readonly sections = PROPERTY_SECTIONS;
   readonly tracks = AGREEMENT_TRACK;
@@ -78,10 +101,19 @@ export class TenancyAgreementComponent implements OnInit {
 
   // ---------- the move-in condition report ----------
 
-  /** The section whose "something is wrong" form is open, or null. */
-  answeringId: number | null = null;
-  answerNote = '';
-  answerFiles: File[] = [];
+  /**
+   * Open "something is wrong" forms, by section id. One per section, so
+   * writing a note on one area never disturbs another.
+   */
+  openNotes: Record<number, { note: string; files: File[] }> = {};
+
+  /**
+   * Which sections are being saved, and with which answer. Per section, not
+   * the page-wide busy flag: a save takes over a second against the database,
+   * and disabling every section for that second made one click look like it
+   * had answered them all.
+   */
+  sectionSaving: Record<number, 'accept' | 'reject' | undefined> = {};
 
   /** The covering note sent with the whole report, by either side. */
   reportNote = '';
@@ -106,6 +138,32 @@ export class TenancyAgreementComponent implements OnInit {
     const minutes = 7 * 60 + i * 30;
     return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   });
+
+  // ---------- repairs ----------
+
+  readonly urgencies = REPAIR_URGENCY;
+
+  repairs: any[] = [];
+  repairsLoaded = false;
+
+  /** The tenant's "request a repair" form. */
+  repairFormOpen = false;
+  repairDraft: RepairDraft = this.emptyRepairDraft();
+
+  /** Open forms, by repair id, so working on one repair never disturbs another. */
+  bookings: Record<number, RepairBooking> = {};
+  completions: Record<number, { note: string; files: File[] }> = {};
+  rejections: Record<number, { reason: string }> = {};
+
+  /** Which repairs are being saved, and doing what. */
+  repairSaving: Record<number, string | undefined> = {};
+
+  /** The conversation with the other side, opened from one repair. */
+  talkRepairId: number | null = null;
+  talk: ChatMessage[] = [];
+  talkText = '';
+  talkLoading = false;
+  talkSending = false;
 
   /** The landlord's month view. Clicking a day picks it for the form. */
   calendarOptions: CalendarOptions = {
@@ -151,6 +209,7 @@ export class TenancyAgreementComponent implements OnInit {
 
         this.seedFromAgreement();
         this.refreshInspections();
+        this.loadRepairs();
       },
       error: (error) => {
         this.isLoading = false;
@@ -496,78 +555,143 @@ export class TenancyAgreementComponent implements OnInit {
     return (item?.photos || []).filter((p: any) => Number(p?.source) === 1);
   }
 
+  /** True while any section is still being saved; the report waits for it. */
+  get anySectionSaving(): boolean {
+    return Object.values(this.sectionSaving).some((v) => !!v);
+  }
+
   /** "Looks right" needs no note and no photo, so it saves at once. */
   acceptSection(item: any): void {
-    if (!this.agreement || this.busy) {
+    const id = Number(item.id);
+
+    if (!this.agreement || this.sectionSaving[id] || this.responseOf(item) !== 'pending') {
       return;
     }
 
-    this.busy = 'answer';
+    this.sectionSaving[id] = 'accept';
 
     this.tenancy.respondToConditionSection({
-      itemId: Number(item.id),
+      itemId: id,
       accept: true,
       note: null,
       imagePaths: []
     }).subscribe({
-      next: (response) => this.after(response, 'Marked as matching.'),
-      error: (error) => this.failed(error)
+      next: (response) => this.applySectionAnswer(response, id, 'Marked as matching.'),
+      error: (error) => this.sectionFailed(id, error)
     });
   }
 
+  /** Opens this section's note form - empty, or with the note already on record. */
   openAnswer(item: any): void {
-    this.answeringId = Number(item.id);
-    this.answerNote = this.responseOf(item) === 'rejected' ? (item.tenantNote || '') : '';
-    this.answerFiles = [];
+    const id = Number(item.id);
+
+    this.openNotes[id] = {
+      note: this.responseOf(item) === 'rejected' ? (item.tenantNote || '') : '',
+      files: []
+    };
   }
 
-  cancelAnswer(): void {
-    this.answeringId = null;
-    this.answerNote = '';
-    this.answerFiles = [];
+  cancelAnswer(item: any): void {
+    delete this.openNotes[Number(item.id)];
   }
 
-  onAnswerPhotosPicked(event: Event): void {
+  onAnswerPhotosPicked(event: Event, item: any): void {
+    const draft = this.openNotes[Number(item.id)];
     const input = event.target as HTMLInputElement;
 
-    // The server keeps ten per answer; the rest would be dropped silently.
-    this.answerFiles = Array.from(input.files ?? []).slice(0, 10);
+    if (draft) {
+      // The server keeps ten per answer; the rest would be dropped silently.
+      draft.files = Array.from(input.files ?? []).slice(0, 10);
+    }
   }
 
   /**
-   * Records a disagreement. The note is required - the server refuses a bare
-   * "no" too - because months later, at the bond, "no" settles nothing.
+   * Records what is wrong with one section. The note is required - the server
+   * refuses a bare "no" too - because months later, at the bond, "no" settles
+   * nothing.
    */
   saveDisagreement(item: any): void {
-    if (!this.agreement || this.busy) {
+    const id = Number(item.id);
+    const draft = this.openNotes[id];
+
+    if (!this.agreement || !draft || this.sectionSaving[id]) {
       return;
     }
 
-    if (!this.answerNote.trim()) {
+    if (!draft.note.trim()) {
       this.toastr.error('Say what is wrong with this area, so it is on the record.');
       return;
     }
 
-    this.busy = 'answer';
+    this.sectionSaving[id] = 'reject';
+
+    const queue = [...draft.files];
+    const paths: string[] = [];
 
     // Photographs first, one after another, then the answer that records them.
-    this.uploadNext([...this.answerFiles], [], (paths) => {
-      this.tenancy.respondToConditionSection({
-        itemId: Number(item.id),
-        accept: false,
-        note: this.answerNote.trim(),
-        imagePaths: paths
-      }).subscribe({
-        next: (response) => {
-          if (response?.responseBody?.isSuccessful !== false) {
-            this.cancelAnswer();
-          }
+    const next = (): void => {
+      const file = queue.shift();
 
-          this.after(response, 'Your note is on the record.');
+      if (!file) {
+        this.tenancy.respondToConditionSection({
+          itemId: id,
+          accept: false,
+          note: draft.note.trim(),
+          imagePaths: paths
+        }).subscribe({
+          next: (response) => this.applySectionAnswer(response, id, 'Your note is on the record.'),
+          error: (error) => this.sectionFailed(id, error)
+        });
+        return;
+      }
+
+      this.tenancy.uploadFile(file, this.agreement.agreementCode, 'photo').subscribe({
+        next: (path) => {
+          paths.push(path);
+          next();
         },
-        error: (error) => this.failed(error)
+        error: (error) => this.sectionFailed(id, error)
       });
-    });
+    };
+
+    next();
+  }
+
+  /**
+   * Takes the answered section from the reply and puts it in place - that
+   * section only. Replacing the whole agreement would also overwrite any other
+   * section answered in the meantime with the state it had when this request
+   * started.
+   */
+  private applySectionAnswer(response: any, id: number, message: string): void {
+    delete this.sectionSaving[id];
+
+    if (response?.responseBody?.isSuccessful === false) {
+      this.toastr.error(this.describe(response) || 'That did not save.');
+      return;
+    }
+
+    const fresh = (response?.responseBody?.content?.moveInReport?.items ?? [])
+      .find((i: any) => Number(i.id) === id);
+    const items = this.agreement?.moveInReport?.items;
+
+    if (fresh && Array.isArray(items)) {
+      const at = items.findIndex((i: any) => Number(i.id) === id);
+
+      if (at >= 0) {
+        items[at] = fresh;
+      }
+    }
+
+    delete this.openNotes[id];
+    this.toastr.success(message);
+  }
+
+  private sectionFailed(id: number, error: any): void {
+    delete this.sectionSaving[id];
+    this.toastr.error(
+      this.describe(error?.error) || String(error?.message || 'That did not save.')
+    );
   }
 
   submitReport(): void {
@@ -903,6 +1027,502 @@ export class TenancyAgreementComponent implements OnInit {
   /** HH:mm in the reader's own zone. */
   private localTime(date: Date): string {
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  }
+
+  // =====================================================================
+  // Repairs
+  //
+  // The tenant reports a problem with proof. The manager books a date and
+  // who is doing the work; the tenant confirms it, or messages the manager
+  // first and the manager books another. Once the work is done the manager
+  // marks it completed. What each reader may do comes from the server's flags.
+  // =====================================================================
+
+  /** Somebody has the keys: the condition report stage, or running. */
+  get tenancyUnderWay(): boolean {
+    return this.statusIs('Active') || this.statusIs('AwaitingConditionReport');
+  }
+
+  /** Shown once somebody lives there, or when there are repairs to show. */
+  get showRepairs(): boolean {
+    return !!this.agreement && (this.tenancyUnderWay || this.repairs.length > 0);
+  }
+
+  get canRaiseRepair(): boolean {
+    return !!this.agreement?.viewerIsTenant && this.tenancyUnderWay;
+  }
+
+  private loadRepairs(): void {
+    const code = this.agreement?.agreementCode;
+
+    if (!code) {
+      return;
+    }
+
+    this.tenancy.getRepairs(code).subscribe({
+      next: (response) => {
+        const content = response?.responseBody?.content;
+        this.repairs = Array.isArray(content) ? content : [];
+        this.repairsLoaded = true;
+      },
+      // The rest of the page is still useful without the list.
+      error: () => (this.repairsLoaded = true)
+    });
+  }
+
+  openRepairForm(): void {
+    this.repairDraft = this.emptyRepairDraft();
+    this.repairFormOpen = true;
+  }
+
+  cancelRepairForm(): void {
+    this.repairFormOpen = false;
+  }
+
+  onRepairFilesPicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    // The server keeps ten per repair; the rest would be dropped silently.
+    this.repairDraft.files = Array.from(input.files ?? []).slice(0, 10);
+  }
+
+  submitRepair(): void {
+    if (!this.agreement || this.busy) {
+      return;
+    }
+
+    const draft = this.repairDraft;
+
+    if (!draft.title.trim()) {
+      this.toastr.error('Say what needs fixing.');
+      return;
+    }
+
+    this.busy = 'repair';
+
+    const code = this.agreement.agreementCode;
+    const queue = [...draft.files];
+    const paths: string[] = [];
+
+    // The proof first, one file after another, then the request that carries it.
+    const next = (): void => {
+      const file = queue.shift();
+
+      if (!file) {
+        this.tenancy.raiseRepair({
+          agreementCode: code,
+          sectionType: Number(draft.sectionType),
+          sectionLabel: draft.sectionLabel.trim() || null,
+          title: draft.title.trim(),
+          description: draft.description.trim() || null,
+          urgency: Number(draft.urgency),
+          imagePaths: paths
+        }).subscribe({
+          next: (response) => {
+            this.busy = '';
+
+            if (response?.responseBody?.isSuccessful === false) {
+              this.toastr.error(this.describe(response) || 'That did not send.');
+              return;
+            }
+
+            const created = response?.responseBody?.content;
+
+            if (created) {
+              this.repairs = [created, ...this.repairs];
+            }
+
+            this.repairFormOpen = false;
+            this.toastr.success(`Sent to ${this.agreement?.managedByName || 'your manager'}.`);
+          },
+          error: (error) => this.failed(error)
+        });
+        return;
+      }
+
+      this.tenancy.uploadRepairProof(file, code).subscribe({
+        next: (path) => {
+          paths.push(path);
+          next();
+        },
+        error: (error) => this.failed(error)
+      });
+    };
+
+    next();
+  }
+
+  openBooking(repair: any): void {
+    const at = repair.scheduledFor ? new Date(repair.scheduledFor) : null;
+    const upcoming = !!at && at.getTime() > Date.now();
+    const time = upcoming ? this.localTime(at!) : '';
+
+    this.bookings[Number(repair.id)] = {
+      day: upcoming ? this.localDay(at!) : '',
+      time: this.inspectionTimes.includes(time) ? time : '10:00',
+      name: repair.assignedProfessionalName || '',
+      phone: repair.assignedProfessionalPhone || '',
+      trade: repair.assignedProfessionalTrade || '',
+      cost: repair.estimatedCost ?? null
+    };
+  }
+
+  cancelBooking(repair: any): void {
+    delete this.bookings[Number(repair.id)];
+  }
+
+  saveBooking(repair: any): void {
+    const id = Number(repair.id);
+    const booking = this.bookings[id];
+
+    if (!booking || this.repairSaving[id]) {
+      return;
+    }
+
+    if (!booking.day) {
+      this.toastr.error('Choose the day.');
+      return;
+    }
+
+    // The day and time as the manager reads them, sent as one instant.
+    const when = new Date(`${booking.day}T${booking.time}:00`);
+
+    if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+      this.toastr.error('Choose a day and time in the future.');
+      return;
+    }
+
+    if (!booking.name.trim()) {
+      this.toastr.error('Say who is doing the work, so the tenant knows who to let in.');
+      return;
+    }
+
+    this.repairSaving[id] = 'book';
+
+    this.tenancy.scheduleRepair({
+      repairId: id,
+      scheduledFor: when.toISOString(),
+      assignedProfessionalName: booking.name.trim(),
+      assignedProfessionalPhone: booking.phone.trim() || null,
+      assignedProfessionalTrade: booking.trade.trim() || null,
+      estimatedCost: this.numberOrNull(booking.cost)
+    }).subscribe({
+      next: (response) => this.applyRepair(response, id, repair.scheduledFor
+        ? 'The new booking is sent to the tenant to confirm.'
+        : 'Booked. The tenant is asked to confirm the date.'),
+      error: (error) => this.repairFailed(id, error)
+    });
+  }
+
+  confirmRepair(repair: any): void {
+    const id = Number(repair.id);
+
+    if (this.repairSaving[id]) {
+      return;
+    }
+
+    this.repairSaving[id] = 'confirm';
+
+    this.tenancy.confirmRepair(id).subscribe({
+      next: (response) => this.applyRepair(response, id, 'Confirmed. Your manager has been told.'),
+      error: (error) => this.repairFailed(id, error)
+    });
+  }
+
+  openCompletion(repair: any): void {
+    this.completions[Number(repair.id)] = { note: '', files: [] };
+  }
+
+  cancelCompletion(repair: any): void {
+    delete this.completions[Number(repair.id)];
+  }
+
+  onCompletionFilesPicked(event: Event, repair: any): void {
+    const draft = this.completions[Number(repair.id)];
+    const input = event.target as HTMLInputElement;
+
+    if (draft) {
+      draft.files = Array.from(input.files ?? []).slice(0, 10);
+    }
+  }
+
+  saveCompletion(repair: any): void {
+    const id = Number(repair.id);
+    const draft = this.completions[id];
+
+    if (!this.agreement || !draft || this.repairSaving[id]) {
+      return;
+    }
+
+    this.repairSaving[id] = 'complete';
+
+    const code = this.agreement.agreementCode;
+    const queue = [...draft.files];
+    const paths: string[] = [];
+
+    const next = (): void => {
+      const file = queue.shift();
+
+      if (!file) {
+        this.tenancy.completeRepair(id, draft.note.trim() || null, paths).subscribe({
+          next: (response) => this.applyRepair(response, id, 'Marked completed. The tenant has been told.'),
+          error: (error) => this.repairFailed(id, error)
+        });
+        return;
+      }
+
+      this.tenancy.uploadRepairProof(file, code).subscribe({
+        next: (path) => {
+          paths.push(path);
+          next();
+        },
+        error: (error) => this.repairFailed(id, error)
+      });
+    };
+
+    next();
+  }
+
+  openRejection(repair: any): void {
+    this.rejections[Number(repair.id)] = { reason: '' };
+  }
+
+  cancelRejection(repair: any): void {
+    delete this.rejections[Number(repair.id)];
+  }
+
+  /** A refusal needs a reason - the server refuses one without it too. */
+  saveRejection(repair: any): void {
+    const id = Number(repair.id);
+    const draft = this.rejections[id];
+
+    if (!draft || this.repairSaving[id]) {
+      return;
+    }
+
+    if (!draft.reason.trim()) {
+      this.toastr.error('Say why, so the tenant knows where they stand.');
+      return;
+    }
+
+    this.repairSaving[id] = 'reject';
+
+    this.tenancy.rejectRepair(id, draft.reason.trim()).subscribe({
+      next: (response) => this.applyRepair(response, id, 'Refused. The tenant has been told why.'),
+      error: (error) => this.repairFailed(id, error)
+    });
+  }
+
+  /** Puts the server's copy of one repair in place, and closes its forms. */
+  private applyRepair(response: any, id: number, message: string): void {
+    delete this.repairSaving[id];
+
+    if (response?.responseBody?.isSuccessful === false) {
+      this.toastr.error(this.describe(response) || 'That did not save.');
+      return;
+    }
+
+    const fresh = response?.responseBody?.content;
+
+    if (fresh) {
+      this.repairs = this.repairs.map((r) => (Number(r.id) === id ? fresh : r));
+    }
+
+    delete this.bookings[id];
+    delete this.completions[id];
+    delete this.rejections[id];
+    this.toastr.success(message);
+  }
+
+  private repairFailed(id: number, error: any): void {
+    delete this.repairSaving[id];
+    this.toastr.error(
+      this.describe(error?.error) || String(error?.message || 'That did not save.')
+    );
+  }
+
+  private emptyRepairDraft(): RepairDraft {
+    return { sectionType: 0, sectionLabel: '', title: '', description: '', urgency: 1, files: [] };
+  }
+
+  /** The status in words for whoever is reading. */
+  repairStatusLabel(repair: any): string {
+    const status = String(repair?.statusName || '').toLowerCase();
+    const isTenant = !!this.agreement?.viewerIsTenant;
+
+    if (status === 'requested') return isTenant ? 'Sent to your manager' : 'New - book it in';
+    if (status === 'acknowledged') return isTenant ? 'Seen by your manager' : 'Acknowledged';
+    if (status === 'assigned') return isTenant ? 'Please confirm the date' : 'Waiting for the tenant to confirm';
+    if (status === 'inprogress') return 'Date confirmed';
+    if (status === 'completed') return 'Completed';
+    if (status === 'rejected') return 'Refused';
+    if (status === 'cancelled') return 'Cancelled';
+
+    return repair?.statusName ?? '';
+  }
+
+  repairStatusClass(repair: any): string {
+    const status = String(repair?.statusName || '').toLowerCase();
+
+    if (status === 'completed') return 'bg-green-50 text-green-700';
+    if (status === 'inprogress') return 'bg-blue-50 text-blue-700';
+    if (status === 'requested' || status === 'acknowledged' || status === 'assigned') return 'bg-amber-50 text-amber-700';
+    if (status === 'rejected') return 'bg-red-50 text-red-700';
+
+    return 'bg-slate-100 dark:bg-slate-800 text-slate-500';
+  }
+
+  urgencyClass(repair: any): string {
+    const urgency = String(repair?.urgencyName || '').toLowerCase();
+
+    if (urgency === 'emergency') return 'bg-red-600 text-white';
+    if (urgency === 'high') return 'bg-red-50 text-red-700';
+
+    return 'bg-slate-100 dark:bg-slate-800 text-slate-500';
+  }
+
+  repairWhen(repair: any): string {
+    if (!repair?.scheduledFor) {
+      return '';
+    }
+
+    const at = new Date(repair.scheduledFor);
+    const day = at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+    return `${day}, ${this.localTime(at)}`;
+  }
+
+  /** Where the problem is, in words: "Bathroom - the main bathroom". */
+  repairWhere(repair: any): string {
+    const section = this.sections.find((s) => s.value === Number(repair?.sectionType))?.label
+      ?? repair?.sectionTypeName
+      ?? '';
+
+    return [section, repair?.sectionLabel].filter((part) => !!part).join(' - ');
+  }
+
+  /** The tenant's proof, or the photos of the finished work. */
+  proofOf(repair: any, completion: boolean): any[] {
+    return (repair?.photos ?? []).filter((p: any) => !!p.isCompletionPhoto === completion);
+  }
+
+  isDocument(path: string): boolean {
+    return /\.pdf($|\?)/i.test(String(path || ''));
+  }
+
+  /** Who the reader talks to about repairs: the manager, or the tenant. */
+  get talkWithUserId(): number {
+    const a = this.agreement;
+    return Number(a?.viewerIsTenant ? a?.managedByUserId : a?.tenantUserId) || 0;
+  }
+
+  get talkWithName(): string {
+    const a = this.agreement;
+
+    return a?.viewerIsTenant
+      ? (a?.managedByName || 'your manager')
+      : (a?.tenantName || 'the tenant');
+  }
+
+  openTalk(repair: any): void {
+    this.talkRepairId = Number(repair.id);
+    this.talkText = '';
+    this.talk = [];
+    this.loadTalk(true);
+  }
+
+  closeTalk(): void {
+    this.talkRepairId = null;
+    this.talkText = '';
+  }
+
+  /**
+   * The conversation is the ordinary one about this listing - the same thread
+   * as in Messages - so either side can carry on from wherever they are.
+   */
+  private loadTalk(markRead = false): void {
+    const withUserId = this.talkWithUserId;
+    const advertId = this.agreement?.advertId;
+
+    if (!withUserId || !advertId) {
+      return;
+    }
+
+    this.talkLoading = this.talk.length === 0;
+
+    this.messages.loadThread(withUserId, advertId).subscribe((items) => {
+      this.talkLoading = false;
+      this.talk = items
+        .filter((m) => !m.isDeleted)
+        .sort((a, b) => new Date(a.createdOn).getTime() - new Date(b.createdOn).getTime())
+        .slice(-50);
+
+      if (markRead) {
+        this.messages.markThreadRead(withUserId, advertId).subscribe();
+      }
+    });
+  }
+
+  isMine(message: ChatMessage): boolean {
+    return Number(message.senderId) !== this.talkWithUserId;
+  }
+
+  messageWhen(message: ChatMessage): string {
+    const at = new Date(message.createdOn);
+
+    if (Number.isNaN(at.getTime())) {
+      return '';
+    }
+
+    return `${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${this.localTime(at)}`;
+  }
+
+  sendTalk(repair: any): void {
+    const text = this.talkText.trim();
+    const withUserId = this.talkWithUserId;
+    const advertId = this.agreement?.advertId;
+
+    if (!text || this.talkSending || !withUserId || !advertId) {
+      return;
+    }
+
+    // Marked with the repair's reference: in Messages it is one conversation,
+    // and it has to be clear which repair a line is about.
+    const code = String(repair.requestCode || '');
+    const body = code && !text.includes(code) ? `Repair ${code}: ${text}` : text;
+
+    this.talkSending = true;
+
+    this.messages.send(withUserId, body, advertId).subscribe({
+      next: () => {
+        this.talkSending = false;
+        this.talkText = '';
+
+        // Sending is queued and the row exists a moment later, so it is shown
+        // at once and then read back.
+        this.talk = [...this.talk, {
+          id: -Date.now(),
+          senderId: -1,
+          receiverId: withUserId,
+          messageText: body,
+          isDeleted: false,
+          advertId,
+          isRead: false,
+          createdOn: new Date().toISOString()
+        }];
+
+        const openId = Number(repair.id);
+        setTimeout(() => {
+          if (this.talkRepairId === openId) {
+            this.loadTalk();
+          }
+        }, 2500);
+      },
+      error: (error) => {
+        this.talkSending = false;
+        this.toastr.error(String(error?.error?.message || 'That message did not send.'));
+      }
+    });
   }
 
   // =====================================================================

@@ -152,4 +152,16 @@ export class RentalApplicationService {
       }
     });
   }
+
+  /**
+   * Whether the signed-in user is on a live application for this advert - as
+   * the main applicant or as a joint one. Quiet: nobody is waiting on it, so a
+   * 401 here must not sign the whole session out.
+   */
+  getApplicationStateForAdvert(advertId: number): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.baseUrl + 'applicationStateForAdvert', {
+      params: { advertId: String(advertId) },
+      headers: { 'x-optional-auth': '1' }
+    });
+  }
 }

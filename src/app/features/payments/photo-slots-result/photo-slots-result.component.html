@@ -1,0 +1,64 @@
+<app-navbar-full />
+
+<section class="pt-28 pb-16 md:py-28">
+  <div class="container mx-auto px-4">
+    <div class="max-w-md mx-auto text-center rounded-xl shadow dark:shadow-gray-700 bg-white dark:bg-slate-900 p-8">
+
+      <!-- Bought from the app. This browser tab has none of the app's
+           session, so it only hands back. -->
+      <ng-container *ngIf="isAppReturn">
+        <i class="mdi mdi-cellphone-arrow-down text-5xl text-blue-600"></i>
+        <h1 class="text-xl font-semibold mt-4">Return to the Sewili app</h1>
+        <p class="text-slate-500 mt-2">Your photo slots are confirmed in the app. If it did not open on its own, tap below.</p>
+        <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-6" (click)="openApp()">
+          Open the Sewili app
+        </button>
+      </ng-container>
+
+      <ng-container *ngIf="!isAppReturn">
+        <ng-container *ngIf="state === 'loading'">
+          <i class="mdi mdi-loading mdi-spin text-4xl text-blue-600"></i>
+          <h1 class="text-xl font-semibold mt-4">Confirming your payment...</h1>
+        </ng-container>
+
+        <ng-container *ngIf="state === 'paid'">
+          <i class="mdi mdi-check-decagram text-5xl text-emerald-600"></i>
+          <h1 class="text-xl font-semibold mt-4">Photo slots added</h1>
+          <p class="text-slate-500 mt-2" *ngIf="entitlement">This ad now has {{ entitlement.totalSlots }} photo slots. Taking you back to it...</p>
+        </ng-container>
+
+        <ng-container *ngIf="state === 'cancelled'">
+          <i class="mdi mdi-close-circle-outline text-5xl text-slate-400"></i>
+          <h1 class="text-xl font-semibold mt-4">Payment cancelled</h1>
+          <p class="text-slate-500 mt-2">Nothing was charged. Taking you back to your ad...</p>
+        </ng-container>
+
+        <!-- Paid on Stripe, not yet settled on our side. Safe to ask again:
+             confirming reads the session from Stripe each time. -->
+        <ng-container *ngIf="state === 'pending'">
+          <i class="mdi mdi-progress-clock text-5xl text-amber-500"></i>
+          <h1 class="text-xl font-semibold mt-4">Payment is being confirmed</h1>
+          <p class="text-slate-500 mt-2">
+            Stripe is still finishing the payment. Check again in a moment, or go back to your ad - the slots
+            are added as soon as the payment clears.
+          </p>
+        </ng-container>
+
+        <ng-container *ngIf="state === 'error'">
+          <i class="mdi mdi-alert-circle-outline text-5xl text-red-500"></i>
+          <h1 class="text-xl font-semibold mt-4">We couldn't confirm that payment</h1>
+          <p class="text-slate-500 mt-2">{{ errorMessage }}</p>
+        </ng-container>
+
+        <div class="flex flex-wrap justify-center gap-3 mt-6" *ngIf="state === 'pending' || state === 'error'">
+          <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md" (click)="confirm()">
+            Check again
+          </button>
+          <button type="button" class="btn bg-transparent border border-slate-200 dark:border-slate-700 rounded-md" (click)="goBack()">
+            Back to your ad
+          </button>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+</section>

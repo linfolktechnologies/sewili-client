@@ -62,6 +62,17 @@ export class UserListingsComponent implements OnInit {
     return ['/advert', 'details', item.id];
   }
 
+  /**
+   * The wizard's edit mode for this listing. A rejected one is being answered,
+   * so it opens the same way the rejection page does and the wizard offers to
+   * resubmit rather than to update.
+   */
+  getEditQueryParams(item: any): Record<string, string | number> {
+    return item.status === 'rejected'
+      ? { mode: 'edit', id: item.id, from: 'rejection' }
+      : { mode: 'edit', id: item.id };
+  }
+
   getStatusLabel(status: string): string {
     if (status === 'rejected') return 'Rejected';
     if (status === 'approved') return 'Approved';

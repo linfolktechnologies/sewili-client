@@ -599,6 +599,52 @@ export class AuthLoginService {
     }
   }
 
+  private static readonly missingEndpointsKey = 'sewili.missingEndpoints';
+  private static readonly missingEndpointTtlMs = 12 * 60 * 60 * 1000;
+
+  /** Held in memory as well, for a browser that refuses localStorage. */
+  private readonly missingEndpoints = new Map<string, number>();
+
+  /**
+   * Whether the auth API recently answered 404 for this endpoint.
+   *
+   * Two-factor sign-in and email verification are written into the website
+   * ahead of the auth API. Until it has them, asking from every tab and every
+   * page only fills the console with the same 404. So a 404 is remembered for
+   * the whole browser, for half a day - after which the server is asked again,
+   * so deploying the endpoints needs nobody to clear anything. Signing out
+   * clears it with the rest of storage.
+   */
+  isEndpointMissing(name: string): boolean {
+    const now = Date.now();
+    const inMemory = this.missingEndpoints.get(name);
+
+    if (inMemory && inMemory > now) {
+      return true;
+    }
+
+    try {
+      const stored = JSON.parse(localStorage.getItem(AuthLoginService.missingEndpointsKey) || '{}');
+      const until = Number(stored?.[name] ?? 0);
+      return until > now;
+    } catch {
+      return false;
+    }
+  }
+
+  markEndpointMissing(name: string): void {
+    const until = Date.now() + AuthLoginService.missingEndpointTtlMs;
+    this.missingEndpoints.set(name, until);
+
+    try {
+      const stored = JSON.parse(localStorage.getItem(AuthLoginService.missingEndpointsKey) || '{}') || {};
+      stored[name] = until;
+      localStorage.setItem(AuthLoginService.missingEndpointsKey, JSON.stringify(stored));
+    } catch {
+      // The in-memory copy still covers this page load.
+    }
+  }
+
   /**
    * Whether the signed-in account may go anywhere but the verification page.
    *
@@ -620,6 +666,12 @@ export class AuthLoginService {
       // ignored - fall through to the server
     }
 
+    // A server without email verification has nothing to verify against.
+    if (this.isEndpointMissing('emailVerificationStatus')) {
+      this.emailVerified = true;
+      return true;
+    }
+
     return new Promise<boolean>((resolve) => {
       this.emailVerificationStatus().subscribe({
         next: (response) => {
@@ -634,7 +686,18 @@ export class AuthLoginService {
         // them through is the safer error: the API refuses whatever they try
         // next on its own, whereas locking everyone out of the whole site
         // because one status call failed is an outage.
-        error: () => resolve(true)
+        error: (error) => {
+          // A server without email verification answers 404: there is nothing
+          // to verify against. That yes is remembered for the session like a
+          // real one - left unremembered, the guard asked again on every
+          // navigation and every one of them came back 404.
+          if (error?.status === 404) {
+            this.markEndpointMissing('emailVerificationStatus');
+            this.markEmailVerified(true);
+          }
+
+          resolve(true);
+        }
       });
     });
   }
@@ -715,6 +778,7 @@ export class AuthLoginService {
     // sign in on this tab would inherit the previous account's yes.
     this.emailVerified = null;
     this.mfaComplete = null;
+    this.missingEndpoints.clear();
 
     sessionStorage.setItem('isLoggedIn', 'false');
     localStorage.setItem('isLoggedIn', 'false');

@@ -125,6 +125,20 @@
                                 <span class="me-2 text-[18px]"><i class="uil uil-estate"></i></span> {{ 'profile.listings' | t }}
                             </a>
                         </li>
+                        <!-- Ads started on this device and not finished. Beside
+                             the listings because that is where a finished one
+                             would be; the count says there is something here. -->
+                        <li class="navbar-item account-menu mb-2">
+                            <a routerLink="/user-profile/drafts"
+                                routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"
+                                class="navbar-link flex items-center py-2 px-4 rounded-md font-medium hover:text-blue-600 transition-all duration-300">
+                                <span class="me-2 text-[18px]"><i class="uil uil-edit-alt"></i></span> Unfinished ads
+                                <span *ngIf="unfinishedDraftCount > 0"
+                                      class="ms-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-semibold">
+                                    {{ unfinishedDraftCount }}
+                                </span>
+                            </a>
+                        </li>
                         <li class="navbar-item account-menu mb-2">
                             <a routerLink="/user-profile/renter-profile"
                                 routerLinkActive="text-blue-600 bg-gray-50 dark:bg-slate-800"

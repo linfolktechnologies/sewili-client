@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, ViewChild, ElementRef, HostListener, Pipe, PipeTransform, inject } from '@angular/core';
-import { RouterLink, Router, ActivatedRoute } from '@angular/router';
+import { Component, ViewChild, ElementRef, HostListener, OnDestroy, Pipe, PipeTransform, inject } from '@angular/core';
+import { RouterLink, Router, ActivatedRoute, ParamMap } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { SidebarComponent } from '../../../shared/widgets/sidebar/sidebar.component';
 import { TopbarComponent } from '../../../shared/widgets/topbar/topbar.component';
@@ -8,11 +8,11 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 import { NgSelectModule } from '@ng-select/ng-select';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEventType } from '@angular/common/http';
 import { PropertyService } from '../property.service';
 import { ToastrService } from 'ngx-toastr';
 import { AdvertFeatureOption, AdvertFeatureService } from '../../advert/advert-feature.service';
-import { Subject, of } from 'rxjs';
+import { Subject, firstValueFrom, of } from 'rxjs';
 import { debounceTime, switchMap, tap, catchError } from 'rxjs/operators';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
 import { AdvertService, ScheduleAdvertInspectionsDto } from '../../advert/advert.service';
@@ -38,6 +38,28 @@ import {
 } from '../../../shared/components/map-picker/map-picker.component';
 import { NearbyPlacesDialogComponent } from '../../../shared/components/nearby-places-dialog/nearby-places-dialog.component';
 import { ExistingPropertyDialogComponent } from '../../../shared/components/existing-property-dialog/existing-property-dialog.component';
+import { ImageCompressionService } from '../../../shared/common/services/image-compression.service';
+import { AdvertDraft, AdvertDraftMode, AdvertDraftService } from '../../../shared/services/advert-draft.service';
+import { PhotoSlotEntitlement, PhotoSlotTarget, PhotoSlotsService } from '../../../shared/services/photo-slots.service';
+import { DialogService } from '../../../shared/services/dialog.service';
+
+/**
+ * One photo in the wizard.
+ *
+ * `new` photos were picked here and are held as the compressed JPEG;
+ * `existing` ones are already on the ad being edited and are referred to by
+ * their file id.
+ */
+export interface WizardPhoto {
+  key: string;
+  kind: 'new' | 'existing';
+
+  /** What the thumbnail shows: an object URL for a new photo, the stored URL for an existing one. */
+  url: string;
+  isCover: boolean;
+  blob?: Blob;
+  fileId?: number;
+}
 
 @Pipe({
   name: 'fileSize',
@@ -58,11 +80,11 @@ export class FileSizePipe implements PipeTransform {
 @Component({
   selector: 'app-add-property',
   standalone: true,
-  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FileSizePipe, FullCalendarModule, TranslatePipe, MapPickerComponent, ExistingPropertyDialogComponent, NearbyPlacesDialogComponent],
+  imports: [CommonModule, NavbarFullComponent, NgSelectModule, FooterComponent, CommonModule, ReactiveFormsModule, FullCalendarModule, TranslatePipe, MapPickerComponent, ExistingPropertyDialogComponent, NearbyPlacesDialogComponent],
   templateUrl: './add-property.component.html',
   styleUrl: './add-property.component.scss',
 })
-export class AddPropertyComponent {
+export class AddPropertyComponent implements OnDestroy {
 
   /**
    * The units this account reads areas in. Public because the template shows
@@ -258,17 +280,77 @@ export class AddPropertyComponent {
   addressResults: any[] = [];
   addressLoading = false;
   searchAddressInput$ = new Subject<string>();
-  imagesBase64: Array<{ file: string, id: number, description?: string, title?: string, preview?: string, originalFile?: File }> = [];
+  /**
+   * Every photo on the ad, in the order shown.
+   *
+   * One list for both kinds. Photos already on an ad being edited are kept by
+   * file id and never uploaded again; photos picked here are held as the
+   * compressed JPEG and turned into base64 only at the moment of sending. One
+   * list is what lets any of them be the cover, and lets an edit remove an
+   * existing photo as easily as a new one.
+   */
+  photos: WizardPhoto[] = [];
+
+  /** Photos still being watermarked and compressed. They count against the slots already. */
+  private pendingPhotoCount = 0;
+  isProcessingPhotos = false;
+
+  private readonly drafts = inject(AdvertDraftService);
+  private readonly photoSlots = inject(PhotoSlotsService);
+  private readonly compression = inject(ImageCompressionService);
+  private readonly dialog = inject(DialogService);
+
+  // ---------- photo slots ----------
 
   /**
-   * Photos already on the advert being edited.
-   *
-   * Separate from imagesBase64, which holds files picked in this session and
-   * encoded for upload. These are already in storage and have no base64 to
-   * carry around; mixing the two would mean re-uploading every existing photo
-   * on every edit.
+   * What the server says this ad may hold. Null until it has answered, and
+   * after it fails: the free five apply then and buying more stays on offer,
+   * because the server checks the real number when the ad is sent anyway.
    */
-  existingImages: Array<{ url: string; title?: string }> = [];
+  entitlement: PhotoSlotEntitlement | null = null;
+  isBuyingSlots = false;
+  slotPurchaseError = '';
+
+  // ---------- the draft ----------
+
+  /**
+   * This ad's draft, saved to the device as the wizard is used.
+   *
+   * For a new ad the id is also the submissionKey sent with the create. That
+   * is what makes sending it twice return the first ad instead of making a
+   * second, and what paid photo slots belong to before the ad exists.
+   */
+  draftId: string | null = null;
+  private draftMode: AdvertDraftMode = 'create';
+  private draftCreatedAt: string | null = null;
+
+  /** Written at least once, so later saves go through even if the content is cleared. */
+  private draftPersisted = false;
+
+  /** The edit as loaded, to tell a real change from simply opening the ad. */
+  private draftBaseline: string | null = null;
+
+  private draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private restoringDraft = false;
+
+  /** Sent and confirmed, or found to be posted already: nothing more is written. */
+  private draftClosed = false;
+  private warnedDraftStorage = false;
+  private lastParamsKey: string | null = null;
+
+  /** The last submit of this draft was sent and never answered. */
+  draftInterrupted = false;
+
+  /** The ad was live when editing began, so saving takes it down for review. */
+  private editAdvertWasLive = false;
+
+  private static readonly DRAFT_SAVE_DELAY_MS = 800;
+
+  // ---------- the saving screen ----------
+
+  submitPhase: 'preparing' | 'uploading' | 'finishing' = 'preparing';
+  uploadProgress = 0;
+  submitError = '';
   addAddressManually: boolean = false;
   selectedAddress: AddressSuggestion | null = null;
 
@@ -313,7 +395,6 @@ export class AddPropertyComponent {
   featuredVideoPreview: SafeResourceUrl | null = null;
   featuredVideoPreviewType: 'youtube' | 'vimeo' | 'direct' | null = null;
   featuredVideoPreviewError: string | null = null;
-  private imageIdCounter: number = 1; // Start with positive numbers
   private resourceIdCounter: number = 1; // Counter for ResourceId strings
 
   // Inspection scheduling step (shown after the advert is created)
@@ -459,6 +540,10 @@ export class AddPropertyComponent {
       hasElevator: [false],
     });
     this.propertyFormControls = this.propertyForm.controls;
+
+    // Every change is written to the draft a moment later. Debounced, so
+    // typing a description is one write rather than one per keystroke.
+    this.propertyForm.valueChanges.subscribe(() => this.scheduleDraftSave());
 
     this.propertyForm.get('advertType')?.valueChanges.subscribe(value => {
       this.configureFormByAdvertType(Number(value || 0));
@@ -623,19 +708,11 @@ export class AddPropertyComponent {
         this.addressResults = result.suggestions;
       });
 
+    // Which ad this is - a draft being resumed, an advert being edited, or a
+    // new one - comes from the URL. openFromParams may wait on the draft store
+    // and the server before it knows.
     this.route.queryParamMap.subscribe(params => {
-      const mode = (params.get('mode') || '').toLowerCase();
-      const id = Number(params.get('id') || 0);
-      this.isEditMode = mode === 'edit' && id > 0;
-      this.editingAdvertId = this.isEditMode ? id : null;
-
-      // Arriving from the rejection screen means this edit is an answer to a
-      // moderator, so the action is a resubmission rather than a plain update.
-      this.isResubmission = (params.get('from') || '').toLowerCase() === 'rejection' && this.isEditMode;
-
-      if (this.isEditMode && this.editingAdvertId) {
-        this.loadAdvertForEdit(this.editingAdvertId);
-      }
+      void this.openFromParams(params);
     });
   }
 
@@ -652,6 +729,10 @@ export class AddPropertyComponent {
         if (!advert || !advert.id) {
           this.isEditMode = false;
           this.editingAdvertId = null;
+
+          // Carries on as a new ad, with a new ad's draft, rather than as an
+          // edit of nothing.
+          this.beginDraft('create', this.drafts.newId());
           this.toastr.error(
             `Advert ${advertId} could not be found. It may have been removed.`);
           return;
@@ -679,18 +760,25 @@ export class AddPropertyComponent {
           }
         }
 
+        // Loading the ad is not a change to it, so none of this is saved as a
+        // draft. The baseline taken below is what later changes are measured
+        // against.
+        this.restoringDraft = true;
+
         this.propertyForm.patchValue({
           advertType,
           propertyType,
           title: advert?.title ?? property?.title ?? '',
           description: advert?.description ?? property?.description ?? '',
           featuredVideoUrl: advert?.featuredVideoUrl ?? advert?.FeaturedVideoUrl ?? property?.featuredVideoUrl ?? property?.FeaturedVideoUrl ?? '',
-          lat: address?.lat ?? advert?.lat ?? '51.3896',
-          long: address?.long ?? advert?.long ?? '0.4527',
+          // Null when the ad has no pin. This used to fall back to 51.3896 /
+          // 0.4527 - a field in Kent - so saving an edit of an unpinned ad
+          // moved it to England. The server falls back to the city, as it
+          // does on create.
+          lat: address?.lat ?? advert?.lat ?? null,
+          long: address?.long ?? advert?.long ?? null,
           unitNo: advert?.unitNo ?? address?.unit ?? address?.unitNo ?? '',
           street: advert?.street ?? address?.street ?? '',
-          city: advert?.city ?? address?.city ?? address?.cityName ?? '',
-          stateOrProvince: advert?.stateOrProvince ?? address?.stateOrProvince ?? '',
           postalCode: advert?.postalCode ?? address?.postalCode ?? '',
           phone: address?.phone ?? advert?.phone ?? '',
           minimumValue: advert?.minimumPrice ?? advert?.minimumValue ?? '',
@@ -733,14 +821,24 @@ export class AddPropertyComponent {
           hasGarage: Boolean(advert?.hasGarage ?? property?.hasGarage),
           hasStorageCage: Boolean(advert?.hasStorageCage ?? property?.hasStorageCage),
           hasElevator: Boolean(advert?.hasElevator ?? property?.hasElevator),
-          addAddressManually: true,
         }, { emitEvent: true });
 
-        this.existingImages = this.readExistingImages(advert);
+        this.applyEditAddress(address, advert);
+
+        this.revokePhotoUrls(this.photos);
+        this.photos = this.readExistingImages(advert);
+
+        // Saving an edit takes a live ad down until it is approved again, and
+        // the owner is told so before saving. A pending or rejected ad is not
+        // visible anyway, so there is nothing to warn about.
+        this.editAdvertWasLive = advert?.isActive === true;
 
         this.currentStep = 3;
         this.isPhotoStep = false;
         this.submitted = false;
+        this.restoringDraft = false;
+        this.draftBaseline = this.draftSignature();
+        this.loadEntitlement();
         this.toastr.info('Edit mode enabled. Update values and submit to reshare the listing.');
       },
       error: () => {
@@ -751,29 +849,32 @@ export class AddPropertyComponent {
   }
 
   /**
-   * The photos already on an advert, from whichever shape the API used.
+   * The photos already on an advert, as the wizard holds them.
    *
-   * Files come back with an absolute path; the cover is a published URL. Both
-   * are taken, deduplicated, so an advert with one photo does not show it
-   * twice.
+   * Only files with an id. An edit keeps a photo by listing its id, so a
+   * photo the client cannot name - the separate cover URL some adverts used
+   * to carry outside files[] - could only be shown and then silently dropped.
+   * The server now lists the cover in files[], first, with isCover set.
    */
-  private readExistingImages(advert: any): Array<{ url: string; title?: string }> {
+  private readExistingImages(advert: any): WizardPhoto[] {
     const files = Array.isArray(advert?.files) ? advert.files : [];
 
-    const fromFiles = files
-      .map((file: any) => ({
-        url: String(file?.absolutePath ?? file?.url ?? '').trim(),
-        title: file?.title ?? undefined
-      }))
-      .filter((image: { url: string }) => image.url.length > 0);
+    const photos: WizardPhoto[] = files
+      .map((file: any): WizardPhoto => {
+        const fileId = Number(file?.id ?? file?.Id ?? 0);
 
-    const cover = String(advert?.coverImage ?? '').trim();
+        return {
+          key: 'file-' + fileId,
+          kind: 'existing',
+          fileId,
+          url: String(file?.absolutePath ?? file?.url ?? '').trim(),
+          isCover: (file?.isCover ?? file?.IsCover) === true
+        };
+      })
+      .filter((photo: WizardPhoto) => (photo.fileId ?? 0) > 0 && photo.url.length > 0);
 
-    if (cover.length > 0 && !fromFiles.some((image: { url: string }) => image.url === cover)) {
-      fromFiles.unshift({ url: cover, title: undefined });
-    }
-
-    return fromFiles;
+    this.ensureCover(photos);
+    return photos;
   }
 
   private parseAdvertTypeValue(value: any): number {
@@ -867,81 +968,141 @@ export class AddPropertyComponent {
     }
   }
 
-  private processFiles(files: File[]): void {
+  /**
+   * Adds picked files, as many as there are slots for.
+   *
+   * One at a time, in the order picked. Each is decoded at full resolution to
+   * be watermarked, and doing several at once on a phone is how a tab runs out
+   * of memory.
+   */
+  private async processFiles(files: File[]): Promise<void> {
     if (this.isFormLocked) {
       return;
     }
 
-    // Check if we're already at the limit
-    if (this.imagesBase64.length + files.length > 5) {
-      this.toastr.error('You can only upload up to 5 images.');
-      return;
-    }
-
-    // Process each file
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-
+    const images = files.filter(file => {
       // Check file size (200MB = 200 * 1024 * 1024 bytes)
       if (file.size > 200 * 1024 * 1024) {
         this.toastr.error(`File ${file.name} is too large. Maximum size is 200MB.`);
-        continue;
+        return false;
       }
 
       // Check if it's an image
       if (!file.type.startsWith('image/')) {
         this.toastr.error(`File ${file.name} is not an image.`);
-        continue;
+        return false;
       }
 
-      void this.convertFileToBase64(file);
+      return true;
+    });
+
+    if (images.length === 0) {
+      return;
     }
+
+    // Photos still being prepared count too, or two quick drops could each
+    // see room for the same last slot.
+    const room = this.totalSlots - this.photos.length - this.pendingPhotoCount;
+
+    if (room <= 0) {
+      this.toastr.error(this.slotsFullMessage);
+      return;
+    }
+
+    const accepted = images.slice(0, room);
+
+    if (images.length > room) {
+      this.toastr.warning(
+        `Only ${room} more ${room === 1 ? 'photo fits' : 'photos fit'} in this ad's ${this.totalSlots} photo slots, so the rest were not added.`);
+    }
+
+    this.pendingPhotoCount += accepted.length;
+    this.isProcessingPhotos = true;
+
+    for (const file of accepted) {
+      await this.addPhoto(file);
+      this.pendingPhotoCount = Math.max(0, this.pendingPhotoCount - 1);
+    }
+
+    this.isProcessingPhotos = this.pendingPhotoCount > 0;
+    this.scheduleDraftSave();
   }
 
-  private async convertFileToBase64(file: File): Promise<void> {
+  /**
+   * Watermarks a photo, then compresses it.
+   *
+   * In that order, so the mark is part of the picture that is kept. The result
+   * is a JPEG of about 600 KB at most - small enough to keep in the draft and
+   * to send over a phone connection - and it becomes base64 only when the ad
+   * is actually sent.
+   */
+  private async addPhoto(file: File): Promise<void> {
     try {
       // The agency's own mark when it has one; the Sewili wordmark otherwise.
       const watermarkedDataUrl = await this.imageWatermarkService.toWatermarkedDataUrl(
         file,
         this.agencyBranding.watermark()
       );
-      const base64String = String(watermarkedDataUrl.split(',')[1] || '').trim();
+      const blob = await this.compression.toCompressedJpeg(watermarkedDataUrl);
 
-      if (base64String === '') {
-        this.toastr.error(`Error processing file ${file.name}.`);
-        return;
-      }
-
-      this.imagesBase64.push({
-        id: this.imageIdCounter++, // Use positive numbers for IDs
-        file: base64String,
-        description: '',
-        title: '',
-        preview: watermarkedDataUrl,
-        originalFile: file
+      this.photos.push({
+        key: this.drafts.newId(),
+        kind: 'new',
+        url: URL.createObjectURL(blob),
+        isCover: false,
+        blob
       });
 
+      this.ensureCover();
       this.resourceIdCounter++; // Increment ResourceId counter
-
-      console.log('File converted to base64 and added:', file.name);
-      console.log('Current imagesBase64 array length:', this.imagesBase64.length);
     } catch (error) {
-      console.error('Error converting file to base64:', error);
+      console.error('Error processing photo:', error);
       this.toastr.error(`Error processing file ${file.name}.`);
     }
   }
 
-  removeImage(index: number): void {
+  /** Removes a photo. If it was the cover, the first one left takes over. */
+  removePhoto(photo: WizardPhoto): void {
     if (this.isFormLocked) {
       return;
     }
 
-    // Revoke the object URL to free memory
-    if (this.imagesBase64[index].preview) {
-      URL.revokeObjectURL(this.imagesBase64[index].preview!);
+    const index = this.photos.indexOf(photo);
+
+    if (index < 0) {
+      return;
     }
-    this.imagesBase64.splice(index, 1);
-    console.log('Image removed. Current count:', this.imagesBase64.length);
+
+    // Revoke the object URL to free memory
+    if (photo.kind === 'new') {
+      URL.revokeObjectURL(photo.url);
+    }
+
+    this.photos.splice(index, 1);
+    this.ensureCover();
+    this.scheduleDraftSave();
+  }
+
+  /** Makes this photo the cover: the one on listing cards and at the top of the ad. */
+  setCover(photo: WizardPhoto): void {
+    this.photos.forEach(item => (item.isCover = item === photo));
+    this.scheduleDraftSave();
+  }
+
+  trackPhoto(_index: number, photo: WizardPhoto): string {
+    return photo.key;
+  }
+
+  /** Exactly one cover, and the first photo when nobody has chosen. */
+  private ensureCover(list: WizardPhoto[] = this.photos): void {
+    const chosen = list.find(photo => photo.isCover) ?? list[0];
+    list.forEach(photo => (photo.isCover = photo === chosen));
+  }
+
+  private revokePhotoUrls(list: WizardPhoto[]): void {
+    list
+      .filter(photo => photo.kind === 'new')
+      .forEach(photo => URL.revokeObjectURL(photo.url));
   }
 
   onImageError(event: Event): void {
@@ -967,8 +1128,14 @@ export class AddPropertyComponent {
     return this.isEditMode ? 'Update Advert' : 'Submit Advert';
   }
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
+    // Enter in a text box submits the form too. One request at a time.
+    if (this.isSubmitting) {
+      return;
+    }
+
     this.submitted = true;
+    this.submitError = '';
     this.propertyForm.markAllAsTouched();
 
     if (!this.isAdvertTypeSelected()) {
@@ -978,7 +1145,7 @@ export class AddPropertyComponent {
 
     // Check if form is valid
     if (this.propertyForm.invalid) {
-      this.toastr.error('Please fill all required fields correctly.');
+      this.toastr.error(this.requiredFieldsMessage());
       return;
     }
 
@@ -990,12 +1157,117 @@ export class AddPropertyComponent {
       return;
     }
 
-    // Check if images are uploaded
-    if (this.imagesBase64.length === 0) {
-      this.toastr.error('Please upload at least one image.');
+    if (this.isProcessingPhotos) {
+      this.toastr.info('Your photos are still being prepared. Submit again in a moment.');
       return;
     }
 
+    // At least one photo, kept or new. An edit no longer has to add one.
+    if (this.photos.length === 0) {
+      this.toastr.error('Please add at least one photo.');
+      return;
+    }
+
+    // Only against a count the server gave. Without one, the free five are a
+    // guess, and refusing on a guess could block somebody who has paid.
+    if (this.entitlement && this.photos.length > this.entitlement.totalSlots) {
+      this.toastr.error(
+        `You've added ${this.photos.length} photos but this ad has ${this.entitlement.totalSlots} photo slots. Buy more slots or remove some photos.`);
+      return;
+    }
+
+    if (this.isEditMode && this.editAdvertWasLive) {
+      const confirmed = await this.dialog.confirm(
+        'Your changes will be reviewed before the ad goes live again. It will be hidden until then.', {
+        title: 'Send your changes for review?',
+        confirmText: 'Save changes',
+        cancelText: 'Keep editing'
+      });
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    const requestData = this.buildAdvertPayload();
+
+    this.isSubmitting = true;
+    this.submitPhase = 'preparing';
+    this.uploadProgress = 0;
+
+    const newPhotos = this.photos.filter(photo => photo.kind === 'new');
+    const cover = this.photos.find(photo => photo.isCover) ?? this.photos[0];
+
+    try {
+      requestData.images = await Promise.all(newPhotos.map((photo, index) => this.toUploadImage(photo, index)));
+    } catch (error) {
+      console.error('Error encoding photos', error);
+      this.isSubmitting = false;
+      this.submitError = 'Your photos could not be prepared for upload. Remove the last one you added and try again.';
+      return;
+    }
+
+    if (this.isEditMode && this.editingAdvertId) {
+      requestData.advertId = this.editingAdvertId;
+
+      // In display order. The server puts the cover first, then these, then
+      // the new photos - and removes anything on the ad not listed here.
+      requestData.keepFileIds = this.photos
+        .filter(photo => photo.kind === 'existing')
+        .map(photo => photo.fileId);
+
+      // One or the other, never both: the cover is either a photo the ad
+      // already has or one of the new ones.
+      if (cover.kind === 'existing') {
+        requestData.coverFileId = cover.fileId;
+      } else {
+        requestData.coverImageIndex = newPhotos.indexOf(cover);
+      }
+    } else {
+      requestData.submissionKey = this.draftId;
+      requestData.coverImageIndex = Math.max(0, newPhotos.indexOf(cover));
+    }
+
+    // Marked before sending. If the window closes before the answer comes,
+    // this is how the draft knows to check with the server rather than assume.
+    this.draftInterrupted = true;
+    await this.saveDraftNow(true);
+
+    this.submitPhase = 'uploading';
+
+    const request$ = this.isEditMode
+      ? this.propertyService.updateAdvert(requestData)
+      : this.propertyService.submitAdvert(requestData);
+
+    request$.subscribe({
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress) {
+          const total = event.total ?? 0;
+
+          if (total > 0) {
+            this.uploadProgress = Math.min(100, Math.round((event.loaded / total) * 100));
+          }
+
+          // Everything is sent. What is left is the server saving it.
+          if (total > 0 && event.loaded >= total) {
+            this.submitPhase = 'finishing';
+          }
+
+          return;
+        }
+
+        if (event.type === HttpEventType.Response) {
+          this.onSubmitSucceeded(event.body);
+        }
+      },
+      error: (error: any) => {
+        void this.onSubmitFailed(error);
+      }
+    });
+  }
+
+  /** Every editable field, as adverts/Add and adverts/update both take it. */
+  private buildAdvertPayload(): any {
     const formData = this.propertyForm.getRawValue();
     let requestData: any = {
       title: formData.title,
@@ -1075,16 +1347,7 @@ export class AddPropertyComponent {
       hasGarage: this.toNullableBool(formData.hasGarage),
       hasStorageCage: this.toNullableBool(formData.hasStorageCage),
       hasElevator: this.toNullableBool(formData.hasElevator),
-      images: this.imagesBase64.map((img, index) => ({
-        id: img.id,
-        description: img.description || `Image ${index + 1}`,
-        title: img.title || `Image ${index + 1}`,
-        file: img.file,
-        publicId: '',
-        relativeUrl: '',
-        FileResourceType: 'ADVERT',
-        ResourceId: this.resourceIdCounter.toString() // Use the counter for ResourceId
-      }))
+      images: []
     };
 
     if (!this.isRentalType()) {
@@ -1151,124 +1414,787 @@ export class AddPropertyComponent {
     // such rather than omitted.
     requestData.nearbyPlaceIds = this.nearbyPlaceIds;
 
-    console.log('Request Data:', requestData);
+    return requestData;
+  }
 
-    this.isSubmitting = true;
+  /** One new photo in the shape adverts/Add has always taken: base64 without the data: prefix. */
+  private async toUploadImage(photo: WizardPhoto, index: number): Promise<any> {
+    const file = await this.blobToBase64(photo.blob as Blob);
 
-    this.propertyService.addAdvert(requestData).subscribe({
-      next: (response: any) => {
-        this.isSubmitting = false;
-        console.log('Property added successfully', response);
-        this.toastr.success(this.isEditMode ? 'Property updated successfully!' : 'Property added successfully!');
-        // Clean up preview URLs before resetting
-        this.imagesBase64.forEach(img => {
-          if (img.preview) {
-            URL.revokeObjectURL(img.preview);
-          }
+    return {
+      id: index + 1,
+      description: `Image ${index + 1}`,
+      title: `Image ${index + 1}`,
+      file,
+      publicId: '',
+      relativeUrl: '',
+      FileResourceType: 'ADVERT',
+      ResourceId: this.resourceIdCounter.toString() // Use the counter for ResourceId
+    };
+  }
+
+  private blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const base64 = String(reader.result ?? '').split(',')[1] ?? '';
+        base64 ? resolve(base64) : reject(new Error('The photo is empty.'));
+      };
+      reader.onerror = () => reject(reader.error ?? new Error('The photo could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  /**
+   * The server has the ad. The draft is deleted only now - never before this
+   * answer - so a failure at any earlier point still leaves it to come back to.
+   */
+  private onSubmitSucceeded(body: any): void {
+    const wasEdit = this.isEditMode;
+    const advertId = this.extractCreatedAdvertId(body) ?? (wasEdit ? this.editingAdvertId : null);
+
+    void this.finishDraft();
+    this.isSubmitting = false;
+    this.submitError = '';
+
+    if (wasEdit) {
+      this.resetWizard();
+      this.toastr.success('Your changes are saved. The ad is waiting for approval and will be visible again once it is approved.');
+      this.router.navigate(['/advert/details', advertId]);
+      return;
+    }
+
+    this.toastr.success('Property added successfully!');
+    this.resetWizard();
+
+    if (advertId !== null) {
+      const numericId = Number(advertId);
+      if (!Number.isFinite(numericId) || numericId <= 0) {
+        this.router.navigate(['/advert/details', advertId]);
+        return;
+      }
+
+      // Move to the inspection scheduling step instead of leaving the wizard.
+      this.createdAdvertId = numericId;
+      this.scheduledInspectionEvents = [];
+      this.inspectionCalendarOptions = {
+        ...this.inspectionCalendarOptions,
+        events: []
+      };
+      this.inspectionStatusMessage = '';
+      this.inspectionStatusError = '';
+
+      // Promotion first, scheduling after. Somebody deciding whether to pay
+      // to promote a listing wants to do it while the listing is fresh in
+      // mind, not after they have been through a calendar - and it is
+      // optional either way.
+      this.loadFeatureOptions();
+      this.currentStep = 4;
+      this.isPhotoStep = false;
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    this.toastr.error('Advert was created but redirect failed because no advert id was returned.');
+  }
+
+  /**
+   * The request failed, or its answer never arrived.
+   *
+   * For a new ad the server is asked before anything is reported. It commits
+   * as its very last step, so a timeout or a dropped connection can come after
+   * the ad was saved, and saying "failed" then invites posting it twice. The
+   * error interceptor passes on only a message, not the status code, so this
+   * asks after any failure rather than only a 5xx or a network error; for a
+   * plain refusal the answer is simply no.
+   */
+  private async onSubmitFailed(error: any): Promise<void> {
+    console.error('Error saving advert', error);
+
+    if (!this.isEditMode && this.draftId) {
+      this.submitPhase = 'finishing';
+
+      const status = await firstValueFrom(
+        this.propertyService.getSubmissionStatus(this.draftId).pipe(catchError(() => of(null))));
+
+      if (status?.exists) {
+        this.onSubmitSucceeded({ responseBody: { content: { id: status.advertId ?? status.advertCode } } });
+        return;
+      }
+    }
+
+    this.isSubmitting = false;
+
+    // Answered, just not with a yes. The draft stays, no longer interrupted.
+    this.draftInterrupted = false;
+    void this.saveDraftNow(true);
+
+    this.submitError = this.describeSubmitError(error);
+  }
+
+  private describeSubmitError(error: any): string {
+    const message = String(error?.message ?? '').trim();
+
+    // HttpClient's own wording for a request that got no answer, which means
+    // nothing to the person reading it.
+    if (!message || /^Http failure/i.test(message) || /unknown error/i.test(message)) {
+      return "Your ad couldn't be sent. Check your connection and try again - everything you entered is still here.";
+    }
+
+    return message;
+  }
+
+  get submitScreenTitle(): string {
+    return this.isEditMode ? 'Saving your changes…' : 'Posting your ad…';
+  }
+
+  get submitPhaseLabel(): string {
+    if (this.submitPhase === 'preparing') {
+      return 'Preparing your photos…';
+    }
+
+    return this.submitPhase === 'uploading'
+      ? `Uploading… ${this.uploadProgress}%`
+      : 'Finishing up…';
+  }
+
+  /**
+   * Back to an empty wizard: after a save, and when the URL moves to another
+   * ad while this one is open.
+   */
+  private resetWizard(): void {
+    this.restoringDraft = true;
+
+    // Clean up preview URLs before resetting
+    this.revokePhotoUrls(this.photos);
+
+    this.propertyForm.reset({
+      advertType: 0,
+      title: '',
+      description: '',
+      featuredVideoUrl: '',
+      unitNo: '',
+      street: '',
+      city: '',
+      stateOrProvince: '',
+      postalCode: '',
+      // Null, not the old Kent coordinates: nothing is the honest value for
+      // "no pin placed".
+      lat: null,
+      long: null,
+      maximumValue: '',
+      minimumValue: '',
+      propertyType: 1,
+      district: '',
+      addAddressManually: false,
+      preferNoAddress: false,
+      searchAddress: '',
+      phone: '',
+      bathRooms: '',
+      bedRooms: '',
+      minRentalDuration: null,
+      minRentalDurationOption: '',
+      minRentalDurationCustom: null,
+      ac: false,
+      heater: false,
+      solar: false,
+      heatedWater: false,
+      dishwasher: false,
+      acType: '',
+      acInstallationType: '',
+      petsAllowed: false,
+      flooringType: '',
+      price: '',
+      corporateFees: '',
+      buildingArea: '',
+      yearBuilt: '',
+      noOfStories: '',
+      floorLevel: '',
+      landSize: '',
+      landShape: '',
+      isLandApproved: false,
+      zoningType: '',
+      ceilingHeight: '',
+      balconySize: '',
+      solarType: '',
+      hasWater: false,
+      hasOnGridElectricity: false,
+      hasCoC: false,
+      hasGarage: false,
+      hasStorageCage: false,
+      hasElevator: false,
+    });
+    this.photos = [];
+    this.selectedAddress = null;
+    this.selectedAddressId = null;
+    this.selectedCityId = null;
+    this.nearbyPlaceIds = [];
+    this.existingProperty = null;
+    this.entitlement = null;
+    this.slotPurchaseError = '';
+    this.submitted = false;
+    this.resourceIdCounter = 1; // Reset the ResourceId counter
+    this.configureFormByAdvertType(0);
+    this.restoringDraft = false;
+  }
+
+  /**
+   * While the ad is being sent, closing the window loses it: the server only
+   * commits once the whole request has arrived. The browser's own "leave
+   * site?" prompt is the one warning that can be given at that moment.
+   */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    // A change still waiting on the debounce is written now, while there is
+    // still a page to write it from.
+    if (this.draftSaveTimer) {
+      void this.saveDraftNow();
+    }
+
+    if (this.isSubmitting) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
+  ngOnDestroy(): void {
+    // Off to another page of the site: the last change is kept.
+    if (this.draftSaveTimer) {
+      void this.saveDraftNow();
+    }
+
+    this.revokePhotoUrls(this.photos);
+  }
+
+  // ==================== the draft ====================
+
+  /**
+   * Opens whichever ad the URL names.
+   *
+   * ?draft= resumes a saved draft, new or edit. ?mode=edit&id= edits an
+   * existing ad. Neither starts a new one. Asked again if the URL changes
+   * while the wizard is open, which resets it first.
+   */
+  private async openFromParams(params: ParamMap): Promise<void> {
+    const mode = (params.get('mode') || '').toLowerCase();
+    const id = Number(params.get('id') || 0);
+    const draftId = String(params.get('draft') || '').trim();
+    const from = (params.get('from') || '').toLowerCase();
+    const key = [draftId, mode, id, from].join('|');
+
+    if (key === this.lastParamsKey) {
+      return;
+    }
+
+    if (this.lastParamsKey !== null) {
+      // Another ad while this one is open. What was typed is kept, then the
+      // wizard starts clean.
+      if (this.draftSaveTimer) {
+        void this.saveDraftNow();
+      }
+
+      this.resetWizard();
+      this.currentStep = 1;
+      this.isPhotoStep = false;
+      this.createdAdvertId = null;
+      this.submitError = '';
+      this.draftId = null;
+    }
+
+    this.lastParamsKey = key;
+    this.isEditMode = mode === 'edit' && id > 0;
+    this.editingAdvertId = this.isEditMode ? id : null;
+
+    // Arriving from the rejection screen means this edit is an answer to a
+    // moderator, so the action is a resubmission rather than a plain update.
+    this.isResubmission = from === 'rejection' && this.isEditMode;
+
+    if (draftId) {
+      await this.resumeDraft(draftId);
+      return;
+    }
+
+    if (this.isEditMode && this.editingAdvertId) {
+      await this.startEdit(this.editingAdvertId);
+      return;
+    }
+
+    await this.startCreate();
+  }
+
+  /**
+   * A new ad - unless there is an unfinished one, which is offered first.
+   * Starting a new one leaves the old draft where it is.
+   */
+  private async startCreate(): Promise<void> {
+    this.beginDraft('create', this.drafts.newId());
+
+    await this.drafts.refresh();
+    const unfinished = this.drafts.unfinished();
+    const latest = unfinished[0];
+
+    if (!latest) {
+      return;
+    }
+
+    const title = latest.title ? `"${latest.title}"` : 'an untitled ad';
+    const resume = await this.dialog.confirm(
+      unfinished.length > 1
+        ? `You have ${unfinished.length} unfinished ads saved on this device. The most recent is ${title}.`
+        : `You started ${title} and didn't finish it. It's saved on this device.`, {
+      title: 'Continue your unfinished ad?',
+      confirmText: 'Continue your unfinished ad',
+      cancelText: 'Start a new one'
+    });
+
+    if (resume) {
+      this.router.navigate(['/property/add'], {
+        queryParams: AdvertDraftService.wizardQueryParams(latest),
+        replaceUrl: true
+      });
+    }
+  }
+
+  /**
+   * Editing an existing ad. Unsaved changes to it from before are offered
+   * first; declining them starts again from the ad as it is now.
+   */
+  private async startEdit(advertId: number): Promise<void> {
+    const earlier = await this.drafts.findEditDraft(advertId);
+
+    if (earlier && AdvertDraftService.hasContent(earlier)) {
+      const resume = await this.dialog.confirm(
+        "You have changes to this ad that you haven't saved yet. They are kept on this device. Continue with them, or start again from the ad as it is now?", {
+        title: 'Continue your changes?',
+        confirmText: 'Continue my changes',
+        cancelText: 'Start again'
+      });
+
+      if (resume) {
+        this.restoreDraft(earlier);
+        return;
+      }
+
+      // One edit draft per ad. Keeping the old one beside a fresh one would
+      // leave two unfinished versions of the same change.
+      await this.drafts.remove(earlier.id);
+    }
+
+    this.beginDraft('edit', this.drafts.newId());
+    this.loadAdvertForEdit(advertId);
+  }
+
+  /**
+   * Picks a saved draft up again.
+   *
+   * A new-ad draft is checked with the server first: if its submit went
+   * through after all, the ad exists, and restoring the draft would only
+   * invite posting it a second time.
+   */
+  private async resumeDraft(id: string): Promise<void> {
+    const draft = await this.drafts.get(id);
+
+    if (!draft) {
+      await this.openMissingDraft(id);
+      return;
+    }
+
+    if (draft.mode === 'create' && await this.wasAlreadyPosted(draft.id)) {
+      return;
+    }
+
+    this.restoreDraft(draft);
+  }
+
+  /**
+   * The URL names a draft this browser does not have: another device, cleared
+   * site data, or private browsing that could not keep it.
+   */
+  private async openMissingDraft(id: string): Promise<void> {
+    if (this.isEditMode && this.editingAdvertId) {
+      this.toastr.info("Those changes aren't saved in this browser, so the ad is opened as it is now.");
+      this.beginDraft('edit', this.drafts.newId());
+      this.loadAdvertForEdit(this.editingAdvertId);
+      return;
+    }
+
+    // The key is kept even though the draft is gone: photo slots bought
+    // against it belong to it, and a new key would leave them behind.
+    const key = AdvertDraftService.isDraftId(id) ? id : this.drafts.newId();
+    this.beginDraft('create', key);
+
+    if (key === id && await this.wasAlreadyPosted(key)) {
+      return;
+    }
+
+    this.toastr.info("That unfinished ad isn't saved in this browser. You can fill it in again here.");
+  }
+
+  /** Whether this draft's create already went through - and if so, off to the ad. */
+  private async wasAlreadyPosted(submissionKey: string): Promise<boolean> {
+    // A failed check is treated as "no". Posting again is safe either way:
+    // the same key returns the existing ad instead of creating another.
+    const status = await firstValueFrom(
+      this.propertyService.getSubmissionStatus(submissionKey).pipe(catchError(() => of(null))));
+
+    if (!status?.exists) {
+      return false;
+    }
+
+    this.draftClosed = true;
+    await this.drafts.remove(submissionKey);
+    this.toastr.success('Your ad was posted.');
+
+    const target = status.advertId ?? status.advertCode;
+    this.router.navigate(target ? ['/advert/details', target] : ['/user-profile/listings'], { replaceUrl: true });
+    return true;
+  }
+
+  /**
+   * Puts a saved draft back on screen, at the step it was left on.
+   *
+   * Patched with events off and the side effects run by hand afterwards. The
+   * form's own listeners clear fields as modes change - switching to a typed
+   * address empties the search, and back again empties the typed one - and
+   * replaying them in whatever order the keys come in would undo the restore.
+   */
+  private restoreDraft(draft: AdvertDraft): void {
+    this.restoringDraft = true;
+
+    try {
+      this.beginDraft(draft.mode, draft.id, draft.createdAt);
+      this.draftPersisted = true;
+      this.draftInterrupted = draft.interrupted === true;
+      this.isEditMode = draft.mode === 'edit' && !!draft.advertId;
+      this.editingAdvertId = this.isEditMode ? Number(draft.advertId) : null;
+      this.isResubmission = this.isEditMode && (this.isResubmission || draft.isResubmission === true);
+      this.editAdvertWasLive = draft.wasLive === true;
+
+      const form = draft.form ?? {};
+      const advertType = Number(form['advertType'] || 0);
+
+      this.propertyForm.patchValue({ advertType }, { emitEvent: false });
+      this.configureFormByAdvertType(advertType);
+      this.propertyForm.patchValue(form, { emitEvent: false });
+
+      // Once more with the values in, so the rental duration controls follow
+      // the restored option rather than the empty one they had a moment ago.
+      this.configureFormByAdvertType(advertType);
+
+      this.addAddressManually = form['addAddressManually'] === true;
+      this.applyAddressValidators();
+      this.updateFeaturedVideoPreview(form['featuredVideoUrl']);
+
+      this.selectedAddress = draft.selectedAddress ?? null;
+      this.selectedAddressId = draft.selectedAddressId ?? null;
+      this.selectedCityId = draft.selectedCityId ?? null;
+      this.nearbyPlaceIds = Array.isArray(draft.nearbyPlaceIds) ? [...draft.nearbyPlaceIds] : [];
+
+      // The region pickers only show a value their list contains.
+      const province = form['stateOrProvince'];
+      const district = form['district'];
+
+      if (!this.isSearchingAddress) {
+        this.onProvinceFocus();
+      }
+
+      if (province) {
+        this.loadDistricts(province);
+      }
+
+      if (province && district) {
+        this.loadCities(province, district);
+      }
+
+      this.revokePhotoUrls(this.photos);
+      this.photos = (draft.photos ?? []).map((photo): WizardPhoto => photo.kind === 'new'
+        ? { key: photo.key, kind: 'new', blob: photo.blob, url: URL.createObjectURL(photo.blob), isCover: photo.isCover }
+        : { key: photo.key, kind: 'existing', fileId: photo.fileId, url: photo.url, isCover: photo.isCover });
+      this.ensureCover();
+
+      // Where it was left. A submit that was cut off goes straight to the last
+      // step, where the only thing left to do is press it again.
+      let step = Math.min(Math.max(Number(draft.step?.currentStep) || 1, 1), 3);
+      let photoStep = draft.step?.isPhotoStep === true;
+
+      if (this.draftInterrupted) {
+        step = 3;
+        photoStep = true;
+      }
+
+      if (advertType < 1) {
+        step = 1;
+      }
+
+      this.currentStep = step;
+      this.isPhotoStep = step === 3 && photoStep;
+      this.submitted = false;
+    } finally {
+      this.restoringDraft = false;
+    }
+
+    this.loadEntitlement();
+  }
+
+  private beginDraft(mode: AdvertDraftMode, id: string, createdAt?: string): void {
+    this.draftId = id;
+    this.draftMode = mode;
+    this.draftCreatedAt = createdAt ?? new Date().toISOString();
+    this.draftPersisted = false;
+    this.draftBaseline = null;
+    this.draftClosed = false;
+    this.draftInterrupted = false;
+    this.entitlement = null;
+  }
+
+  private canSaveDraft(): boolean {
+    return !!this.draftId
+      && !this.draftClosed
+      && !this.restoringDraft
+      && !this.isEditLoading
+      && !this.isSubmitting
+      && this.currentStep <= 3;
+  }
+
+  private scheduleDraftSave(): void {
+    if (!this.canSaveDraft()) {
+      return;
+    }
+
+    if (this.draftSaveTimer) {
+      clearTimeout(this.draftSaveTimer);
+    }
+
+    this.draftSaveTimer = setTimeout(() => {
+      this.draftSaveTimer = null;
+      void this.saveDraftNow();
+    }, AddPropertyComponent.DRAFT_SAVE_DELAY_MS);
+  }
+
+  /**
+   * Writes the draft now.
+   *
+   * `force` writes it whatever it holds and whatever the wizard is doing -
+   * for the moment before sending, and before leaving for the payment page.
+   * Otherwise a new ad is only kept once it has something in it, and an edit
+   * only once it differs from the ad as loaded: opening the wizard is not an
+   * unfinished ad.
+   *
+   * The draft is built before anything is awaited, so a caller can reset the
+   * form straight after calling this without the reset ending up saved.
+   */
+  private async saveDraftNow(force = false): Promise<boolean> {
+    if (this.draftSaveTimer) {
+      clearTimeout(this.draftSaveTimer);
+      this.draftSaveTimer = null;
+    }
+
+    if (!this.draftId || this.draftClosed || (!force && !this.canSaveDraft())) {
+      return false;
+    }
+
+    const draft = this.buildDraft();
+
+    if (!force && !this.draftPersisted) {
+      const worthKeeping = this.draftMode === 'edit'
+        ? this.draftBaseline !== null && this.draftSignature() !== this.draftBaseline
+        : AdvertDraftService.hasContent(draft);
+
+      if (!worthKeeping) {
+        return false;
+      }
+    }
+
+    const saved = await this.drafts.save(draft);
+
+    if (saved) {
+      this.draftPersisted = true;
+    } else if (!this.warnedDraftStorage && this.drafts.currentUserName()) {
+      // Said once. The wizard still works; it just cannot keep anything.
+      this.warnedDraftStorage = true;
+      this.toastr.warning("This browser isn't letting Sewili save your ad as you go, so finish it before leaving this page.");
+    }
+
+    return saved;
+  }
+
+  private buildDraft(): AdvertDraft {
+    const now = new Date().toISOString();
+
+    return {
+      id: this.draftId as string,
+      mode: this.draftMode,
+      advertId: this.editingAdvertId,
+      userName: '',
+      step: { currentStep: Math.min(this.currentStep, 3), isPhotoStep: this.isPhotoStep },
+      form: this.propertyForm.getRawValue(),
+      selectedAddress: this.selectedAddress,
+      selectedAddressId: this.selectedAddressId,
+      selectedCityId: this.selectedCityId,
+      nearbyPlaceIds: [...this.nearbyPlaceIds],
+      photos: this.photos.map(photo => photo.kind === 'new'
+        ? { key: photo.key, kind: 'new' as const, blob: photo.blob as Blob, isCover: photo.isCover }
+        : { key: photo.key, kind: 'existing' as const, fileId: photo.fileId as number, url: photo.url, isCover: photo.isCover }),
+      interrupted: this.draftInterrupted,
+      wasLive: this.editAdvertWasLive,
+      isResubmission: this.isResubmission,
+      paidPacks: this.entitlement?.packsBought ?? null,
+      createdAt: this.draftCreatedAt ?? now,
+      updatedAt: now
+    };
+  }
+
+  /** Everything a draft records, as one string, to compare an edit with the ad as loaded. */
+  private draftSignature(): string {
+    return JSON.stringify({
+      form: this.propertyForm.getRawValue(),
+      photos: this.photos.map(photo => [photo.key, photo.isCover]),
+      address: this.selectedAddressId,
+      city: this.selectedCityId,
+      nearby: this.nearbyPlaceIds
+    });
+  }
+
+  /** Confirmed by the server: the draft has done its job. */
+  private async finishDraft(): Promise<void> {
+    this.draftClosed = true;
+
+    if (this.draftSaveTimer) {
+      clearTimeout(this.draftSaveTimer);
+      this.draftSaveTimer = null;
+    }
+
+    if (this.draftId) {
+      await this.drafts.remove(this.draftId);
+    }
+  }
+
+  // ==================== photo slots ====================
+
+  get totalSlots(): number {
+    return this.entitlement?.totalSlots ?? PhotoSlotsService.FREE_SLOTS;
+  }
+
+  /** Not known counts as not maxed out: the server refuses a pack too many itself. */
+  get canBuyMoreSlots(): boolean {
+    return !this.entitlement || this.entitlement.packsBought < this.entitlement.maxPacks;
+  }
+
+  get showBuySlots(): boolean {
+    return this.photos.length >= this.totalSlots && this.canBuyMoreSlots;
+  }
+
+  get buySlotsLabel(): string {
+    const size = this.entitlement?.slotsPerPack ?? PhotoSlotsService.SLOTS_PER_PACK;
+    const price = this.entitlement?.pricePerPack ?? PhotoSlotsService.PRICE_PER_PACK;
+    const currency = this.entitlement?.currency ?? PhotoSlotsService.CURRENCY;
+
+    return `Add ${size} more photo slots — ${currency} ${price.toLocaleString('en-US')}`;
+  }
+
+  get slotsFullMessage(): string {
+    return this.canBuyMoreSlots
+      ? `All ${this.totalSlots} photo slots on this ad are used. Add more slots or remove a photo first.`
+      : `This ad already has the most photos an ad can have (${this.totalSlots}).`;
+  }
+
+  /** The ad once it exists; before that, the draft's key. */
+  private slotTarget(): PhotoSlotTarget | null {
+    if (this.isEditMode && this.editingAdvertId) {
+      return { advertId: this.editingAdvertId };
+    }
+
+    return this.draftId ? { submissionKey: this.draftId } : null;
+  }
+
+  private loadEntitlement(): void {
+    const target = this.slotTarget();
+
+    if (!target) {
+      return;
+    }
+
+    this.photoSlots.getEntitlement(target).subscribe({
+      next: (entitlement) => {
+        this.entitlement = entitlement;
+      },
+      // The free slots stand in and buying stays possible; see totalSlots.
+      error: () => {
+        this.entitlement = null;
+      }
+    });
+  }
+
+  /**
+   * Off to Stripe for five more slots.
+   *
+   * The draft is saved first. The payment page is another site, and whatever
+   * was on this one is gone by the time Stripe sends them back - to this
+   * wizard, with this draft named in the URL.
+   */
+  async buyPhotoSlots(): Promise<void> {
+    const target = this.slotTarget();
+
+    if (this.isBuyingSlots || !target || !this.draftId) {
+      return;
+    }
+
+    this.isBuyingSlots = true;
+    this.slotPurchaseError = '';
+    let leaving = false;
+
+    try {
+      const saved = await this.saveDraftNow(true);
+
+      if (!saved) {
+        const goAnyway = await this.dialog.confirm(
+          "This browser isn't letting Sewili save your ad, so what you've entered here will be gone when you come back from the payment page. The photo slots you buy will still belong to this ad.", {
+          title: "Your ad can't be saved here",
+          confirmText: 'Go to payment anyway',
+          cancelText: 'Stay here'
         });
-        // Reset form after successful submission
-        this.propertyForm.reset({
-          advertType: 0,
-          title: '',
-          description: '',
-          featuredVideoUrl: '',
-          unitNo: '',
-          street: '',
-          city: '',
-          stateOrProvince: '',
-          postalCode: '',
-          lat: '51.3896',
-          long: '0.4527',
-          maximumValue: '',
-          minimumValue: '',
-          propertyType: 1,
-          district: '',
-          addAddressManually: false,
-          searchAddress: '',
-          phone: '',
-          bathRooms: '',
-          bedRooms: '',
-          minRentalDuration: null,
-          minRentalDurationOption: '',
-          minRentalDurationCustom: null,
-          ac: false,
-          heater: false,
-          solar: false,
-          heatedWater: false,
-          dishwasher: false,
-          acType: '',
-          acInstallationType: '',
-          petsAllowed: false,
-          flooringType: '',
-          price: '',
-          corporateFees: '',
-          buildingArea: '',
-          yearBuilt: '',
-          noOfStories: '',
-          floorLevel: '',
-          landSize: '',
-          landShape: '',
-          isLandApproved: false,
-          zoningType: '',
-          ceilingHeight: '',
-          balconySize: '',
-          solarType: '',
-          hasWater: false,
-          hasOnGridElectricity: false,
-          hasCoC: false,
-          hasGarage: false,
-          hasStorageCage: false,
-          hasElevator: false,
-        });
-        this.imagesBase64 = [];
-        this.existingImages = [];
-        this.selectedAddress = null;
-        this.selectedCityId = null;
-        this.submitted = false;
-        this.imageIdCounter = 1; // Reset the image ID counter
-        this.resourceIdCounter = 1; // Reset the ResourceId counter
-        this.configureFormByAdvertType(0);
-        
-        // Extract created advert id and redirect to details page.
-        const newId = this.extractCreatedAdvertId(response);
-        if (newId !== null) {
-          const numericId = Number(newId);
-          if (this.isEditMode || !Number.isFinite(numericId) || numericId <= 0) {
-            this.router.navigate(['/advert/details', newId]);
-            return;
-          }
 
-          // Move to the inspection scheduling step instead of leaving the wizard.
-          this.createdAdvertId = numericId;
-          this.scheduledInspectionEvents = [];
-          this.inspectionCalendarOptions = {
-            ...this.inspectionCalendarOptions,
-            events: []
-          };
-          this.inspectionStatusMessage = '';
-          this.inspectionStatusError = '';
-
-          // Promotion first, scheduling after. Somebody deciding whether to pay
-          // to promote a listing wants to do it while the listing is fresh in
-          // mind, not after they have been through a calendar - and it is
-          // optional either way.
-          this.loadFeatureOptions();
-          this.currentStep = 4;
-          this.isPhotoStep = false;
-          if (typeof window !== 'undefined') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
+        if (!goAnyway) {
           return;
         }
+      }
 
-        this.toastr.error('Advert was created but redirect failed because no advert id was returned.');
-      },
-      error: (error: any) => {
-        this.isSubmitting = false;
-        console.error('Error adding property', error);
-        this.toastr.error('Failed to add property.');
-      },
-    });
+      const checkout = await firstValueFrom(this.photoSlots.checkout(target, 1, this.draftReturnPath()));
+
+      if (!checkout?.checkoutUrl) {
+        this.slotPurchaseError = 'The payment page could not be opened. Please try again.';
+        return;
+      }
+
+      leaving = true;
+      window.location.href = checkout.checkoutUrl;
+    } catch (error: any) {
+      console.error('Error starting photo slot checkout', error);
+      this.slotPurchaseError = String(error?.message || '').trim() || 'The payment page could not be opened. Please try again.';
+    } finally {
+      if (!leaving) {
+        this.isBuyingSlots = false;
+      }
+    }
+  }
+
+  /** Back to this wizard with this draft, for the payment page's return. */
+  private draftReturnPath(): string {
+    const params = new URLSearchParams({ draft: String(this.draftId) });
+
+    if (this.isEditMode && this.editingAdvertId) {
+      params.set('mode', 'edit');
+      params.set('id', String(this.editingAdvertId));
+    }
+
+    if (this.isResubmission) {
+      params.set('from', 'rejection');
+    }
+
+    return '/property/add?' + params.toString();
   }
 
   handleChange(event: Event): void {
@@ -1305,9 +2231,14 @@ export class AddPropertyComponent {
     this.fetchDistricts(provinceName, '').subscribe(districts => {
       this.districtList = districts;
       this.districtLoading = false;
+      // The picker stores nameEn (bindValue), so that is what the value is
+      // compared with. Comparing with the display name wiped every district
+      // whenever the two differ - in Sinhala, always. And an empty value is
+      // left alone: setting '' over '' still fires the district's handler,
+      // which then emptied the city.
       const selectedDistrict = this.propertyForm.get('district')?.value;
-      const districtExists = districts.some((d: any) => d?.name === selectedDistrict);
-      if (!districtExists) {
+      const districtExists = districts.some((d: any) => (d?.nameEn ?? d?.name) === selectedDistrict || d?.name === selectedDistrict);
+      if (selectedDistrict && !districtExists) {
         this.propertyForm.get('district')?.setValue('');
       }
     });
@@ -1319,8 +2250,8 @@ export class AddPropertyComponent {
       this.cityList = cities;
       this.cityLoading = false;
       const selectedCity = this.propertyForm.get('city')?.value;
-      const cityExists = cities.some((c: any) => c?.name === selectedCity);
-      if (!cityExists) {
+      const cityExists = cities.some((c: any) => (c?.nameEn ?? c?.name) === selectedCity || c?.name === selectedCity);
+      if (selectedCity && !cityExists) {
         this.propertyForm.get('city')?.setValue('');
       }
     });
@@ -1390,10 +2321,11 @@ export class AddPropertyComponent {
    * what the advert is actually saved with, and a form showing the right
    * address while carrying the wrong id is worse than one showing nothing.
    */
-  onSelectAddress(selected: AddressSuggestion | null): void {
+  onSelectAddress(selected: AddressSuggestion | null, askAboutProperty = true): void {
     this.selectedAddress = selected ?? null;
     this.selectedAddressId = selected?.id ?? null;
     this.existingProperty = null;
+    this.scheduleDraftSave();
 
     if (!selected) {
       return;
@@ -1412,8 +2344,11 @@ export class AddPropertyComponent {
 
     this.selectedCityId = selected.cityId ?? null;
 
-    // Ask before they describe a house that is already described.
-    this.checkForExistingProperty(selected.id);
+    // Ask before they describe a house that is already described. Not when an
+    // edit puts the advert's own address back: the property there is its own.
+    if (askAboutProperty) {
+      this.checkForExistingProperty(selected.id);
+    }
   }
 
   /**
@@ -1563,6 +2498,7 @@ export class AddPropertyComponent {
 
   onNearbySaved(placeIds: number[]): void {
     this.nearbyPlaceIds = placeIds;
+    this.scheduleDraftSave();
     this.isNearbyOpen = false;
 
     this.toastr.success(
@@ -1828,6 +2764,9 @@ export class AddPropertyComponent {
     this.propertyForm.get('propertyType')?.markAsTouched();
   }
 
+  // Each step change is saved with the draft, so a resumed ad opens where it
+  // was left rather than at the start.
+
   goToStep2(): void {
     this.submitted = true;
     if (!this.isAdvertTypeSelected()) {
@@ -1835,10 +2774,12 @@ export class AddPropertyComponent {
     }
     this.currentStep = 2;
     this.submitted = false;
+    this.scheduleDraftSave();
   }
 
   goBackToStep1(): void {
     this.currentStep = 1;
+    this.scheduleDraftSave();
   }
 
   goToStep3(): void {
@@ -1856,11 +2797,13 @@ export class AddPropertyComponent {
     this.currentStep = 3;
     this.isPhotoStep = false;
     this.submitted = false;
+    this.scheduleDraftSave();
   }
 
   goBackToStep2(): void {
     this.currentStep = 2;
     this.isPhotoStep = false;
+    this.scheduleDraftSave();
   }
 
   goToPhotoStep(): void {
@@ -1871,10 +2814,16 @@ export class AddPropertyComponent {
     }
     this.isPhotoStep = true;
     this.submitted = false;
+
+    // Asked on every visit, so slots bought since - in another tab, say -
+    // are counted.
+    this.loadEntitlement();
+    this.scheduleDraftSave();
   }
 
   goBackToDetailsStep(): void {
     this.isPhotoStep = false;
+    this.scheduleDraftSave();
   }
 
   private openInspectionModal(arg: DateClickArg): void {
@@ -2144,11 +3093,121 @@ export class AddPropertyComponent {
     minRentalDurationCustomControl?.updateValueAndValidity({ emitEvent: false });
   }
 
+  /**
+   * The advert's address, put back the way an edit needs it.
+   *
+   * An address the advert already has is shown as chosen - exactly as if it
+   * had just been picked from the search - so nothing has to be typed again,
+   * and the advert keeps its address row unless the person picks another.
+   * Every edit used to open in the typed-address mode instead, which made a
+   * unit number and a postal code required for adverts that never had either,
+   * and Next refused them with no word about which field was wrong.
+   *
+   * A withheld address stays withheld, with its province, district and city in
+   * the pickers. Those are set without the change handlers that clear a child
+   * whenever its parent changes: the handlers are for a person choosing a new
+   * province, and here they emptied the district and city the advert had.
+   */
+  private applyEditAddress(address: any, advert: any): void {
+    const withheld = (address?.hasExactAddress ?? advert?.hasExactAddress) === false;
+    const addressId = Number(address?.id ?? 0);
+    const typed = !withheld && !(addressId > 0);
+
+    const region = {
+      stateOrProvince: String(address?.stateOrProvince ?? '').trim(),
+      district: String(address?.district ?? '').trim(),
+      city: String(address?.cityName ?? address?.city ?? '').trim()
+    };
+
+    this.propertyForm.patchValue({ preferNoAddress: withheld, addAddressManually: typed }, { emitEvent: false });
+    this.addAddressManually = typed;
+    this.applyAddressValidators();
+
+    if (!withheld && !typed) {
+      const unit = String(address?.unit ?? '').trim();
+      const street = String(address?.street ?? '').trim();
+
+      const chosen: AddressSuggestion = {
+        id: addressId,
+        displayName: [unit, street, region.city, region.district, region.stateOrProvince].filter(Boolean).join(', '),
+        unit,
+        street,
+        name: address?.name ?? null,
+        cityName: region.city || null,
+        cityId: Number(address?.cityId) || null,
+        district: region.district || null,
+        stateOrProvince: region.stateOrProvince || null,
+        postalCode: address?.postalCode ?? null,
+        country: address?.country ?? null,
+        lat: address?.lat ?? null,
+        long: address?.long ?? null
+      };
+
+      // The search box shows what it holds, and it only holds what its list has.
+      this.addressResults = [chosen];
+      this.propertyForm.get('searchAddress')?.setValue(chosen, { emitEvent: false });
+      this.onSelectAddress(chosen, false);
+      return;
+    }
+
+    this.propertyForm.patchValue(region, { emitEvent: false });
+    this.selectedCityId = Number(address?.cityId) || null;
+
+    // The pickers only show a value their list contains.
+    this.onProvinceFocus();
+
+    if (region.stateOrProvince) {
+      this.loadDistricts(region.stateOrProvince);
+    }
+
+    if (region.stateOrProvince && region.district) {
+      this.loadCities(region.stateOrProvince, region.district);
+    }
+  }
+
+  /**
+   * "Please fill all required fields" said which ones. On a long form whose
+   * missing field may be scrolled out of sight - or hidden in a mode the person
+   * is not in - the general sentence left them hunting.
+   */
+  private requiredFieldsMessage(): string {
+    const labels: Record<string, string> = {
+      advertType: 'Advert type',
+      propertyType: 'Property type',
+      title: 'Title',
+      description: 'Description',
+      minimumValue: 'Min price',
+      maximumValue: 'Maximum price',
+      price: 'Listing price',
+      phone: 'Phone',
+      unitNo: 'Unit / house no.',
+      street: 'Street',
+      postalCode: 'Postal code',
+      city: 'City',
+      stateOrProvince: 'Province',
+      district: 'District',
+      minRentalDuration: 'Minimum rental period',
+      minRentalDurationOption: 'Minimum rental period',
+      minRentalDurationCustom: 'Minimum rental period',
+      featuredVideoUrl: 'Video link'
+    };
+
+    const missing = Object.keys(this.propertyForm.controls)
+      .filter((name) => this.propertyForm.get(name)?.invalid)
+      .map((name) => labels[name] ?? name.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()));
+
+    const unique = Array.from(new Set(missing));
+
+    return unique.length > 0
+      ? `Please check: ${unique.join(', ')}.`
+      : 'Please fill all required fields correctly.';
+  }
+
   private isDetailsStepValid(): boolean {
     this.propertyForm.markAllAsTouched();
 
     if (this.propertyForm.invalid) {
-      this.toastr.error('Please fill all required fields correctly.');
+      this.toastr.error(this.requiredFieldsMessage());
       return false;
     }
 
@@ -2277,6 +3336,10 @@ export class AddPropertyComponent {
 
   private extractCreatedAdvertId(response: any): number | string | null {
     const directCandidates = [
+      // adverts/Add answers with a ServiceResult, so the advert is under data.
+      response?.responseBody?.content?.data?.id,
+      response?.responseBody?.content?.Data?.Id,
+      response?.ResponseBody?.Content?.Data?.Id,
       response?.responseBody?.content?.id,
       response?.responseBody?.content?.advertId,
       response?.responseBody?.content?.Id,

@@ -62,6 +62,34 @@ export const PROPERTY_SECTIONS: { value: number; label: string }[] = [
   { value: 0, label: 'Other' }
 ];
 
+/** How urgent a repair is. The values are RepairUrgency on the server. */
+export const REPAIR_URGENCY: { value: number; label: string; hint: string }[] = [
+  { value: 0, label: 'Low', hint: 'Whenever it suits' },
+  { value: 1, label: 'Normal', hint: 'Within a week or two' },
+  { value: 2, label: 'High', hint: 'Gets in the way of daily life' },
+  { value: 3, label: 'Emergency', hint: 'Danger, flooding, no power or no way to lock up' }
+];
+
+export interface RaiseRepairRequest {
+  agreementCode: string;
+  sectionType: number;
+  sectionLabel?: string | null;
+  title: string;
+  description?: string | null;
+  urgency: number;
+  imagePaths: string[];
+}
+
+export interface ScheduleRepairRequest {
+  repairId: number;
+  /** An instant (toISOString), like every date the site stores. */
+  scheduledFor: string;
+  assignedProfessionalName?: string | null;
+  assignedProfessionalPhone?: string | null;
+  assignedProfessionalTrade?: string | null;
+  estimatedCost?: number | null;
+}
+
 /** A row in "my tenancies", from either side. */
 export interface TenantAgreementSummary {
   agreementCode: string;
@@ -394,6 +422,85 @@ export class TenancyService {
 
         // Through the gateway rather than the storage provider's own address,
         // so the stored value outlives whichever provider is behind it.
+        return relative ? `${environment.mediaUrl}Images/${relative}` : absolute;
+      })
+    );
+  }
+
+  // ---------- repairs ----------
+
+  getRepairs(agreementCode: string): Observable<ResponseModel> {
+    return this.http.get<ResponseModel>(this.baseUrl + 'repairs', { params: { agreementCode } });
+  }
+
+  raiseRepair(request: RaiseRepairRequest): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/raise', request);
+  }
+
+  /** Books a repair, or changes the booking. The tenant is asked to confirm either way. */
+  scheduleRepair(request: ScheduleRepairRequest): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/schedule', request);
+  }
+
+  confirmRepair(repairId: number, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/confirm', {
+      repairId,
+      note: note ?? null,
+      imagePaths: []
+    });
+  }
+
+  completeRepair(repairId: number, note: string | null, imagePaths: string[]): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/complete', { repairId, note, imagePaths });
+  }
+
+  rejectRepair(repairId: number, reason: string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/reject', {
+      repairId,
+      note: reason,
+      imagePaths: []
+    });
+  }
+
+  /**
+   * One piece of proof for a repair. A photo goes through the image route like
+   * every other tenancy photo. Anything else - a PDF quote or invoice - goes to
+   * the document route, because the image route runs every file through
+   * ImageMagick and a PDF fails there.
+   */
+  uploadRepairProof(file: File, agreementCode: string): Observable<string> {
+    if (file.type.startsWith('image/')) {
+      return this.uploadFile(file, agreementCode, 'photo');
+    }
+
+    if (file.size > TenancyService.maxDocumentBytes) {
+      return throwError(() => new Error('Each file can be up to 15 MB. Please choose a smaller one.'));
+    }
+
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    return this.readAsDataUrl(file).pipe(
+      switchMap((dataUrl) =>
+        this.http.post<any>(`${environment.mediaUrl}Images/UploadDocument`, {
+          file: dataUrl,
+          fileName: file.name,
+          // A title of its own. Uploads that share a title replace each other,
+          // and a second quote must not delete the first.
+          title: `tenancy-${agreementCode}-repair-${stamp}`,
+          description: `Tenancy ${agreementCode} repair`
+        })
+      ),
+      map((response) => {
+        const content = response?.responseBody?.content ?? response?.ResponseBody?.Content;
+        const relative = String(content?.relativeUrl ?? content?.RelativeUrl ?? '').trim();
+        const absolute = String(content?.url ?? content?.Url ?? '').trim();
+
+        if (!relative && !absolute) {
+          throw new Error(
+            String(response?.responseBody?.description ?? 'That file could not be uploaded.')
+          );
+        }
+
         return relative ? `${environment.mediaUrl}Images/${relative}` : absolute;
       })
     );

@@ -6,7 +6,19 @@
          page reads as a broken one. This holds the hero's shape so the layout
          does not jump when the real thing arrives, and shimmers so it is
          obviously loading rather than obviously missing. -->
-    <div class="container relative" *ngIf="!details">
+    <!-- Gone, or let to somebody else and so only its poster's to open. -->
+    <div class="container relative" *ngIf="isUnavailable">
+        <div class="max-w-xl mx-auto text-center py-16">
+            <i class="mdi mdi-home-lock-outline text-5xl text-slate-400"></i>
+            <h5 class="text-xl font-semibold mt-4">This listing is no longer available</h5>
+            <p class="text-slate-500 mt-2">The property has been let or sold, or the listing has been taken down.</p>
+            <a routerLink="/advert/explore" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-6">
+                Browse other properties
+            </a>
+        </div>
+    </div>
+
+    <div class="container relative" *ngIf="!details && !isUnavailable">
         <div class="grid md:grid-cols-12 grid-cols-1 gap-8">
             <div class="lg:col-span-8 md:col-span-7">
                 <div class="details-hero-skeleton media-frame rounded-xl"></div>
@@ -34,6 +46,16 @@
                     </p>
                 </div>
             </div>
+        </div>
+
+        <!-- The owner's way back into the wizard. Nobody else is offered it:
+             the API refuses anyone else's edit, and a button that can only
+             fail is worse than no button. -->
+        <div *ngIf="canEditAdvert()" class="mb-4 flex justify-end">
+            <a [routerLink]="['/property/add']" [queryParams]="{ mode: 'edit', id: d.listingId }"
+               class="btn btn-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-600 hover:text-blue-600 rounded-md">
+                <i class="mdi mdi-pencil-outline me-1"></i> Edit ad
+            </a>
         </div>
 
         <div class="grid md:grid-cols-12 grid-cols-1 gap-8">

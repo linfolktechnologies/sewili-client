@@ -621,60 +621,99 @@
               <h6 class="text-lg font-semibold mb-2">{{ 'wizard.uploadPhotos' | t }}</h6>
               <p class="text-sm text-slate-500 mb-6">{{ 'wizard.uploadHint' | t }}</p>
 
+              <!-- The last submit was cut off before the server answered. Said
+                   plainly, because the person may believe the ad is already up. -->
+              <div class="mb-6 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/40 px-4 py-3" *ngIf="draftInterrupted">
+                <p class="font-semibold text-amber-800 dark:text-amber-300 mb-1">Your ad didn't finish posting</p>
+                <p class="text-sm text-amber-800/80 dark:text-amber-200/80 mb-0">
+                  The window closed or the connection dropped before it was saved, so nothing was posted.
+                  Everything you entered is still here. Check it over and submit again.
+                </p>
+              </div>
+
+              <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                <span class="slot-counter" [class.is-full]="photos.length >= totalSlots">
+                  <i class="mdi mdi-image-multiple-outline"></i>
+                  {{ photos.length }} of {{ totalSlots }} photos
+                </span>
+                <span class="text-xs text-slate-400" *ngIf="photos.length > 1">
+                  The cover is shown first on your listing.
+                </span>
+              </div>
+
               <div class="upload-area border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors duration-200" [class.drag-over]="isDragOver">
                 <div class="mb-4">
                   <i class="mdi mdi-cloud-upload text-4xl text-gray-400 upload-icon"></i>
                 </div>
                 <h4 class="text-lg font-medium text-gray-700 mb-2">{{ 'wizard.dropFiles' | t }}</h4>
-                <p class="text-sm text-gray-500 mb-4">{{ 'wizard.maxImages' | t }}</p>
+                <!-- The slot count rather than a fixed "up to 5": an ad holds
+                     more once extra slots are bought. -->
+                <p class="text-sm text-gray-500 mb-4">You can add up to {{ totalSlots }} photos to this ad.</p>
 
-                <input type="file" multiple accept="image/*" class="hidden" (change)="onFileInputChange($event)" #fileInput id="fileInput" />
-                <label for="fileInput" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors duration-200">
+                <input type="file" multiple accept="image/*" class="hidden" (change)="onFileInputChange($event)" #fileInput id="fileInput" [disabled]="photos.length >= totalSlots" />
+                <label for="fileInput" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer transition-colors duration-200"
+                       [class.opacity-50]="photos.length >= totalSlots" [class.pointer-events-none]="photos.length >= totalSlots">
                   <i class="mdi mdi-plus mr-2"></i>
                   {{ 'wizard.chooseFiles' | t }}
                 </label>
+
+                <p class="text-sm text-slate-500 mt-4 mb-0" *ngIf="isProcessingPhotos">
+                  <i class="mdi mdi-loading mdi-spin me-1"></i>Preparing your photos&hellip;
+                </p>
               </div>
 
-              <!-- What is already on the advert. Shown so an edit does not look
-                   like it lost the photos, and read only: these live in storage
-                   and are not re-uploaded. -->
-              <div class="mt-6" *ngIf="isEditMode && existingImages.length > 0">
-                <h5 class="font-medium text-gray-700 mb-3">
-                  Photos already on this advert ({{ existingImages.length }})
-                </h5>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <img *ngFor="let image of existingImages" [src]="image.url" [alt]="image.title || ''"
-                       class="h-24 w-full object-cover rounded-lg border"
-                       onerror="this.style.display='none'" />
+              <!-- Every slot is used. Buying more goes through Stripe and comes
+                   back here; the draft is saved before leaving. -->
+              <div class="slot-offer mt-4" *ngIf="showBuySlots">
+                <div class="min-w-0">
+                  <p class="font-semibold mb-1">You've used all {{ totalSlots }} photo slots</p>
+                  <p class="text-sm text-slate-500 mb-0">
+                    Buy more to add more photos. Your ad is saved first, and you come straight back here after paying.
+                  </p>
+                  <p class="text-sm text-red-600 mt-2 mb-0" *ngIf="slotPurchaseError">{{ slotPurchaseError }}</p>
+                </div>
+                <button type="button" class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md" [disabled]="isBuyingSlots" (click)="buyPhotoSlots()">
+                  <i class="mdi mdi-plus-box-multiple-outline me-1"></i>
+                  {{ isBuyingSlots ? 'Opening payment...' : buySlotsLabel }}
+                </button>
+              </div>
+
+              <p class="text-sm text-slate-500 mt-4" *ngIf="photos.length >= totalSlots && !canBuyMoreSlots">
+                This ad has the most photos an ad can have.
+              </p>
+
+              <!-- Kept and new photos together, in the order they will be
+                   saved. The cover goes first on the listing whatever its
+                   place here. -->
+              <div class="photo-grid mt-6" *ngIf="photos.length > 0">
+                <div class="photo-tile" *ngFor="let photo of photos; let i = index; trackBy: trackPhoto" [class.is-cover]="photo.isCover">
+                  <img [src]="photo.url" [alt]="'Photo ' + (i + 1)" (error)="onImageError($event)" />
+
+                  <span class="photo-cover-badge" *ngIf="photo.isCover">
+                    <i class="mdi mdi-star"></i> Cover
+                  </span>
+
+                  <button type="button" class="photo-remove" (click)="removePhoto(photo)" title="Remove photo" aria-label="Remove photo">
+                    <i class="mdi mdi-close"></i>
+                  </button>
+
+                  <button type="button" class="photo-set-cover" *ngIf="!photo.isCover" (click)="setCover(photo)">
+                    <i class="mdi mdi-star-outline"></i> Set as cover
+                  </button>
                 </div>
               </div>
 
-              <div class="mt-6" *ngIf="imagesBase64.length > 0">
-                <h5 class="font-medium text-gray-700 mb-3">Selected Images ({{ imagesBase64.length }}/5)</h5>
-                <div class="space-y-3">
-                  <div *ngFor="let image of imagesBase64; let i = index" class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border file-item">
-                    <div class="flex items-center">
-                      <div class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center mr-3 overflow-hidden image-preview">
-                        <img *ngIf="image.preview" [src]="image.preview" [alt]="'Image ' + (i + 1)" class="w-full h-full object-cover" (error)="onImageError($event)" />
-                        <i *ngIf="!image.preview" class="mdi mdi-image text-gray-400 text-xl"></i>
-                      </div>
-                      <div>
-                        <p class="font-medium text-gray-700">{{ image.originalFile?.name || 'Image ' + (i + 1) }}</p>
-                        <p class="text-sm text-gray-500">{{ (image.originalFile?.size || 0) | fileSize }}</p>
-                      </div>
-                    </div>
-                    <button type="button" class="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-50 transition-colors duration-200 remove-btn" (click)="removeImage(i)" title="Remove image">
-                      <i class="mdi mdi-close text-lg"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <p class="text-danger margin-sm-top" *ngIf="submitted && photos.length === 0">{{ 'wizard.imageRequired' | t }}</p>
 
-              <p class="text-danger margin-sm-top" *ngIf="submitted && imagesBase64.length === 0">{{ 'wizard.imageRequired' | t }}</p>
+              <!-- Why the last submit did not go through. The draft is kept, so
+                   nothing has to be entered again. -->
+              <div class="mt-6 rounded-md border border-red-200 bg-red-50 dark:bg-red-500/10 dark:border-red-500/40 px-4 py-3 text-sm text-red-700 dark:text-red-300" *ngIf="submitError">
+                <i class="mdi mdi-alert-circle-outline me-1"></i>{{ submitError }}
+              </div>
 
               <div class="flex justify-between mt-8">
                 <button type="button" class="btn bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white rounded-md px-6 py-2" (click)="goBackToDetailsStep()">{{ 'common.back' | t }}</button>
-                <button type="submit" class="btn bg-blue-600 text-white rounded-md px-8 py-3" [disabled]="isSubmitting">
+                <button type="submit" class="btn bg-blue-600 text-white rounded-md px-8 py-3" [disabled]="isSubmitting || isProcessingPhotos">
                   {{ submitButtonLabel }}
                 </button>
               </div>
@@ -818,11 +857,30 @@
         </div>
       </div>
 
-      <div *ngIf="isSubmitting" class="fixed inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center">
-        <div class="text-center p-8 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700">
-          <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mb-4"></div>
-          <h3 class="text-xl font-medium text-gray-800 dark:text-gray-200">{{ 'wizard.processing' | t }}</h3>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">{{ 'wizard.processingHint' | t }}</p>
+      <!-- The saving screen. Full screen and above everything, navbar
+           included: leaving now loses the ad, because the server only commits
+           once the whole request has arrived. A beforeunload guard covers
+           closing the tab. -->
+      <div *ngIf="isSubmitting" class="submit-screen" role="alertdialog" aria-modal="true" aria-live="polite" aria-labelledby="submit-screen-title">
+        <div class="submit-screen-card">
+          <div class="submit-screen-icon">
+            <span class="submit-screen-ring"></span>
+            <span class="submit-screen-ring delay"></span>
+            <i class="mdi mdi-cloud-upload-outline"></i>
+          </div>
+
+          <h3 id="submit-screen-title" class="text-2xl font-semibold text-slate-800 dark:text-white">{{ submitScreenTitle }}</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-3 mb-0">{{ submitPhaseLabel }}</p>
+
+          <!-- A real percentage while the photos go up; after that the server
+               is saving and there is no number to show, so the bar just moves. -->
+          <div class="submit-progress" [class.is-indeterminate]="submitPhase !== 'uploading'">
+            <div class="submit-progress-fill" [style.width.%]="submitPhase === 'uploading' ? uploadProgress : null"></div>
+          </div>
+
+          <p class="font-medium text-slate-700 dark:text-slate-200 mt-6 mb-0">
+            <i class="mdi mdi-alert-circle-outline text-amber-500 me-1"></i>Please don't close this window.
+          </p>
         </div>
       </div>
     </div>

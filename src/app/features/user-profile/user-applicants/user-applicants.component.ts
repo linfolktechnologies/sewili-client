@@ -23,6 +23,7 @@ interface ApplicantCard {
   propertyTitle: string;
   address: string;
   applicantName: string;
+  jointCount: number;
   applicantCount: number;
   expectedRent: number | null;
   moveInDate: string;
@@ -202,9 +203,12 @@ export class UserApplicantsComponent implements OnInit {
   private mapToCard(item: RentalApplicationWithAdvertDto): ApplicantCard {
     const application: any = (item as any)?.RentalApplication ?? (item as any)?.rentalApplication ?? {};
     const advert: any = (item as any)?.Advert ?? (item as any)?.advert ?? {};
-    const users: any[] = Array.isArray(application.rentalApplicationUsers)
-      ? application.rentalApplicationUsers
-      : [];
+    // "users" is what the API sends; the old name is kept as a fallback.
+    const users: any[] = Array.isArray(application.users)
+      ? application.users
+      : Array.isArray(application.rentalApplicationUsers)
+        ? application.rentalApplicationUsers
+        : [];
 
     // The primary applicant is the one who submitted; invited people follow.
     const primary = users.find((u) => u?.userId) ?? users[0] ?? {};
@@ -215,9 +219,12 @@ export class UserApplicantsComponent implements OnInit {
       propertyTitle: String(advert.title ?? 'Your property'),
       address: String(advert.address ?? advert.location ?? '').trim(),
       applicantName: String(
-        primary.fullName ?? primary.name ?? primary.emailAddress ?? 'Applicant'
-      ).trim(),
-      applicantCount: Number(application.noOfTenants ?? users.length ?? 0),
+        application.primaryApplicantName ?? primary.fullName ?? primary.name ?? primary.emailAddress ?? 'Applicant'
+      ).trim() || 'Applicant',
+      jointCount: Number(application.jointApplicantCount ?? 0),
+      // What the applicant stated, as before - not the invitation rows, which
+      // include people who have not joined.
+      applicantCount: Number(application.noOfTenants ?? 0),
       expectedRent: this.toNumber(application.expectedRentalAmount),
       moveInDate: String(application.expectedMoveInDate ?? ''),
       submittedOn: String(application.createdOn ?? ''),

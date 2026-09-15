@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
@@ -25,10 +26,11 @@ import { AuthLoginService } from '../../../features/auth/auth.service';
   selector: 'app-mfa-reminder',
   standalone: true,
   imports: [CommonModule, RouterLink],
+  // Not positioned here. The top-right stack in app.component.html holds this
+  // and the unfinished-ad alert in one column, so the two never overlap.
   template: `
     <div *ngIf="visible"
-         class="fixed top-[76px] right-4 z-[1040] max-w-[340px] w-[calc(100%-2rem)] sm:w-auto
-                bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/60
+         class="bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/60
                 shadow-lg rounded-md p-4"
          role="status">
 
@@ -123,6 +125,14 @@ export class MfaReminderComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Not asked while the server is known not to have two-factor sign-in (see
+    // AuthLoginService.isEndpointMissing). Asking on every page only filled the
+    // console with the same 404.
+    if (this.auth.isEndpointMissing('mfaStatus')) {
+      this.visible = false;
+      return;
+    }
+
     this.auth.mfaStatus().subscribe({
       next: (response) => {
         const content = response?.responseBody?.content ?? response?.ResponseBody?.Content ?? {};
@@ -140,9 +150,14 @@ export class MfaReminderComponent implements OnInit, OnDestroy {
       },
 
       // Silent. A reminder that turns a network blip into an error message is
-      // worse than one that waits for the next page.
-      error: () => {
+      // worse than one that waits for the next page. A 404 is not a blip: the
+      // endpoint is not there, and will not be on the next page either.
+      error: (error: HttpErrorResponse) => {
         this.visible = false;
+
+        if (error?.status === 404) {
+          this.auth.markEndpointMissing('mfaStatus');
+        }
       }
     });
   }

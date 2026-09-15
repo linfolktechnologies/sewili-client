@@ -476,37 +476,52 @@
             </div>
           </div>
 
-          <!-- The tenant's controls. An answer can be changed until the report is sent back. -->
+          <!-- The tenant's controls, one section at a time. Answering one
+               section never touches another, and once a section is answered
+               the opposite answer is no longer offered. -->
           <ng-container *ngIf="agreement.canRespondToConditionReport">
-            <div class="flex flex-wrap gap-2 mt-3" *ngIf="answeringId !== item.id">
-              <button type="button" (click)="acceptSection(item)" [disabled]="!!busy"
+
+            <!-- Not answered yet: either answer. -->
+            <div class="flex flex-wrap gap-2 mt-3" *ngIf="responseOf(item) === 'pending' && !openNotes[item.id]">
+              <button type="button" (click)="acceptSection(item)" [disabled]="!!sectionSaving[item.id]"
                       class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
-                <i class="mdi mdi-check me-1"></i>Looks right
+                <i class="mdi me-1" [ngClass]="sectionSaving[item.id] === 'accept' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>Looks right
               </button>
-              <button type="button" (click)="openAnswer(item)" [disabled]="!!busy"
+              <button type="button" (click)="openAnswer(item)" [disabled]="!!sectionSaving[item.id]"
                       class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md text-sm disabled:opacity-60">
                 <i class="mdi mdi-alert-outline me-1"></i>Something is wrong
               </button>
             </div>
 
-            <div class="mt-3" *ngIf="answeringId === item.id">
+            <!-- Marked as wrong: "Looks right" is gone, but the note can still be improved. -->
+            <div class="mt-3" *ngIf="responseOf(item) === 'rejected' && !openNotes[item.id]">
+              <button type="button" (click)="openAnswer(item)" [disabled]="!!sectionSaving[item.id]"
+                      class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi mdi-pencil-outline me-1"></i>Edit my note
+              </button>
+            </div>
+
+            <!-- Marked as right: nothing more to do here, so no buttons. -->
+
+            <!-- This section's own note form. -->
+            <div class="mt-3" *ngIf="openNotes[item.id] as draft">
               <label class="font-medium text-sm">What is wrong?</label>
-              <textarea rows="2" [(ngModel)]="answerNote" name="answerNote"
+              <textarea rows="2" [(ngModel)]="draft.note" [name]="'answerNote' + item.id"
                         class="form-input mt-2 w-full"
                         placeholder="A crack in the floor tile by the door, not mentioned above."></textarea>
 
               <label class="font-medium text-sm mt-3 block">Photos (optional, up to 10)</label>
-              <input type="file" accept="image/*" multiple (change)="onAnswerPhotosPicked($event)"
+              <input type="file" accept="image/*" multiple (change)="onAnswerPhotosPicked($event, item)"
                      class="form-input mt-2 w-full">
-              <p class="text-xs text-slate-400 mt-1" *ngIf="answerFiles.length">{{ answerFiles.length }} selected</p>
+              <p class="text-xs text-slate-400 mt-1" *ngIf="draft.files.length">{{ draft.files.length }} selected</p>
 
               <div class="flex flex-wrap gap-2 mt-3">
-                <button type="button" (click)="saveDisagreement(item)" [disabled]="!!busy"
+                <button type="button" (click)="saveDisagreement(item)" [disabled]="!!sectionSaving[item.id]"
                         class="btn bg-red-600 hover:bg-red-700 text-white rounded-md text-sm disabled:opacity-60">
-                  <i class="mdi me-1" [ngClass]="busy === 'answer' ? 'mdi-loading mdi-spin' : 'mdi-content-save-outline'"></i>
+                  <i class="mdi me-1" [ngClass]="sectionSaving[item.id] === 'reject' ? 'mdi-loading mdi-spin' : 'mdi-content-save-outline'"></i>
                   Save my note
                 </button>
-                <button type="button" (click)="cancelAnswer()" [disabled]="!!busy"
+                <button type="button" (click)="cancelAnswer(item)" [disabled]="!!sectionSaving[item.id]"
                         class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
                   Cancel
                 </button>
@@ -522,7 +537,7 @@
                   class="form-input w-full"
                   placeholder="Anything else the landlord should know (optional)"></textarea>
 
-        <button type="button" (click)="submitReport()" [disabled]="!!busy || !allAnswered"
+        <button type="button" (click)="submitReport()" [disabled]="!!busy || !allAnswered || anySectionSaving"
                 class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-3 disabled:opacity-50">
           <i class="mdi me-1" [ngClass]="busy === 'submit' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
           Send the report to the landlord
@@ -701,6 +716,326 @@
                       : 'border border-slate-200 dark:border-gray-800'">
               <i class="mdi mdi-calendar-edit me-1"></i>Propose a new time
             </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         Repairs.
+
+         The tenant reports a problem, with photos or a PDF as proof. The
+         manager books a date and who is doing the work; the tenant confirms
+         it, or messages the manager first and the manager books another.
+         Once the work is done the manager marks it completed. Every step
+         emails and notifies the other side. What each reader may do comes
+         from the server's flags on each repair.
+         ============================================================ -->
+    <div *ngIf="showRepairs" id="repairs" class="pt-6 mt-6 border-t border-slate-100 dark:border-gray-800">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h6 class="font-semibold">Repairs</h6>
+        <button type="button" *ngIf="canRaiseRepair && !repairFormOpen" (click)="openRepairForm()" [disabled]="!!busy"
+                class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm disabled:opacity-60">
+          <i class="mdi mdi-wrench-outline me-1"></i>Request a repair
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.viewerIsTenant">
+        Something broken or not working? Send a request with a photo. {{ agreement.managedByName || 'Your manager' }}
+        books a date and who will do the work, and you confirm it - or message them first if it does not suit.
+      </p>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.viewerIsManager">
+        Repairs the tenant has asked for. Book a date and who will do the work, and the tenant confirms it.
+        Mark it completed once the work is done.
+      </p>
+
+      <!-- The tenant's request. -->
+      <div class="rounded-md border border-slate-200 dark:border-gray-800 p-4 mt-4" *ngIf="repairFormOpen">
+        <h6 class="text-sm font-semibold">Request a repair</h6>
+
+        <div class="grid md:grid-cols-2 gap-3 mt-3">
+          <div>
+            <label class="font-medium text-sm">Where</label>
+            <select class="form-input mt-2 w-full" [(ngModel)]="repairDraft.sectionType" name="repairSection">
+              <option *ngFor="let section of sections" [ngValue]="section.value">{{ section.label }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-medium text-sm">Which one (optional)</label>
+            <input type="text" class="form-input mt-2 w-full" maxlength="120"
+                   [(ngModel)]="repairDraft.sectionLabel" name="repairSectionLabel"
+                   placeholder="For example: the main bathroom">
+          </div>
+        </div>
+
+        <label class="font-medium text-sm mt-3 block">What needs fixing?</label>
+        <input type="text" class="form-input mt-2 w-full" maxlength="200"
+               [(ngModel)]="repairDraft.title" name="repairTitle"
+               placeholder="The kitchen tap is leaking">
+
+        <label class="font-medium text-sm mt-3 block">Details (optional)</label>
+        <textarea rows="3" class="form-input mt-2 w-full" maxlength="4000"
+                  [(ngModel)]="repairDraft.description" name="repairDescription"
+                  placeholder="When it started, how bad it is, and anything you have already tried."></textarea>
+
+        <label class="font-medium text-sm mt-3 block">How urgent is it?</label>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-2">
+          <button type="button" *ngFor="let u of urgencies" (click)="repairDraft.urgency = u.value"
+                  class="rounded-md border px-3 py-2 text-start text-sm"
+                  [ngClass]="repairDraft.urgency === u.value
+                    ? 'border-blue-600 bg-blue-50 dark:bg-slate-800'
+                    : 'border-slate-200 dark:border-gray-800'">
+            <span class="block font-medium">{{ u.label }}</span>
+            <span class="block text-xs text-slate-400">{{ u.hint }}</span>
+          </button>
+        </div>
+
+        <label class="font-medium text-sm mt-3 block">Proof: photos, or a PDF (up to 10 files)</label>
+        <input type="file" accept="image/*,application/pdf" multiple (change)="onRepairFilesPicked($event)"
+               class="form-input mt-2 w-full">
+        <p class="text-xs text-slate-400 mt-1" *ngIf="repairDraft.files.length">{{ repairDraft.files.length }} selected</p>
+
+        <div class="flex flex-wrap gap-2 mt-4">
+          <button type="button" (click)="submitRepair()" [disabled]="!!busy"
+                  class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm disabled:opacity-60">
+            <i class="mdi me-1" [ngClass]="busy === 'repair' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+            Send to {{ agreement.managedByName || 'your manager' }}
+          </button>
+          <button type="button" (click)="cancelRepairForm()" [disabled]="!!busy"
+                  class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Every repair, newest first. -->
+      <div class="mt-5 space-y-3">
+        <p class="text-sm text-slate-400" *ngIf="repairsLoaded && repairs.length === 0">No repairs requested yet.</p>
+
+        <div *ngFor="let r of repairs" [id]="'repair-' + r.id"
+             class="rounded-md border border-slate-200 dark:border-gray-800 p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-medium">
+                <i class="mdi mdi-wrench-outline me-1 text-slate-400"></i>{{ r.title }}
+              </p>
+              <p class="text-xs text-slate-400 mt-1">
+                {{ r.requestCode }}<span *ngIf="repairWhere(r)"> · {{ repairWhere(r) }}</span> · requested {{ readable(r.createdOn) }}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap" [ngClass]="urgencyClass(r)">{{ r.urgencyName }}</span>
+              <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap" [ngClass]="repairStatusClass(r)">{{ repairStatusLabel(r) }}</span>
+            </div>
+          </div>
+
+          <p class="text-sm text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line" *ngIf="r.description">{{ r.description }}</p>
+
+          <!-- The tenant's proof. -->
+          <div class="flex flex-wrap gap-2 mt-3" *ngIf="proofOf(r, false).length">
+            <ng-container *ngFor="let p of proofOf(r, false)">
+              <a *ngIf="isDocument(p.imagePath)" [href]="p.imagePath" target="_blank" rel="noopener"
+                 class="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-gray-800 px-2 py-1 text-xs hover:border-blue-600">
+                <i class="mdi mdi-file-pdf-box text-red-600"></i>Document
+              </a>
+              <a *ngIf="!isDocument(p.imagePath)" [href]="p.imagePath" target="_blank" rel="noopener">
+                <img [src]="p.imagePath" alt="Repair photo"
+                     class="size-20 rounded-md object-cover border border-slate-200 dark:border-gray-800">
+              </a>
+            </ng-container>
+          </div>
+
+          <!-- The booking. -->
+          <div class="mt-3 rounded-md bg-slate-50 dark:bg-slate-800 p-3 text-sm"
+               *ngIf="r.scheduledFor || r.assignedProfessionalName">
+            <p *ngIf="r.scheduledFor">
+              <i class="mdi mdi-calendar-clock me-1 text-slate-400"></i><strong>When:</strong> {{ repairWhen(r) }}
+            </p>
+            <p class="mt-1" *ngIf="r.assignedProfessionalName">
+              <i class="mdi mdi-account-hard-hat-outline me-1 text-slate-400"></i><strong>Who is coming:</strong>
+              {{ r.assignedProfessionalName }}<span *ngIf="r.assignedProfessionalTrade"> ({{ r.assignedProfessionalTrade }})</span><span *ngIf="r.assignedProfessionalPhone"> · {{ r.assignedProfessionalPhone }}</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-1" *ngIf="agreement.viewerIsManager && r.estimatedCost">
+              Estimated cost: {{ money(r.estimatedCost) }}
+            </p>
+          </div>
+
+          <!-- How it ended. -->
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-2" *ngIf="r.statusName === 'Completed'">
+            <strong>Completed {{ readable(r.completedOn) }}<span *ngIf="r.completionNote">:</span></strong> {{ r.completionNote }}
+          </p>
+          <div class="flex flex-wrap gap-2 mt-2" *ngIf="proofOf(r, true).length">
+            <ng-container *ngFor="let p of proofOf(r, true)">
+              <a *ngIf="isDocument(p.imagePath)" [href]="p.imagePath" target="_blank" rel="noopener"
+                 class="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-gray-800 px-2 py-1 text-xs hover:border-blue-600">
+                <i class="mdi mdi-file-pdf-box text-red-600"></i>Document
+              </a>
+              <a *ngIf="!isDocument(p.imagePath)" [href]="p.imagePath" target="_blank" rel="noopener">
+                <img [src]="p.imagePath" alt="Repair photo"
+                     class="size-20 rounded-md object-cover border border-slate-200 dark:border-gray-800">
+              </a>
+            </ng-container>
+          </div>
+          <p class="text-xs text-red-600 mt-2" *ngIf="r.statusName === 'Rejected' && r.rejectionReason">
+            <strong>Refused:</strong> {{ r.rejectionReason }}
+          </p>
+
+          <!-- What the reader can do next. -->
+          <div class="flex flex-wrap gap-2 mt-3" *ngIf="!bookings[r.id] && !completions[r.id] && !rejections[r.id]">
+            <button type="button" *ngIf="r.canConfirm" (click)="confirmRepair(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'confirm' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>Confirm this date
+            </button>
+            <button type="button" *ngIf="r.canSchedule" (click)="openBooking(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn rounded-md text-sm disabled:opacity-60"
+                    [ngClass]="r.scheduledFor ? 'border border-slate-200 dark:border-gray-800' : 'bg-blue-600 hover:bg-blue-700 text-white'">
+              <i class="mdi me-1" [ngClass]="r.scheduledFor ? 'mdi-calendar-edit' : 'mdi-calendar-plus'"></i>{{ r.scheduledFor ? 'Change the booking' : 'Book the repair' }}
+            </button>
+            <button type="button" *ngIf="r.canComplete" (click)="openCompletion(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi mdi-check-all me-1"></i>Mark completed
+            </button>
+            <button type="button" *ngIf="r.canReject" (click)="openRejection(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi mdi-close me-1"></i>Refuse
+            </button>
+            <button type="button" *ngIf="talkWithUserId && talkRepairId !== r.id" (click)="openTalk(r)"
+                    class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm">
+              <i class="mdi mdi-message-text-outline me-1"></i>Message {{ talkWithName }}
+            </button>
+          </div>
+
+          <!-- The manager books it, or changes the booking. -->
+          <div class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-3" *ngIf="bookings[r.id] as booking">
+            <h6 class="text-sm font-semibold">{{ r.scheduledFor ? 'Change the booking' : 'Book the repair' }}</h6>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              The tenant is emailed and asked to confirm{{ r.scheduledFor ? ' the new booking' : '' }}.
+            </p>
+
+            <div class="grid md:grid-cols-2 gap-3 mt-3">
+              <div>
+                <label class="font-medium text-sm">Day</label>
+                <app-date-picker [(ngModel)]="booking.day" [name]="'repairDay' + r.id"
+                                 [min]="today" [defaultToToday]="false"
+                                 placeholder="Choose a day"></app-date-picker>
+              </div>
+              <div>
+                <label class="font-medium text-sm">Time</label>
+                <select class="form-input mt-2 w-full" [(ngModel)]="booking.time" [name]="'repairTime' + r.id">
+                  <option *ngFor="let t of inspectionTimes" [value]="t">{{ t }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-medium text-sm">Who is doing the work</label>
+                <input type="text" class="form-input mt-2 w-full" maxlength="200"
+                       [(ngModel)]="booking.name" [name]="'repairWho' + r.id" placeholder="A name or a company">
+              </div>
+              <div>
+                <label class="font-medium text-sm">Their trade (optional)</label>
+                <input type="text" class="form-input mt-2 w-full" maxlength="200"
+                       [(ngModel)]="booking.trade" [name]="'repairTrade' + r.id" placeholder="Plumber">
+              </div>
+              <div>
+                <label class="font-medium text-sm">Their phone (optional)</label>
+                <input type="tel" class="form-input mt-2 w-full" maxlength="60"
+                       [(ngModel)]="booking.phone" [name]="'repairPhone' + r.id">
+              </div>
+              <div>
+                <label class="font-medium text-sm">Estimated cost (optional)</label>
+                <input type="number" min="0" class="form-input mt-2 w-full"
+                       [(ngModel)]="booking.cost" [name]="'repairCost' + r.id">
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button type="button" (click)="saveBooking(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'book' ? 'mdi-loading mdi-spin' : 'mdi-calendar-send'"></i>
+                Send to the tenant
+              </button>
+              <button type="button" (click)="cancelBooking(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </div>
+
+          <!-- The manager marks it done. -->
+          <div class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-3" *ngIf="completions[r.id] as done">
+            <label class="font-medium text-sm">What was done (optional)</label>
+            <textarea rows="2" class="form-input mt-2 w-full" maxlength="2000"
+                      [(ngModel)]="done.note" [name]="'repairDone' + r.id"
+                      placeholder="Replaced the tap washer. No more leak."></textarea>
+
+            <label class="font-medium text-sm mt-3 block">Photos of the finished work, or the invoice (optional, up to 10)</label>
+            <input type="file" accept="image/*,application/pdf" multiple (change)="onCompletionFilesPicked($event, r)"
+                   class="form-input mt-2 w-full">
+            <p class="text-xs text-slate-400 mt-1" *ngIf="done.files.length">{{ done.files.length }} selected</p>
+
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button type="button" (click)="saveCompletion(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'complete' ? 'mdi-loading mdi-spin' : 'mdi-check-all'"></i>
+                Mark completed
+              </button>
+              <button type="button" (click)="cancelCompletion(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </div>
+
+          <!-- The manager refuses it, with a reason. -->
+          <div class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-3" *ngIf="rejections[r.id] as refusal">
+            <label class="font-medium text-sm">Why is this repair being refused?</label>
+            <textarea rows="2" class="form-input mt-2 w-full" maxlength="2000"
+                      [(ngModel)]="refusal.reason" [name]="'repairRefuse' + r.id"
+                      placeholder="For example: this is covered by the tenant under clause 12 of the agreement."></textarea>
+
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button type="button" (click)="saveRejection(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn bg-red-600 hover:bg-red-700 text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'reject' ? 'mdi-loading mdi-spin' : 'mdi-close'"></i>
+                Refuse the repair
+              </button>
+              <button type="button" (click)="cancelRejection(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </div>
+
+          <!-- The conversation with the other side. -->
+          <div class="mt-3 rounded-md bg-slate-50 dark:bg-slate-800 p-3" *ngIf="talkRepairId === r.id">
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-sm font-medium">Conversation with {{ talkWithName }}</p>
+              <button type="button" (click)="closeTalk()" class="text-xs text-slate-500 hover:underline">Close</button>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              The same conversation as in your Messages. What you send from here is marked with {{ r.requestCode }}.
+            </p>
+
+            <div class="mt-3 max-h-72 overflow-y-auto space-y-2">
+              <p class="text-xs text-slate-400" *ngIf="talkLoading">Loading...</p>
+              <p class="text-xs text-slate-400" *ngIf="!talkLoading && talk.length === 0">No messages yet.</p>
+              <div *ngFor="let m of talk" class="flex" [ngClass]="isMine(m) ? 'justify-end' : 'justify-start'">
+                <div class="rounded-md px-3 py-2 text-sm max-w-[80%]"
+                     [ngClass]="isMine(m) ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-gray-800'">
+                  <p class="whitespace-pre-line break-words">{{ m.messageText }}</p>
+                  <p class="text-[10px] opacity-70 mt-1">{{ messageWhen(m) }}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 mt-3">
+              <textarea rows="2" class="form-input w-full" maxlength="1900"
+                        [(ngModel)]="talkText" [name]="'talkText' + r.id"
+                        placeholder="Ask about the date, or say when suits you."></textarea>
+              <button type="button" (click)="sendTalk(r)" [disabled]="talkSending || !talkText.trim()"
+                      class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm disabled:opacity-60 sm:self-end">
+                <i class="mdi me-1" [ngClass]="talkSending ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>Send
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -182,6 +182,34 @@
 	}
 }
 
+/* Editing the listing. Outlined in the same blue as the button beside it, so
+   the filled one stays the obvious primary action. */
+.listing-edit-btn {
+	padding: 8px 14px;
+	border-radius: 10px;
+	border: 1px solid #bfdbfe;
+	background: #fff;
+	color: #103e7b;
+	font-size: 13px;
+	font-weight: 700;
+	transition: background-color 0.2s ease, border-color 0.2s ease;
+
+	&:hover {
+		background: #eff6ff;
+		border-color: #93c5fd;
+	}
+}
+
+:host-context(.dark) .listing-edit-btn {
+	background: transparent;
+	border-color: rgba(147, 197, 253, 0.4);
+	color: #93c5fd;
+
+	&:hover {
+		background: rgba(30, 58, 138, 0.25);
+	}
+}
+
 /* Already sold or rented. The same red the search results use, so the owner
    sees on their dashboard exactly what a buyer sees on the card. */
 .listing-closed-badge {

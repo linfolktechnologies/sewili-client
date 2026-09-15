@@ -7,7 +7,17 @@
      a paywall that reads as a broken button everywhere else. -->
 <app-upgrade-prompt/>
 
-<!-- The standing reminder to finish two-factor setup. Mounted here so it
-     follows the person around the site rather than living on one page. -->
-<app-mfa-reminder/>
+<!-- The top-right notices, in one column so they stack instead of overlapping.
+     The column is what is fixed in place; each notice only draws its card.
+     `contents` takes the host elements out of the layout, so a notice that is
+     not showing leaves no gap above the next one. -->
+<div class="fixed top-[76px] right-4 z-[1040] max-w-[340px] w-[calc(100%-2rem)] sm:w-auto flex flex-col gap-3">
+  <!-- The standing reminder to finish two-factor setup. Mounted here so it
+       follows the person around the site rather than living on one page. -->
+  <app-mfa-reminder class="contents"/>
+
+  <!-- An ad somebody started and did not finish. Under the MFA reminder,
+       which is about the account's safety and so comes first. -->
+  <app-unfinished-ad-alert class="contents"/>
+</div>
 <!-- <app-index></app-index> -->

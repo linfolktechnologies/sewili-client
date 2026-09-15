@@ -248,6 +248,17 @@ const appRoutes: Routes = [
             (m) => m.ADVERT_MEDIA_ROUTES
           ),
       },
+      // Where Stripe sends somebody back after buying extra photo slots, from
+      // the web and from the app alike. No sign-in guard, on purpose: a buyer
+      // from the app arrives in the phone's browser with no session, and this
+      // page's only job for them is to hand straight back to the app.
+      {
+        path: 'payments/photo-slots',
+        loadComponent: () =>
+          import('./features/payments/photo-slots-result/photo-slots-result.component').then(
+            (m) => m.PhotoSlotsResultComponent
+          ),
+      },
 
   // Anything else. There was no wildcard at all, so a mistyped or retired
   // address matched nothing: Angular logged an error and left the person on

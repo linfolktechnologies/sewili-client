@@ -10,6 +10,7 @@ import { AgentAccessService } from '../agent-dashboard/agent-access.service';
 import { AgencyBrandingService } from '../../../shared/services/agency-branding.service';
 import { AgencyPlanService } from '../../agency-plan/agency-plan.service';
 import { ProfileImageService } from './profile-image.service';
+import { AdvertDraftService } from '../../../shared/services/advert-draft.service';
 
 @Component({
   selector: 'app-user-profile',
@@ -23,6 +24,12 @@ export class UserProfileComponent {
   private readonly agencyBranding = inject(AgencyBrandingService);
   private readonly agencyPlan = inject(AgencyPlanService);
   private readonly profileImages = inject(ProfileImageService);
+  private readonly drafts = inject(AdvertDraftService);
+
+  /** The badge beside "Unfinished ads". Follows the drafts as they are saved or discarded. */
+  get unfinishedDraftCount(): number {
+    return this.drafts.unfinished().length;
+  }
 
   /**
    * Whether to offer the agency console at all. Asked once here so the menu
@@ -232,6 +239,7 @@ export class UserProfileComponent {
     this.hydrateUserProfileFromStorage();
     this.applyAgencyBranding();
     this.checkAgencyOffer();
+    void this.drafts.refresh();
   }
 
   /**
