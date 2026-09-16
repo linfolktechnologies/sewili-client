@@ -3,7 +3,6 @@ import { Component, OnInit } from '@angular/core';
 import { CategoriesTwoComponent } from '../../../components/categories-two/categories-two.component';
 import { PropertiesComponent } from '../../../components/properties/properties.component';
 import { CountUpModule } from 'ngx-countup';
-import { ClientsComponent } from '../../../components/clients/clients.component';
 import { TeamComponent } from '../../../components/team/team.component';
 import { GetInTouchComponent } from '../../../components/get-in-tuch/get-in-touch.component';
 import { FooterComponent } from '../../../components/footer/footer.component';
@@ -61,7 +60,6 @@ interface NeighborhoodSignal {
     CategoriesTwoComponent,
     PropertiesComponent,
     CountUpModule,
-    ClientsComponent,
     TeamComponent,
     GetInTouchComponent,
     FooterComponent, TranslatePipe],
