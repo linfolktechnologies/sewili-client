@@ -623,6 +623,9 @@
 
       <label class="field-label required-label mt-4">{{ 'renter.addressProofDoc' | t }}</label>
       <input type="file" class="form-input mt-2" accept=".pdf,.jpg,.jpeg,.png" (change)="onAddressProofSelected($event)" />
+      <p class="field-hint">
+        <i class="mdi mdi-shield-lock-outline me-1"></i>{{ 'renter.documentsEncrypted' | t }}
+      </p>
       <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
       <p class="proof-meta" *ngIf="formData['addressProofFileName'] as proofName">Selected: {{ proofName }}</p>
       <span class="field-error" *ngIf="isAddressProofMissing()">{{ 'validation.proofDocRequired' | t }}</span>
@@ -632,6 +635,9 @@
       <label class="field-label">{{ 'renter.salarySlips' | t }}</label>
       <p class="proof-meta mt-2">{{ 'renter.salarySlipsHint' | t }}</p>
       <input type="file" class="form-input mt-3" accept=".pdf,.jpg,.jpeg,.png" multiple (change)="onSalarySlipsSelected($event)" />
+      <p class="field-hint mt-2">
+        <i class="mdi mdi-shield-lock-outline me-1"></i>{{ 'renter.documentsEncrypted' | t }}
+      </p>
 
       <div class="salary-slip-list mt-3" *ngIf="salarySlips.length > 0">
         <div class="salary-slip-item" *ngFor="let slip of salarySlips; let i = index">
@@ -652,6 +658,9 @@
         accept=".pdf,.jpg,.jpeg,.png"
         [disabled]="!formData['documentType']"
         (change)="onIdentityDocumentSelected($event)" />
+      <p class="field-hint">
+        <i class="mdi mdi-shield-lock-outline me-1"></i>{{ 'renter.documentsEncrypted' | t }}
+      </p>
       <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
       <p class="proof-meta" *ngIf="formData['identityDocumentFileName'] as identityFileName">Selected: {{ identityFileName }}</p>
       <span class="field-error" *ngIf="isIdentityDocumentMissing()">Upload one file for the selected document category.</span>

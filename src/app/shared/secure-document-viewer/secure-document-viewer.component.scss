@@ -1,0 +1,119 @@
+.doc-viewer {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  width: min(1180px, 94vw);
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+
+  // Nothing in here is selectable, so there is no text to copy out of a PDF.
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.doc-viewer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.doc-viewer-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-viewer-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.doc-viewer-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  color: #6b7280;
+
+  &.is-urgent { color: #dc2626; font-weight: 600; }
+}
+
+.doc-viewer-close {
+  border: 0;
+  background: transparent;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #6b7280;
+
+  &:hover { color: #111827; }
+}
+
+.doc-viewer-note {
+  margin: 0;
+  padding: 10px 18px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.doc-viewer-body {
+  position: relative;
+  overflow: auto;
+  padding: 18px;
+  background: #f3f4f6;
+  flex: 1;
+}
+
+.doc-viewer-state {
+  padding: 28px 8px;
+  text-align: center;
+  color: #6b7280;
+
+  &.is-error { color: #dc2626; }
+}
+
+.doc-viewer-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  transition: filter 0.12s ease;
+
+  &.is-blurred {
+    filter: blur(22px);
+    opacity: 0.35;
+  }
+
+  ::ng-deep .doc-page {
+    max-width: 100%;
+    border-radius: 6px;
+    box-shadow: 0 1px 6px rgba(17, 24, 39, 0.16);
+    pointer-events: none;   // no drag, no long-press menu on the pages
+  }
+}
+
+.doc-viewer-veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #6b7280;
+  background: rgba(243, 244, 246, 0.72);
+
+  i { font-size: 2rem; }
+}
+
+// Printing a page is a copy like any other, so there is nothing on the paper.
+@media print {
+  .doc-viewer { display: none !important; }
+}

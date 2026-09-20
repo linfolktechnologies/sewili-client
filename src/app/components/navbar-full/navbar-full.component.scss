@@ -107,3 +107,38 @@
     }
 }
 
+// The account links in the collapsed menu (see the template). Only at the
+// theme's phone widths - 991px and below, where it collapses the menu - since
+// a desktop header shows the same links itself.
+.nav-account-mobile {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .nav-account-mobile {
+    display: block;
+  }
+
+  .nav-account-first {
+    border-top: 1px solid rgba(148, 163, 184, 0.3);
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .nav-account-count {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #2563eb;
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  .nav-account-signout {
+    color: #dc2626 !important;
+  }
+}

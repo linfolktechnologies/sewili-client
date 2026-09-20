@@ -1,0 +1,54 @@
+<div class="doc-viewer" (click)="$event.stopPropagation()">
+  <div class="doc-viewer-bar">
+    <div class="doc-viewer-title">
+      <i class="mdi mdi-shield-lock-outline me-1"></i>
+      <span>{{ label }}</span>
+    </div>
+
+    <div class="doc-viewer-meta">
+      <span *ngIf="!hasExpired && secondsLeft > 0" class="doc-viewer-timer"
+            [class.is-urgent]="secondsLeft <= 60">
+        <i class="mdi mdi-timer-outline me-1"></i>{{ minutesLabel }}
+      </span>
+      <button type="button" class="doc-viewer-close" (click)="close()" aria-label="Close">
+        <i class="mdi mdi-close"></i>
+      </button>
+    </div>
+  </div>
+
+  <p class="doc-viewer-note">
+    View only. This link has now been used and will not open again, and the
+    document closes itself when the timer runs out.
+  </p>
+
+  <div class="doc-viewer-body">
+    <div *ngIf="isLoading" class="doc-viewer-state">
+      <i class="mdi mdi-loading mdi-spin me-1"></i> Opening the document…
+    </div>
+
+    <!-- The first page is on screen by now; the rest are still being drawn. -->
+    <div *ngIf="!isLoading && !hasExpired && totalPages > 1 && renderedPages < totalPages"
+         class="doc-viewer-state">
+      <i class="mdi mdi-loading mdi-spin me-1"></i>
+      Page {{ renderedPages }} of {{ totalPages }}…
+    </div>
+
+    <div *ngIf="error" class="doc-viewer-state is-error">
+      <i class="mdi mdi-alert-circle-outline me-1"></i> {{ error }}
+    </div>
+
+    <div *ngIf="hasExpired" class="doc-viewer-state">
+      <i class="mdi mdi-timer-off-outline me-1"></i>
+      The viewing window has ended. Open the document again to keep reading.
+    </div>
+
+    <!-- Blanked whenever the window is not in front: a page nobody is looking
+         at is a page being recorded or shared. -->
+    <div class="doc-viewer-pages" [class.is-blurred]="isHidden && !hasExpired" #pages></div>
+
+    <div *ngIf="isHidden && !hasExpired && !isLoading" class="doc-viewer-veil">
+      <i class="mdi mdi-eye-off-outline"></i>
+      <span>Hidden while this window is not in front.</span>
+    </div>
+  </div>
+</div>

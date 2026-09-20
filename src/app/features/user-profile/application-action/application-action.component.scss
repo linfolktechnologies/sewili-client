@@ -259,3 +259,16 @@
 }
 
 :host-context(.dark) .doc-section-title { color: #cbd5e1; }
+
+/* The secure document viewer sits above everything, on its own backdrop, so
+   nothing else on the page can be captured alongside the document. */
+.doc-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px;
+  background: rgba(15, 23, 42, 0.72);
+}

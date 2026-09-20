@@ -693,6 +693,7 @@
     "addressProofDoc": "Address Proof Document",
     "salarySlips": "Salary Slips",
     "salarySlipsHint": "Upload one or more salary slips. You can add more files any time before saving.",
+    "documentsEncrypted": "Encrypted the moment you upload it. Only you, and the owner of a property you apply to, can open it.",
     "identityUpload": "Identity Document Upload",
     "saveSection": "Save Section",
     "selectAnOption": "Select an option",

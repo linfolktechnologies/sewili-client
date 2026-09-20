@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RentalApplicationService } from '../../rental-application/rental-application.service';
 import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { SecureDocumentViewerComponent } from '../../../shared/secure-document-viewer/secure-document-viewer.component';
 
 /** Mirrors sewili.data.domain.Enums.ApplicationStatus. */
 const STATUS_ORDER = ['None', 'Submitted', 'OnReview', 'Progressing', 'Rejected', 'Successful'];
@@ -11,7 +12,7 @@ const STATUS_ORDER = ['None', 'Submitted', 'OnReview', 'Progressing', 'Rejected'
 @Component({
   selector: 'app-application-action',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PlaceLinePipe, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, PlaceLinePipe, TranslatePipe, SecureDocumentViewerComponent],
   templateUrl: './application-action.component.html',
   styleUrl: './application-action.component.scss'
 })
@@ -167,6 +168,31 @@ export class ApplicationActionComponent implements OnInit {
   /** Which file is currently being fetched, so its button can show progress. */
   downloadingId = 0;
   downloadError = '';
+
+  /** The document on screen right now, if any. */
+  viewing: { id: number; label: string } | null = null;
+
+  /**
+   * Opens a document for reading instead of handing it over.
+   *
+   * An applicant's payslips and passport are not the reviewer's to keep: they
+   * are shown once, for ten minutes, watermarked with who is looking. The
+   * viewer does the rest.
+   */
+  view(file: any): void {
+    const documentId = Number(file?.id ?? 0);
+
+    if (!documentId) {
+      return;
+    }
+
+    this.downloadError = '';
+    this.viewing = { id: documentId, label: this.fileLabel(file) };
+  }
+
+  closeViewer(): void {
+    this.viewing = null;
+  }
 
   /**
    * Pulls the file through the API and hands it to the browser to save. The

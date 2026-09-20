@@ -138,6 +138,33 @@
                 </li>
 
                 <li><a routerLink="/contact" class="sub-menu-item">{{ 'nav.contact' | t }}</a></li>
+
+                <!-- The account, in the collapsed menu. At phone widths the header's
+                     account controls cannot be used - the avatar menu opens on hover,
+                     which a touch screen does not have - so there was no way to the
+                     dashboard or to sign out. Hidden on a desktop, where the header
+                     already carries them. -->
+                <ng-container *ngIf="isLoggedIn">
+                    <li class="nav-account-mobile nav-account-first">
+                        <a [routerLink]="'/user-profile'" class="sub-menu-item" (click)="status = false">{{ 'nav.dashboard' | t }}</a>
+                    </li>
+                    <li class="nav-account-mobile">
+                        <a [routerLink]="['/messages']" class="sub-menu-item" (click)="status = false">
+                            {{ 'nav.messages' | t }}<span class="nav-account-count" *ngIf="unreadMessagesCount > 0">{{ unreadMessagesCount }}</span>
+                        </a>
+                    </li>
+                    <li class="nav-account-mobile">
+                        <a [routerLink]="['/user-profile', 'notifications']" class="sub-menu-item" (click)="status = false">
+                            {{ 'nav.notifications' | t }}<span class="nav-account-count" *ngIf="unviewedNotificationsCount > 0">{{ unviewedNotificationsCount }}</span>
+                        </a>
+                    </li>
+                    <li class="nav-account-mobile">
+                        <a [routerLink]="'/auth/logout'" class="sub-menu-item nav-account-signout" (click)="status = false">{{ 'nav.logout' | t }}</a>
+                    </li>
+                </ng-container>
+                <li *ngIf="!isLoggedIn" class="nav-account-mobile nav-account-first">
+                    <a [routerLink]="'/auth/login'" class="sub-menu-item" (click)="status = false">{{ 'nav.login' | t }}</a>
+                </li>
             </ul>
         </div>
     </div>

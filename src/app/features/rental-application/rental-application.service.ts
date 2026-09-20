@@ -122,6 +122,34 @@ export class RentalApplicationService {
     });
   }
 
+  /**
+   * Opens a one-time window onto a document.
+   *
+   * Comes back with a token rather than a link: the token is spent by the very
+   * next call, so nothing that could be copied out of a browser's history or a
+   * shared screen is worth anything afterwards.
+   */
+  createDocumentViewSession(applicationId: number, documentId: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'documentViewSession', {
+      ApplicationId: applicationId,
+      DocumentId: documentId
+    });
+  }
+
+  /**
+   * Spends the token and returns the file for display only. The response has
+   * no file name on it, so the browser will not treat it as a download, and the
+   * viewer paints it into a canvas rather than handing it to a plugin.
+   */
+  viewDocument(token: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(this.baseUrl + 'viewDocument', {
+      params: { token },
+      responseType: 'blob',
+      observe: 'response',
+      withCredentials: true
+    });
+  }
+
   /** One application in full for review: applicant, renter profile, attachments. */
   getApplicationForReview(applicationId: number): Observable<ResponseModel> {
     return this.http.get<ResponseModel>(this.baseUrl + 'getApplicationForReview', {

@@ -140,6 +140,10 @@
           <p class="label">{{ 'application.documents' | t }}</p>
           <p *ngIf="attachments.length === 0" class="text-sm text-slate-500 mb-0">{{ 'application.noDocuments' | t }}</p>
           <p *ngIf="downloadError" class="notice-error">{{ downloadError }}</p>
+          <p class="text-xs text-slate-500 mb-2">
+            These are somebody's identity papers. They open for ten minutes, one
+            viewing at a time, and carry your name on every page.
+          </p>
 
           <!-- Grouped by the section the applicant filed them under. -->
           <div class="doc-section" *ngFor="let section of documentSections">
@@ -149,12 +153,11 @@
               <li *ngFor="let file of section.files">
                 <i class="mdi mdi-file-document-outline"></i>
                 <span class="min-w-0 flex-1 truncate">{{ fileLabel(file) }}</span>
-                <!-- download makes the browser save it rather than open a tab
-                     against the storage bucket. -->
-                <button type="button" class="btn-outline small" [disabled]="downloadingId === file.id"
-                        (click)="download(file)">
-                  <i class="mdi mdi-download me-1"></i>
-                  {{ downloadingId === file.id ? ('common.downloading' | t) : ('common.download' | t) }}
+                <!-- View, not download: the file is decrypted for this one
+                     viewing and never reaches the browser as a saveable file. -->
+                <button type="button" class="btn-outline small" (click)="view(file)">
+                  <i class="mdi mdi-eye-outline me-1"></i>
+                  {{ 'common.view' | t }}
                 </button>
               </li>
             </ul>
@@ -163,4 +166,14 @@
       </ng-container>
     </section>
   </ng-container>
+</div>
+
+<!-- The secure viewer, mounted only while a document is open so its key
+     handling and its timer cannot outlive the viewing. -->
+<div class="doc-modal" *ngIf="viewing" (click)="closeViewer()">
+  <app-secure-document-viewer
+    [applicationId]="application?.applicationId ?? 0"
+    [documentId]="viewing.id"
+    [label]="viewing.label"
+    (closed)="closeViewer()"></app-secure-document-viewer>
 </div>
