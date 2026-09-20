@@ -125,20 +125,110 @@
     padding-top: 6px;
   }
 
-  .nav-account-count {
-    display: inline-block;
-    min-width: 18px;
-    margin-left: 6px;
-    padding: 0 5px;
-    border-radius: 9px;
-    background: #2563eb;
-    color: #fff;
-    font-size: 11px;
-    line-height: 18px;
-    text-align: center;
-  }
-
   .nav-account-signout {
     color: #dc2626 !important;
+  }
+}
+
+// The spacing along this row was the whitespace between inline list items,
+// which is not spacing: it collapses to nothing between a floated pill and the
+// icon after it. One flex row, one gap, so every control sits the same distance
+// from its neighbour. The height keeps them centred in the 74px bar, which is
+// what the theme's line-height was doing before.
+#topnav .buy-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 74px;
+  line-height: 1;
+  margin-bottom: 0;
+}
+
+@media (max-width: 991px) {
+  #topnav .buy-button {
+    gap: 8px;
+  }
+}
+
+.nav-account-count {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+// The header buttons. The theme's .btn is a page button - 40px tall, 28px of
+// padding, 16px text - which next to a 74px bar reads as two slabs rather than
+// controls. Nav scale: 36px tall, 14px text, and only the one that matters is
+// filled.
+.nav-cta {
+  height: 36px !important;
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+  font-size: 14px !important;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+// Phone widths: the bar is 74px of shared space between the logo and the
+// hamburger. Anything else here pushes the row onto a second line, which is
+// what made it look untidy - so the icons and the sign-in button step aside.
+// Nothing is lost: sign in is in the collapsed menu, messages and
+// notifications are in the avatar menu, and the post button stays.
+.nav-mobile-only {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .nav-desktop-only {
+    display: none !important;
+  }
+
+  .nav-mobile-only {
+    display: block;
+  }
+
+  .nav-cta {
+    height: 34px !important;
+  }
+}
+
+// Narrow phones: below 480px the label folds away and the button is a circle,
+// so the row is the logo, the language, one button and the menu. Above it
+// there is room for the words, and a plus on its own says less than they do.
+.nav-cta-label {
+  display: none;
+}
+
+@media (min-width: 480px) {
+  .nav-cta-label {
+    display: inline;
+  }
+}
+
+@media (max-width: 479px) {
+  .nav-cta {
+    width: 34px;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    justify-content: center;
+  }
+}
+
+// The theme's own menu rule (#topnav .navigation-menu > li) outranks a plain
+// class, which is why the account links showed on a desktop as well as a phone
+// - the thing that made the menu look crowded. Beaten here explicitly.
+li.nav-account-mobile {
+  display: none !important;
+}
+
+@media (max-width: 991px) {
+  li.nav-account-mobile {
+    display: block !important;
   }
 }
