@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnDestroy } from '@angular/core';
 import { AppNotification, NotificationService } from '../../shared/services/notification.service';
 import { MessageService } from '../../shared/services/message.service';
 import { RouterLink, Router } from '@angular/router';
@@ -107,6 +107,32 @@ export class NavbarFullComponent implements OnDestroy {
   }
 
   closeNotifications(): void {
+    this.notificationsOpen = false;
+  }
+
+  /**
+   * The avatar menu. It used to open on hover alone, so on a phone it could not
+   * be opened at all - which is why the dashboard and sign-out links were also
+   * repeated in the collapsed menu. Toggling on click works for a mouse and a
+   * finger alike, and the duplicates are gone.
+   */
+  profileOpen = false;
+
+  toggleProfile(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.profileOpen = !this.profileOpen;
+    if (this.profileOpen) this.notificationsOpen = false;
+  }
+
+  closeProfile(): void {
+    this.profileOpen = false;
+  }
+
+  /** A click anywhere else puts both panes away. */
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.profileOpen = false;
     this.notificationsOpen = false;
   }
 

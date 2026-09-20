@@ -23,6 +23,15 @@
             <li class="inline mb-0 align-middle">
                 <app-language-switcher></app-language-switcher>
             </li>
+            <!-- Posting is the thing the site wants asked for, so it is a button
+                 in the header rather than one more word in the menu. The label
+                 folds away on a phone, where the row shares its width with the
+                 account icons and the hamburger; the icon still says post. -->
+            <li class="inline mb-0">
+                <a [routerLink]="['/property', 'add']" class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 dark:border-blue-600 text-white !rounded-full inline-flex items-center gap-1.5">
+                    <i class="mdi mdi-plus-circle-outline text-[16px]"></i><span class="hidden sm:inline">{{ 'nav.addPost' | t }}</span>
+                </a>
+            </li>
             <!-- One way in, labelled.
                  There were two: a bare user icon here and a Signup button at the
                  end of the row. The icon said nothing about what it did, and the
@@ -88,10 +97,14 @@
                 </div>
             </li>
             <li *ngIf="isLoggedIn" class="inline mb-0 relative group">
-                <button class="btn btn-icon bg-transparent border-none p-0 relative focus:outline-none">
+                <button (click)="toggleProfile($event)" class="btn btn-icon bg-transparent border-none p-0 relative focus:outline-none">
                     <img [src]="userAvatar" class="h-10 w-10 rounded-full border border-gray-200 dark:border-gray-700 object-cover" alt="User Profile" onerror="this.onerror=null;this.src='/assets/images/client/01.jpg';">
                 </button>
-                <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden">
+                <div class="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-900 rounded-lg shadow-lg dark:shadow-gray-800 transition-all duration-300 z-50 overflow-hidden"
+                     [class.opacity-0]="!profileOpen"
+                     [class.invisible]="!profileOpen"
+                     [class.opacity-100]="profileOpen"
+                     [class.visible]="profileOpen">
                     <div class="px-4 py-2 border-b border-gray-100 dark:border-slate-800">
                         <p class="text-xs text-slate-400">{{ 'nav.signedInAs' | t }}</p>
                         <p class="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{{ userDisplayName }}</p>
@@ -99,10 +112,10 @@
                     </div>
                     <ul class="py-2 text-sm text-gray-700 dark:text-gray-200">
                         <li>
-                            <a [routerLink]="'/user-profile'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition">{{ 'nav.dashboard' | t }}</a>
+                            <a [routerLink]="'/user-profile'" (click)="closeProfile()" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition">{{ 'nav.dashboard' | t }}</a>
                         </li>
                         <li>
-                            <a [routerLink]="'/auth/logout'" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition text-red-600">{{ 'nav.logout' | t }}</a>
+                            <a [routerLink]="'/auth/logout'" (click)="closeProfile()" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-slate-800 transition text-red-600">{{ 'nav.logout' | t }}</a>
                         </li>
                     </ul>
                 </div>
@@ -116,10 +129,6 @@
                 </li>
         
                 <li><a [routerLink]="'/advert/explore'" class="sub-menu-item">{{ 'nav.searchAds' | t }}</a></li>
-
-                <li class="has-submenu parent-parent-menu-item">
-                    <a [routerLink]="['/property', 'add']" >{{ 'nav.addPost' | t }}</a>
-                </li>
 
                 <!-- The property register. Standard tier and above: the
                      item is hidden for a basic account and the route refuses
@@ -137,31 +146,6 @@
                     <a [routerLink]="['/agents']" class="sub-menu-item">{{ 'nav.agents' | t }}</a>
                 </li>
 
-                <li><a routerLink="/contact" class="sub-menu-item">{{ 'nav.contact' | t }}</a></li>
-
-                <!-- The account, in the collapsed menu. At phone widths the header's
-                     account controls cannot be used - the avatar menu opens on hover,
-                     which a touch screen does not have - so there was no way to the
-                     dashboard or to sign out. Hidden on a desktop, where the header
-                     already carries them. -->
-                <ng-container *ngIf="isLoggedIn">
-                    <li class="nav-account-mobile nav-account-first">
-                        <a [routerLink]="'/user-profile'" class="sub-menu-item" (click)="status = false">{{ 'nav.dashboard' | t }}</a>
-                    </li>
-                    <li class="nav-account-mobile">
-                        <a [routerLink]="['/messages']" class="sub-menu-item" (click)="status = false">
-                            {{ 'nav.messages' | t }}<span class="nav-account-count" *ngIf="unreadMessagesCount > 0">{{ unreadMessagesCount }}</span>
-                        </a>
-                    </li>
-                    <li class="nav-account-mobile">
-                        <a [routerLink]="['/user-profile', 'notifications']" class="sub-menu-item" (click)="status = false">
-                            {{ 'nav.notifications' | t }}<span class="nav-account-count" *ngIf="unviewedNotificationsCount > 0">{{ unviewedNotificationsCount }}</span>
-                        </a>
-                    </li>
-                    <li class="nav-account-mobile">
-                        <a [routerLink]="'/auth/logout'" class="sub-menu-item nav-account-signout" (click)="status = false">{{ 'nav.logout' | t }}</a>
-                    </li>
-                </ng-container>
                 <li *ngIf="!isLoggedIn" class="nav-account-mobile nav-account-first">
                     <a [routerLink]="'/auth/login'" class="sub-menu-item" (click)="status = false">{{ 'nav.login' | t }}</a>
                 </li>
