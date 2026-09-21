@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
 /** Mirrors sewili.shared.contracts.Localization.SupportedLanguages. */
@@ -107,6 +107,16 @@ export class I18nService {
 
   /** Bundled dictionaries already read, so switching back costs nothing. */
   private readonly bundled = new Map<string, Record<string, string>>();
+
+  /**
+   * Requests already in the air, so two callers asking at once share one.
+   *
+   * The finished dictionary is cached below, but that only helps the caller who
+   * arrives after the response. Two subscribers during startup - the pipe and
+   * the bootstrap - each started their own fetch, which is why en.json was
+   * downloaded twice on every first load.
+   */
+  private readonly inFlight = new Map<string, Observable<Record<string, string>>>();
 
   constructor(private http: HttpClient) {}
 
@@ -276,7 +286,13 @@ export class I18nService {
       return of(already);
     }
 
-    return this.http.get<Record<string, unknown>>(`assets/i18n/${code}.json`).pipe(
+    const pending = this.inFlight.get(code);
+
+    if (pending) {
+      return pending;
+    }
+
+    const request = this.http.get<Record<string, unknown>>(`assets/i18n/${code}.json`).pipe(
       map((raw) => this.flatten(raw)),
       tap((dict) => this.bundled.set(code, dict)),
       catchError(() => {
@@ -284,8 +300,14 @@ export class I18nService {
         // blank page: every key then falls through to English or the server.
         console.warn(`No bundled dictionary for "${code}"`);
         return of<Record<string, string>>({});
-      })
+      }),
+      finalize(() => this.inFlight.delete(code)),
+      shareReplay({ bufferSize: 1, refCount: false })
     );
+
+    this.inFlight.set(code, request);
+
+    return request;
   }
 
   /**

@@ -3,14 +3,45 @@
 <head>
   <meta charset="utf-8">
 
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-0VBPJXY49P"></script>
+  <!-- Google tag (gtag.js)
+       Fetched once the page has loaded and the browser is idle, rather than
+       during it. The tag is 168 KiB and costs ~164ms of main thread, which on a
+       mid-range phone was being spent before the reader had seen anything.
+       Nothing is lost: gtag() queues into dataLayer from the first moment, so
+       events raised before the script arrives are sent when it does. -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-
     gtag('config', 'G-0VBPJXY49P');
+
+    (function () {
+      var loaded = false;
+      function loadTag() {
+        if (loaded) return;
+        loaded = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-0VBPJXY49P';
+        document.head.appendChild(s);
+      }
+      function schedule() {
+        if (window.requestIdleCallback) {
+          window.requestIdleCallback(loadTag, { timeout: 4000 });
+        } else {
+          window.setTimeout(loadTag, 2500);
+        }
+      }
+      if (document.readyState === 'complete') {
+        schedule();
+      } else {
+        window.addEventListener('load', schedule, { once: true });
+      }
+      // A reader who leaves early should still be counted.
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') loadTag();
+      }, { once: true });
+    })();
   </script>
 
   <!-- The defaults, for the moment before Angular has decided what this page

@@ -15,31 +15,31 @@ import { RouterLink } from '@angular/router';
 export class CategoriesTwoComponent {
   categoriesData = [
     {
-      image:'assets/images/property/residential.jpg',
+      image:'assets/images/property/residential.webp',
       name:'Residential',
       title:'46 Listings',
       propertyType: 1
     },
     {
-      image:'assets/images/property/land.jpg',
+      image:'assets/images/property/land.webp',
       name:'Land',
       title:'124 Listings',
       propertyType: 2
     },
     {
-      image:'assets/images/property/commercial.jpg',
+      image:'assets/images/property/commercial.webp',
       name:'Commercial',
       title:'265 Listings',
       propertyType: 3
     },
     {
-      image:'assets/images/property/industrial.jpg',
+      image:'assets/images/property/industrial.webp',
       name:'Industrial',
       title:'452 Listings',
       propertyType: 4
     },
     {
-      image:'assets/images/property/investment.jpg',
+      image:'assets/images/property/investment.webp',
       name:'Investment',
       title:'12 Listings',
       propertyType: 5

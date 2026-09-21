@@ -15,27 +15,27 @@ import { RouterLink } from '@angular/router';
 export class CategoriesComponent {
     categoriesData = [
       {
-        image:'assets/images/property/residential.jpg',
+        image:'assets/images/property/residential.webp',
         name:'Residential',
         title:'46 Listings'
       },
       {
-        image:'assets/images/property/land.jpg',
+        image:'assets/images/property/land.webp',
         name:'Land',
         title:'124 Listings'
       },
       {
-        image:'assets/images/property/commercial.jpg',
+        image:'assets/images/property/commercial.webp',
         name:'Commercial',
         title:'265 Listings'
       },
       {
-        image:'assets/images/property/industrial.jpg',
+        image:'assets/images/property/industrial.webp',
         name:'Industrial',
         title:'452 Listings'
       },
       {
-        image:'assets/images/property/investment.jpg',
+        image:'assets/images/property/investment.webp',
         name:'Investment',
         title:'12 Listings'
       },

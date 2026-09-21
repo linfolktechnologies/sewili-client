@@ -1,0 +1,12 @@
+# The browsers this app is actually built for.
+#
+# Without this, Angular falls back to its default target, which still includes
+# browsers old enough to need class transpilation and Array.from polyfills -
+# 41 KiB of code that every modern phone downloads, parses and throws away.
+# Everything below supports ES2022, which is what the app is written in.
+last 2 Chrome versions
+last 2 Firefox versions
+last 2 Edge versions
+last 2 Safari versions
+last 2 iOS versions
+not dead

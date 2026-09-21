@@ -1,4 +1,4 @@
-@font-face {
+@font-face {font-display:swap;
   font-family: 'unicons-thinline';
   src: url('../fonts/thinline/unicons-0.eot');
   src: url('../fonts/thinline/unicons-0.eot#iefix') format('embedded-opentype'),
@@ -10,7 +10,7 @@
   font-style: normal;
   unicode-range: U+E800-E83B;
 }
-@font-face {
+@font-face {font-display:swap;
   font-family: 'unicons-thinline';
   src: url('../fonts/thinline/unicons-1.eot');
   src: url('../fonts/thinline/unicons-1.eot#iefix') format('embedded-opentype'),
@@ -22,7 +22,7 @@
   font-style: normal;
   unicode-range: U+E83C-E877;
 }
-@font-face {
+@font-face {font-display:swap;
   font-family: 'unicons-thinline';
   src: url('../fonts/thinline/unicons-2.eot');
   src: url('../fonts/thinline/unicons-2.eot#iefix') format('embedded-opentype'),
@@ -34,7 +34,7 @@
   font-style: normal;
   unicode-range: U+E878-E8B3;
 }
-@font-face {
+@font-face {font-display:swap;
   font-family: 'unicons-thinline';
   src: url('../fonts/thinline/unicons-3.eot');
   src: url('../fonts/thinline/unicons-3.eot#iefix') format('embedded-opentype'),

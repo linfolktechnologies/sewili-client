@@ -1,5 +1,5 @@
 import { APP_INITIALIZER, ApplicationConfig, importProvidersFrom } from '@angular/core';
-import { PreloadAllModules, provideRouter, withPreloading } from '@angular/router';
+import { provideRouter, withPreloading } from '@angular/router';
 import { routes } from './app.routes';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -26,6 +26,7 @@ import { tokenInterceptor } from './core/interceptors/token.interceptor';
 import { environment } from '../environments/environment';
 import { I18nService } from './shared/i18n/i18n.service';
 import { languageInterceptor } from './shared/i18n/language.interceptor';
+import { IdlePreloadStrategy } from './shared/router/idle-preload.strategy';
 export const appConfig: ApplicationConfig = {
   providers: [
     ReactiveFormsModule,
@@ -64,7 +65,11 @@ export const appConfig: ApplicationConfig = {
       progressBar: true,
     }),
     provideAnimations(), 
-    provideRouter(routes, withPreloading(PreloadAllModules)),
+    // Lazy routes are still preloaded - it is what makes the second page feel
+    // instant - but only once the first screen is done with the browser. See
+    // IdlePreloadStrategy: PreloadAllModules was pulling fifty chunks down in
+    // the middle of the page load.
+    provideRouter(routes, withPreloading(IdlePreloadStrategy)),
     {
       provide: 'SocialAuthServiceConfig',
       useValue: {
