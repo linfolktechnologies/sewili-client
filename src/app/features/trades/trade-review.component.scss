@@ -1,0 +1,281 @@
+// Writing a review of a tradesperson. Same tokens as the rest of the section.
+
+:host {
+  --tr-surface: #ffffff;
+  --tr-line: rgba(148, 163, 184, 0.22);
+  --tr-line-strong: rgba(148, 163, 184, 0.4);
+  --tr-ink: #0f172a;
+  --tr-ink-soft: #475569;
+  --tr-ink-faint: #64748b;
+  --tr-accent: #2563eb;
+  --tr-accent-soft: rgba(37, 99, 235, 0.1);
+  --tr-star: #f59e0b;
+  --tr-danger: #dc2626;
+}
+
+:host-context(.dark) {
+  --tr-surface: #0f172a;
+  --tr-line: rgba(148, 163, 184, 0.16);
+  --tr-line-strong: rgba(148, 163, 184, 0.3);
+  --tr-ink: #e2e8f0;
+  --tr-ink-soft: #94a3b8;
+  --tr-ink-faint: #94a3b8;
+  --tr-accent: #60a5fa;
+  --tr-accent-soft: rgba(96, 165, 250, 0.14);
+  --tr-star: #fbbf24;
+  --tr-danger: #f87171;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tr-wait { min-height: 50vh; display: grid; place-items: center; }
+
+.tr-spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--tr-accent-soft);
+  border-top-color: var(--tr-accent);
+  animation: tr-spin 0.8s linear infinite;
+}
+
+@keyframes tr-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-spinner { animation-duration: 3s; }
+}
+
+.tr-empty {
+  text-align: center;
+  padding: 70px 20px;
+  color: var(--tr-ink-soft);
+
+  > i { font-size: 46px; color: var(--tr-ink-faint); opacity: 0.7; }
+  h1 { margin: 14px 0 18px; font-size: 20px; color: var(--tr-ink); }
+}
+
+.tr-shell { max-width: 680px; }
+
+.tr-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--tr-ink-faint);
+
+  a { color: var(--tr-accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  i { font-size: 16px; }
+}
+
+// ---------------- who ----------------
+
+.tr-subject {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  border: 1px solid var(--tr-line);
+  border-radius: 16px;
+  background: var(--tr-surface);
+
+  h1 { margin: 0; font-size: 19px; font-weight: 650; color: var(--tr-ink); }
+  p { margin: 2px 0 0; font-size: 13.5px; color: var(--tr-ink-soft); }
+}
+
+.tr-avatar {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--tr-accent-soft);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+
+  span { font-size: 16px; font-weight: 700; color: var(--tr-accent); }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+}
+
+// ---------------- refusal ----------------
+
+.tr-refusal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border: 1px solid var(--tr-line-strong);
+  border-radius: 16px;
+  background: var(--tr-surface);
+
+  > i { font-size: 22px; color: var(--tr-ink-faint); }
+  p { margin: 0; flex: 1 1 220px; font-size: 14.5px; color: var(--tr-ink-soft); }
+}
+
+// ---------------- the form ----------------
+
+.tr-form { display: flex; flex-direction: column; gap: 16px; }
+
+.tr-card {
+  padding: 20px 22px;
+  border: 1px solid var(--tr-line);
+  border-radius: 16px;
+  background: var(--tr-surface);
+}
+
+.tr-card-title {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--tr-ink);
+}
+
+.tr-stars {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+
+  label {
+    position: relative;
+    cursor: pointer;
+    color: var(--tr-line-strong);
+    transition: color 0.12s ease, transform 0.12s ease;
+
+    i { font-size: 38px; }
+
+    &:hover { transform: scale(1.08); }
+
+    &.tr-star-on { color: var(--tr-star); }
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  // Keyboard focus has to be visible on a control this size, or tabbing
+  // through it lands nowhere a sighted keyboard user can see.
+  input:focus-visible + i {
+    outline: 2px solid var(--tr-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+.tr-field {
+  display: block;
+  margin-bottom: 16px;
+
+  &:last-child { margin-bottom: 0; }
+}
+
+.tr-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tr-ink);
+
+  small { font-weight: 400; color: var(--tr-ink-faint); }
+}
+
+.tr-field input,
+.tr-field textarea {
+  width: 100%;
+  border: 1px solid var(--tr-line);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--tr-ink);
+  padding: 11px 13px;
+  font-size: 14.5px;
+  font-family: inherit;
+  outline: 0;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+
+  &::placeholder { color: var(--tr-ink-faint); }
+
+  &:focus { border-color: var(--tr-accent); box-shadow: 0 0 0 3px var(--tr-accent-soft); }
+}
+
+.tr-field textarea { resize: vertical; line-height: 1.65; }
+
+.tr-help {
+  display: block;
+  margin-top: 5px;
+  text-align: right;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--tr-ink-faint);
+}
+
+.tr-error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--tr-danger);
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--tr-ink);
+  font-size: 14px;
+}
+
+.tr-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 20px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.tr-btn-primary {
+  background: var(--tr-accent);
+  color: #fff;
+
+  &:hover:not(:disabled) { filter: brightness(1.06); }
+}
+
+.tr-btn-ghost {
+  border-color: var(--tr-line-strong);
+  background: transparent;
+  color: var(--tr-ink-soft);
+
+  &:hover { border-color: var(--tr-accent); color: var(--tr-accent); }
+}
+
+@media (max-width: 640px) {
+  .tr-card { padding: 16px; }
+  .tr-stars label i { font-size: 32px; }
+}

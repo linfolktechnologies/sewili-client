@@ -9,6 +9,7 @@ import { NotificationService } from '../../../shared/services/notification.servi
 import { AdvertService } from '../advert.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { UserPlanService } from '../../user-plan/user-plan.service';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 /** A message on screen: either a stored one, or one still on its way. */
 interface Bubble {
@@ -45,6 +46,14 @@ interface Bubble {
   styleUrl: './advert-message.component.scss'
 })
 export class AdvertMessageComponent implements OnInit, OnDestroy {
+  /**
+   * The advert's own address, for the template.
+   *
+   * Exposed as a member because a template can only reach what the class
+   * exposes - and it is the shared helper rather than a copy, so this page
+   * cannot drift back to linking by row id on its own.
+   */
+  readonly advertRoute = advertRoute;
   private readonly adverts = inject(AdvertService);
   private readonly messages = inject(MessageService);
   private readonly notifications = inject(NotificationService);

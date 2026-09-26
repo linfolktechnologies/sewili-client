@@ -12,6 +12,7 @@ import {
 import { TenancyService } from '../../tenancy/tenancy.service';
 import { PlaceLinePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { DatePickerComponent } from '../../../shared/widgets/date-picker/date-picker.component';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 /**
  * The states an application can be in, mirroring
@@ -22,6 +23,9 @@ type ApplicationStatusKey = 'submitted' | 'onreview' | 'progressing' | 'rejected
 interface UserApplicationCard {
   id: number;
   advertId: number;
+
+  /** The public code the link is built from; the id is for the API only. */
+  advertCode: string;
   title: string;
   address: string;
   minPrice: number | null;
@@ -65,6 +69,14 @@ interface AcceptedAgreement {
   styleUrl: './user-applications.component.scss'
 })
 export class UserApplicationsComponent {
+  /**
+   * The advert's own address, for the template.
+   *
+   * Exposed as a member because a template can only reach what the class
+   * exposes - and it is the shared helper rather than a copy, so this page
+   * cannot drift back to linking by row id on its own.
+   */
+  readonly advertRoute = advertRoute;
   applications: UserApplicationCard[] = [];
   isLoading = false;
   loadError = '';
@@ -394,12 +406,14 @@ export class UserApplicationsComponent {
       this.toPositiveInt(advert?.Id ?? advert?.id)
       || this.toPositiveInt(application?.advertId ?? application?.AdvertId)
       || 0;
+    const advertCode = this.firstNonEmptyString(advert?.AdvertCode, advert?.advertCode, '');
     const title = this.firstNonEmptyString(advert?.Title, advert?.title, 'Advert');
     const address = this.compactAddress(advert);
 
     return {
       id: this.toPositiveInt(application?.id ?? application?.Id ?? application?.rentalApplicationId ?? application?.RentalApplicationId) || 0,
       advertId,
+      advertCode,
       title,
       address,
       minPrice: this.toNullableNumber(advert?.MinimumPrice ?? advert?.minimumPrice ?? advert?.MinimumValue ?? advert?.minimumValue ?? advert?.Price ?? advert?.price),

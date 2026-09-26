@@ -28,7 +28,7 @@
 					<p class="favourite-price">{{ getFavouritePrice(advert) }}</p>
 					<p class="favourite-address">{{ getFavouriteAddress(advert) }}</p>
 					<div class="favourite-actions">
-						<a [routerLink]="['/advert', 'details', advert.id]" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
+						<a [routerLink]="advertRoute(advert)" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
 							{{ 'favourites.viewListing' | t }}
 						</a>
 					</div>

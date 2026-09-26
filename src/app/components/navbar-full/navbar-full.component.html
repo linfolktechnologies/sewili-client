@@ -151,13 +151,23 @@
                     <a [routerLink]="['/property', 'explore']" class="sub-menu-item">{{ 'nav.properties' | t }}</a>
                 </li>
 
-                <!-- The agency directory, for signed-in visitors only.
-                     Hiding the item is tidiness, not a lock: /agents is still
-                     a public route, so a link or a bookmark still opens it.
-                     Anything that must actually be closed to strangers has to
-                     be refused by the route and the endpoints behind it. -->
-                <li *ngIf="isLoggedIn">
+                <!-- The agency directory.
+                     Shown to everybody, because it is a public page and the
+                     thing it is for - deciding who to list a house with -
+                     happens before somebody signs up, not after. It was hidden
+                     from signed-out visitors for a while, which meant the page
+                     existed and nothing led to it. -->
+                <li>
                     <a [routerLink]="['/agents']" class="sub-menu-item">{{ 'nav.agents' | t }}</a>
+                </li>
+
+                <!-- Trades: the people who fix things.
+                     One item, two audiences. /trades works out which this is -
+                     a tradesperson goes to their own profile, a customer to
+                     the directory, a signed-out visitor to the trades sign-in -
+                     so the menu does not have to ask. -->
+                <li>
+                    <a [routerLink]="['/trades']" class="sub-menu-item">{{ 'nav.trades' | t }}</a>
                 </li>
 
                 <li *ngIf="!isLoggedIn" class="nav-account-mobile nav-account-first">

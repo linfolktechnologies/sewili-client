@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResponseModel } from '../../shared/models/response.mode';
 
@@ -88,6 +88,17 @@ export interface ScheduleRepairRequest {
   assignedProfessionalPhone?: string | null;
   assignedProfessionalTrade?: string | null;
   estimatedCost?: number | null;
+
+  /**
+   * Set when the manager picked somebody from the list rather than typing a
+   * name.
+   *
+   * The server then takes the name and number from that person's own record,
+   * so a booking is tied to an account rather than to a string - which is what
+   * lets the tradesperson see the job on their own screen, and what stops a
+   * typo in a phone number reaching the tenant.
+   */
+  handymanUserId?: number | null;
 }
 
 /** A row in "my tenancies", from either side. */
@@ -157,6 +168,24 @@ export interface ConditionSectionResponseRequest {
  * so a client that includes it produces /api/api/... and a 404 that reads like
  * a missing endpoint.
  */
+/**
+ * Somebody bookable onto a repair, as the picker lists them.
+ *
+ * The trade and the town are their own fields rather than decoration on the
+ * name, so choosing one can prefill "their trade" without parsing a string
+ * back apart - which works until somebody has a bracket in their name.
+ */
+export interface HandymanOption {
+  userId: number;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  trade?: string | null;
+  baseCity?: string | null;
+  isVerified: boolean;
+  tradeCode?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TenancyService {
   private readonly http = inject(HttpClient);
@@ -438,6 +467,28 @@ export class TenancyService {
   }
 
   /** Books a repair, or changes the booking. The tenant is asked to confirm either way. */
+  /**
+   * People a manager can book onto a repair, matching what they have typed.
+   *
+   * Both kinds: users holding the HANDYMAN role, granted by hand before the
+   * trades directory existed, and listed tradespeople. The server merges them
+   * because a manager looking for somebody to fix a leak does not care which.
+   *
+   * Falls back to an empty list rather than erroring. This feeds a suggestion
+   * dropdown, and a manager who can still type a name should not be blocked by
+   * the lookup being unavailable.
+   */
+  findHandymen(search: string): Observable<HandymanOption[]> {
+    const term = (search ?? '').trim();
+
+    return this.http
+      .get<ResponseModel>(this.baseUrl + 'handymen', term ? { params: { search: term } } : {})
+      .pipe(
+        map((response) => (response?.responseBody?.content as HandymanOption[]) ?? []),
+        catchError(() => of([] as HandymanOption[]))
+      );
+  }
+
   scheduleRepair(request: ScheduleRepairRequest): Observable<ResponseModel> {
     return this.http.post<ResponseModel>(this.baseUrl + 'repairs/schedule', request);
   }

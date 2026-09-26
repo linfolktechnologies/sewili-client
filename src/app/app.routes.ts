@@ -145,6 +145,17 @@ const appRoutes: Routes = [
       loadChildren: () =>
         import('./features/agents/agents.routes').then((m) => m.AGENTS_ROUTES)
     },
+    // Trades: masons, electricians, plumbers, tilers, painters.
+    //
+    // /trades is a door rather than a page - it decides whether this visitor
+    // is a tradesperson, a customer, or signed out, and forwards accordingly.
+    // See trades.routes.ts; the directory itself lives at /trades/search and
+    // is public, so a link or a search engine result still opens it.
+    {
+      path: 'trades',
+      loadChildren: () =>
+        import('./features/trades/trades.routes').then((m) => m.TRADES_ROUTES)
+    },
     {'path':'agent-profile', component:AgentProfileComponent},
     {'path':'agencies', component:AgenciesComponent},
     {'path':'agency-profile', component:AgencyProfileComponent},

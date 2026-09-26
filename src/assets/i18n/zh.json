@@ -34,7 +34,8 @@
     "language": "语言",
     "chooseLanguage": "选择语言",
     "properties": "房源",
-    "agents": "中介"
+    "agents": "中介",
+    "trades": "工匠"
   },
   "profile": {
     "title": "我的账户",
@@ -166,6 +167,16 @@
     "unitHouseNo": "房号",
     "featuredVideoUrl": "推荐视频链接",
     "listingPrice": "挂牌价格",
+    "rentalFrequency": "租金支付周期",
+    "rentalFrequencyHint": "更改周期后，租金金额会自动换算。如换算结果不够准确，可直接修改。",
+    "freqWeekly": "每周",
+    "freqMonthly": "每月",
+    "freqQuarterly": "每季度",
+    "freqYearly": "每年",
+    "perWeek": "/ 周",
+    "perMonth": "/ 月",
+    "perQuarter": "/ 季度",
+    "perYear": "/ 年",
     "corporateFees": "物业费",
     "squareFeet": "平方英尺",
     "squareMeter": "平方米",

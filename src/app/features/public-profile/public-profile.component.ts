@@ -15,6 +15,7 @@ import {
   PublicProfileService,
   PublicTeamMember
 } from './public-profile.service';
+import { advertRoute } from '../../shared/routing/advert-link';
 
 /** Which slice of somebody's listings the page is showing. */
 type ListingFilter = 'live' | 'sale' | 'rent' | 'closed';
@@ -59,6 +60,11 @@ interface SnapshotTile {
   styleUrl: './public-profile.component.scss'
 })
 export class PublicProfileComponent implements OnInit {
+  /**
+   * The advert's own address, for the template. The shared helper rather than
+   * a copy, so this page cannot drift back to linking by row id.
+   */
+  readonly advertRoute = advertRoute;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly profiles = inject(PublicProfileService);

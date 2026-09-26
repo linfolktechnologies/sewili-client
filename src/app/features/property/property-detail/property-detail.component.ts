@@ -11,6 +11,7 @@ import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { HasFeatureDirective } from '../../../shared/directives/has-feature.directive';
 import { FeatureLockedComponent } from '../../../shared/widgets/feature-locked/feature-locked.component';
 import { FEATURE } from '../../../shared/services/permissions.service';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 interface TimelineItem {
   id: number;
@@ -42,6 +43,11 @@ interface AdvertAgentSummary {
   styleUrl: './property-detail.component.scss',
 })
 export class PropertyDetailComponent {
+  /**
+   * The advert's own address, for the template. The shared helper rather than
+   * a copy, so this page cannot drift back to linking by row id.
+   */
+  readonly advertRoute = advertRoute;
   /** So the template can name features without repeating the codes. */
   readonly FEATURE = FEATURE;
 

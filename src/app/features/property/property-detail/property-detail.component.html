@@ -149,7 +149,7 @@
                             <p class="text-2xl font-bold text-slate-900 dark:text-white mt-4">{{ getActiveAdvertPriceText() }}</p>
 
                             <div class="mt-4" *ngIf="d.activeAdvert?.id > 0">
-                                <a [routerLink]="['/advert', 'details', d.activeAdvert.advertCode || d.activeAdvert.id]" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
+                                <a [routerLink]="advertRoute(d.activeAdvert)" class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md w-full">
                                     {{ 'property.viewLiveListing' | t }}
                                 </a>
                             </div>

@@ -19,6 +19,7 @@ import { AgentAccessService } from '../../user-profile/agent-dashboard/agent-acc
 
 import { NearbyPlacesPanelComponent } from '../../../shared/components/nearby-places-panel/nearby-places-panel.component';
 import { MediaImageDirective } from '../../../shared/directives/media-image.directive';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -94,6 +95,8 @@ interface RelatedProperty {
   agentLogo?: string | null;
   agentColor?: string | null;
   isFeatured: boolean;
+  featureType?: string;
+  featuredUntil?: string | null;
 }
 
 @Component({
@@ -104,6 +107,14 @@ interface RelatedProperty {
   styleUrl: './advert-details.component.scss'
 })
 export class AdvertDetailsComponent {
+  /**
+   * The advert's own address, for the template.
+   *
+   * Exposed as a member because a template can only reach what the class
+   * exposes - and it is the shared helper rather than a copy, so this page
+   * cannot drift back to linking by row id on its own.
+   */
+  readonly advertRoute = advertRoute;
   /**
    * The advert whose nearby places the panel should load.
    *
@@ -171,9 +182,20 @@ export class AdvertDetailsComponent {
   /**
    * The visitor has asked for the seller's number.
    *
-   * Held rather than shown from the start: a number printed on a public listing
-   * is a number a scraper has without ever being a buyer. Pressing the button
-   * is the ask, and it puts the number on the button.
+   * Held rather than shown from the start by default: a number printed on a
+   * public listing is a number a scraper has without ever being a buyer.
+   * Pressing the button is the ask, and it puts the number on the button.
+   *
+   * Started already revealed for a visitor who has explicitly saved "Contact
+   * number shown initially" in their own settings - see
+   * initialContactReveal(). That is still a deliberate act, made once in
+   * Settings rather than once per listing, and it is their own account's
+   * choice about what they see; it says nothing about whether a stranger's
+   * crawler gets the same page, since a crawler has never signed in and saved
+   * a preference either. Reading the setting only when it was actually saved
+   * (never the in-memory default the Settings screen scaffolds itself with)
+   * is what keeps that true - nobody is opted in by simply never having
+   * visited Settings.
    */
   isContactRevealed = false;
   streamingMediaItems: StreamingMediaItem[] = [];
@@ -224,7 +246,6 @@ export class AdvertDetailsComponent {
     minimumValue: 125000,
     maximumValue: 178000,
     price: 149000,
-    corporateFees: 120,
     minRentalDuration: 1,
     bedRooms: 3,
     bathRooms: 2,
@@ -237,7 +258,6 @@ export class AdvertDetailsComponent {
     landShape: 1,
     zoningType: 1,
     ceilingHeight: 3.2,
-    balconySize: 14,
     ac: true,
     acType: 2,
     acInstallationType: 2,
@@ -250,7 +270,6 @@ export class AdvertDetailsComponent {
     solarType: 1,
     hasWater: true,
     hasOnGridElectricity: true,
-    hasCoC: true,
     hasGarage: true,
     hasStorageCage: false,
     hasElevator: true,
@@ -348,6 +367,8 @@ export class AdvertDetailsComponent {
     // Which units this reader uses, before any figure is drawn.
     this.units.load().subscribe();
 
+    this.isContactRevealed = this.initialContactReveal();
+
     this.route.params.subscribe((params) => {
       this.advert = null; // Clear previous data
       this.details = null;
@@ -364,9 +385,54 @@ export class AdvertDetailsComponent {
       this.inspectionConfirmMessage = '';
       this.inspectionConfirmError = '';
       const id = params['id'];
+      this.routeIdentifier = String(id ?? '').trim();
+
       if (id) {
         this.getAdvert(id);
       }
+    });
+  }
+
+  /** The identifier this page was opened with, so a numeric one can be replaced. */
+  private routeIdentifier = '';
+
+  /**
+   * Puts the advert's code in the address bar when the link used its row id.
+   *
+   * Every link the site builds now uses the code, but not every link into the
+   * site is one the site built: a bookmark, a notification sent before this
+   * changed, a "back to advert" button inside the media or application flows
+   * whose only identifier is the numeric route parameter it was given. Those
+   * still open the right advert and then leave a row id on screen, in the
+   * address the visitor copies and shares.
+   *
+   * Rewritten rather than redirected: replaceUrl leaves no history entry, so
+   * Back still goes where the visitor came from instead of bouncing off this
+   * page. Query parameters are carried over - Stripe returns to
+   * ?promoted=1&session_id=... and dropping those would lose the message the
+   * page is about to show.
+   *
+   * Only ever code-for-number, and only when the two differ, so it cannot run
+   * twice or fight the router.
+   */
+  private useCodeInAddress(): void {
+    const code = String(this.advert?.advertCode ?? '').trim();
+
+    if (!code || !this.routeIdentifier || code === this.routeIdentifier) {
+      return;
+    }
+
+    // A code in the address already - nothing to correct. Only a bare row id
+    // is replaced.
+    if (!/^\d+$/.test(this.routeIdentifier)) {
+      return;
+    }
+
+    this.routeIdentifier = code;
+
+    this.router.navigate(['/advert', 'details', code], {
+      queryParams: this.route.snapshot.queryParams,
+      replaceUrl: true
     });
   }
 
@@ -383,6 +449,12 @@ export class AdvertDetailsComponent {
 
         this.advert = data.responseBody.content;
         this.hydrateDetails();
+
+        // Before anything else reads the address: a row id in it is replaced
+        // by the advert's code, so the page the visitor copies or shares is
+        // the public one.
+        this.useCodeInAddress();
+
         this.describePageForSearch();
 
         // Reported once the advert is known, by its row id.
@@ -571,7 +643,16 @@ export class AdvertDetailsComponent {
       minimumValue: this.toNumber(this.pick(ad.minimumValue, property.minimumValue, this.mock.minimumValue)),
       maximumValue: this.toNumber(this.pick(ad.maximumValue, property.maximumValue, this.mock.maximumValue)),
       price: this.toNumber(this.pick(ad.price, property.price, ad.minimumPrice, property.value, 0)),
-      corporateFees: this.toNumber(this.pick(ad.corporateFees, property.corporateFees, this.mock.corporateFees)),
+      // No mock fallback for either of these two.
+      //
+      // pick() takes the first value that is not empty, so a property with no
+      // strata levy and no balcony was being shown the sample numbers - a
+      // rental with "$120" of corporate fees and a 14 sq ft balcony it does
+      // not have, printed as fact on somebody's listing. Neither field is
+      // asked for any more (the levy only on a sale), so nearly every new
+      // advert would have hit that fallback. Absent now reads as absent: the
+      // row is left out.
+      corporateFees: this.toNumber(this.pick(ad.corporateFees, property.corporateFees)),
       minRentalDuration: this.toNumber(this.pick(ad.minRentalDuration, property.minRentalDuration, this.mock.minRentalDuration)),
       bedRooms: this.toNumber(this.pick(ad.bedRooms, property.bedRooms, this.mock.bedRooms)),
       bathRooms: this.toNumber(this.pick(ad.bathRooms, property.bathRooms, this.mock.bathRooms)),
@@ -584,7 +665,17 @@ export class AdvertDetailsComponent {
       landShape: this.toNumber(this.pick(ad.landShape, property.landShape, this.mock.landShape)),
       zoningType: this.toNumber(this.pick(ad.zoningType, property.zoningType, this.mock.zoningType)),
       ceilingHeight: this.toNumber(this.pick(ad.ceilingHeight, property.ceilingHeight, this.mock.ceilingHeight)),
-      balconySize: this.toNumber(this.pick(ad.balconySize, property.balconySize, this.mock.balconySize)),
+      balconySize: this.toNumber(this.pick(ad.balconySize, property.balconySize)),
+
+      // Left as it arrives, including absent. Nought is not a period, so it is
+      // not defaulted to monthly here - see rentPeriodLabel().
+      rentalFrequency: this.toNumber(this.pick(ad.rentalFrequency, property.rentalFrequency)),
+
+      // The promotion. No mock fallback and no default: an advert claiming a
+      // promotion nobody bought is worse than one that says nothing.
+      isFeatured: this.toBool(ad.isFeatured),
+      featureType: String(this.pick(ad.featureType, '') ?? ''),
+      featuredUntil: this.pick(ad.featuredUntil, null),
       ac: this.toBool(this.pick(ad.ac, property.ac, this.mock.ac)),
       acType: this.toNumber(this.pick(ad.acType, property.acType, this.mock.acType)),
       acInstallationType: this.toNumber(this.pick(ad.acInstallationType, property.acInstallationType, this.mock.acInstallationType)),
@@ -597,7 +688,12 @@ export class AdvertDetailsComponent {
       solarType: this.toNumber(this.pick(ad.solarType, property.solarType, this.mock.solarType)),
       hasWater: this.toBool(this.pick(ad.hasWater, property.hasWater, this.mock.hasWater)),
       hasOnGridElectricity: this.toBool(this.pick(ad.hasOnGridElectricity, property.hasOnGridElectricity, this.mock.hasOnGridElectricity)),
-      hasCoC: this.toBool(this.pick(ad.hasCoC, property.hasCoC, this.mock.hasCoC)),
+      // No mock fallback. The chip lights up when this is true, so the sample
+      // value put a certificate on every listing that had never stated one -
+      // and unlike a missing balcony size, that is a claim about paperwork
+      // somebody buying the place would rely on. Not stated reads as not
+      // stated: the chip renders unlit.
+      hasCoC: this.toBool(this.pick(ad.hasCoC, property.hasCoC)),
       hasGarage: this.toBool(this.pick(ad.hasGarage, property.hasGarage, this.mock.hasGarage)),
       hasStorageCage: this.toBool(this.pick(ad.hasStorageCage, property.hasStorageCage, this.mock.hasStorageCage)),
       hasElevator: this.toBool(this.pick(ad.hasElevator, property.hasElevator, this.mock.hasElevator)),
@@ -623,7 +719,21 @@ export class AdvertDetailsComponent {
       isAuction: this.toBool(this.pick(ad.isAuction, false)),
       minimumRentalPeriod: this.toNumber(this.pick(ad.minimumRentalPeriod, ad.minRentalDuration, 0)),
       imageCount: Array.isArray(ad.files) ? ad.files.length : this.galleryImages.length,
-      contactPhone: this.toPhone(this.pick(ad.phone, property.phone, ad.postedUser?.phoneNumber, ad.postedUser?.phone, null)),
+      // The number typed on THIS advert's form, not the account's own number.
+      //
+      // It lives on the address row (property.address.phone) rather than on
+      // the advert or the property - the server has always sent it there,
+      // under Property.Address.Phone - but this mapping was reading
+      // property.phone, one level too shallow, so every advert on the site
+      // read as having no number however many people had typed one at
+      // posting time. Confirmed against the database: every advert currently
+      // in it has one; none of them were ever shown.
+      //
+      // The posted user's own phone is kept as a last resort for the rare
+      // advert whose address predates this column being asked for.
+      contactPhone: this.toPhone(this.pick(
+        ad.phone, property.phone, address?.phone, address?.Phone,
+        ad.postedUser?.phoneNumber, ad.postedUser?.phone, null)),
       postedUser: this.mapPostedUser(ad.postedUser),
       agent: this.mapAgent(ad.agent),
 
@@ -745,6 +855,42 @@ export class AdvertDetailsComponent {
    * in front of somebody reading a listing.
    */
   /** Puts the number on the button, and the other way of reaching them beside it. */
+  /**
+   * Whether to skip the click, per the visitor's own saved setting.
+   *
+   * `userProfileSettings` in localStorage is the same blob the Settings page
+   * writes - see UserSettingsComponent.contactVisibilityOptions - and is
+   * deliberately read raw rather than through a shared service: it is a
+   * single boolean-shaped preference with one writer and one reader, and a
+   * service would be a second place for the string 'show' to be spelled
+   * differently from the first.
+   *
+   * True only for an explicit, persisted "show" - never for the absence of a
+   * choice. The Settings component's own settings object defaults its
+   * in-memory contactVisibility to 'show' before anybody has saved anything,
+   * which is a scaffold value for the form and not a decision; treating that
+   * default as consent would auto-reveal every number to every visitor who
+   * has simply never opened Settings, which is everyone on a first visit.
+   */
+  private initialContactReveal(): boolean {
+    if (typeof localStorage === 'undefined') {
+      return false;
+    }
+
+    try {
+      const raw = localStorage.getItem('userProfileSettings');
+
+      if (!raw) {
+        return false;
+      }
+
+      const parsed = JSON.parse(raw);
+      return parsed?.contactVisibility === 'show';
+    } catch {
+      return false;
+    }
+  }
+
   revealContact(): void {
     this.isContactRevealed = true;
   }
@@ -1216,6 +1362,72 @@ export class AdvertDetailsComponent {
       return minPrice || this.details?.price || this.details?.minimumValue || 0;
     }
     return minPrice || this.details?.price || this.details?.minimumValue || 0;
+  }
+
+  private static readonly RENT_PERIOD_KEYS: Record<number, string> = {
+    1: 'form.perWeek',
+    2: 'form.perMonth',
+    3: 'form.perQuarter',
+    4: 'form.perYear'
+  };
+
+  /**
+   * The period a rent covers, as a suffix - "per week", "per month".
+   *
+   * Only where the advert actually states one. A rental posted before the form
+   * asked carries no period, and a recommendation card is built from a cached
+   * summary that does not include it; in both cases the price is shown bare,
+   * exactly as it is shown today, rather than being labelled with a period
+   * nobody chose. Inventing "per month" for an advert that turns out to be a
+   * weekly holiday let is the mistake this whole field exists to prevent.
+   */
+  rentPeriodLabel(): string {
+    if (!this.isRentalType()) {
+      return '';
+    }
+
+    const frequency = this.toNumber(this.details?.rentalFrequency);
+
+    return AdvertDetailsComponent.RENT_PERIOD_KEYS[frequency] ?? '';
+  }
+
+  /**
+   * What the owner paid for, said on the advert's own page.
+   *
+   * The page had no sign of a promotion at all - the badge, the highlight and
+   * the run-until line all read a flag the detail projection never filled in,
+   * so every advert reported itself unpromoted however much had been paid,
+   * while its own card in the search results said the opposite.
+   *
+   * Liveness is decided here rather than trusted: the flag stays set after the
+   * run ends and the cache-worker clears it on the hour, so between those two
+   * moments the flag is true and the promotion is over. An absent FeaturedUntil
+   * means an open-ended run, which is the one case where the flag alone
+   * decides.
+   */
+  promotionLabel(): string {
+    if (this.details?.isFeatured !== true) {
+      return '';
+    }
+
+    const until = this.details?.featuredUntil;
+
+    if (until) {
+      const ends = new Date(until).getTime();
+
+      if (!Number.isFinite(ends) || ends <= Date.now()) {
+        return '';
+      }
+    }
+
+    const labels: Record<string, string> = {
+      Urgent: 'Urgent',
+      FeaturedBatch: 'Featured',
+      Spotlight: 'Spotlight',
+      Showcase: 'Showcase'
+    };
+
+    return labels[String(this.details?.featureType ?? '')] ?? 'Promoted';
   }
 
   getPriceBadge(): string {
@@ -1893,12 +2105,27 @@ export class AdvertDetailsComponent {
     return [4, 5].includes(this.getSelectedPropertyType());
   }
 
+  /**
+   * Shown only where there is one.
+   *
+   * The post form no longer asks for a balcony size, so the property type on
+   * its own stopped being evidence that a balcony exists - it would have put
+   * an empty row on every apartment. Adverts that carry the measurement from
+   * before still show it.
+   */
   showBalconySize(): boolean {
-    return [1, 2, 3, 8, 11].includes(this.getSelectedPropertyType());
+    return [1, 2, 3, 8, 11].includes(this.getSelectedPropertyType())
+      && this.toNumber(this.details?.balconySize) > 0;
   }
 
+  /**
+   * A levy belongs to a sale, and only where the advert actually states one.
+   * The rental side of the site never collects it.
+   */
   showCorporateFees(): boolean {
-    return [2, 3, 4, 11].includes(this.getSelectedPropertyType());
+    return !this.isRentalType()
+      && [2, 3, 4, 11].includes(this.getSelectedPropertyType())
+      && this.toNumber(this.details?.corporateFees) > 0;
   }
 
   showHasGarage(): boolean {
@@ -1922,9 +2149,19 @@ export class AdvertDetailsComponent {
     return [1, 6, 7, 8, 9].includes(this.getSelectedPropertyType());
   }
 
+  /**
+   * A certificate of compliance belongs to a sale.
+   *
+   * It is a document the buyer takes on with the title - proof the electrical
+   * work was signed off - and it transfers with ownership. A tenant never
+   * receives one and cannot act on it, so a rental page has no
+   * reason to carry the row. Land is excluded for the
+   * same reason it always was: there is nothing built to certify.
+   */
   showHasCoC(): boolean {
     const pt = this.getSelectedPropertyType();
-    return pt > 0 && ![6, 7].includes(pt);
+
+    return !this.isRentalType() && pt > 0 && ![6, 7].includes(pt);
   }
 
   getLandShapeLabel(): string {

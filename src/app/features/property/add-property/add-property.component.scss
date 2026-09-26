@@ -976,3 +976,120 @@ input[type="file"] {
     animation: none;
   }
 }
+
+/* ─── How often the rent is paid ───
+   Four periods, mutually exclusive, so one row of segments rather than four
+   separate toggles: the choice reads as one question with four answers, and
+   the row makes it obvious that picking one drops the last. Wraps to two and
+   two on a narrow screen instead of scrolling sideways. */
+.freq-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .freq-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.freq-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
+
+  .freq-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    line-height: 1.2;
+  }
+
+  /* The period spelled out under the name, because "Quarterly" and "per three
+     months" are not the same reading speed when you are scanning a form. */
+  .freq-suffix {
+    font-size: 0.6875rem;
+    color: #94a3b8;
+    line-height: 1.2;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #7ea6e8;
+    background: #eef4ff;
+
+    .freq-label { color: #103e7b; }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #103e7b;
+    outline-offset: 2px;
+  }
+
+  &.chosen {
+    border-color: #103e7b;
+    background: #eef4ff;
+    box-shadow: 0 0 0 1px rgba(16, 62, 123, 0.2);
+
+    .freq-label { color: #103e7b; }
+    .freq-suffix { color: #4b74ad; }
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+/* The chosen period, repeated beside the amount. Without it the box is
+   labelled "Rent Price" and the figure in it has no period at all - which is
+   the thing this control exists to fix. */
+.freq-inline {
+  margin-inline-start: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #103e7b;
+  background: #eef4ff;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+:host-context(.dark) {
+  .freq-option {
+    background: #0f172a;
+    border-color: #1e293b;
+
+    .freq-label { color: #e2e8f0; }
+    .freq-suffix { color: #94a3b8; }
+
+    &:hover:not(:disabled) {
+      border-color: #3b6bb0;
+      background: #16233c;
+
+      .freq-label { color: #bfd4f5; }
+    }
+
+    &.chosen {
+      border-color: #3b6bb0;
+      background: #16233c;
+
+      .freq-label { color: #bfd4f5; }
+      .freq-suffix { color: #8fb0e0; }
+    }
+  }
+
+  .freq-inline {
+    color: #bfd4f5;
+    background: #16233c;
+  }
+}

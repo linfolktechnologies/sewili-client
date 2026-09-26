@@ -34,7 +34,8 @@
     "language": "மொழி",
     "chooseLanguage": "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்",
     "properties": "சொத்துகள்",
-    "agents": "முகவர்கள்"
+    "agents": "முகவர்கள்",
+    "trades": "தொழிலாளர்கள்"
   },
   "profile": {
     "title": "எனது கணக்கு",
@@ -170,6 +171,16 @@
     "unitHouseNo": "அலகு/வீட்டு எண்",
     "featuredVideoUrl": "சிறப்பு வீடியோ URL",
     "listingPrice": "பட்டியல் விலை",
+    "rentalFrequency": "வாடகை செலுத்தும் கால இடைவெளி",
+    "rentalFrequencyHint": "இதை மாற்றும்போது வாடகைத் தொகை புதிய காலத்திற்கு மாற்றப்படும். சரியாக இல்லையெனில் தொகையைத் திருத்தவும்.",
+    "freqWeekly": "வாராந்திரம்",
+    "freqMonthly": "மாதாந்திரம்",
+    "freqQuarterly": "காலாண்டு",
+    "freqYearly": "ஆண்டுதோறும்",
+    "perWeek": "வாரத்திற்கு",
+    "perMonth": "மாதத்திற்கு",
+    "perQuarter": "காலாண்டுக்கு",
+    "perYear": "ஆண்டுக்கு",
     "corporateFees": "நிறுவன / ஸ்ட்ராட்டா கட்டணம்",
     "squareFeet": "சதுர அடி",
     "squareMeter": "சதுர மீட்டர்",

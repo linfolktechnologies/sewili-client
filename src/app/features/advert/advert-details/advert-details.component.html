@@ -517,9 +517,17 @@
                         <div class="flex justify-between items-start mt-4">
                             <div>
                                 <p class="text-3xl font-bold text-slate-900 dark:text-white">{{ getCurrencySymbol() }} {{ getPrimaryPrice() | number }}</p>
-                                <p class="text-xs text-slate-400 mt-1">{{ 'detail.listingPrice' | t }}</p>
+                                <p class="text-xs text-slate-400 mt-1">
+                                  {{ rentPeriodLabel() ? (rentPeriodLabel() | t) : ('detail.listingPrice' | t) }}
+                                </p>
                             </div>
-                            <span class="bg-blue-600/10 text-blue-600 text-xs px-3 py-1 rounded-full">{{ getPriceBadge() }}</span>
+                            <div class="flex items-center gap-2 flex-wrap justify-end">
+                                <!-- Only while the run is live. See promotionLabel(). -->
+                                <span class="detail-promo-chip" *ngIf="promotionLabel()">
+                                    <i class="mdi mdi-bullhorn-outline"></i>{{ promotionLabel() }}
+                                </span>
+                                <span class="bg-blue-600/10 text-blue-600 text-xs px-3 py-1 rounded-full">{{ getPriceBadge() }}</span>
+                            </div>
                         </div>
 
                         <div class="price-range-shell mt-4" *ngIf="hasPriceRange()">
@@ -733,7 +741,7 @@
                             </p>
 
                             <a class="related-card" *ngFor="let item of relatedProperties"
-                               [routerLink]="['/advert', 'details', item.code || item.id]">
+                               [routerLink]="advertRoute(item)">
                                 <div class="related-thumb media-frame" *ngIf="item.image; else relatedFallback">
                                     <img [mediaSrc]="item.image" variant="thumb" [alt]="item.title"
                                          class="w-full h-full object-cover" />

@@ -1,0 +1,123 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+
+        <div class="ta-wait" *ngIf="isChecking" role="status" aria-live="polite">
+            <span class="ta-spinner" aria-hidden="true"></span>
+        </div>
+
+        <div class="ta-layout" *ngIf="!isChecking">
+
+            <!-- ---------- the pitch ---------- -->
+            <div class="ta-pitch">
+                <span class="ta-kicker">
+                    <i class="mdi mdi-hammer-screwdriver"></i>Sewili Trades
+                </span>
+
+                <h1 class="ta-title">Welcome back</h1>
+
+                <p class="ta-lede">
+                    Sign in to your trades profile — update what you take on, where you
+                    travel, and whether you are taking work this month.
+                </p>
+
+                <ul class="ta-benefits">
+                    <li *ngFor="let benefit of benefits">
+                        <i class="mdi" [ngClass]="benefit.icon"></i>
+                        <span>
+                            <strong>{{ benefit.title }}</strong>
+                            <em>{{ benefit.text }}</em>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- ---------- the form ---------- -->
+            <div class="ta-panel">
+                <h2 class="ta-panel-title">Sign in</h2>
+                <p class="ta-panel-text">
+                    Use your Sewili account. Your trades profile sits alongside everything
+                    else you do here.
+                </p>
+
+                <form (submit)="submit($event)" [formGroup]="form" novalidate>
+                    <label class="ta-field">
+                        <span class="ta-label">Username or email</span>
+                        <input type="text" formControlName="username" autocomplete="username"
+                               placeholder="How you sign in" />
+                        <em class="ta-invalid" *ngIf="username?.touched && username?.invalid">
+                            Enter your username or email.
+                        </em>
+                    </label>
+
+                    <label class="ta-field">
+                        <span class="ta-label">Password</span>
+                        <span class="ta-password">
+                            <input [type]="showPassword ? 'text' : 'password'"
+                                   formControlName="password" autocomplete="current-password"
+                                   placeholder="Your password" />
+                            <button type="button" (click)="togglePassword()"
+                                    [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+                                <i class="mdi" [ngClass]="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"></i>
+                            </button>
+                        </span>
+                        <em class="ta-invalid" *ngIf="password?.touched && password?.invalid">
+                            Enter your password.
+                        </em>
+                    </label>
+
+                    <label class="ta-check">
+                        <input type="checkbox" formControlName="rememberDevice" />
+                        <span>Remember this device</span>
+                    </label>
+
+                    <!-- A wrong password: say so, and let them try again. -->
+                    <p class="ta-error" *ngIf="error && !notATradesperson" role="alert">{{ error }}</p>
+
+                    <!-- Not a tradesperson: trying again will fail the same
+                         way, so the message carries the two doors that will
+                         actually work rather than inviting another attempt. -->
+                    <div class="ta-wrong-door" *ngIf="notATradesperson" role="alert">
+                        <p><i class="mdi mdi-account-alert-outline"></i>{{ error }}</p>
+                        <div class="ta-wrong-door-actions">
+                            <a class="ta-btn ta-btn-ghost" [routerLink]="'/auth/login'">
+                                <i class="mdi mdi-login"></i>Main sign in
+                            </a>
+                            <a class="ta-btn ta-btn-ghost" [routerLink]="['/trades', 'signup']">
+                                <i class="mdi mdi-account-hard-hat"></i>Join Trades
+                            </a>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="ta-btn ta-btn-primary" [disabled]="isSubmitting">
+                        <i class="mdi" [ngClass]="isSubmitting ? 'mdi-loading mdi-spin' : 'mdi-login'"></i>
+                        {{ isSubmitting ? 'Signing in…' : 'Sign in' }}
+                    </button>
+                </form>
+
+                <p class="ta-forgot">
+                    <a [routerLink]="'/auth-re-password'">Forgotten your password?</a>
+                </p>
+
+                <div class="ta-or"><span>new here?</span></div>
+
+                <a class="ta-btn ta-btn-ghost" [routerLink]="['/trades', 'signup']">
+                    <i class="mdi mdi-account-hard-hat"></i>Join as a tradesperson
+                </a>
+
+                <!-- The other person who lands here. Plainly offered rather than
+                     hidden below the fold: somebody looking for a plumber should
+                     not have to read a sign-in page to find one. -->
+                <div class="ta-aside">
+                    <p>Looking to <strong>hire</strong> someone instead?</p>
+                    <a class="ta-link" [routerLink]="['/trades', 'search']">
+                        <i class="mdi mdi-magnify"></i>Browse the trades directory
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<app-footer />

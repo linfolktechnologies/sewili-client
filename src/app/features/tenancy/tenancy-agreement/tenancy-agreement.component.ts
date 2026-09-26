@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { Subject, debounceTime, takeUntil } from 'rxjs';
 import {
   AGREEMENT_TRACK,
+  HandymanOption,
   PROPERTY_SECTIONS,
   REPAIR_URGENCY,
   TenancyService
@@ -53,9 +55,92 @@ type RepairBooking = {
   selector: 'app-tenancy-agreement',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, DatePickerComponent, FullCalendarModule],
-  templateUrl: './tenancy-agreement.component.html'
+  templateUrl: './tenancy-agreement.component.html',
+
+  // Inline, because the rest of this page is Tailwind in the template and a
+  // stylesheet for one dropdown would be the only one in the feature. What
+  // Tailwind cannot express here is the overlay itself: it has to escape its
+  // field without pushing the form about, which needs position and z-index on
+  // a named element.
+  styles: [`
+    .tn-who { position: relative; }
+
+    .tn-who-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 30;
+      margin: 0;
+      padding: 4px;
+      list-style: none;
+      max-height: 280px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      box-shadow: 0 16px 36px -22px rgba(15, 23, 42, 0.5);
+    }
+
+    :host-context(.dark) .tn-who-list {
+      background: #0f172a;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .tn-who-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tn-who-option:hover { background: rgba(37, 99, 235, 0.08); }
+
+    .tn-who-avatar {
+      flex: 0 0 auto;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.12);
+      color: #2563eb;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .tn-who-text { flex: 1; min-width: 0; }
+
+    .tn-who-text strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tn-who-text em {
+      display: block;
+      font-style: normal;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .tn-who-tick { color: #0284c7; font-size: 14px; }
+    .tn-who-has-phone { color: #16a34a; font-size: 15px; flex: 0 0 auto; }
+
+    .tn-who-busy,
+    .tn-who-none {
+      padding: 10px;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+  `]
 })
-export class TenancyAgreementComponent implements OnInit {
+export class TenancyAgreementComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly tenancy = inject(TenancyService);
   private readonly toastr = inject(ToastrService);
@@ -180,7 +265,23 @@ export class TenancyAgreementComponent implements OnInit {
   /** Today, as yyyy-MM-dd. */
   readonly today = new Date().toISOString().slice(0, 10);
 
+  /**
+   * Closed when the page goes, so the debounced lookup stops with it.
+   *
+   * A stream that outlives its component keeps answering into a form nobody is
+   * looking at, and on a page somebody opens and closes repeatedly that is a
+   * leak per visit.
+   */
+  private readonly destroyed$ = new Subject<void>();
+
+  ngOnDestroy(): void {
+    this.destroyed$.next();
+    this.destroyed$.complete();
+  }
+
   ngOnInit(): void {
+    this.watchHandymanTyping();
+
     this.route.paramMap.subscribe((params) => {
       const code = String(params.get('code') || '').trim();
 
@@ -1152,6 +1253,132 @@ export class TenancyAgreementComponent implements OnInit {
     next();
   }
 
+  // ---------- who is doing the work ----------
+
+  /**
+   * The suggestions under "who is doing the work", per repair.
+   *
+   * Keyed by repair id because several booking forms can be open at once, and
+   * one shared list would put one repair's suggestions under another's field.
+   */
+  handymanMatches: Record<number, HandymanOption[]> = {};
+
+  /** Which field is showing its list. Only ever one. */
+  handymanOpenFor: number | null = null;
+
+  handymanLooking: Record<number, boolean> = {};
+
+  /**
+   * Typing into the name field asks the server who matches.
+   *
+   * Debounced per repair, because a keystroke is not a search: at a third of a
+   * second per round trip, firing on each one means the answers arrive out of
+   * order and the list flickers between them.
+   */
+  private readonly handymanTyped = new Subject<number>();
+
+  /**
+   * Somebody chosen from the list, per repair.
+   *
+   * Kept so the booking can be sent as an account rather than a name. Cleared
+   * the moment the manager edits the name by hand: at that point they are
+   * booking somebody else, and sending the old id would silently book the
+   * person they just typed over.
+   */
+  private handymanPicked: Record<number, HandymanOption | null> = {};
+
+  private watchHandymanTyping(): void {
+    this.handymanTyped
+      .pipe(debounceTime(250), takeUntil(this.destroyed$))
+      .subscribe((repairId) => this.lookUpHandymen(repairId));
+  }
+
+  onHandymanInput(repair: any): void {
+    const id = Number(repair.id);
+
+    // Typed over, so no longer the person they picked.
+    this.handymanPicked[id] = null;
+    this.handymanOpenFor = id;
+    this.handymanTyped.next(id);
+  }
+
+  /** Opens the list on focus, so a manager sees who is available before typing. */
+  onHandymanFocus(repair: any): void {
+    const id = Number(repair.id);
+
+    this.handymanOpenFor = id;
+
+    if (!this.handymanMatches[id]) {
+      this.lookUpHandymen(id);
+    }
+  }
+
+  private lookUpHandymen(repairId: number): void {
+    const booking = this.bookings[repairId];
+
+    if (!booking) {
+      return;
+    }
+
+    this.handymanLooking[repairId] = true;
+
+    this.tenancy.findHandymen(booking.name).subscribe((matches) => {
+      this.handymanLooking[repairId] = false;
+      this.handymanMatches[repairId] = matches;
+    });
+  }
+
+  /**
+   * Fills the form from the person chosen.
+   *
+   * The trade and the number come from their record, which is the point of the
+   * list: a manager should not be retyping a number they are about to send to
+   * a tenant. Anything the manager had already typed in those fields is kept -
+   * they may have booked a tiler to do a bit of grouting.
+   */
+  pickHandyman(repair: any, option: HandymanOption): void {
+    const id = Number(repair.id);
+    const booking = this.bookings[id];
+
+    if (!booking) {
+      return;
+    }
+
+    booking.name = option.name;
+    booking.phone = option.phone || booking.phone;
+    booking.trade = booking.trade?.trim() ? booking.trade : (option.trade || '');
+
+    this.handymanPicked[id] = option;
+    this.handymanOpenFor = null;
+  }
+
+  /**
+   * Closes the list.
+   *
+   * On a timeout rather than immediately: a click on a suggestion blurs the
+   * input first, and hiding the list on blur would remove the thing being
+   * clicked before the click lands.
+   */
+  closeHandymanList(): void {
+    setTimeout(() => (this.handymanOpenFor = null), 150);
+  }
+
+  /** The line under a suggestion: what they do and where, when known. */
+  handymanSubtitle(option: HandymanOption): string {
+    return [option.trade, option.baseCity].filter((part) => !!part && String(part).trim()).join(' · ');
+  }
+
+  initialsOf(name: string): string {
+    return (
+      String(name || '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? '')
+        .join('') || '?'
+    );
+  }
+
   openBooking(repair: any): void {
     const at = repair.scheduledFor ? new Date(repair.scheduledFor) : null;
     const upcoming = !!at && at.getTime() > Date.now();
@@ -1165,6 +1392,23 @@ export class TenancyAgreementComponent implements OnInit {
       trade: repair.assignedProfessionalTrade || '',
       cost: repair.estimatedCost ?? null
     };
+
+    // A booking already tied to an account stays tied to it unless the manager
+    // types over the name.
+    const id = Number(repair.id);
+
+    this.handymanPicked[id] = repair.assignedUserId
+      ? {
+          userId: Number(repair.assignedUserId),
+          name: repair.assignedProfessionalName || '',
+          phone: repair.assignedProfessionalPhone || null,
+          trade: repair.assignedProfessionalTrade || null,
+          isVerified: false
+        }
+      : null;
+
+    this.handymanOpenFor = null;
+    delete this.handymanMatches[id];
   }
 
   cancelBooking(repair: any): void {
@@ -1205,7 +1449,15 @@ export class TenancyAgreementComponent implements OnInit {
       assignedProfessionalName: booking.name.trim(),
       assignedProfessionalPhone: booking.phone.trim() || null,
       assignedProfessionalTrade: booking.trade.trim() || null,
-      estimatedCost: this.numberOrNull(booking.cost)
+      estimatedCost: this.numberOrNull(booking.cost),
+
+      // Only when the name on screen is still the one they picked. The server
+      // prefers this over the typed fields, so sending a stale id would book
+      // somebody the manager had already replaced.
+      handymanUserId:
+        this.handymanPicked[id] && this.handymanPicked[id]!.name === booking.name.trim()
+          ? this.handymanPicked[id]!.userId
+          : null
     }).subscribe({
       next: (response) => this.applyRepair(response, id, repair.scheduledFor
         ? 'The new booking is sent to the tenant to confirm.'

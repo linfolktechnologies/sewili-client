@@ -6,6 +6,7 @@ import { AdvertService } from '../../advert/advert.service';
 import { DialogService } from '../../../shared/services/dialog.service';
 import { PlaceLinePipe } from '../../../shared/i18n/translate.pipe';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 @Component({
   selector: 'app-user-listings',
@@ -59,7 +60,9 @@ export class UserListingsComponent implements OnInit {
     if (item.status === 'rejected') {
       return ['/user-profile', 'listings', 'rejection', item.id];
     }
-    return ['/advert', 'details', item.id];
+    // The code, not the row id. This page was the last one on the site
+    // still addressing its own adverts by their table key.
+    return advertRoute(item) ?? [];
   }
 
   /**

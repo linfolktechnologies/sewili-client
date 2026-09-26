@@ -231,7 +231,7 @@
 
                         <div class="agd-listing-grid" *ngIf="listings.length">
                             <a class="agd-listing" *ngFor="let listing of listings; trackBy: trackByListing"
-                               [routerLink]="['/advert', 'details', listing.advertCode || listing.id]">
+                               [routerLink]="advertRoute(listing)">
 
                                 <div class="agd-listing-media">
                                     <img *ngIf="listing.coverImage" [src]="listing.coverImage"

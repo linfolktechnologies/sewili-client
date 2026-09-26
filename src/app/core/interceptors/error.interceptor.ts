@@ -10,6 +10,15 @@ import { catchError } from 'rxjs/operators';
 import { switchMap, throwError } from 'rxjs';
 import { SessionRefreshService } from '../auth/session-refresh.service';
 import { UpgradePromptService } from '../../shared/services/upgrade-prompt.service';
+import { environment } from '../../../environments/environment';
+import {
+  ApiError,
+  apiBodyMessage,
+  isServerUnreachable,
+  technicalDetail,
+  toApiError,
+  userFacingMessage
+} from '../errors/api-error';
 
 /**
  * How long one refusal speaks for the ones beside it.
@@ -25,6 +34,28 @@ function recentlyToldAboutForbidden(): boolean {
   const now = Date.now();
   const recent = now - lastForbiddenAt < FORBIDDEN_QUIET_MS;
   lastForbiddenAt = now;
+
+  return recent;
+}
+
+/**
+ * How long one outage speaks for the ones beside it.
+ *
+ * Longer than the forbidden window, because an unreachable server refuses
+ * *everything*: a page that opens with eight requests behind it produced eight
+ * identical toasts stacked down the screen, which reads as eight separate
+ * faults when it is one. The cause is the same for all of them, so it is said
+ * once and then left alone long enough for a retry to be the next thing that
+ * speaks.
+ */
+const OUTAGE_QUIET_MS = 10000;
+
+let lastOutageAt = 0;
+
+function recentlyToldAboutOutage(): boolean {
+  const now = Date.now();
+  const recent = now - lastOutageAt < OUTAGE_QUIET_MS;
+  lastOutageAt = now;
 
   return recent;
 }
@@ -71,6 +102,37 @@ export function errorInterceptor(
         return throwError(() => error);
       }
 
+      // The request never reached a server: refused, DNS, timeout, CORS, or
+      // the browser is offline. Angular reports all of them as status 0.
+      //
+      // Handled first and on its own, ahead of everything that reads a status
+      // or a body, because there is neither. It used to fall through to the
+      // default branch, which warned that "something unexpected happened" and
+      // then rethrew Angular's own message - the one naming the host and port
+      // of the service that did not answer. That string is what ended up in
+      // toasts and inline errors across the site, because seventy-five callers
+      // display err.message.
+      //
+      // Never a redirect and never a sign-out: the session is almost certainly
+      // fine, and signing somebody out because their train went into a tunnel
+      // loses whatever they were filling in.
+      if (isServerUnreachable(error)) {
+        const message = userFacingMessage(error);
+
+        // Background lookups fail silently. Their callers already cope with an
+        // empty answer, and a toast about a search that refreshes itself is
+        // noise the person cannot act on.
+        if (!skipsAuthRedirect && !recentlyToldAboutOutage()) {
+          toastr.error(message);
+        }
+
+        if (!environment.production) {
+          console.warn('[api] unreachable:', technicalDetail(error));
+        }
+
+        return throwError(() => new ApiError(message, 0));
+      }
+
       if (error.status === 401) {
         if (isRefreshRequest || wasRefreshRetried) {
           return handleUnauthorized(router);
@@ -80,7 +142,7 @@ export function errorInterceptor(
         // without refresh - and without ending the session.
         if (isLoginRequest || !isUserLoggedIn || skipsAuthRedirect) {
           const message = getApiErrorMessage(error) || 'Unauthorized';
-          return throwError(() => new Error(message));
+          return throwError(() => new ApiError(message, 401, error.error));
         }
 
         // One refresh for however many requests were refused at once.
@@ -95,7 +157,7 @@ export function errorInterceptor(
           switchMap((renewed) => {
             if (!renewed) {
               return skipsAuthRedirect
-                ? throwError(() => new Error('Unauthorized'))
+                ? throwError(() => new ApiError('Please sign in and try again.', 401))
                 : handleUnauthorized(router);
             }
 
@@ -110,7 +172,7 @@ export function errorInterceptor(
             return next(retryRequest);
           }),
           catchError(() => skipsAuthRedirect
-            ? throwError(() => new Error('Unauthorized'))
+            ? throwError(() => new ApiError('Please sign in and try again.', 401))
             : handleUnauthorized(router))
         );
       }
@@ -130,10 +192,33 @@ export function errorInterceptor(
         }
       }
 
+      // A fault on our side.
+      //
+      // Separated from the message handling below because the body cannot be
+      // trusted here: ExceptionHandlingMiddleware answers an unhandled
+      // exception with ex.Message, so a 500 arrives carrying a .NET exception
+      // string. "Object reference not set to an instance of an object" is not
+      // a sentence for a visitor, and it describes the code to anybody looking
+      // for a way in. Kept in development, where somebody is fixing it.
+      if (error.status >= 500) {
+        const message = userFacingMessage(error);
+
+        if (!skipsAuthRedirect && !recentlyToldAboutOutage()) {
+          toastr.error(message);
+        }
+
+        if (!environment.production) {
+          console.warn('[api] server fault:', technicalDetail(error), apiBodyMessage(error));
+        }
+
+        return throwError(() => new ApiError(message, error.status));
+      }
+
+      // Below 500 the body is ours: written for the person reading it, by us.
       const apiErrorMessage = getApiErrorMessage(error);
       if (apiErrorMessage) {
         toastr.error(apiErrorMessage);
-        return throwError(() => new Error(apiErrorMessage));
+        return throwError(() => new ApiError(apiErrorMessage, error.status, error.error));
       }
 
       switch (error.status) {
@@ -145,10 +230,11 @@ export function errorInterceptor(
                 modelStateErrors.push(...error.error.errors[key]);
               }
             }
-            return throwError(() => new Error(modelStateErrors.join('\n')));
+            return throwError(() => new ApiError(
+              modelStateErrors.join('\n'), error.status, error.error));
           } else if (typeof error.error === 'string') {
             toastr.error(error.error);
-            return throwError(() => new Error(error.error));
+            return throwError(() => new ApiError(error.error, error.status, error.error));
           }
           break;
 
@@ -176,8 +262,14 @@ export function errorInterceptor(
           break;
       }
 
-      const fallbackMessage = error?.message || 'An unknown error occurred!';
-      return throwError(() => new Error(fallbackMessage));
+      // Never error.message.
+      //
+      // Angular builds it as "Http failure response for <url>: <status>
+      // <text>", so rethrowing it hands every caller that displays err.message
+      // a string containing the address of an internal service. This is the
+      // last line of the interceptor and therefore the last chance to keep
+      // that off the screen.
+      return throwError(() => toApiError(error));
     })
   );
 }
@@ -195,7 +287,7 @@ function handleUnauthorized(router: Router) {
     sessionStorage.removeItem(key);
   });
   router.navigateByUrl('/unauthorized');
-  return throwError(() => new Error('Unauthorized'));
+  return throwError(() => new ApiError('Please sign in and try again.', 401));
 }
 
 function getApiErrorMessage(error: HttpErrorResponse): string {

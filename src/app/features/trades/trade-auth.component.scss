@@ -1,0 +1,542 @@
+// The tradespeople's own sign-in and join pages.
+//
+// One sheet for both: they are the same screen with a different panel in
+// it, and two files would drift the moment one of them was touched.
+// Same tokens as the rest of the trades section.
+
+:host {
+  --ta-surface: #ffffff;
+  --ta-line: rgba(148, 163, 184, 0.22);
+  --ta-line-strong: rgba(148, 163, 184, 0.4);
+  --ta-ink: #0f172a;
+  --ta-ink-soft: #475569;
+  --ta-ink-faint: #64748b;
+  --ta-accent: #2563eb;
+  --ta-accent-soft: rgba(37, 99, 235, 0.1);
+}
+
+:host-context(.dark) {
+  --ta-surface: #0f172a;
+  --ta-line: rgba(148, 163, 184, 0.16);
+  --ta-line-strong: rgba(148, 163, 184, 0.3);
+  --ta-ink: #e2e8f0;
+  --ta-ink-soft: #94a3b8;
+  --ta-ink-faint: #94a3b8;
+  --ta-accent: #60a5fa;
+  --ta-accent-soft: rgba(96, 165, 250, 0.14);
+}
+
+.ta-wait {
+  min-height: 50vh;
+  display: grid;
+  place-items: center;
+}
+
+.ta-spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--ta-accent-soft);
+  border-top-color: var(--ta-accent);
+  animation: ta-spin 0.8s linear infinite;
+}
+
+@keyframes ta-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ta-spinner { animation-duration: 3s; }
+}
+
+.ta-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 40px;
+  align-items: start;
+}
+
+// ---------------- the pitch ----------------
+
+.ta-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ta-accent-soft);
+  color: var(--ta-accent);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+
+  i { font-size: 16px; }
+}
+
+.ta-title {
+  margin: 16px 0 0;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--ta-ink);
+}
+
+.ta-lede {
+  margin: 14px 0 0;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--ta-ink-soft);
+}
+
+.ta-benefits {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--ta-line);
+    border-radius: 14px;
+    background: var(--ta-surface);
+  }
+
+  i {
+    font-size: 22px;
+    color: var(--ta-accent);
+    margin-top: 1px;
+  }
+
+  strong {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 650;
+    color: var(--ta-ink);
+  }
+
+  em {
+    display: block;
+    margin-top: 4px;
+    font-style: normal;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ta-ink-soft);
+  }
+}
+
+// ---------------- the doors ----------------
+
+.ta-panel {
+  position: sticky;
+  top: 92px;
+  padding: 26px 24px;
+  border: 1px solid var(--ta-line);
+  border-radius: 18px;
+  background: var(--ta-surface);
+  box-shadow: 0 20px 44px -34px rgba(15, 23, 42, 0.5);
+}
+
+.ta-panel-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--ta-ink);
+}
+
+.ta-panel-text {
+  margin: 8px 0 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ta-ink-soft);
+}
+
+.ta-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ta-btn-primary {
+  background: var(--ta-accent);
+  color: #fff;
+
+  &:hover { filter: brightness(1.06); }
+}
+
+.ta-btn-ghost {
+  border-color: var(--ta-line-strong);
+  background: transparent;
+  color: var(--ta-ink-soft);
+
+  &:hover { border-color: var(--ta-accent); color: var(--ta-accent); }
+}
+
+.ta-or {
+  position: relative;
+  text-align: center;
+  margin: 14px 0;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: var(--ta-line);
+  }
+
+  span {
+    position: relative;
+    padding: 0 12px;
+    background: var(--ta-surface);
+    font-size: 12.5px;
+    color: var(--ta-ink-faint);
+  }
+}
+
+.ta-aside {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ta-line);
+
+  p {
+    margin: 0 0 8px;
+    font-size: 13.5px;
+    color: var(--ta-ink-soft);
+
+    strong { color: var(--ta-ink); }
+  }
+}
+
+.ta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ta-accent);
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+
+// ---------------- the form inside the panel ----------------
+
+.ta-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.ta-field {
+  display: block;
+  margin-bottom: 14px;
+
+  input {
+    width: 100%;
+    border: 1px solid var(--ta-line);
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ta-ink);
+    padding: 11px 13px;
+    font-size: 14.5px;
+    font-family: inherit;
+    outline: 0;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+
+    &::placeholder { color: var(--ta-ink-faint); }
+
+    &:focus { border-color: var(--ta-accent); box-shadow: 0 0 0 3px var(--ta-accent-soft); }
+  }
+}
+
+.ta-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ta-ink);
+}
+
+// The reveal button sits inside the box rather than beside it, so the field
+// is still one control to a tap on a phone.
+.ta-password {
+  position: relative;
+  display: block;
+
+  input { padding-right: 42px; }
+
+  button {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--ta-ink-faint);
+    cursor: pointer;
+    padding: 6px;
+    line-height: 1;
+
+    &:hover { color: var(--ta-ink); }
+
+    i { font-size: 18px; }
+  }
+}
+
+.ta-invalid {
+  display: block;
+  margin-top: 5px;
+  font-style: normal;
+  font-size: 12.5px;
+  color: #dc2626;
+}
+
+:host-context(.dark) .ta-invalid { color: #f87171; }
+
+.ta-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ta-ink-soft);
+  cursor: pointer;
+
+  input {
+    margin-top: 2px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ta-accent);
+    flex: 0 0 auto;
+  }
+
+  a { color: var(--ta-accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+}
+
+.ta-error {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ta-ink);
+}
+
+.ta-forgot {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 13px;
+
+  a { color: var(--ta-ink-faint); text-decoration: none; }
+  a:hover { color: var(--ta-accent); text-decoration: underline; }
+}
+
+.ta-link-inline {
+  color: var(--ta-accent);
+  text-decoration: none;
+  font-weight: 600;
+
+  &:hover { text-decoration: underline; }
+}
+
+// ---------------- the three steps ----------------
+
+.ta-steps {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 14px;
+    border: 1px solid var(--ta-line);
+    border-radius: 12px;
+    background: var(--ta-surface);
+    font-size: 14px;
+    color: var(--ta-ink-soft);
+
+    > i { font-size: 19px; color: var(--ta-ink-faint); }
+  }
+
+  .ta-step-now {
+    border-color: var(--ta-accent);
+    background: var(--ta-accent-soft);
+    color: var(--ta-ink);
+
+    > i, .ta-step-no { color: var(--ta-accent); }
+    .ta-step-no { border-color: var(--ta-accent); }
+  }
+}
+
+.ta-step-no {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ta-line-strong);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ta-ink-faint);
+}
+
+.ta-step-text { flex: 1; }
+
+.ta-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 20px 0 0;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--ta-accent-soft);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ta-ink-soft);
+
+  i { font-size: 18px; color: var(--ta-accent); margin-top: 1px; }
+}
+
+
+// Somebody at the wrong door. Warned rather than errored: they have done
+// nothing wrong, they are just not who this page is for.
+.ta-wrong-door {
+  margin: 0 0 14px;
+  padding: 13px 15px;
+  border-radius: 11px;
+  border: 1px solid var(--ta-line-strong);
+  background: rgba(148, 163, 184, 0.08);
+
+  p {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ta-ink-soft);
+
+    i { font-size: 18px; color: var(--ta-ink-faint); margin-top: 1px; }
+  }
+}
+
+.ta-wrong-door-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  .ta-btn { flex: 1 1 130px; padding: 10px 14px; font-size: 13.5px; }
+}
+
+
+// ---------------- the wizard ----------------
+
+.ta-step-flag {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ta-accent);
+}
+
+// A finished step, so the rail reads as progress rather than a menu.
+.ta-steps .ta-step-done {
+  color: var(--ta-ink-soft);
+
+  .ta-step-no {
+    border-color: #16a34a;
+    background: #16a34a;
+    color: #fff;
+  }
+
+  > i { color: #16a34a; }
+}
+
+.ta-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+
+  .ta-btn { flex: 1; }
+  .ta-btn-back { flex: 0 0 auto; }
+}
+
+// ---------------- the trade picker ----------------
+
+.ta-trades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ta-trade {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ta-line);
+  background: transparent;
+  color: var(--ta-ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+
+  i { font-size: 15px; }
+
+  &:hover { border-color: var(--ta-line-strong); color: var(--ta-ink); }
+
+  &.ta-trade-on {
+    border-color: var(--ta-accent);
+    background: var(--ta-accent);
+    color: #fff;
+  }
+}
+
+.ta-trade-tick { font-size: 14px !important; }
+
+// The note that explains what happens after this page.
+.ta-note-next {
+  align-items: flex-start;
+
+  strong { color: var(--ta-ink); }
+}
+
+// ---------------- narrow ----------------
+
+@media (max-width: 1023px) {
+  .ta-layout { grid-template-columns: 1fr; gap: 28px; }
+  .ta-panel { position: static; }
+}
+
+@media (max-width: 640px) {
+  .ta-title { font-size: 27px; }
+  .ta-lede { font-size: 15px; }
+}

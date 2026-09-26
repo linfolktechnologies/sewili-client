@@ -927,8 +927,44 @@
               </div>
               <div>
                 <label class="font-medium text-sm">Who is doing the work</label>
-                <input type="text" class="form-input mt-2 w-full" maxlength="200"
-                       [(ngModel)]="booking.name" [name]="'repairWho' + r.id" placeholder="A name or a company">
+
+                <!-- A suggestion list over the platform's own tradespeople.
+                     Still a free text box: plenty of work is booked with
+                     somebody who is not on Sewili at all, and a picker that
+                     refused them would be a picker managers work around. -->
+                <div class="tn-who">
+                  <input type="text" class="form-input mt-2 w-full" maxlength="200"
+                         autocomplete="off"
+                         [(ngModel)]="booking.name" [name]="'repairWho' + r.id"
+                         (ngModelChange)="onHandymanInput(r)"
+                         (focus)="onHandymanFocus(r)"
+                         (blur)="closeHandymanList()"
+                         placeholder="Start typing, or pick from Sewili Trades">
+
+                  <ul class="tn-who-list" *ngIf="handymanOpenFor === +r.id">
+                    <li class="tn-who-busy" *ngIf="handymanLooking[+r.id]">Looking…</li>
+
+                    <li class="tn-who-option" *ngFor="let option of handymanMatches[+r.id] || []"
+                        (mousedown)="pickHandyman(r, option)">
+                      <span class="tn-who-avatar">{{ initialsOf(option.name) }}</span>
+                      <span class="tn-who-text">
+                        <strong>
+                          {{ option.name }}
+                          <i class="mdi mdi-check-decagram tn-who-tick" *ngIf="option.isVerified"
+                             title="Checked by Sewili"></i>
+                        </strong>
+                        <em *ngIf="handymanSubtitle(option)">{{ handymanSubtitle(option) }}</em>
+                      </span>
+                      <i class="mdi mdi-phone tn-who-has-phone" *ngIf="option.phone"
+                         title="Their number will be filled in"></i>
+                    </li>
+
+                    <li class="tn-who-none"
+                        *ngIf="!handymanLooking[+r.id] && !(handymanMatches[+r.id] || []).length">
+                      Nobody on Sewili matches — type the name and number yourself.
+                    </li>
+                  </ul>
+                </div>
               </div>
               <div>
                 <label class="font-medium text-sm">Their trade (optional)</label>

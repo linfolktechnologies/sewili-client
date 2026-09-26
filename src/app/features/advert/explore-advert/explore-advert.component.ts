@@ -33,6 +33,7 @@ type ListingMode = 'all' | 'rent' | 'buy' | 'auction';
 import {
   NearbyPlacesService, PlaceSuggestion, placeIcon, placeLabel
 } from '../../../shared/services/nearby-places.service';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 interface PropertyTypeOption {
   label: string;
@@ -195,6 +196,14 @@ export interface AgencyBrand {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
+  /**
+   * The advert's own address, for the template.
+   *
+   * Exposed as a member because a template can only reach what the class
+   * exposes - and it is the shared helper rather than a copy, so this page
+   * cannot drift back to linking by row id on its own.
+   */
+  readonly advertRoute = advertRoute;
   adverts: any[] = [];
   maxPrice: any;
   minPrice: any;
@@ -277,7 +286,10 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
   readonly sellingPriceMaxLimit = 50000000;
   readonly areaRangeMinLimit = 0;
   readonly areaRangeMaxLimit = 50;
-  priceRangeMin = this.sellingPriceMinLimit;
+  // Both handles start at the ends of the scale, which is what "no price
+  // filter" looks like. All mode can return rentals, so the floor is the
+  // rental one - see getPriceRangeMinLimit().
+  priceRangeMin = this.rentalPriceMinLimit;
   priceRangeMax = this.sellingPriceMaxLimit;
   areaRangeValue = this.areaRangeMinLimit;
   readonly propertyTypeOptions: PropertyTypeOption[] = [
@@ -1194,21 +1206,43 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     return Math.max(0, Math.min(100, (this.areaRangeValue / span) * 100));
   }
 
+  /**
+   * The bottom of the slider's scale.
+   *
+   * Only a sale-only search starts at the selling floor. All and Auction both
+   * return rentals - a rental auction is an auction - and a scale that starts
+   * at 100,000 cannot express a rent, which is most rents in this market.
+   */
   getPriceRangeMinLimit(): number {
-    return this.isRentalListingMode() ? this.rentalPriceMinLimit : this.sellingPriceMinLimit;
+    return this.selectedListingMode === 'buy'
+      ? this.sellingPriceMinLimit
+      : this.rentalPriceMinLimit;
   }
 
+  /**
+   * The top of the scale. Rent-only stops at the rental ceiling; every other
+   * mode can return a sale, so it has to reach the selling one.
+   */
   getPriceRangeMaxLimit(): number {
-    return this.isRentalListingMode() ? this.rentalPriceMaxLimit : this.sellingPriceMaxLimit;
+    return this.isRentalListingMode()
+      ? this.rentalPriceMaxLimit
+      : this.sellingPriceMaxLimit;
   }
 
   getPriceRangeHeading(): string {
     // Built here rather than in the template because it depends on the listing
     // mode, so it has to go through the dictionary by hand - a template pipe
     // cannot reach a string assembled in code.
-    return this.isRentalListingMode()
-      ? this.i18n.t('advert.rentPriceRange')
-      : this.i18n.t('advert.sellingPriceRange');
+    // "Selling Price Range" over a scale that also covers rents was part of
+    // what made the filter confusing: it read as a control for sales, so
+    // nobody expected it to be quietly excluding rentals.
+    if (this.isRentalListingMode()) {
+      return this.i18n.t('advert.rentPriceRange');
+    }
+
+    return this.selectedListingMode === 'buy'
+      ? this.i18n.t('advert.sellingPriceRange')
+      : this.i18n.t('advert.priceRange');
   }
 
   getPriceRangeMaxDisplay(): string {
@@ -2070,14 +2104,30 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private updatePriceFilters(): void {
-    this.filters.minPrice = this.priceRangeMin;
-    this.filters.MinimumValue = this.priceRangeMin;
+    // Undefined rather than the floor, for the same reason the ceiling is left
+    // undefined below - and this half was missing.
+    //
+    // The slider opens at the bottom of its scale, and that value was being
+    // sent as a real filter on every search whether or not anybody had touched
+    // it. In Sell mode that is a silent floor of 100,000 on a search nobody
+    // narrowed; in All mode, where the scale used to be the selling one, it
+    // hid every rental priced below it - a house at 60,000 a month was
+    // unfindable by its own title, and the page said no adverts matched.
+    const min = this.isPriceMinUnbounded() ? undefined : this.priceRangeMin;
+
+    this.filters.minPrice = min;
+    this.filters.MinimumValue = min;
 
     // Undefined rather than the ceiling, so "50,000,000+" really is open ended.
     const max = this.isPriceMaxUnbounded() ? undefined : this.priceRangeMax;
 
     this.filters.maxPrice = max;
     this.filters.MaximumValue = max;
+  }
+
+  /** The handle is still at the bottom of the scale, so no floor was asked for. */
+  private isPriceMinUnbounded(): boolean {
+    return this.priceRangeMin <= this.getPriceRangeMinLimit();
   }
 
   /**
@@ -2140,6 +2190,7 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       isFeatured: this.toBoolean(item?.isFeatured ?? item?.IsFeatured),
       featureType: item?.featureType ?? item?.FeatureType ?? null,
       closedAs: item?.closedAs ?? item?.ClosedAs ?? null,
+      isUnderOffer: item?.isUnderOffer ?? item?.IsUnderOffer ?? false,
     };
   }
 
@@ -2562,6 +2613,18 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       : closed.toLowerCase() === 'sold' ? 'Sold' : '';
   }
 
+  /**
+   * An applicant has been accepted and the paperwork is under way.
+   *
+   * Still listed, still worth enquiring about: an offer is not a tenancy, and
+   * references fail often enough that a property pulled from the site the
+   * moment somebody was accepted has to be re-listed surprisingly often. The
+   * card says where it has got to instead of vanishing.
+   */
+  isUnderOffer(item: any): boolean {
+    return this.toBoolean(item?.isUnderOffer ?? item?.IsUnderOffer);
+  }
+
   /** A promotion that is being paid for right now. */
   isFeaturedCard(item: any): boolean {
     return this.toBoolean(item?.isFeatured ?? item?.IsFeatured);
@@ -2836,11 +2899,40 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
 
     const computed = this.buildPriceRangeLabel(price, minimumPrice, maximumPrice);
     if (computed !== 'Contact for Price') {
-      return computed;
+      return computed + this.rentPeriodSuffix(item);
     }
 
     return fallbackRange || computed;
   }
+
+  /**
+   * The period a rent covers, as a suffix - "per week", "per month".
+   *
+   * Only where the advert actually states one. A rental posted before the form
+   * asked carries no period, and a recommendation card is built from a cached
+   * summary that does not include it; in both cases the price is shown bare,
+   * exactly as it is shown today, rather than being labelled with a period
+   * nobody chose. Inventing "per month" for an advert that turns out to be a
+   * weekly holiday let is the mistake this whole field exists to prevent.
+   */
+  private rentPeriodSuffix(item: any): string {
+    const frequency = this.toNullableNumber(
+      this.pickFirst(item?.rentalFrequency, item?.RentalFrequency));
+
+    const key = frequency
+      ? AdvertComponent.RENT_PERIOD_KEYS[frequency]
+      : null;
+
+    return key ? ` ${this.i18n.t(key)}` : '';
+  }
+
+  private static readonly RENT_PERIOD_KEYS: Record<number, string> = {
+    1: 'form.perWeek',
+    2: 'form.perMonth',
+    3: 'form.perQuarter',
+    4: 'form.perYear'
+  };
+
 
   /**
    * Who listed this, for the card's profile panel.

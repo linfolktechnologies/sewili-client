@@ -27,7 +27,7 @@
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-[30px]" *ngIf="!isLoading && !loadError && applications.length > 0">
     <div *ngFor="let item of applications"
-      [routerLink]="item.advertId > 0 ? ['/advert', 'details', item.advertId] : null"
+      [routerLink]="item.advertId > 0 ? advertRoute(item) : null"
       class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl shadow-gray-200 dark:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto application-card"
       [class.cursor-pointer]="item.advertId > 0">
       <div class="relative card-media">

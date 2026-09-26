@@ -34,7 +34,8 @@
     "language": "Язык",
     "chooseLanguage": "Выберите язык",
     "properties": "Объекты",
-    "agents": "Агентства"
+    "agents": "Агентства",
+    "trades": "Мастера"
   },
   "profile": {
     "title": "Мой профиль",
@@ -170,6 +171,16 @@
     "unitHouseNo": "Номер квартиры/дома",
     "featuredVideoUrl": "Ссылка на видео",
     "listingPrice": "Цена в объявлении",
+    "rentalFrequency": "Периодичность оплаты",
+    "rentalFrequencyHint": "При смене периода сумма аренды пересчитывается. Измените её, если результат округления вас не устраивает.",
+    "freqWeekly": "Еженедельно",
+    "freqMonthly": "Ежемесячно",
+    "freqQuarterly": "Ежеквартально",
+    "freqYearly": "Ежегодно",
+    "perWeek": "в неделю",
+    "perMonth": "в месяц",
+    "perQuarter": "в квартал",
+    "perYear": "в год",
     "corporateFees": "Корпоративные сборы",
     "squareFeet": "Кв. футы",
     "squareMeter": "Кв. метры",

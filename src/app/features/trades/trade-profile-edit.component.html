@@ -1,0 +1,362 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+
+        <div class="te-wait" *ngIf="isLoading" role="status" aria-live="polite">
+            <span class="te-spinner" aria-hidden="true"></span>
+        </div>
+
+        <ng-container *ngIf="!isLoading">
+            <header class="te-head">
+                <div>
+                    <h1 class="te-title">
+                        {{ existing ? 'My trades profile' : 'Join Sewili Trades' }}
+                    </h1>
+                    <p class="te-sub">
+                        {{ existing
+                            ? 'Keep this current and people will keep finding you.'
+                            : 'Tell people what you do and where you work. It takes a minute.' }}
+                    </p>
+                </div>
+
+                <a class="te-view" *ngIf="existing"
+                   [routerLink]="['/trades', existing.worker.tradeCode]">
+                    <i class="mdi mdi-open-in-new"></i>View my public profile
+                </a>
+            </header>
+
+            <!-- Hidden, and the one control that brings it back. Above the form
+                 because it explains why nobody is calling. -->
+            <div class="te-hidden-note" *ngIf="existing && !isListed">
+                <i class="mdi mdi-eye-off-outline"></i>
+                <div>
+                    <strong>Your profile is hidden</strong>
+                    <span>Nobody can find you in the directory while it is.</span>
+                </div>
+                <button type="button" class="te-btn te-btn-primary" (click)="toggleListed()">
+                    List me again
+                </button>
+            </div>
+
+            <!-- Everything wrong with the form, in one place, above it. -->
+            <div class="te-errors" *ngIf="errors.length" role="alert">
+                <i class="mdi mdi-alert-circle-outline"></i>
+                <ul>
+                    <li *ngFor="let problem of errors">{{ problem }}</li>
+                </ul>
+            </div>
+
+            <form class="te-form" (ngSubmit)="save()" novalidate>
+
+                <!-- ---------- trades ---------- -->
+                <section class="te-card">
+                    <h2 class="te-card-title">
+                        What do you do?
+                        <span class="te-required">required</span>
+                    </h2>
+                    <p class="te-card-hint">
+                        Pick up to five. The first one you pick is what your card leads with<span
+                            *ngIf="primaryTradeName">, which right now is <strong>{{ primaryTradeName }}</strong></span>.
+                    </p>
+
+                    <div class="te-trades">
+                        <button type="button" class="te-trade"
+                                *ngFor="let row of categories"
+                                [class.te-trade-on]="isTradeOn(row.trade)"
+                                (click)="toggleTrade(row.trade)">
+                            <i class="mdi" [ngClass]="icon(row.trade)"></i>
+                            <span>{{ row.name }}</span>
+                            <i class="mdi mdi-check te-trade-tick" *ngIf="isTradeOn(row.trade)"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- ---------- about ---------- -->
+                <section class="te-card">
+                    <h2 class="te-card-title">About your work</h2>
+
+                    <label class="te-field">
+                        <span class="te-label">One line about you</span>
+                        <input type="text" name="headline" [(ngModel)]="headline" maxlength="160"
+                               placeholder="e.g. Electrician, 12 years, rewiring and fault finding" />
+                        <em class="te-help">Shown under your name on every card.</em>
+                    </label>
+
+                    <label class="te-field">
+                        <span class="te-label">The longer version</span>
+                        <textarea name="about" rows="5" [(ngModel)]="about" maxlength="4000"
+                                  placeholder="What you take on, what you do not, how you work, and what people should know before calling."></textarea>
+                    </label>
+
+                    <label class="te-field">
+                        <span class="te-label">What do you do now?</span>
+                        <input type="text" name="currentOccupation" [(ngModel)]="currentOccupation"
+                               maxlength="200"
+                               placeholder="e.g. Self-employed tiler, or foreman at Lanka Build" />
+                        <em class="te-help">
+                            What you can do is the trades above; this is what you are actually doing.
+                        </em>
+                    </label>
+
+                    <div class="te-row">
+                        <label class="te-field">
+                            <span class="te-label">Date of birth</span>
+                            <input type="date" name="dateOfBirth" [(ngModel)]="dateOfBirth"
+                                   [min]="earliestBirthDate" [max]="latestBirthDate" />
+                            <em class="te-help">
+                                Never shown publicly. It is how a reviewer checks a certificate is yours.
+                            </em>
+                        </label>
+
+                        <label class="te-field">
+                            <span class="te-label">Years in the trade</span>
+                            <input type="number" name="yearsExperience" min="0" max="80"
+                                   [(ngModel)]="yearsExperience" placeholder="e.g. 12" />
+                        </label>
+
+                        <label class="te-field">
+                            <span class="te-label">Hourly rate (Rs)</span>
+                            <input type="number" name="hourlyRate" min="0"
+                                   [(ngModel)]="hourlyRate" placeholder="Leave blank to quote per job" />
+                            <em class="te-help">Blank shows "Ask for a quote".</em>
+                        </label>
+                    </div>
+                </section>
+
+                <!-- ---------- where ---------- -->
+                <section class="te-card">
+                    <h2 class="te-card-title">Where do you work?</h2>
+
+                    <div class="te-row">
+                        <label class="te-field">
+                            <span class="te-label">Town you work from</span>
+                            <input type="text" name="baseCity" [(ngModel)]="baseCity" maxlength="120"
+                                   placeholder="e.g. Negombo" />
+                        </label>
+
+                        <label class="te-field">
+                            <span class="te-label">District</span>
+                            <input type="text" name="baseDistrict" [(ngModel)]="baseDistrict" maxlength="120"
+                                   placeholder="e.g. Gampaha" />
+                        </label>
+
+                        <label class="te-field te-field-narrow">
+                            <span class="te-label">Travel up to (km)</span>
+                            <input type="number" name="travelRadiusKm" min="1" max="500"
+                                   [(ngModel)]="travelRadiusKm" placeholder="e.g. 30" />
+                        </label>
+                    </div>
+
+                    <div class="te-field">
+                        <span class="te-label">Towns you will travel to</span>
+
+                        <div class="te-area-input">
+                            <input type="text" name="areaDraft" [(ngModel)]="areaDraft"
+                                   (keydown.enter)="$event.preventDefault(); addArea()"
+                                   placeholder="Type a town and press Enter" />
+                            <button type="button" class="te-btn te-btn-ghost" (click)="addArea()">Add</button>
+                        </div>
+
+                        <div class="te-areas" *ngIf="areas.length">
+                            <span class="te-area" *ngFor="let area of areas">
+                                {{ area }}
+                                <button type="button" (click)="removeArea(area)"
+                                        [attr.aria-label]="'Remove ' + area">
+                                    <i class="mdi mdi-close"></i>
+                                </button>
+                            </span>
+                        </div>
+
+                        <div class="te-suggest" *ngIf="areaOptions.length">
+                            <em>Common:</em>
+                            <button type="button" *ngFor="let option of areaOptions"
+                                    (click)="addArea(option)">{{ option }}</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ---------- contact ---------- -->
+                <section class="te-card">
+                    <h2 class="te-card-title">
+                        How people reach you
+                        <span class="te-required" *ngIf="!existing">required</span>
+                    </h2>
+
+                    <p class="te-privacy">
+                        <i class="mdi mdi-shield-lock-outline"></i>
+                        Your number is encrypted and never appears in search results. It is shown
+                        one at a time, to members who qualify or to a manager running a tenancy.
+                    </p>
+
+                    <div class="te-row">
+                        <label class="te-field">
+                            <span class="te-label">Phone number</span>
+                            <input type="tel" name="phone" [(ngModel)]="phone"
+                                   [placeholder]="storedPhone ? storedPhone : 'e.g. 077 123 4567'" />
+                            <em class="te-help" *ngIf="existing">
+                                Leave blank to keep the number you have.
+                            </em>
+                        </label>
+
+                        <label class="te-field">
+                            <span class="te-label">Second number <small>(optional)</small></span>
+                            <input type="tel" name="alternatePhone" [(ngModel)]="alternatePhone"
+                                   placeholder="A landline, or a second mobile" />
+                        </label>
+                    </div>
+                </section>
+
+                <!-- ---------- firm ---------- -->
+                <section class="te-card">
+                    <h2 class="te-card-title">Do you work for a company?</h2>
+                    <p class="te-card-hint">
+                        If your firm is on Sewili, its code puts its name and logo on your card —
+                        the same way an estate agency appears on a listing. Leave it blank if you
+                        work on your own account.
+                    </p>
+
+                    <label class="te-field te-field-narrow">
+                        <span class="te-label">Company code</span>
+                        <input type="text" name="companyAgentCode" [(ngModel)]="companyAgentCode"
+                               placeholder="e.g. AGY-7K2M9QXR4T" />
+                    </label>
+                </section>
+
+                <!-- ---------- proof of skills ---------- -->
+                <section class="te-card">
+                    <h2 class="te-card-title">
+                        Proof of your skills
+                        <span class="te-optional">optional</span>
+                    </h2>
+                    <p class="te-card-hint">
+                        Upload a certificate — an NVQ, a trade licence, a letter from a training
+                        board — and someone at Sewili will check it. Verified profiles carry a
+                        badge and come up first. You are listed either way.
+                    </p>
+
+                    <!-- Where the review has got to. Each state says what, if
+                         anything, they should do next. -->
+                    <div class="te-verify te-verify-pending" *ngIf="verificationStatus === 1">
+                        <i class="mdi mdi-clock-outline"></i>
+                        <div>
+                            <strong>Waiting to be checked</strong>
+                            <span>We will let you know as soon as somebody has looked.</span>
+                        </div>
+                    </div>
+
+                    <div class="te-verify te-verify-ok" *ngIf="verificationStatus === 2">
+                        <i class="mdi mdi-check-decagram"></i>
+                        <div>
+                            <strong>Verified</strong>
+                            <span>The badge is on your profile. Adding a new document sends it back for checking.</span>
+                        </div>
+                    </div>
+
+                    <div class="te-verify te-verify-no" *ngIf="verificationStatus === 3">
+                        <i class="mdi mdi-alert-circle-outline"></i>
+                        <div>
+                            <strong>Not approved</strong>
+                            <span *ngIf="verification?.notes">{{ verification?.notes }}</span>
+                            <span *ngIf="!verification?.notes">
+                                Upload something else and we will look again.
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Already stored. -->
+                    <ul class="te-docs" *ngIf="keptDocuments.length">
+                        <li *ngFor="let document of keptDocuments">
+                            <i class="mdi mdi-file-document-outline"></i>
+                            <span class="te-doc-text">
+                                <a *ngIf="document.url" [href]="document.url" target="_blank" rel="noopener">
+                                    {{ document.title }}
+                                </a>
+                                <strong *ngIf="!document.url">{{ document.title }}</strong>
+                                <em>
+                                    {{ document.tradeName || 'General' }}
+                                    · {{ document.uploadedOn | date:'d MMM y' }}
+                                </em>
+                            </span>
+                            <button type="button" class="te-doc-remove"
+                                    (click)="removeStoredDocument(document.id)"
+                                    [attr.aria-label]="'Remove ' + document.title">
+                                <i class="mdi mdi-close"></i>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Uploaded on this screen, not yet saved. -->
+                    <ul class="te-docs te-docs-new" *ngIf="newDocuments.length">
+                        <li *ngFor="let document of newDocuments; let i = index">
+                            <i class="mdi mdi-file-plus-outline"></i>
+                            <span class="te-doc-text">
+                                <strong>{{ document.fileName }}</strong>
+                                <em>
+                                    <select [ngModel]="document.trade"
+                                            (ngModelChange)="setDocumentTrade(document, $event)"
+                                            [name]="'docTrade' + i">
+                                        <option [ngValue]="null">Not about one trade</option>
+                                        <option *ngFor="let row of categories" [ngValue]="row.trade">
+                                            {{ row.name }}
+                                        </option>
+                                    </select>
+                                </em>
+                            </span>
+                            <button type="button" class="te-doc-remove" (click)="removeNewDocument(i)"
+                                    aria-label="Remove this document">
+                                <i class="mdi mdi-close"></i>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <label class="te-upload" [class.te-upload-busy]="isUploading">
+                        <input type="file" (change)="chooseDocument($event)"
+                               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                               [disabled]="isUploading" />
+                        <i class="mdi" [ngClass]="isUploading ? 'mdi-loading mdi-spin' : 'mdi-tray-arrow-up'"></i>
+                        <span>
+                            {{ isUploading ? 'Uploading…' : 'Add a certificate' }}
+                            <em>PDF or photo, up to 15 MB. Stored encrypted; only you and our reviewers see it.</em>
+                        </span>
+                    </label>
+
+                    <p class="te-upload-error" *ngIf="uploadError" role="alert">{{ uploadError }}</p>
+                </section>
+
+                <!-- ---------- availability ---------- -->
+                <section class="te-card">
+                    <h2 class="te-card-title">Are you taking work?</h2>
+
+                    <label class="te-switch">
+                        <input type="checkbox" name="isAvailable" [(ngModel)]="isAvailable" />
+                        <span class="te-switch-track"><span class="te-switch-thumb"></span></span>
+                        <span class="te-switch-text">
+                            <strong>{{ isAvailable ? 'Taking work now' : 'Not taking work' }}</strong>
+                            <em>
+                                {{ isAvailable
+                                    ? 'You appear in searches by default.'
+                                    : 'You stay listed, but only people who tick "include fully booked" will see you.' }}
+                            </em>
+                        </span>
+                    </label>
+                </section>
+
+                <!-- ---------- actions ---------- -->
+                <div class="te-actions">
+                    <button type="submit" class="te-btn te-btn-primary" [disabled]="isSaving">
+                        <i class="mdi" [ngClass]="isSaving ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
+                        {{ isSaving ? 'Saving…' : (existing ? 'Save changes' : 'Publish my profile') }}
+                    </button>
+
+                    <button type="button" class="te-btn te-btn-quiet" *ngIf="existing && isListed"
+                            (click)="toggleListed()">
+                        <i class="mdi mdi-eye-off-outline"></i>Hide my profile
+                    </button>
+                </div>
+            </form>
+        </ng-container>
+    </div>
+</section>
+
+<app-footer />

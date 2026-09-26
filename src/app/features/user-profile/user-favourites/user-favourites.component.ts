@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdvertService } from '../../advert/advert.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 @Component({
   selector: 'app-user-favourites',
@@ -12,6 +13,14 @@ import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
   styleUrl: './user-favourites.component.scss'
 })
 export class UserFavouritesComponent {
+  /**
+   * The advert's own address, for the template.
+   *
+   * Exposed as a member because a template can only reach what the class
+   * exposes - and it is the shared helper rather than a copy, so this page
+   * cannot drift back to linking by row id on its own.
+   */
+  readonly advertRoute = advertRoute;
   favouriteAdverts: any[] = [];
   favouritesLoading = false;
 

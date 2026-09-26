@@ -34,7 +34,8 @@
     "language": "භාෂාව",
     "chooseLanguage": "ඔබේ භාෂාව තෝරන්න",
     "properties": "දේපළ",
-    "agents": "නියෝජිතයන්"
+    "agents": "නියෝජිතයන්",
+    "trades": "කම්කරුවන්"
   },
   "profile": {
     "title": "මගේ ගිණුම",
@@ -170,6 +171,16 @@
     "unitHouseNo": "ඒකක/නිවස අංකය",
     "featuredVideoUrl": "විශේෂාංග වීඩියෝ URL",
     "listingPrice": "දැන්වීම් මිල",
+    "rentalFrequency": "කුලී ගෙවීමේ වාරය",
+    "rentalFrequencyHint": "වාරය වෙනස් කළ විට කුලී මුදල අලුත් වාරයට පරිවර්තනය වේ. නිවැරදි නොවේ නම් මුදල සංස්කරණය කරන්න.",
+    "freqWeekly": "සතිපතා",
+    "freqMonthly": "මාසිකව",
+    "freqQuarterly": "කාර්තුමය",
+    "freqYearly": "වාර්ෂිකව",
+    "perWeek": "සතියකට",
+    "perMonth": "මාසයකට",
+    "perQuarter": "කාර්තුවකට",
+    "perYear": "වර්ෂයකට",
     "corporateFees": "ආයතනික / ස්ට්‍රාටා ගාස්තු",
     "squareFeet": "වර්ග අඩි",
     "squareMeter": "වර්ග මීටර්",

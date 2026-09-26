@@ -1,0 +1,270 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+
+        <!-- ================= LOADING ================= -->
+        <div class="tp-skeleton" *ngIf="isLoading">
+            <div class="tp-skeleton-cover"></div>
+            <div class="tp-skeleton-body"></div>
+        </div>
+
+        <!-- ================= NOT FOUND ================= -->
+        <div class="tp-empty" *ngIf="!isLoading && notFound">
+            <i class="mdi mdi-account-question-outline"></i>
+            <h1>No such tradesperson</h1>
+            <p>This profile may have been taken down, or the link may be wrong.</p>
+            <a class="tp-btn tp-btn-primary" [routerLink]="['/trades', 'search']">
+                <i class="mdi mdi-magnify"></i>Browse the directory
+            </a>
+        </div>
+
+        <!-- ================= PROFILE ================= -->
+        <ng-container *ngIf="!isLoading && worker as w">
+            <nav class="tp-crumbs" aria-label="Breadcrumb">
+                <a [routerLink]="['/trades', 'search']">Trades</a>
+                <i class="mdi mdi-chevron-right"></i>
+                <span>{{ w.primaryTradeName }}</span>
+            </nav>
+
+            <!-- ---------- the head ---------- -->
+            <header class="tp-head">
+                <div class="tp-cover"
+                     [style.background]="'linear-gradient(120deg, ' + brand(w) + ' 0%, rgba(7,21,48,0.94) 100%)'">
+                    <img *ngIf="w.coverImage" [src]="w.coverImage" alt="" (error)="hide($event)" />
+                </div>
+
+                <div class="tp-head-body">
+                    <span class="tp-avatar">
+                        <span class="tp-avatar-initials">{{ initials(w.fullName) }}</span>
+                        <img *ngIf="w.profileImage" [src]="w.profileImage" [alt]="w.fullName"
+                             (error)="hide($event)" />
+                    </span>
+
+                    <div class="tp-head-text">
+                        <h1 class="tp-name">
+                            {{ w.fullName }}
+                            <i class="mdi mdi-check-decagram tp-verified" *ngIf="w.isVerified"
+                               title="Checked by Sewili"></i>
+                        </h1>
+
+                        <p class="tp-headline" *ngIf="w.headline">{{ w.headline }}</p>
+
+                        <div class="tp-rating">
+                            <app-star-rating [value]="w.score.stars" size="md" [label]="ratingLabel(w)" />
+                            <span [class.tp-rating-none]="!w.score.stars">{{ ratingLabel(w) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Their own page: the edit button rather than the phone. -->
+                    <a class="tp-btn tp-btn-primary tp-head-action" *ngIf="profile?.isMine"
+                       [routerLink]="['/trades', 'me']">
+                        <i class="mdi mdi-pencil-outline"></i>Edit my profile
+                    </a>
+                </div>
+            </header>
+
+            <div class="tp-layout">
+                <!-- ---------- main ---------- -->
+                <div class="tp-main">
+                    <section class="tp-card" *ngIf="w.about">
+                        <h2 class="tp-card-title">About</h2>
+                        <p class="tp-about">{{ w.about }}</p>
+                    </section>
+
+                    <section class="tp-card">
+                        <h2 class="tp-card-title">What they do</h2>
+                        <ul class="tp-trades">
+                            <li *ngFor="let skill of w.trades" [class.tp-trade-primary]="skill.isPrimary">
+                                <i class="mdi" [ngClass]="icon(skill.trade)"></i>
+                                <span>
+                                    <strong>{{ skill.name }}</strong>
+                                    <em *ngIf="skill.note">{{ skill.note }}</em>
+                                </span>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <section class="tp-card" *ngIf="w.areas.length || w.baseCity">
+                        <h2 class="tp-card-title">Where they work</h2>
+
+                        <p class="tp-base" *ngIf="w.baseCity">
+                            <i class="mdi mdi-map-marker-outline"></i>
+                            Based in <strong>{{ w.baseCity }}</strong>
+                            <span *ngIf="w.baseDistrict">, {{ w.baseDistrict }}</span>
+                            <span *ngIf="w.travelRadiusKm"> · travels up to {{ w.travelRadiusKm }} km</span>
+                        </p>
+
+                        <div class="tp-areas" *ngIf="w.areas.length">
+                            <span class="tp-area" *ngFor="let area of w.areas">{{ area }}</span>
+                        </div>
+                    </section>
+
+                    <section class="tp-card">
+                        <h2 class="tp-card-title">
+                            Reviews
+                            <span class="tp-review-count" *ngIf="w.score.totalReviewCount">
+                                {{ w.score.totalReviewCount }}
+                            </span>
+                        </h2>
+
+                        <app-review-list [reviews]="profile?.reviews || []"
+                                         emptyText="Nobody has reviewed this tradesperson yet." />
+
+                        <a class="tp-btn tp-btn-ghost tp-review-write"
+                           *ngIf="profile?.eligibility?.canReview"
+                           [routerLink]="['/trades', w.tradeCode, 'review']">
+                            <i class="mdi mdi-star-outline"></i>
+                            {{ profile?.eligibility?.reason === 'alreadyReviewed'
+                                ? 'Edit your review' : 'Write a review' }}
+                        </a>
+
+                        <p class="tp-review-why" *ngIf="!profile?.eligibility?.canReview">
+                            <ng-container [ngSwitch]="profile?.eligibility?.reason">
+                                <span *ngSwitchCase="'signedOut'">Sign in to write a review.</span>
+                                <span *ngSwitchCase="'self'">This is your own profile.</span>
+                                <span *ngSwitchCase="'tradeStaff'">
+                                    Tradespeople cannot review other tradespeople.
+                                </span>
+                                <span *ngSwitchDefault></span>
+                            </ng-container>
+                        </p>
+                    </section>
+                </div>
+
+                <!-- ---------- aside ---------- -->
+                <aside class="tp-aside">
+                    <!-- The number. -->
+                    <section class="tp-card tp-contact">
+                        <h2 class="tp-card-title">Get in touch</h2>
+
+                        <p class="tp-availability" [class.tp-availability-off]="!w.isAvailable">
+                            <i class="mdi" [ngClass]="w.isAvailable ? 'mdi-check-circle-outline' : 'mdi-calendar-remove-outline'"></i>
+                            {{ w.isAvailable ? 'Taking work now' : 'Not taking work at the moment' }}
+                        </p>
+
+                        <!-- Revealed. -->
+                        <div class="tp-numbers" *ngIf="contact">
+                            <a class="tp-number" [href]="telHref(contact.phone)" *ngIf="contact.phone">
+                                <i class="mdi mdi-phone"></i>{{ contact.phone }}
+                            </a>
+                            <a class="tp-number tp-number-alt" [href]="telHref(contact.alternatePhone)"
+                               *ngIf="contact.alternatePhone">
+                                <i class="mdi mdi-phone-outline"></i>{{ contact.alternatePhone }}
+                            </a>
+                            <p class="tp-number-none" *ngIf="!contact.phone && !contact.alternatePhone">
+                                They have not added a number yet.
+                            </p>
+                        </div>
+
+                        <!-- Allowed, not yet asked. -->
+                        <ng-container *ngIf="!contact">
+                            <button type="button" class="tp-btn tp-btn-primary tp-reveal"
+                                    *ngIf="profile?.contact?.canView"
+                                    [disabled]="isRevealing"
+                                    (click)="reveal()">
+                                <i class="mdi" [ngClass]="isRevealing ? 'mdi-loading mdi-spin' : 'mdi-phone'"></i>
+                                {{ isRevealing ? 'Getting the number…' : 'Show phone number' }}
+                            </button>
+
+                            <!-- Not allowed. The reason decides the next step,
+                                 so each one gets its own button rather than a
+                                 shared "upgrade" that is wrong half the time. -->
+                            <ng-container *ngIf="!profile?.contact?.canView"
+                                          [ngSwitch]="profile?.contact?.reason">
+                                <div class="tp-locked" *ngSwitchCase="'signedOut'">
+                                    <p><i class="mdi mdi-lock-outline"></i>
+                                        Phone numbers are shown to signed-in members.</p>
+                                    <button type="button" class="tp-btn tp-btn-primary" (click)="goToLogin()">
+                                        Sign in
+                                    </button>
+                                </div>
+
+                                <div class="tp-locked" *ngSwitchDefault>
+                                    <p><i class="mdi mdi-lock-outline"></i>
+                                        Seeing a tradesperson's number needs a Premium account — or a
+                                        tenancy you manage on Sewili.</p>
+                                    <button type="button" class="tp-btn tp-btn-primary" (click)="goToPlans()">
+                                        See plans
+                                    </button>
+                                </div>
+                            </ng-container>
+                        </ng-container>
+
+                        <p class="tp-hint" *ngIf="!contact && w.phoneHint">
+                            Ends in •• {{ w.phoneHint }}
+                        </p>
+
+                        <p class="tp-reveal-error" *ngIf="revealError">{{ revealError }}</p>
+                    </section>
+
+                    <!-- The firm, or independence. -->
+                    <section class="tp-card tp-firm-card" *ngIf="w.company as firm">
+                        <h2 class="tp-card-title">Works for</h2>
+
+                        <div class="tp-firm" [style.borderLeftColor]="brand(w)">
+                            <img *ngIf="firm.logoImage" [src]="firm.logoImage" [alt]="firm.name"
+                                 (error)="hide($event)" />
+                            <div>
+                                <strong>{{ firm.name }}
+                                    <i class="mdi mdi-check-decagram" *ngIf="firm.domainVerified"
+                                       title="Verified company"></i>
+                                </strong>
+                                <span>{{ firm.workerCount }}
+                                    {{ firm.workerCount === 1 ? 'tradesperson' : 'tradespeople' }}</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="tp-card tp-firm-card" *ngIf="!w.company">
+                        <h2 class="tp-card-title">Works for</h2>
+                        <div class="tp-firm tp-firm-solo">
+                            <i class="mdi mdi-account-hard-hat"></i>
+                            <div>
+                                <strong>Independent</strong>
+                                <span>Working on their own account</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="tp-card">
+                        <h2 class="tp-card-title">At a glance</h2>
+                        <dl class="tp-facts">
+                            <div *ngIf="w.yearsExperience">
+                                <dt>Experience</dt>
+                                <dd>{{ w.yearsExperience }} year{{ w.yearsExperience === 1 ? '' : 's' }}</dd>
+                            </div>
+                            <div>
+                                <dt>Rate</dt>
+                                <dd>{{ rateLabel(w) }}</dd>
+                            </div>
+                            <div *ngIf="w.travelRadiusKm">
+                                <dt>Travels</dt>
+                                <dd>Up to {{ w.travelRadiusKm }} km</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <!-- Other people at the same firm. -->
+                    <section class="tp-card" *ngIf="profile?.colleagues?.length">
+                        <h2 class="tp-card-title">Also at {{ w.company?.name }}</h2>
+                        <a class="tp-colleague" *ngFor="let mate of profile?.colleagues"
+                           [routerLink]="['/trades', mate.tradeCode]">
+                            <span class="tp-colleague-avatar">
+                                <span>{{ initials(mate.fullName) }}</span>
+                                <img *ngIf="mate.profileImage" [src]="mate.profileImage" alt=""
+                                     (error)="hide($event)" />
+                            </span>
+                            <span class="tp-colleague-text">
+                                <strong>{{ mate.fullName }}</strong>
+                                <em>{{ mate.primaryTradeName }}</em>
+                            </span>
+                        </a>
+                    </section>
+                </aside>
+            </div>
+        </ng-container>
+    </div>
+</section>
+
+<app-footer />

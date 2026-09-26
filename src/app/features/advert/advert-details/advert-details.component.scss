@@ -1683,3 +1683,33 @@
 		animation: none;
 	}
 }
+
+/* ─── The promotion, on the advert's own page ───
+   Beside the For Rent / For Sale badge rather than over the photographs: it is
+   a fact about the listing's placement, not about the property, and the owner
+   checking whether what they paid for is live looks where the listing's own
+   labels are. Amber rather than the site's blue, so it reads as a state and
+   not as another category chip. */
+.detail-promo-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	padding: 4px 10px;
+	border-radius: 999px;
+	color: #b45309;
+	background: rgba(245, 158, 11, 0.12);
+	border: 1px solid rgba(245, 158, 11, 0.35);
+	white-space: nowrap;
+
+	i {
+		font-size: 0.875rem;
+	}
+}
+
+:host-context(.dark) .detail-promo-chip {
+	color: #fbbf24;
+	background: rgba(245, 158, 11, 0.16);
+	border-color: rgba(245, 158, 11, 0.4);
+}

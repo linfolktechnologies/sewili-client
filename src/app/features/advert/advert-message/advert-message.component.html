@@ -18,14 +18,14 @@
       </div>
 
       <ng-container *ngIf="!isLoading && !loadError && advert as ad">
-        <a class="msg-back" [routerLink]="['/advert', 'details', ad.id]">
+        <a class="msg-back" [routerLink]="advertRoute(ad)">
           <i class="mdi mdi-arrow-left"></i> Back to the listing
         </a>
 
         <!-- The listing this is about, at the top. Everything below is a
              conversation regarding it, and without it on screen neither side
              can tell which property is being discussed. -->
-        <a class="advert-header" [routerLink]="['/advert', 'details', ad.id]">
+        <a class="advert-header" [routerLink]="advertRoute(ad)">
           <div class="advert-header-image">
             <img *ngIf="ad.image; else noImage" [src]="ad.image" [alt]="ad.title" loading="lazy" />
             <ng-template #noImage>

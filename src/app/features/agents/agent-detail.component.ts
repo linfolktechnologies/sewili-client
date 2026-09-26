@@ -15,6 +15,7 @@ import {
 } from './agents.service';
 import { ReviewListComponent } from './review-list.component';
 import { StarRatingComponent } from './star-rating.component';
+import { advertRoute } from '../../shared/routing/advert-link';
 
 /** Which part of the page is showing. */
 type DetailTab = 'team' | 'reviews' | 'listings';
@@ -50,6 +51,11 @@ type ListingFilter = 'live' | 'sale' | 'rent' | 'closed';
   styleUrl: './agent-detail.component.scss'
 })
 export class AgentDetailComponent implements OnInit {
+  /**
+   * The advert's own address, for the template. The shared helper rather than
+   * a copy, so this page cannot drift back to linking by row id.
+   */
+  readonly advertRoute = advertRoute;
   private readonly agents = inject(AgentsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

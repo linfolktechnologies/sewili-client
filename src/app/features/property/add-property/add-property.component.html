@@ -312,8 +312,32 @@
                   <div class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                 </div>
 
+                <!-- ─── How often the rent is paid ───
+                     Above the amount on purpose: the period has to be settled
+                     before the figure means anything, and picking it afterwards
+                     is what rewrites a number somebody has already typed. -->
+                <div class="col-span-12" *ngIf="isRentalType()">
+                  <label class="font-medium required-label">{{ 'form.rentalFrequency' | t }}</label>
+                  <div class="freq-group" role="radiogroup" [attr.aria-label]="'form.rentalFrequency' | t">
+                    <button type="button" class="freq-option"
+                      *ngFor="let option of rentalFrequencyOptions"
+                      role="radio"
+                      [class.chosen]="isRentalFrequency(option.value)"
+                      [attr.aria-checked]="isRentalFrequency(option.value)"
+                      [disabled]="isFormLocked"
+                      (click)="selectRentalFrequency(option.value)">
+                      <span class="freq-label">{{ option.label | t }}</span>
+                      <span class="freq-suffix">{{ option.suffix | t }}</span>
+                    </button>
+                  </div>
+                  <p class="field-hint">{{ 'form.rentalFrequencyHint' | t }}</p>
+                </div>
+
                 <div class="col-span-12">
-                  <label class="font-medium required-label">{{ isRentalOnly() ? 'Rent Price:' : 'Min Price:' }}</label>
+                  <label class="font-medium required-label">
+                    {{ isRentalOnly() ? 'Rent Price:' : 'Min Price:' }}
+                    <span class="freq-inline" *ngIf="isRentalType()">{{ rentPeriodSuffix() | t }}</span>
+                  </label>
                   <input formControlName="minimumValue" type="number" class="form-input ps-11" [placeholder]="isRentalOnly() ? 'Rent Price:' : 'Min Price:'" />
                   <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
                   <span class="field-error" *ngIf="shouldShowRequiredError('minimumValue')">{{ isRentalOnly() ? 'Rent Price required' : 'Min Price required' }}</span>
@@ -322,11 +346,6 @@
                 <div class="col-span-12" *ngIf="shouldShowMaxPrice()">
                   <label class="font-medium">{{ 'form.maximumPrice' | t }}</label>
                   <input formControlName="maximumValue" type="number" class="form-input ps-11" [placeholder]="'form.maximumPrice' | t" />
-                </div>
-
-                <div class="col-span-12">
-                  <label class="font-medium">{{ 'form.listingPrice' | t }}</label>
-                  <input formControlName="price" type="number" class="form-input ps-11" [placeholder]="'form.listingPrice' | t" />
                 </div>
 
                 <div class="col-span-12" *ngIf="showCorporateFees()">

@@ -42,6 +42,16 @@ import { ImageCompressionService } from '../../../shared/common/services/image-c
 import { AdvertDraft, AdvertDraftMode, AdvertDraftService } from '../../../shared/services/advert-draft.service';
 import { PhotoSlotEntitlement, PhotoSlotTarget, PhotoSlotsService } from '../../../shared/services/photo-slots.service';
 import { DialogService } from '../../../shared/services/dialog.service';
+import { advertPath } from '../../../shared/routing/advert-link';
+
+/**
+ * Monthly, the period a rent is quoted in unless the advertiser says otherwise.
+ *
+ * Mirrors RentalFrequency.Monthly on the server. It is the fallback in three
+ * places - a new advert, a sale switched to a rental, and an advert posted
+ * before the form asked - so it is named rather than written as 2 in each.
+ */
+const RENT_MONTHLY = 2;
 
 /**
  * One photo in the wizard.
@@ -513,8 +523,16 @@ export class AddPropertyComponent implements OnDestroy {
       petsAllowed: [false],
       flooringType: [''],
       // Pricing extras
-      price: [''],
+      //
+      // No listing price. It was a second box asking the same question as the
+      // rent, and the two disagreed as often as not - the card would show one
+      // figure and the detail page the other. The rent is the price, and the
+      // listing price is derived from it on save.
       corporateFees: [''],
+
+      // The period the rent covers. Monthly to begin with, because that is
+      // what a bare rent price has always meant here.
+      rentalFrequency: [RENT_MONTHLY],
       // Core Stats
       // One area, in whichever unit this account reads. Both stored
       // columns are worked out from it on save.
@@ -783,7 +801,11 @@ export class AddPropertyComponent implements OnDestroy {
           phone: address?.phone ?? advert?.phone ?? '',
           minimumValue: advert?.minimumPrice ?? advert?.minimumValue ?? '',
           maximumValue: advert?.maximumPrice ?? advert?.maximumValue ?? '',
-          price: property?.value ?? advert?.price ?? '',
+
+          // An advert posted before the period was asked for has none, and its
+          // rent was written to be read as monthly. Opening it on anything else
+          // would silently restate the rent.
+          rentalFrequency: Number(advert?.rentalFrequency ?? RENT_MONTHLY),
           corporateFees: advert?.corporateFees ?? property?.corporateFees ?? '',
           minRentalDuration: minRentalDurationValue,
           minRentalDurationOption,
@@ -1318,7 +1340,17 @@ export class AddPropertyComponent implements OnDestroy {
       petsAllowed: Boolean(formData.petsAllowed),
       flooringType: this.toNullableInteger(formData.flooringType),
       // Additional DTO fields
-      price: this.toNullableNumber(formData.price),
+      // Derived, not asked for. The rent is the one price the advertiser
+      // types, so the listing price follows it instead of being a second box
+      // that could disagree with it.
+      price: this.toNullableNumber(formData.minimumValue),
+
+      // Sent only for a rental. A sale has one price and no period, and a
+      // period on a sale price reads as a rent wherever it is shown - the
+      // server drops it too, for the same reason.
+      rentalFrequency: this.isRentalType()
+        ? Number(formData.rentalFrequency || RENT_MONTHLY)
+        : null,
       corporateFees: this.toNullableNumber(formData.corporateFees),
       // Entered once, stored twice. Both columns are still written because
       // search filters, cards and the detail page all read them directly -
@@ -1352,6 +1384,20 @@ export class AddPropertyComponent implements OnDestroy {
 
     if (!this.isRentalType()) {
       requestData.minRentalDuration = null;
+    }
+
+    // Same reason as the inspection flag above: getRawValue() reads the
+    // control whether or not the box is on screen, so an advert switched from
+    // Sale to Rental halfway through would quietly keep sending the levy it
+    // was given while it was still a sale. Asked of the advert type, not of
+    // the box.
+    if (this.isRentalType()) {
+      requestData.corporateFees = null;
+
+      // The certificate goes with it, and for the same reason: a rental that
+      // was a sale a moment ago would otherwise publish a compliance claim on
+      // a listing that no longer has anywhere to show it.
+      requestData.hasCoC = null;
     }
 
     if (this.isRentalOnly()) {
@@ -1454,6 +1500,11 @@ export class AddPropertyComponent implements OnDestroy {
     const wasEdit = this.isEditMode;
     const advertId = this.extractCreatedAdvertId(body) ?? (wasEdit ? this.editingAdvertId : null);
 
+    // Captured here because this is the only response that carries it: the
+    // inspection step that follows navigates by code, and by then the create
+    // response is gone.
+    this.createdAdvertCode = this.extractCreatedAdvertCode(body);
+
     void this.finishDraft();
     this.isSubmitting = false;
     this.submitError = '';
@@ -1461,7 +1512,7 @@ export class AddPropertyComponent implements OnDestroy {
     if (wasEdit) {
       this.resetWizard();
       this.toastr.success('Your changes are saved. The ad is waiting for approval and will be visible again once it is approved.');
-      this.router.navigate(['/advert/details', advertId]);
+      this.router.navigateByUrl(advertPath(advertId));
       return;
     }
 
@@ -1471,7 +1522,7 @@ export class AddPropertyComponent implements OnDestroy {
     if (advertId !== null) {
       const numericId = Number(advertId);
       if (!Number.isFinite(numericId) || numericId <= 0) {
-        this.router.navigate(['/advert/details', advertId]);
+        this.router.navigateByUrl(advertPath(advertId));
         return;
       }
 
@@ -1521,7 +1572,9 @@ export class AddPropertyComponent implements OnDestroy {
         this.propertyService.getSubmissionStatus(this.draftId).pipe(catchError(() => of(null))));
 
       if (status?.exists) {
-        this.onSubmitSucceeded({ responseBody: { content: { id: status.advertId ?? status.advertCode } } });
+        this.onSubmitSucceeded({
+          responseBody: { content: { id: status.advertCode ?? status.advertId } }
+        });
         return;
       }
     }
@@ -1607,8 +1660,8 @@ export class AddPropertyComponent implements OnDestroy {
       acInstallationType: '',
       petsAllowed: false,
       flooringType: '',
-      price: '',
       corporateFees: '',
+      rentalFrequency: RENT_MONTHLY,
       buildingArea: '',
       yearBuilt: '',
       noOfStories: '',
@@ -1848,8 +1901,11 @@ export class AddPropertyComponent implements OnDestroy {
     await this.drafts.remove(submissionKey);
     this.toastr.success('Your ad was posted.');
 
-    const target = status.advertId ?? status.advertCode;
-    this.router.navigate(target ? ['/advert/details', target] : ['/user-profile/listings'], { replaceUrl: true });
+    // The code first. Both are in the status payload, and reading the id
+    // first put a row id in the address for every advert just posted.
+    const target = status.advertCode ?? status.advertId;
+    this.router.navigateByUrl(
+      target ? advertPath(target) : '/user-profile/listings', { replaceUrl: true });
     return true;
   }
 
@@ -2699,6 +2755,105 @@ export class AddPropertyComponent implements OnDestroy {
     return !this.isRentalOnly();
   }
 
+  /**
+   * The four periods a rent can be quoted in.
+   *
+   * `months` is what each one is worth as a fraction of a month, and it is the
+   * whole of the conversion: a week is 12/52 of an average month rather than a
+   * quarter of one, because twelve months of four weeks is forty-eight weeks
+   * and a year is fifty-two. Quoting a weekly rent as a quarter of the monthly
+   * one understates the year by a month.
+   */
+  readonly rentalFrequencyOptions: {
+    value: number;
+    label: string;
+    suffix: string;
+    months: number;
+  }[] = [
+    { value: 1, label: 'form.freqWeekly', suffix: 'form.perWeek', months: 12 / 52 },
+    { value: 2, label: 'form.freqMonthly', suffix: 'form.perMonth', months: 1 },
+    { value: 3, label: 'form.freqQuarterly', suffix: 'form.perQuarter', months: 3 },
+    { value: 4, label: 'form.freqYearly', suffix: 'form.perYear', months: 12 }
+  ];
+
+  selectedRentalFrequency(): number {
+    return Number(this.propertyForm?.get('rentalFrequency')?.value || RENT_MONTHLY);
+  }
+
+  isRentalFrequency(value: number): boolean {
+    return this.selectedRentalFrequency() === value;
+  }
+
+  /** The "per month" that sits beside the rent box and its preview. */
+  rentPeriodSuffix(): string {
+    const chosen = this.rentalFrequencyOptions
+      .find(option => option.value === this.selectedRentalFrequency());
+
+    return chosen?.suffix ?? 'form.perMonth';
+  }
+
+  /**
+   * Chooses a period and restates the rent in it.
+   *
+   * The amount moves with the choice rather than staying put: somebody who has
+   * typed a monthly rent and then picks Weekly meant to quote the same tenancy
+   * by the week, not to charge the monthly figure every week. Leaving the
+   * number alone is how a property ends up advertised at four times its rent.
+   *
+   * It is a conversion, not a rule - the box stays editable, so a rounded
+   * figure can be replaced with the real one.
+   */
+  selectRentalFrequency(value: number): void {
+    if (this.isFormLocked) {
+      return;
+    }
+
+    const control = this.propertyForm.get('rentalFrequency');
+    const previous = this.selectedRentalFrequency();
+
+    if (!control || control.disabled || previous === value) {
+      return;
+    }
+
+    control.setValue(value);
+    control.markAsTouched();
+    this.restateRent(previous, value);
+  }
+
+  /**
+   * The rent, in the period just chosen.
+   *
+   * Rounded to whole currency units because a rent is quoted that way, and
+   * because the alternative is a weekly figure with four decimal places on it.
+   *
+   * The rounding is not quite reversible on the weekly step: 45,000 a month is
+   * 10,385 a week, and that reads back as 45,002. Two rupees on a month's rent,
+   * from a figure the advertiser can overwrite, is the right side of that
+   * trade - the wrong side is publishing 10,384.6153.
+   */
+  private restateRent(fromFrequency: number, toFrequency: number): void {
+    const control = this.propertyForm.get('minimumValue');
+    const amount = Number(control?.value);
+
+    if (!control || !Number.isFinite(amount) || amount <= 0) {
+      return;
+    }
+
+    const from = this.monthsFor(fromFrequency);
+    const to = this.monthsFor(toFrequency);
+
+    if (from <= 0 || to <= 0) {
+      return;
+    }
+
+    control.setValue(Math.round(amount * (to / from)));
+  }
+
+  private monthsFor(frequency: number): number {
+    return this.rentalFrequencyOptions
+      .find(option => option.value === frequency)?.months ?? 1;
+  }
+
   get filteredPropertyTypes() {
     if (this.isRentalOnly()) {
       return this.propertyTypes.filter(type => type.value !== 6 && type.value !== 7);
@@ -2944,7 +3099,10 @@ export class AddPropertyComponent implements OnDestroy {
 
   skipInspectionStep(): void {
     if (this.createdAdvertId) {
-      this.router.navigate(['/advert/details', this.createdAdvertId]);
+      // createdAdvertId stays numeric because the inspection and promotion
+      // endpoints take the row id. Only the address uses the code.
+      this.router.navigateByUrl(
+        advertPath(this.createdAdvertCode || this.createdAdvertId));
       return;
     }
     this.router.navigate(['/advert/explore']);
@@ -3178,7 +3336,6 @@ export class AddPropertyComponent implements OnDestroy {
       description: 'Description',
       minimumValue: 'Min price',
       maximumValue: 'Maximum price',
-      price: 'Listing price',
       phone: 'Phone',
       unitNo: 'Unit / house no.',
       street: 'Street',
@@ -3334,6 +3491,38 @@ export class AddPropertyComponent implements OnDestroy {
     this.goToScheduling();
   }
 
+  /**
+   * The new advert's code, kept beside its id.
+   *
+   * The id is what the inspection and promotion endpoints take, so it cannot
+   * simply be replaced - but it is not what belongs in the address bar, and
+   * leaving the wizard used to put the row id there for every advert somebody
+   * had just posted.
+   */
+  private createdAdvertCode = '';
+
+  private extractCreatedAdvertCode(response: any): string {
+    const candidates = [
+      response?.responseBody?.content?.data?.advertCode,
+      response?.responseBody?.content?.Data?.AdvertCode,
+      response?.ResponseBody?.Content?.Data?.AdvertCode,
+      response?.responseBody?.content?.advertCode,
+      response?.responseBody?.content?.AdvertCode,
+      response?.advertCode,
+      response?.AdvertCode
+    ];
+
+    for (const candidate of candidates) {
+      const code = String(candidate ?? '').trim();
+
+      if (code) {
+        return code;
+      }
+    }
+
+    return '';
+  }
+
   private extractCreatedAdvertId(response: any): number | string | null {
     const directCandidates = [
       // adverts/Add answers with a ServiceResult, so the advert is under data.
@@ -3477,12 +3666,29 @@ export class AddPropertyComponent implements OnDestroy {
     return [4, 5].includes(this.getSelectedPropertyType());
   }
 
+  /**
+   * Not asked for, on any property type.
+   *
+   * Withdrawn rather than deleted: the control and its box are still here, so
+   * an advert that already carries a balcony size keeps it through an edit
+   * instead of being blanked by the save. Returning true again is the whole of
+   * putting the field back.
+   */
   showBalconySize(): boolean {
-    return [1, 2, 3, 8, 11].includes(this.getSelectedPropertyType());
+    return false;
   }
 
+  /**
+   * A strata levy is something a buyer takes on, so it is asked only of a
+   * sale - of an apartment, a unit, a studio or a commercial property, the
+   * kinds of title that carry one.
+   *
+   * A tenant never pays it, which is why it is not asked of a rental: the
+   * number sitting under a monthly rent reads as a charge on top of it.
+   */
   showCorporateFees(): boolean {
-    return [2, 3, 4, 11].includes(this.getSelectedPropertyType());
+    return !this.isRentalType()
+      && [2, 3, 4, 11].includes(this.getSelectedPropertyType());
   }
 
   showHasGarage(): boolean {
@@ -3514,9 +3720,19 @@ export class AddPropertyComponent implements OnDestroy {
     return [1, 6, 7, 8, 9].includes(this.getSelectedPropertyType());
   }
 
+  /**
+   * A certificate of compliance belongs to a sale.
+   *
+   * It is a document the buyer takes on with the title - proof the electrical
+   * work was signed off - and it transfers with ownership. A tenant never
+   * receives one and cannot act on it, so asking a landlord to state it on a
+   * rental listing collects an answer nobody reads. Land is excluded for the
+   * same reason it always was: there is nothing built to certify.
+   */
   showHasCoC(): boolean {
     const pt = this.getSelectedPropertyType();
-    return pt > 0 && ![6, 7].includes(pt);
+
+    return !this.isRentalType() && pt > 0 && ![6, 7].includes(pt);
   }
 
   showFlooringType(): boolean {

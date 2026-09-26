@@ -1,0 +1,233 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+
+        <!-- ================= HEADER ================= -->
+        <header class="td-head">
+            <div>
+                <h1 class="td-title">Find a tradesperson</h1>
+                <p class="td-sub">
+                    Masons, electricians, plumbers, tilers and more — rated by the people who hired them.
+                </p>
+            </div>
+
+            <div class="td-head-side">
+                <p class="td-count" *ngIf="!isLoading">
+                    <strong>{{ totalRecords }}</strong>
+                    {{ totalRecords === 1 ? 'tradesperson' : 'tradespeople' }}
+                    <span *ngIf="hasFilters">match your search</span>
+                </p>
+
+                <!-- The other audience for this page. A tradesperson who lands
+                     here rather than on their own profile is one who has not
+                     joined yet, and this is the only thing they are looking for. -->
+                <a class="td-join" [routerLink]="['/trades', 'signup']">
+                    <i class="mdi mdi-hammer-screwdriver"></i>
+                    I do this work
+                </a>
+            </div>
+        </header>
+
+        <!-- ================= TRADES ================= -->
+        <!-- First, and as its own row. "I need an electrician" is the whole of
+             most searches; everything below this is narrowing. -->
+        <div class="td-trades" *ngIf="populatedTrades.length">
+            <button type="button" class="td-trade" [class.td-trade-on]="trade === null"
+                    (click)="setTrade(null)">
+                <i class="mdi mdi-view-grid-outline"></i>
+                <span>All trades</span>
+            </button>
+
+            <button type="button" class="td-trade"
+                    *ngFor="let row of populatedTrades"
+                    [class.td-trade-on]="trade === row.trade"
+                    (click)="setTrade(row.trade)">
+                <i class="mdi" [ngClass]="icon(row.trade)"></i>
+                <span>{{ row.name }}</span>
+                <em>{{ row.count }}</em>
+            </button>
+        </div>
+
+        <!-- ================= SEARCH ================= -->
+        <div class="td-search">
+            <div class="td-search-field">
+                <i class="mdi mdi-magnify"></i>
+                <input type="text"
+                       [(ngModel)]="query"
+                       (ngModelChange)="onQueryChanged()"
+                       placeholder="Search by name, skill or town" />
+                <button type="button" class="td-clear" *ngIf="query"
+                        (click)="query = ''; onQueryChanged()" aria-label="Clear search">
+                    <i class="mdi mdi-close"></i>
+                </button>
+            </div>
+
+            <!-- Collapsed on a phone, where three rows of filters would push
+                 the results themselves off the screen. -->
+            <button type="button" class="td-filter-toggle" (click)="showFilters = !showFilters">
+                <i class="mdi mdi-tune-variant"></i>
+                Filters
+                <span class="td-filter-dot" *ngIf="hasFilters"></span>
+            </button>
+
+            <div class="td-sort">
+                <label for="tradeSort">Sort</label>
+                <select id="tradeSort" [ngModel]="sortBy" (ngModelChange)="setSort($event)">
+                    <option *ngFor="let sort of sorts" [value]="sort.value">{{ sort.label }}</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- ================= FILTERS ================= -->
+        <div class="td-filters" [class.td-filters-open]="showFilters">
+            <div class="td-filter-group">
+                <span class="td-filter-label">Rating</span>
+                <button type="button" class="td-chip"
+                        *ngFor="let stars of starFilters"
+                        [class.td-chip-on]="minimumStars === stars"
+                        (click)="setStars(stars)">
+                    <i class="mdi mdi-star"></i>{{ stars }}+
+                </button>
+            </div>
+
+            <div class="td-filter-group">
+                <span class="td-filter-label">Trust</span>
+                <button type="button" class="td-chip"
+                        [class.td-chip-on]="verifiedOnly"
+                        (click)="toggleVerified()">
+                    <i class="mdi mdi-check-decagram"></i>Checked by Sewili
+                </button>
+                <button type="button" class="td-chip"
+                        [class.td-chip-on]="includeUnavailable"
+                        (click)="toggleUnavailable()">
+                    <i class="mdi mdi-calendar-clock"></i>Include fully booked
+                </button>
+            </div>
+
+            <div class="td-filter-group td-filter-areas" *ngIf="areas.length">
+                <span class="td-filter-label">Area</span>
+                <button type="button" class="td-chip"
+                        *ngFor="let value of areas.slice(0, 14)"
+                        [class.td-chip-on]="area === value"
+                        (click)="setArea(value)">{{ value }}</button>
+            </div>
+
+            <button type="button" class="td-reset" *ngIf="hasFilters" (click)="clearFilters()">
+                <i class="mdi mdi-close-circle-outline"></i>Clear all
+            </button>
+        </div>
+
+        <!-- ================= LOADING ================= -->
+        <!-- Holding the grid's shape rather than a spinner in the middle of
+             nothing, so the cards land where the skeletons stood. -->
+        <div class="td-grid" *ngIf="isLoading">
+            <div class="td-skeleton" *ngFor="let card of [1,2,3,4,5,6]"></div>
+        </div>
+
+        <!-- ================= EMPTY ================= -->
+        <div class="td-empty" *ngIf="!isLoading && !workers.length">
+            <i class="mdi mdi-hammer-wrench"></i>
+            <h2>Nobody found</h2>
+            <p *ngIf="hasFilters">Nothing matches these filters. Try widening them, or another town.</p>
+            <p *ngIf="!hasFilters">No tradespeople have joined yet.</p>
+            <button type="button" class="td-btn td-btn-primary" *ngIf="hasFilters" (click)="clearFilters()">
+                Clear filters
+            </button>
+        </div>
+
+        <!-- ================= RESULTS ================= -->
+        <div class="td-grid" *ngIf="!isLoading && workers.length">
+            <a class="td-card"
+               *ngFor="let worker of workers"
+               [routerLink]="['/trades', worker.tradeCode]"
+               [class.td-card-away]="!worker.isAvailable">
+
+                <div class="td-card-cover"
+                     [style.background]="'linear-gradient(120deg, ' + brand(worker) + ' 0%, rgba(7,21,48,0.92) 100%)'">
+                    <img *ngIf="worker.coverImage" [src]="worker.coverImage" alt="" (error)="hide($event)" />
+
+                    <span class="td-trade-badge">
+                        <i class="mdi" [ngClass]="icon(worker.primaryTrade)"></i>
+                        {{ worker.primaryTradeName }}
+                    </span>
+
+                    <span class="td-verified" *ngIf="worker.isVerified" title="Checked by Sewili">
+                        <i class="mdi mdi-check-decagram"></i>
+                    </span>
+                </div>
+
+                <div class="td-card-body">
+                    <!-- Their photograph on its own plate, so a picture of any
+                         colour survives a brand colour of any colour. -->
+                    <span class="td-avatar">
+                        <span class="td-avatar-initials">{{ initials(worker.fullName) }}</span>
+                        <img *ngIf="worker.profileImage" [src]="worker.profileImage"
+                             [alt]="worker.fullName" (error)="hide($event)" />
+                    </span>
+
+                    <h2 class="td-name">{{ worker.fullName }}</h2>
+                    <p class="td-headline" *ngIf="worker.headline">{{ worker.headline }}</p>
+
+                    <!-- Standalone, or working for a firm. The same strip an
+                         advert card draws for an estate agency, and for the
+                         same reason: somebody deciding who to let into their
+                         house wants to know which it is before they tap. -->
+                    <span class="td-firm" *ngIf="worker.company"
+                          [style.borderColor]="brand(worker)">
+                        <img *ngIf="worker.company.logoImage" [src]="worker.company.logoImage"
+                             [alt]="worker.company.name" (error)="hide($event)" />
+                        <span class="td-firm-name">{{ worker.company.name }}</span>
+                        <i class="mdi mdi-check-decagram td-firm-tick"
+                           *ngIf="worker.company.domainVerified" title="Verified company"></i>
+                    </span>
+
+                    <span class="td-firm td-firm-solo" *ngIf="!worker.company">
+                        <i class="mdi mdi-account-hard-hat"></i>
+                        <span class="td-firm-name">Independent</span>
+                    </span>
+
+                    <div class="td-rating">
+                        <app-star-rating [value]="worker.score.stars" size="sm"
+                                         [label]="ratingLabel(worker)" />
+                        <span class="td-rating-text"
+                              [class.td-rating-none]="!worker.score.stars">{{ ratingLabel(worker) }}</span>
+                    </div>
+
+                    <p class="td-where" *ngIf="whereLabel(worker)">
+                        <i class="mdi mdi-map-marker-outline"></i>{{ whereLabel(worker) }}
+                    </p>
+
+                    <div class="td-facts">
+                        <span *ngIf="worker.yearsExperience">
+                            <strong>{{ worker.yearsExperience }}</strong> yr{{ worker.yearsExperience === 1 ? '' : 's' }}
+                        </span>
+                        <span class="td-rate">{{ rateLabel(worker) }}</span>
+                    </div>
+
+                    <span class="td-away-flag" *ngIf="!worker.isAvailable">
+                        <i class="mdi mdi-calendar-remove-outline"></i>Not taking work
+                    </span>
+                </div>
+            </a>
+        </div>
+
+        <!-- ================= PAGING ================= -->
+        <nav class="td-pager" *ngIf="!isLoading && totalPages > 1" aria-label="Pagination">
+            <button type="button" [disabled]="pageNo === 1" (click)="goToPage(pageNo - 1)" aria-label="Previous page">
+                <i class="mdi mdi-chevron-left"></i>
+            </button>
+
+            <button type="button" *ngFor="let page of pages"
+                    [class.td-page-on]="page === pageNo"
+                    [attr.aria-current]="page === pageNo ? 'page' : null"
+                    (click)="goToPage(page)">{{ page }}</button>
+
+            <button type="button" [disabled]="pageNo === totalPages" (click)="goToPage(pageNo + 1)" aria-label="Next page">
+                <i class="mdi mdi-chevron-right"></i>
+            </button>
+        </nav>
+    </div>
+</section>
+
+<app-footer />

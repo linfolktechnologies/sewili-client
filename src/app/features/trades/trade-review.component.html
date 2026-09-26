@@ -1,0 +1,100 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+
+        <div class="tr-wait" *ngIf="isLoading" role="status" aria-live="polite">
+            <span class="tr-spinner" aria-hidden="true"></span>
+        </div>
+
+        <div class="tr-empty" *ngIf="!isLoading && notFound">
+            <i class="mdi mdi-account-question-outline"></i>
+            <h1>No such tradesperson</h1>
+            <a class="tr-btn tr-btn-primary" [routerLink]="['/trades', 'search']">
+                Browse the directory
+            </a>
+        </div>
+
+        <div class="tr-shell" *ngIf="!isLoading && worker as w">
+            <nav class="tr-crumbs" aria-label="Breadcrumb">
+                <a [routerLink]="['/trades', 'search']">Trades</a>
+                <i class="mdi mdi-chevron-right"></i>
+                <a [routerLink]="['/trades', w.tradeCode]">{{ w.fullName }}</a>
+                <i class="mdi mdi-chevron-right"></i>
+                <span>{{ isEdit ? 'Edit your review' : 'Write a review' }}</span>
+            </nav>
+
+            <!-- Who is being reviewed, so nobody rates the wrong person. -->
+            <header class="tr-subject">
+                <span class="tr-avatar">
+                    <span>{{ initials(w.fullName) }}</span>
+                    <img *ngIf="w.profileImage" [src]="w.profileImage" [alt]="w.fullName"
+                         (error)="hide($event)" />
+                </span>
+                <div>
+                    <h1>{{ w.fullName }}</h1>
+                    <p>{{ w.primaryTradeName }}<span *ngIf="w.baseCity"> · {{ w.baseCity }}</span></p>
+                </div>
+            </header>
+
+            <!-- Refused: say why, and do not draw a form that cannot be sent. -->
+            <div class="tr-refusal" *ngIf="refusal">
+                <i class="mdi mdi-information-outline"></i>
+                <p>{{ refusal }}</p>
+                <a class="tr-btn tr-btn-ghost" [routerLink]="['/trades', w.tradeCode]">
+                    Back to the profile
+                </a>
+            </div>
+
+            <form class="tr-form" *ngIf="!refusal" (ngSubmit)="save()" novalidate>
+                <div class="tr-card">
+                    <h2 class="tr-card-title">How did it go?</h2>
+
+                    <!-- Real radio buttons under the stars, so a keyboard and
+                         a screen reader get a rating control rather than a
+                         decorated div. The read-only star component is for
+                         showing a score; this is for choosing one. -->
+                    <fieldset class="tr-stars">
+                        <legend class="sr-only">Rating out of five</legend>
+                        <label *ngFor="let value of [1,2,3,4,5]"
+                               [class.tr-star-on]="rating >= value"
+                               [attr.title]="value + ' star' + (value === 1 ? '' : 's')">
+                            <input type="radio" name="rating" [value]="value"
+                                   [checked]="rating === value" (change)="setRating(value)" />
+                            <i class="mdi" [ngClass]="rating >= value ? 'mdi-star' : 'mdi-star-outline'"></i>
+                            <span class="sr-only">{{ value }} star{{ value === 1 ? '' : 's' }}</span>
+                        </label>
+                    </fieldset>
+                </div>
+
+                <div class="tr-card">
+                    <label class="tr-field">
+                        <span class="tr-label">Sum it up <small>(optional)</small></span>
+                        <input type="text" name="title" [(ngModel)]="title" maxlength="120"
+                               placeholder="e.g. Turned up on time and fixed it properly" />
+                    </label>
+
+                    <label class="tr-field">
+                        <span class="tr-label">What happened <small>(optional)</small></span>
+                        <textarea name="comment" rows="6" [(ngModel)]="comment" maxlength="2000"
+                                  placeholder="What you asked for, how it went, and whether you would use them again."></textarea>
+                        <em class="tr-help">{{ comment.length }} / 2000</em>
+                    </label>
+                </div>
+
+                <p class="tr-error" *ngIf="error" role="alert">{{ error }}</p>
+
+                <div class="tr-actions">
+                    <button type="submit" class="tr-btn tr-btn-primary" [disabled]="isSaving">
+                        <i class="mdi" [ngClass]="isSaving ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
+                        {{ isSaving ? 'Saving…' : (isEdit ? 'Update my review' : 'Post review') }}
+                    </button>
+
+                    <a class="tr-btn tr-btn-ghost" [routerLink]="['/trades', w.tradeCode]">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<app-footer />

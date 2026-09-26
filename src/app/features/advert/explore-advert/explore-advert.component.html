@@ -618,7 +618,7 @@
                         class="advert-card group rounded-xl bg-white dark:bg-slate-900 overflow-hidden w-full mx-auto cursor-pointer"
                         [class.advert-card--suggested]="item.isRecommendation"
                         [class.advert-card--featured]="isFeaturedCard(item) && !item.isRecommendation"
-                        [routerLink]="['/advert', 'details', item.advertCode || item.id]" (click)="onCardOpened(item)">
+                        [routerLink]="advertRoute(item)" (click)="onCardOpened(item)">
                         <div class="lg:grid lg:grid-cols-[280px_minmax(0,1fr)_260px]">
                             <div class="relative min-h-[240px] md:min-h-[260px] lg:min-h-full md:shrink-0 media-frame">
                                 <!-- cover, not thumb: this box is 280x260, which a 2x
@@ -683,6 +683,14 @@
                                                  can still apply for. -->
                                             <span class="card-closed-chip" *ngIf="getClosedLabel(item)">
                                                 {{ getClosedLabel(item) }}
+                                            </span>
+                                            <!-- Somebody has been accepted and the
+                                                 paperwork is under way. Amber rather
+                                                 than red: it is still worth enquiring
+                                                 about, because offers fall through. -->
+                                            <span class="card-offer-chip"
+                                                  *ngIf="isUnderOffer(item) && !getClosedLabel(item)">
+                                                Under offer
                                             </span>
                                             <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
                                             <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">

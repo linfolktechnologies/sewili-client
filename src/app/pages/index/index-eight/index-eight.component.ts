@@ -11,6 +11,7 @@ import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full
 import { AdvertService } from '../../../features/advert/advert.service';
 import { RequestModel } from '../../../shared/models/request.model';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { advertRoute } from '../../../shared/routing/advert-link';
 
 interface FeaturedProperty {
   id: number;
@@ -155,7 +156,7 @@ export class IndexEightComponent implements OnInit {
       price,
       // The code when there is one: it carries the title, which is the half of
       // the URL a search engine can read.
-      detailLink: ['/advert', 'details', String(item?.advertCode || item?.id || '')]
+      detailLink: advertRoute(item) ?? []
     };
   }
 

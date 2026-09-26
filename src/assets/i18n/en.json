@@ -34,7 +34,8 @@
     "language": "Language",
     "chooseLanguage": "Choose your language",
     "properties": "Properties",
-    "agents": "Agents"
+    "agents": "Agents",
+    "trades": "Trades"
   },
   "profile": {
     "title": "My Profile",
@@ -170,6 +171,16 @@
     "unitHouseNo": "Unit/House No",
     "featuredVideoUrl": "Featured Video URL",
     "listingPrice": "Listing Price",
+    "rentalFrequency": "Rent frequency",
+    "rentalFrequencyHint": "Changing this restates the rent in the new period. Edit the amount if the converted figure is not exact.",
+    "freqWeekly": "Weekly",
+    "freqMonthly": "Monthly",
+    "freqQuarterly": "Quarterly",
+    "freqYearly": "Yearly",
+    "perWeek": "per week",
+    "perMonth": "per month",
+    "perQuarter": "per quarter",
+    "perYear": "per year",
     "corporateFees": "Corporate / Strata Fees",
     "squareFeet": "Square Feet",
     "squareMeter": "Square Meter",

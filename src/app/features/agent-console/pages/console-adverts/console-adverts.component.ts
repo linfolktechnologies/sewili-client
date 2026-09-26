@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TenantAdvert, TenantAgentService, TenantContext } from '../../../user-profile/agent-dashboard/tenant-agent.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { advertPath } from '../../../../shared/routing/advert-link';
 
 /**
  * Every advert the agency has listed, and the decisions its administrators may
@@ -170,7 +171,7 @@ export class ConsoleAdvertsComponent implements OnInit {
 
   /** The public page for an advert, so a decision can be made on what visitors see. */
   publicUrl(advert: TenantAdvert): string {
-    return `/advert/details/${advert.advertId}`;
+    return advertPath(advert);
   }
 
   statusTone(status: string): string {
