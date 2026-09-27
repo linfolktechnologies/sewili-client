@@ -3368,7 +3368,14 @@ export class AddPropertyComponent implements OnDestroy {
       return false;
     }
 
-    if (!this.addAddressManually && !this.selectedAddress) {
+    // Asked of the mode, the same way the final submit asks it. This used to
+    // read "not typing, so it must be searching" - which forgot the third mode:
+    // with "I prefer not to add the address" ticked, nobody is typing and
+    // nobody is searching, so Next demanded a search result from a search box
+    // that was not even on the screen. A withheld address needs only the city
+    // and province, which the form already requires; the server makes up the
+    // unit and street.
+    if (this.isSearchingAddress && !this.selectedAddress) {
       this.toastr.error('Please select an address from the search results.');
       return false;
     }
