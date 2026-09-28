@@ -152,15 +152,17 @@ export class VerifyEmailComponent implements OnInit {
           }
         });
       },
-      error: (err) => {
+      error: () => {
         this.isSubmitting = false;
         this.code = '';
 
-        const message = err?.error?.responseBody?.description
-          ?? err?.error?.ResponseBody?.Description
-          ?? 'That code is not right. Check it and try again.';
-
-        this.toastr.error(message);
+        // No toast here. The endpoint answers 400 with the reason - expired,
+        // too many attempts, or simply wrong - and the error interceptor
+        // already puts that on screen. Showing it again from here was two
+        // toasts for one mistake, and the copy in this file could not tell
+        // those three cases apart anyway: it read `description`, which the
+        // exception handler fills with a stack trace in development and leaves
+        // null in production, so every failure read "that code is not right".
       }
     });
   }
