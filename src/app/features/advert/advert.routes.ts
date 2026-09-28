@@ -3,6 +3,7 @@ import { AdvertComponent } from './explore-advert/explore-advert.component';
 import { AddPropertyComponent } from '../property/add-property/add-property.component';
 import { AdvertDetailsComponent } from './advert-details/advert-details.component';
 import { AdvertScheduleInspectionsComponent } from './advert-schedule-inspections/advert-schedule-inspections.component';
+import { AuthGuard } from '../../shared/guards/auth.guard';
 
 export const PROPERTY_ROUTES: Routes = [
   { path: 'explore', component: AdvertComponent },
@@ -15,7 +16,9 @@ export const PROPERTY_ROUTES: Routes = [
     loadComponent: () =>
       import('./advert-message/advert-message.component').then((m) => m.AdvertMessageComponent)
   },
-  { path: 'add', component: AddPropertyComponent },
+  // The same form as /property/add, so the same rule: signed in. Guarding one
+  // address and not the other would leave the form open by the second.
+  { path: 'add', component: AddPropertyComponent, canActivate: [AuthGuard] },
   {
     path: 'details/:id/schedule-inspections',
     component: AdvertScheduleInspectionsComponent,

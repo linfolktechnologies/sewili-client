@@ -4,6 +4,7 @@ import { ExplorePropertyComponent } from './explore-property/explore-property.co
 import { AddPropertyComponent } from './add-property/add-property.component';
 import { PropertyDetailComponent } from './property-detail/property-detail.component';
 import { policyGuard } from '../../shared/guards/policy.guard';
+import { AuthGuard } from '../../shared/guards/auth.guard';
 
 export const PROPERTY_ROUTES: Routes = [
   // The property register, behind the paid tier.
@@ -23,7 +24,12 @@ export const PROPERTY_ROUTES: Routes = [
       policyMessage: 'Searching properties requires a Standard account.'
     }
   },
-  { path: 'add', component: AddPropertyComponent },
+  // Signed in, because an advert belongs to somebody - the server refuses an
+  // anonymous submit anyway, but only after the whole form has been filled in
+  // and the photos compressed. AuthGuard sends them to log in carrying this
+  // address, query string included, so an edit link (?mode=edit&id=...) comes
+  // back to the same advert rather than to a blank form.
+  { path: 'add', component: AddPropertyComponent, canActivate: [AuthGuard] },
   {
     path: 'details/:id',
     component: PropertyDetailComponent,
