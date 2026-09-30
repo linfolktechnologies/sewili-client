@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 export interface AgencyBranding {
   agentId: number;
@@ -33,6 +34,7 @@ export interface AgencyBranding {
 export class AgencyBrandingService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.userUrl}agency/branding`;
+  private readonly session = inject(SessionRefreshService);
 
   readonly branding = signal<AgencyBranding | null>(null);
 
@@ -49,6 +51,14 @@ export class AgencyBrandingService {
    * ngOnInit without coordinating with each other.
    */
   load(): Observable<AgencyBranding | null> {
+    // Signed-in-only endpoint. Not asked for a visitor: the answer is always
+    // 401, which the browser prints as a red error on every public page, and
+    // the result below is exactly what the failure path already returns.
+    if (!this.session.looksSignedIn()) {
+      this.branding.set(null);
+      return of(null);
+    }
+
     if (this.branding()) {
       return of(this.branding());
     }

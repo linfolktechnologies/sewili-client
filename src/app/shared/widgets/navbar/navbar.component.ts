@@ -26,7 +26,6 @@ export class NavbarComponent implements OnInit, AfterViewInit, OnDestroy {
   isLoggedIn: any;
   isAdmin: boolean = false;
   ngOnInit(): void {
-    console.log(this.router.url);
     //window.scrollTo(0, 0);
     this.refreshAuthState();
     this.setAdminState();
@@ -48,7 +47,6 @@ export class NavbarComponent implements OnInit, AfterViewInit, OnDestroy {
   subManu(item: any) {
     this.manu = !this.manu;
     this.manuOpen = item;
-    console.log(this.manuOpen);
   }
 
   windowScroll() {
@@ -99,7 +97,6 @@ export class NavbarComponent implements OnInit, AfterViewInit, OnDestroy {
         if (parent) {
           parent.classList.add('active');
         }
-        console.log('Netlink =>', parent);
         var parent = this.getClosest(
           parent || immediateParent,
           '.parent-menu-item'

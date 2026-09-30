@@ -2,9 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { CategoriesTwoComponent } from '../../../components/categories-two/categories-two.component';
 import { PropertiesComponent } from '../../../components/properties/properties.component';
-import { CountUpModule } from 'ngx-countup';
-import { TeamComponent } from '../../../components/team/team.component';
-import { GetInTouchComponent } from '../../../components/get-in-tuch/get-in-touch.component';
+import { FeatureShowcaseComponent } from '../../../components/feature-showcase/feature-showcase.component';
+import { AppDownloadComponent } from '../../../components/app-download/app-download.component';
 import { FooterComponent } from '../../../components/footer/footer.component';
 import { RouterLink } from '@angular/router';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
@@ -60,9 +59,8 @@ interface NeighborhoodSignal {
     NavbarFullComponent,
     CategoriesTwoComponent,
     PropertiesComponent,
-    CountUpModule,
-    TeamComponent,
-    GetInTouchComponent,
+    FeatureShowcaseComponent,
+    AppDownloadComponent,
     FooterComponent, TranslatePipe],
   templateUrl: './index-eight.component.html',
   styleUrl: './index-eight.component.scss'
@@ -349,27 +347,5 @@ export class IndexEightComponent implements OnInit {
     }
   ];
 
-  counterData = [
-    {
-      target: 1548,
-      name: 'Properties Sold'
-    },
-    {
-      target: 25,
-      name: 'Industry Awards'
-    },
-    {
-      target: 9,
-      name: 'Years Experience'
-    },
-  ];
 
-  logoImage = [
-    '/assets/images/client/amazon.svg',
-    '/assets/images/client/google.svg',
-    '/assets/images/client/lenovo.svg',
-    '/assets/images/client/paypal.svg',
-    '/assets/images/client/shopify.svg',
-    '/assets/images/client/spotify.svg',
-  ];
 }

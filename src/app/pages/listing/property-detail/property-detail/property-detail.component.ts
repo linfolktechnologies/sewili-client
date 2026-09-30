@@ -30,7 +30,6 @@ export class PropertyDetailComponent implements OnInit{
   };
   onBeforeSlide = (detail: BeforeSlideDetail): void => {
     const { index, prevIndex } = detail;
-    console.log(index, prevIndex);
   };
   
 }

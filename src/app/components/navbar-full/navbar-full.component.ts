@@ -185,7 +185,6 @@ export class NavbarFullComponent implements OnDestroy {
   ) { }
 
   ngOnInit(): void {
-      console.log(this.router.url);
       window.scrollTo(0, 0);
       this.refreshAuthState();
       this.setAdminState();
@@ -216,7 +215,6 @@ export class NavbarFullComponent implements OnDestroy {
   subManu(item:any){
     this.manu = !this.manu;  
     this.manuOpen = item
-    console.log(this.manuOpen);
     
     
   }
@@ -265,7 +263,6 @@ export class NavbarFullComponent implements OnDestroy {
         if (parent) {
           parent.classList.add('active');
         }
-        console.log('Netlink =>', parent);
         var parent = this.getClosest(parent || immediateParent, '.parent-menu-item');
 
         if (parent) {

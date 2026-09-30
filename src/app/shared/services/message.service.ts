@@ -3,6 +3,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { NotificationService } from './notification.service';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 /** One conversation, as the inbox lists it. */
 export interface MessageThread {
@@ -51,6 +52,7 @@ export class MessageService {
   readonly threads = signal<MessageThread[]>([]);
   readonly unreadCount = signal(0);
   readonly hasUnread = computed(() => this.unreadCount() > 0);
+  private readonly session = inject(SessionRefreshService);
 
   /** The newest notification already accounted for, so one arrival counts once. */
   private lastSeenNotificationId = 0;
@@ -86,6 +88,14 @@ export class MessageService {
    * shows a page of them and the badge has to speak for all of them.
    */
   refreshUnreadCount(): Observable<number> {
+    // Signed-in-only endpoint. Not asked for a visitor: the answer is always
+    // 401, which the browser prints as a red error on every public page, and
+    // the result below is exactly what the failure path already returns.
+    if (!this.session.looksSignedIn()) {
+      this.unreadCount.set(0);
+      return of(0);
+    }
+
     return this.http.get<any>(this.baseUrl + 'unreadCount', { withCredentials: true }).pipe(
       map((response) => Number(response?.unread ?? 0)),
       tap((count) => this.unreadCount.set(count)),

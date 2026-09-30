@@ -589,18 +589,27 @@ export class AuthLoginService {
   markEmailVerified(verified: boolean): void {
     this.emailVerified = verified ? true : null;
 
-    if (verified) {
-      try {
+    try {
+      if (verified) {
         sessionStorage.setItem('emailVerified', 'true');
-      } catch {
-        // Private windows and blocked storage: the in-memory flag still holds
-        // for this tab, and the server is asked again on the next one.
+      } else {
+        // Cleared, not merely left alone.
+        //
+        // This only ever wrote the yes. A stored "true" therefore outlived the
+        // server saying otherwise: the in-memory flag went back to null, the
+        // stored one stayed, and it is read first - so an account the server
+        // had just reported unverified went on being let through for the whole
+        // browser session. Whatever the server last said is what is kept.
+        sessionStorage.removeItem('emailVerified');
       }
+    } catch {
+      // Private windows and blocked storage: the in-memory flag still holds
+      // for this tab, and the server is asked again on the next one.
     }
   }
 
   private static readonly missingEndpointsKey = 'sewili.missingEndpoints';
-  private static readonly missingEndpointTtlMs = 12 * 60 * 60 * 1000;
+  private static readonly missingEndpointTtlMs = 10 * 60 * 1000;
 
   /** Held in memory as well, for a browser that refuses localStorage. */
   private readonly missingEndpoints = new Map<string, number>();
@@ -610,10 +619,16 @@ export class AuthLoginService {
    *
    * Two-factor sign-in and email verification are written into the website
    * ahead of the auth API. Until it has them, asking from every tab and every
-   * page only fills the console with the same 404. So a 404 is remembered for
-   * the whole browser, for half a day - after which the server is asked again,
-   * so deploying the endpoints needs nobody to clear anything. Signing out
-   * clears it with the rest of storage.
+   * page only fills the console with the same 404, so a 404 is remembered for
+   * the whole browser and nothing asks again until it expires.
+   *
+   * Ten minutes, not half a day. The memo is only ever wrong in one direction:
+   * it says a feature is absent, and while it stands the verification lock and
+   * the two-factor reminder are both switched off. Half a day meant deploying
+   * the endpoints left every browser that had already asked un-gated until the
+   * next morning, with no way to clear it from our side. Ten minutes still
+   * spares the console within a session, and puts a deploy into effect on its
+   * own. Signing out clears it with the rest of storage.
    */
   isEndpointMissing(name: string): boolean {
     const now = Date.now();
@@ -626,7 +641,17 @@ export class AuthLoginService {
     try {
       const stored = JSON.parse(localStorage.getItem(AuthLoginService.missingEndpointsKey) || '{}');
       const until = Number(stored?.[name] ?? 0);
-      return until > now;
+
+      // Clamped to the current lifetime, not just checked against now.
+      //
+      // The stored value is an absolute time, so shortening the TTL does
+      // nothing for a browser that already holds a memo written under the old
+      // one - it would go on claiming the feature is absent for the rest of
+      // its original half day, which is exactly the blind spot the shorter
+      // TTL was meant to close. Anything reaching further ahead than the
+      // current lifetime allows was written by an older build, and is treated
+      // as expired.
+      return until > now && until <= now + AuthLoginService.missingEndpointTtlMs;
     } catch {
       return false;
     }
@@ -667,8 +692,14 @@ export class AuthLoginService {
     }
 
     // A server without email verification has nothing to verify against.
+    //
+    // Answered without recording it anywhere. The memo is short and expires on
+    // its own, so the first navigation after the endpoints are deployed asks
+    // the server again. Setting emailVerified here instead - which is what
+    // this did - outlived the memo completely: it is checked before it, and
+    // holds for the whole page load, so the lock stayed off long after the
+    // server could answer.
     if (this.isEndpointMissing('emailVerificationStatus')) {
-      this.emailVerified = true;
       return true;
     }
 
@@ -688,12 +719,18 @@ export class AuthLoginService {
         // because one status call failed is an outage.
         error: (error) => {
           // A server without email verification answers 404: there is nothing
-          // to verify against. That yes is remembered for the session like a
-          // real one - left unremembered, the guard asked again on every
-          // navigation and every one of them came back 404.
+          // to verify against, so this navigation is allowed and the endpoint
+          // is noted as missing, which keeps the guard from asking again on
+          // every navigation and collecting a 404 each time.
+          //
+          // Noted, but not written down as a real yes. markEmailVerified(true)
+          // here put "verified" into sessionStorage, where it is read before
+          // the memo and lasts the whole browser session - so an account that
+          // had never confirmed anything went on being treated as verified
+          // even once the server could say otherwise. The memo alone is
+          // enough, and it expires.
           if (error?.status === 404) {
             this.markEndpointMissing('emailVerificationStatus');
-            this.markEmailVerified(true);
           }
 
           resolve(true);

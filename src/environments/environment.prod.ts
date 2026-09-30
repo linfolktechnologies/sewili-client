@@ -10,6 +10,10 @@ export const environment = {
   production: true,
   googleClientId: '286802370442-3vuhnikosm2fbtk1l3of0lr814n0urma.apps.googleusercontent.com',
   facebookAppId: '',
+  // Store listings for the mobile apps. Empty until they are published; the
+  // homepage shows the buttons as "Coming soon" until a link is set here.
+  appStoreUrl: '',
+  playStoreUrl: '',
   baseUrl: 'https://api.sewili.com/auth-api/',
   authUrl: 'https://api.sewili.com/auth-api/',
   advertUrl: 'https://api.sewili.com/advert-api/',

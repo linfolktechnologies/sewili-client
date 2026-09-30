@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { I18nService } from '../i18n/i18n.service';
 
 /**
  * A place, carrying both spellings of its name.
@@ -24,41 +25,81 @@ export interface LocationOption {
 })
 export class MasterLocationService {
   private baseUrl = `${environment.addressUrl}MasterLocation`;
+  private readonly i18n = inject(I18nService);
+
+  /**
+   * Each list fetched once and kept for the life of the page.
+   *
+   * These dropdowns filter as you type, and every keystroke used to fetch the
+   * whole list again only to narrow it here. Provinces, districts and cities
+   * do not change while somebody is filling in a form, so the list is fetched
+   * on first use and every keystroke after that filters what is already held.
+   *
+   * Keyed by language as well as by place, because the names come back
+   * translated: switching the site to Sinhala has to fetch the Sinhala names
+   * rather than keep showing the English ones.
+   */
+  private readonly lists = new Map<string, Observable<LocationOption[]>>();
 
   constructor(private http: HttpClient) { }
+
+  private cached(key: string, fetch: () => Observable<LocationOption[]>): Observable<LocationOption[]> {
+    const fullKey = `${this.i18n.current()}|${key}`;
+    const held = this.lists.get(fullKey);
+
+    if (held) {
+      return held;
+    }
+
+    const request = fetch().pipe(
+      // A failure is not kept. Holding on to it would leave the dropdown
+      // empty until the page is reloaded, when the next attempt might well
+      // have worked.
+      catchError((error) => {
+        this.lists.delete(fullKey);
+        throw error;
+      }),
+      shareReplay(1)
+    );
+
+    this.lists.set(fullKey, request);
+    return request;
+  }
 
   // The language is not passed explicitly: the HTTP interceptor puts it on
   // every request as Accept-Language, so these stay language-agnostic.
 
   getProvinces(term: string = ''): Observable<LocationOption[]> {
-    return this.http.get<any>(`${this.baseUrl}/GetProvinces`).pipe(
-      switchMap(res => {
-        const entities = this.extractEntities(res)
-          .map((p: any) => this.toOption(p, p.provinceName, p.provinceNameEn));
-
-        return of(this.filterByTerm(entities, term));
-      })
-    );
+    return this.cached('provinces', () =>
+      this.http.get<any>(`${this.baseUrl}/GetProvinces`).pipe(
+        map(res => this.extractEntities(res)
+          .map((p: any) => this.toOption(p, p.provinceName, p.provinceNameEn)))
+      )
+    ).pipe(map(entities => this.filterByTerm(entities, term)));
   }
 
   searchDistricts(provinceName: string, term: string = ''): Observable<LocationOption[]> {
     if (!provinceName) return of([]);
-    return this.http
-      .get<any>(`${this.baseUrl}/SearchDistricts?provinceName=${encodeURIComponent(provinceName)}`)
-      .pipe(
-        switchMap(res => {
-          const entities = this.extractEntities(res)
+    return this.cached(`districts|${provinceName}`, () =>
+      this.http
+        .get<any>(`${this.baseUrl}/SearchDistricts?provinceName=${encodeURIComponent(provinceName)}`)
+        .pipe(
+          map(res => this.extractEntities(res)
             .map((d: any) => this.toOption(d, d.districtName, d.districtNameEn))
-            .filter((d: LocationOption) => !!d.name);
-
-          return of(this.filterByTerm(entities, term));
-        })
-      );
+            .filter((d: LocationOption) => !!d.name))
+        )
+    ).pipe(map(entities => this.filterByTerm(entities, term)));
   }
 
   // Uses the existing SearchCity endpoint
   searchCities(provinceName: string, districtName: string, term: string = ''): Observable<LocationOption[]> {
     if (!provinceName || !districtName) return of([]);
+
+    // The whole district, not the first page of it. This used to ask for 50
+    // and filter those as you typed - but Gampaha has 132 cities and
+    // Kurunegala 256, so any town past the fiftieth alphabetically could not
+    // be found at all. The largest district is a few hundred names, well
+    // within one response.
     const body = {
       Filters: {
         Province: provinceName,
@@ -66,7 +107,7 @@ export class MasterLocationService {
       },
       Paging: {
         PageNo: 1,
-        PageSize: 50
+        PageSize: 1000
       },
       Sorting: [
         {
@@ -75,15 +116,13 @@ export class MasterLocationService {
         }
       ]
     };
-    return this.http.post<any>(`${this.baseUrl}/SearchCity`, body).pipe(
-      switchMap(res => {
-        const entities = this.extractEntities(res)
+    return this.cached(`cities|${provinceName}|${districtName}`, () =>
+      this.http.post<any>(`${this.baseUrl}/SearchCity`, body).pipe(
+        map(res => this.extractEntities(res)
           .map((c: any) => this.toOption(c, c.cityName, c.cityNameEn))
-          .filter((c: LocationOption) => !!c.name);
-
-        return of(this.filterByTerm(entities, term));
-      })
-    );
+          .filter((c: LocationOption) => !!c.name))
+      )
+    ).pipe(map(entities => this.filterByTerm(entities, term)));
   }
 
   /**

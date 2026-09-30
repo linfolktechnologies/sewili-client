@@ -18,7 +18,6 @@ export class CustomFilePickerAdapter extends FilePickerAdapter {
     // Bypass the actual upload API call and return success immediately
     // The component will handle the base64 conversion in the onFileAdded method
     const fileName = fileItem.file instanceof File ? fileItem.file.name : 'unknown-file';
-    console.log('File upload bypassed for:', fileName);
     
     return of({
       body: {
@@ -33,7 +32,6 @@ export class CustomFilePickerAdapter extends FilePickerAdapter {
   public removeFile(fileItem: FilePreviewModel): Observable<any> {
     // Bypass the remove API call as well
     const fileName = fileItem.file instanceof File ? fileItem.file.name : 'unknown-file';
-    console.log('File remove bypassed for:', fileName);
     return of({ success: true, message: 'File removed successfully (remove bypassed)' });
   }
 }

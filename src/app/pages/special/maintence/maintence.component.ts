@@ -28,7 +28,6 @@ export class MaintenceComponent implements AfterViewInit {
   }
       calculateTimeRemaining() {
           this.minutes = Math.round((this.seconds - 30) / 60);
-          console.log(this.minutes);
           
           this.remainingSeconds = this.seconds % 60;
           if (this.seconds === 0) {

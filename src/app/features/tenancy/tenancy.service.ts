@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResponseModel } from '../../shared/models/response.mode';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 /**
  * Where an agreement has got to.
@@ -190,6 +191,7 @@ export interface HandymanOption {
 export class TenancyService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.propertyUrl + 'tenancy/';
+  private readonly session = inject(SessionRefreshService);
 
   /** The media service refuses documents above this; checked here first so nobody waits for the upload to learn it. */
   private static readonly maxDocumentBytes = 15_000_000;
@@ -385,6 +387,14 @@ export class TenancyService {
    * where it signed everybody out the moment property-api refused their token.
    */
   getMyAgreements(quiet = false): Observable<ResponseModel> {
+    // Only the quiet, background form is skipped for a visitor - the answer
+    // would be a 401 the browser prints on a page that asked for nothing.
+    // The tenancy page itself still asks, so a lapsed session there is
+    // handled the way every signed-in page handles one.
+    if (quiet && !this.session.looksSignedIn()) {
+      return of({ responseBody: { content: [] } } as unknown as ResponseModel);
+    }
+
     return this.http.get<ResponseModel>(
       this.baseUrl + 'mine',
       quiet ? { headers: { 'x-optional-auth': '1', 'x-skip-404-redirect': '1' } } : {}

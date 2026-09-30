@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 /** How an area is written down. Mirrors the server's AreaUnit. */
 export type AreaUnit = 'SquareFeet' | 'SquareMetre' | 'Perch' | 'Acre' | 'Hectare';
@@ -60,6 +61,7 @@ export const DEFAULT_LAND_UNIT: AreaUnit = 'Perch';
 export class AreaUnitsService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.userUrl}preferences/`;
+  private readonly session = inject(SessionRefreshService);
 
   private readonly area = signal<AreaUnit>(DEFAULT_BUILDING_UNIT);
   private readonly land = signal<AreaUnit>(DEFAULT_LAND_UNIT);
@@ -81,6 +83,13 @@ export class AreaUnitsService {
    * because a preference lookup 401'd would be a worse answer than square feet.
    */
   load(): Observable<void> {
+    // Signed-in-only endpoint. Not asked for a visitor: the answer is always
+    // 401, which the browser prints as a red error on every public page, and
+    // the result below is exactly what the failure path already returns.
+    if (!this.session.looksSignedIn()) {
+      return of(undefined);
+    }
+
     return this.http.get<any>(`${this.url}get`).pipe(
       map((response) => response?.responseBody?.content ?? response?.ResponseBody?.Content ?? null),
       tap((content) => {

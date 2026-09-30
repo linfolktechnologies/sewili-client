@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 /**
  * The policy names this client gates on.
@@ -75,6 +76,7 @@ interface MyPermissions {
 export class PermissionsService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.userUrl}access/my-permissions`;
+  private readonly session = inject(SessionRefreshService);
 
   private readonly held = signal<string[]>([]);
   private readonly loaded = signal(false);
@@ -106,6 +108,14 @@ export class PermissionsService {
    * requests to answer one question is three chances to disagree.
    */
   load(force = false): Observable<string[]> {
+    // Signed-in-only endpoint. Not asked for a visitor: the answer is always
+    // 401, which the browser prints as a red error on every public page, and
+    // the result below is exactly what the failure path already returns.
+    // Nothing is recorded, so the first load after signing in still asks.
+    if (!this.session.looksSignedIn()) {
+      return of([] as string[]);
+    }
+
     if (this.loaded() && !force) {
       return of(this.held());
     }

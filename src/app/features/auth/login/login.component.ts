@@ -114,11 +114,9 @@ export class LoginComponent implements OnInit {
     }
 
     this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
-    console.log('Login');
     this.isSubmit = true;
 
     this.toastr.success('login in progress');
-    console.log(JSON.stringify(this.loginForm.value));
     this.authService.login(this.loginForm.value).subscribe({
       next: (response: any) => {
         // A password alone is not a sign-in for an account with a second
@@ -137,7 +135,6 @@ export class LoginComponent implements OnInit {
         this.toastr.error(errorMessage || 'Login failed. Please try again.');
       },
       complete: () => {
-        console.log('Login observable completed');
       },
     });
   }

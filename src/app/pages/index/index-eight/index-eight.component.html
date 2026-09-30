@@ -170,37 +170,13 @@
     </div>
 </section>
 
-<section class="relative py-24 bg-[url('/assets/images/bg/01.jpg')] bg-no-repeat bg-center bg-fixed bg-cover">
-    <div class="absolute inset-0 bg-slate-900/60"></div>
-    <div class="container relative">
-        <div class="grid lg:grid-cols-12 grid-cols-1 md:text-start text-center justify-center">
-            <div class="lg:col-start-2 lg:col-span-10">
-                <div class="grid md:grid-cols-3 grid-cols-1 items-center">
-                    <div *ngFor="let item of counterData" class="counter-box text-center">
-                        <h1 class="text-white lg:text-5xl text-4xl font-semibold mb-2"><span class="counter-value" [countUp]="item.target">0</span>+</h1>
-                        <h5 class="counter-head text-white text-lg font-medium">{{item.name}}</h5>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+<!-- What happens after a listing goes up. Replaces a band of counters -
+     properties sold, industry awards, years of experience - that were the
+     template's numbers, not Sewili's. -->
+<app-feature-showcase/>
 
-<section class="pt-10">
-    <div class="container relative">
-        <div class="text-center mb-6">
-            <p class="text-slate-500">{{ 'home.trustedBy' | t }}</p>
-        </div>
-        <div class="grid md:grid-cols-6 grid-cols-2 justify-center gap-[30px]">
-            <div *ngFor="let item of logoImage" class="mx-auto py-4">
-                <img [src]="item" class="h-6" alt="">
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="relative md:pb-24 pb-16">
-    <app-team/>
-    <app-get-in-touch/>
-</section>
+<!-- The mobile apps. Replaces a strip of other companies' logos, a team of
+     stock-photo "designers" and a generic contact prompt - template content
+     that described nobody who works here. -->
+<app-download/>
 <app-footer/>

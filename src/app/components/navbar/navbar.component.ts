@@ -45,7 +45,6 @@ export class NavbarComponent implements
   subManu(item:any){
     this.manu = !this.manu;  
     this.manuOpen = item
-    console.log(this.manuOpen);
     
     
   }
@@ -94,7 +93,6 @@ export class NavbarComponent implements
         if (parent) {
           parent.classList.add('active');
         }
-        console.log('Netlink =>', parent);
         var parent = this.getClosest(parent || immediateParent, '.parent-menu-item');
 
         if (parent) {

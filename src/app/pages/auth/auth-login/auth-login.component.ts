@@ -105,23 +105,19 @@ export class AuthLoginComponent implements
     if (this.loginForm.invalid) {
       return;
     }
-    console.log('Login');
     this.isSubmit = true;
     this.authService.setPostLoginRedirectUrl(this.returnUrl || null);
 
     this.toastr.success('login in progress');
-    console.log(JSON.stringify(this.loginForm.value));
     this.authService.login(this.loginForm.value).subscribe({
       next: () => {
         this.toastr.success('Login success!');
-        console.log(this.loginForm.value);
       },
       error: (error: any) => {
         this.isSubmit = false;
         // this.alertify.error(error.message);
       },
       complete: () => {
-        console.log('Login observable completed');
       },
     });
   }

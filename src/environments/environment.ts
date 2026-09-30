@@ -17,6 +17,10 @@ export const environment = {
   production: false,
   googleClientId: '286802370442-3vuhnikosm2fbtk1l3of0lr814n0urma.apps.googleusercontent.com',
   facebookAppId: '',
+  // Store listings for the mobile apps. Empty until they are published; the
+  // homepage shows the buttons as "Coming soon" until a link is set here.
+  appStoreUrl: '',
+  playStoreUrl: '',
   baseUrl: 'http://localhost:8080/auth-api/',
   authUrl: 'http://localhost:8080/auth-api/',
   advertUrl: 'http://localhost:8080/advert-api/',

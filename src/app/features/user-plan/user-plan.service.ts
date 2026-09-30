@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 /** One way to buy the personal plan: the same thing, monthly or yearly. */
 export interface UserPlan {
@@ -77,6 +78,7 @@ export interface MessagingAccess {
 export class UserPlanService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.paymentUrl}userPlan/`;
+  private readonly session = inject(SessionRefreshService);
 
   /**
    * The last answer to "may I message?", keyed by the listing it was asked
@@ -115,6 +117,14 @@ export class UserPlanService {
    * somebody write a message the API will refuse.
    */
   getMessagingAccess(advertId?: number | null, force = false): Observable<MessagingAccess> {
+    // Signed-in-only endpoint. Not asked for a visitor: the answer is always
+    // 401, which the browser prints as a red error on every public page, and
+    // the result below is exactly what the failure path already returns.
+    // Not remembered, so the first check after signing in still asks.
+    if (!this.session.looksSignedIn()) {
+      return of({ canMessage: false, reason: '' } as MessagingAccess);
+    }
+
     const key = advertId && advertId > 0 ? String(advertId) : 'any';
     const cached = this.access()[key];
 

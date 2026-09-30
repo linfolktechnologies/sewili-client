@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { I18nService } from './i18n.service';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 /**
  * The settings stored against the account rather than the browser.
@@ -20,6 +21,7 @@ export class UserPreferenceService {
   private readonly i18n = inject(I18nService);
 
   private readonly baseUrl = `${environment.userUrl}preferences/`;
+  private readonly session = inject(SessionRefreshService);
 
   /**
    * Persists the language against the account. Never throws: a signed-out
@@ -49,6 +51,13 @@ export class UserPreferenceService {
    * choice should replace it.
    */
   loadAndApply(): Observable<unknown> {
+    // Signed-in-only endpoint. Not asked for a visitor: the answer is always
+    // 401, which the browser prints as a red error on every public page, and
+    // the result below is exactly what the failure path already returns.
+    if (!this.session.looksSignedIn()) {
+      return of(null);
+    }
+
     return this.http.get<any>(`${this.baseUrl}get`).pipe(
       tap((response) => {
         const language = response?.responseBody?.content?.language;

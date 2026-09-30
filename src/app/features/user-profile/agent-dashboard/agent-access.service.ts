@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
+import { SessionRefreshService } from '../../../core/auth/session-refresh.service';
 
 /** Whether this account can open the agency console, and whether it is open now. */
 export interface AgentAccessStatus {
@@ -118,6 +119,7 @@ export interface AgentEmployer {
 export class AgentAccessService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.userUrl}stepUp/`;
+  private readonly session = inject(SessionRefreshService);
 
   readonly status = signal<AgentAccessStatus | null>(null);
 
@@ -138,6 +140,14 @@ export class AgentAccessService {
   readonly requiresPlan = computed(() => this.status()?.requiresPlan === true);
 
   refresh(): Observable<AgentAccessStatus | null> {
+    // Signed-in-only endpoint. Not asked for a visitor: the answer is always
+    // 401, which the browser prints as a red error on every public page, and
+    // the result below is exactly what the failure path already returns.
+    if (!this.session.looksSignedIn()) {
+      this.status.set(null);
+      return of(null);
+    }
+
     return this.http.get<any>(`${this.baseUrl}status`).pipe(
       map((response) => (response?.responseBody?.content as AgentAccessStatus) ?? null),
       tap((status) => this.status.set(status)),

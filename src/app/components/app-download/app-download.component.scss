@@ -1,0 +1,722 @@
+// The panel sits on the page background rather than running edge to edge:
+// the section above it is already a dark full-width photo band, and a second
+// one straight after it reads as one heavy block.
+:host {
+  display: block;
+  padding: 6rem 0 5rem;
+}
+
+.app-band {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-band > .container {
+  position: relative;
+}
+
+// ---------- the panel ----------
+
+.app-band__layout {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 3rem;
+  padding: 4.5rem 4rem;
+  border-radius: 2rem;
+  color: #e0ecff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(74, 127, 219, 0.35) 0%, transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgba(16, 62, 123, 0.9) 0%, transparent 60%),
+    linear-gradient(135deg, #071530 0%, #0a2148 45%, #103e7b 100%);
+  box-shadow: 0 40px 80px -30px rgba(7, 21, 48, 0.55);
+}
+
+.app-band__layout::before {
+  // A faint dot grid - texture without competing with the copy.
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(199, 223, 254, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(115deg, transparent 20%, #000 70%);
+  pointer-events: none;
+}
+
+.app-band__layout::after {
+  content: '';
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  right: -120px;
+  bottom: -160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(122, 172, 255, 0.35), transparent 65%);
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.app-band__copy,
+.app-band__visual {
+  position: relative;
+  z-index: 1;
+}
+
+// ---------- copy ----------
+
+.app-band__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #c7dffe;
+  background: rgba(199, 223, 254, 0.08);
+  border: 1px solid rgba(199, 223, 254, 0.18);
+}
+
+.app-band__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7aacff;
+  box-shadow: 0 0 0 0 rgba(122, 172, 255, 0.7);
+  animation: pulse 2.2s ease-out infinite;
+}
+
+.app-band__title {
+  margin: 1.4rem 0 1rem;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.12;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.app-band__title-accent {
+  display: block;
+  background: linear-gradient(90deg, #a4c9ff 0%, #ffffff 55%, #a4c9ff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 6s linear infinite;
+}
+
+.app-band__body {
+  max-width: 34rem;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: rgba(224, 236, 255, 0.78);
+}
+
+.app-band__features {
+  display: grid;
+  gap: 1rem;
+  margin: 2rem 0 2.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.app-band__feature {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+
+  strong {
+    display: block;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.98rem;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: rgba(224, 236, 255, 0.7);
+  }
+}
+
+.app-band__feature-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.8rem;
+  color: #a4c9ff;
+  background: linear-gradient(145deg, rgba(122, 172, 255, 0.22), rgba(122, 172, 255, 0.06));
+  border: 1px solid rgba(164, 201, 255, 0.22);
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+// ---------- store buttons ----------
+
+.app-band__stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.store-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 11.5rem;
+  padding: 0.7rem 1.25rem 0.7rem 1rem;
+  border-radius: 0.95rem;
+  color: #ffffff;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+a.store-btn:hover,
+a.store-btn:focus-visible {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+
+.store-btn__logo {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.store-btn__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+
+  small {
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  strong {
+    font-size: 1.12rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+// Not published yet: visibly not a link, and says why.
+.store-btn--soon {
+  cursor: default;
+  padding-right: 1.25rem;
+
+  .store-btn__logo,
+  .store-btn__text {
+    opacity: 0.6;
+  }
+}
+
+.store-btn__soon {
+  // Sits on the top edge, clear of the small "Download on the" line beneath.
+  position: absolute;
+  top: -1.15rem;
+  right: 0.75rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #071530;
+  background: linear-gradient(90deg, #c7dffe, #ffffff);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+// ---------- illustration ----------
+
+.app-band__visual {
+  position: relative;
+  height: 520px;
+}
+
+.phone {
+  position: absolute;
+  width: 250px;
+  height: 510px;
+  border-radius: 42px;
+  padding: 11px;
+  background: linear-gradient(160deg, #1e293b, #020617);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 40px 70px -20px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+}
+
+.phone--front {
+  z-index: 2;
+  left: 50%;
+  top: 0;
+  transform: translateX(-30%) rotate(-4deg);
+  animation: float-front 7s ease-in-out infinite;
+}
+
+.phone--back {
+  z-index: 1;
+  left: 50%;
+  top: 40px;
+  transform: translateX(-95%) rotate(-12deg) scale(0.9);
+  opacity: 0.85;
+  animation: float-back 8s ease-in-out infinite;
+}
+
+.phone__notch {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  left: 50%;
+  width: 78px;
+  height: 22px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #020617;
+}
+
+.phone__screen {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  border-radius: 32px;
+  padding: 44px 14px 14px;
+  background: #f8fbff;
+}
+
+// Front screen: a listing, as the app would show it.
+
+.mock-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mock-logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #103e7b, #4a7fdb);
+}
+
+.mock-search {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  color: #64748b;
+  background: #e8eef8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mock-card {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.35);
+}
+
+.mock-card__photo {
+  position: relative;
+  height: 128px;
+  // A house at dusk, drawn - no stock photo to license or date.
+  background:
+    linear-gradient(transparent 62%, #1e3a5f 62%),
+    radial-gradient(circle at 78% 26%, #ffd9a0 0 10%, transparent 11%),
+    linear-gradient(180deg, #4a7fdb 0%, #a4c9ff 60%);
+
+  &::before {
+    // the house
+    content: '';
+    position: absolute;
+    left: 22%;
+    bottom: 20%;
+    width: 46%;
+    height: 38%;
+    background: #f8fbff;
+    clip-path: polygon(0 45%, 50% 0, 100% 45%, 100% 100%, 0 100%);
+  }
+
+  &::after {
+    // the lit window
+    content: '';
+    position: absolute;
+    left: 40%;
+    bottom: 29%;
+    width: 10%;
+    height: 12%;
+    border-radius: 2px;
+    background: #ffd9a0;
+    box-shadow: 0 0 12px 3px rgba(255, 217, 160, 0.6);
+  }
+}
+
+.mock-card__tag {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #16a34a;
+}
+
+.mock-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px 12px;
+
+  strong {
+    font-size: 0.86rem;
+    color: #0f172a;
+
+    small {
+      font-weight: 500;
+      color: #64748b;
+    }
+  }
+
+  > span {
+    font-size: 0.66rem;
+    color: #475569;
+  }
+}
+
+.mock-card__chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+
+  span {
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-size: 0.58rem;
+    font-weight: 600;
+    color: #103e7b;
+    background: #e0ecff;
+  }
+}
+
+.mock-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+
+  span:first-child {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #c7dffe, #e0ecff);
+  }
+
+  span:last-child {
+    flex: 1;
+    height: 10px;
+    border-radius: 99px;
+    background: #e2e8f0;
+  }
+
+  &--short span:last-child {
+    flex: 0 0 55%;
+  }
+}
+
+.mock-tabbar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 -4px 18px -10px rgba(15, 23, 42, 0.25);
+
+  span {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    background: #cbd5e1;
+  }
+
+  .is-active {
+    background: #103e7b;
+  }
+}
+
+// Back screen: a map with price pins.
+
+.phone__screen--map {
+  padding: 0;
+  background: #e8eef8;
+  background-image:
+    linear-gradient(rgba(16, 62, 123, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 62, 123, 0.06) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.map-road {
+  position: absolute;
+  background: #ffffff;
+  border-radius: 99px;
+
+  &--a { left: -10%; right: -10%; top: 38%; height: 14px; transform: rotate(-18deg); }
+  &--b { top: -10%; bottom: -10%; left: 58%; width: 12px; transform: rotate(12deg); }
+  &--c { left: -10%; right: -10%; top: 72%; height: 9px; transform: rotate(8deg); }
+}
+
+.map-pin {
+  position: absolute;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #103e7b;
+  box-shadow: 0 6px 12px -6px rgba(16, 62, 123, 0.8);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    transform: translateX(-50%) rotate(45deg);
+    background: inherit;
+  }
+
+  // Kept to the left half: the front phone covers the rest of this screen.
+  &--one { top: 20%; left: 12%; }
+  &--two { top: 46%; left: 30%; background: #4a7fdb; }
+  &--three { top: 70%; left: 10%; }
+}
+
+// Floating chips around the phones.
+
+.float-chip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+
+  strong {
+    display: block;
+    font-size: 0.8rem;
+    color: #0f172a;
+  }
+
+  span:not(.float-chip__icon) {
+    display: block;
+    font-size: 0.7rem;
+    color: #64748b;
+  }
+
+  &--alert {
+    top: 70px;
+    right: -4px;
+    animation: float-chip 6s ease-in-out infinite;
+  }
+
+  &--viewing {
+    bottom: 58px;
+    left: 0;
+    animation: float-chip 7s ease-in-out -2s infinite;
+  }
+}
+
+.float-chip__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #103e7b, #4a7fdb);
+
+  &--green {
+    background: linear-gradient(135deg, #15803d, #22c55e);
+  }
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+// ---------- motion ----------
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(122, 172, 255, 0.7); }
+  70% { box-shadow: 0 0 0 10px rgba(122, 172, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(122, 172, 255, 0); }
+}
+
+@keyframes shimmer {
+  to { background-position: 200% center; }
+}
+
+@keyframes float-front {
+  0%, 100% { transform: translateX(-30%) rotate(-4deg) translateY(0); }
+  50% { transform: translateX(-30%) rotate(-4deg) translateY(-12px); }
+}
+
+@keyframes float-back {
+  0%, 100% { transform: translateX(-95%) rotate(-12deg) scale(0.9) translateY(0); }
+  50% { transform: translateX(-95%) rotate(-12deg) scale(0.9) translateY(10px); }
+}
+
+@keyframes float-chip {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+// Motion is decoration here; nobody who has asked for less should get it.
+@media (prefers-reduced-motion: reduce) {
+  .app-band__pulse,
+  .app-band__title-accent,
+  .phone--front,
+  .phone--back,
+  .float-chip {
+    animation: none;
+  }
+}
+
+// ---------- dark mode ----------
+
+:host-context(.dark) {
+  .app-band__layout {
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(74, 127, 219, 0.25) 0%, transparent 55%),
+      linear-gradient(135deg, #050d1f 0%, #071530 50%, #0d2e5c 100%);
+    box-shadow: 0 0 0 1px rgba(164, 201, 255, 0.12), 0 40px 80px -30px rgba(0, 0, 0, 0.8);
+  }
+
+  .float-chip {
+    background: rgba(15, 23, 42, 0.96);
+    box-shadow: 0 0 0 1px rgba(164, 201, 255, 0.14), 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+
+    strong { color: #f1f5f9; }
+    span:not(.float-chip__icon) { color: #94a3b8; }
+  }
+}
+
+// ---------- smaller screens ----------
+
+@media (max-width: 1023px) {
+  :host {
+    padding: 4rem 0 3.5rem;
+  }
+
+  .app-band__layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 3rem 2rem 1rem;
+    text-align: center;
+  }
+
+  .app-band__body {
+    margin: 0 auto;
+  }
+
+  .app-band__features {
+    max-width: 30rem;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: left;
+  }
+
+  .app-band__stores {
+    justify-content: center;
+  }
+
+  .app-band__visual {
+    height: 470px;
+    transform: scale(0.9);
+    transform-origin: top center;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-band__layout {
+    padding: 2.5rem 1.25rem 0.5rem;
+    border-radius: 1.5rem;
+  }
+
+  .store-btn {
+    min-width: 0;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .app-band__visual {
+    height: 420px;
+    transform: scale(0.78);
+  }
+
+  .phone--back {
+    display: none;
+  }
+
+  .phone--front {
+    transform: translateX(-50%) rotate(-3deg);
+    animation: none;
+  }
+
+  .float-chip--alert { right: 0; }
+  .float-chip--viewing { left: 0; }
+}

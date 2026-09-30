@@ -468,7 +468,6 @@ export class AdvertDetailsComponent {
         this.advertViews.track(this.toNumber(this.details?.listingId) || null);
         this.recordViewSignal();
         this.checkIfAlreadyAppliedForCurrentAdvert();
-        console.log('Advert data:', this.advert);
         setTimeout(() => {
           this.initSlider();
         }, 0);
