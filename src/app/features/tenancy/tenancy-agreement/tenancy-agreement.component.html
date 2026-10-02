@@ -310,20 +310,39 @@
         Read the document and the terms above. Accepting means you agree to them.
       </p>
 
+      <!-- Said here because the report is withheld until now: the server does
+           not send the walkthrough of the property to somebody who may still
+           decline, so its absence needs explaining rather than looking lost. -->
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">
+        <i class="mdi mdi-shield-lock-outline me-1"></i>
+        The move-in condition report - the walkthrough of each room, with photographs - is shared
+        with you once you accept the agreement.
+      </p>
+
       <a *ngIf="agreement.draftDocumentPath"
          [href]="agreement.draftDocumentPath" target="_blank" rel="noopener"
+         (click)="markAgreementOpened()" (auxclick)="markAgreementOpened()"
          class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md mt-3">
-        <i class="mdi mdi-file-document-outline me-1"></i>
-        Open the agreement
+        <i class="mdi me-1" [ngClass]="agreementOpened ? 'mdi-check-circle-outline' : 'mdi-file-document-outline'"></i>
+        {{ agreementOpened ? 'Opened - open again' : 'Open the agreement' }}
       </a>
 
       <textarea rows="2" [(ngModel)]="responseNote" name="responseNote"
                 class="form-input mt-4 w-full"
                 placeholder="Anything you want to raise. Required if you are declining."></textarea>
 
+      <!-- Accepting is agreeing to the document, so it waits until the
+           document has been opened. Declining does not: saying no to terms
+           you have not read is still an answer the landlord can act on. -->
+      <p class="text-xs text-amber-600 mt-3" *ngIf="mustOpenAgreementFirst">
+        <i class="mdi mdi-information-outline me-1"></i>
+        Open the agreement to read it before you can accept.
+      </p>
+
       <div class="flex flex-wrap gap-2 mt-3">
-        <button type="button" (click)="answerAgreement(true)" [disabled]="!!busy"
-                class="btn bg-green-600 hover:bg-green-700 text-white rounded-md disabled:opacity-60">
+        <button type="button" (click)="answerAgreement(true)" [disabled]="!!busy || mustOpenAgreementFirst"
+                [attr.title]="mustOpenAgreementFirst ? 'Open the agreement first' : null"
+                class="btn bg-green-600 hover:bg-green-700 text-white rounded-md disabled:opacity-60 disabled:cursor-not-allowed">
           <i class="mdi me-1" [ngClass]="busy === 'accept' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
           Accept the agreement
         </button>
@@ -566,6 +585,9 @@
       </div>
     </div>
 
+    <!-- Ending the tenancy: a lease break or a lease end, from either side. -->
+    <app-tenancy-exit [agreement]="agreement" (changed)="onExitChanged($event)"></app-tenancy-exit>
+
     <!-- ============================================================
          Routine inspections.
 
@@ -628,6 +650,71 @@
             </div>
           </div>
 
+          <!-- Who carries it out: the manager by default; an expert from
+               Sewili Trades; or, ticked, somebody from outside the platform.
+               Chosen with the first proposal - a new time keeps them. -->
+          <ng-container *ngIf="!reschedulingId">
+            <label class="font-medium text-sm mt-3 block">Who will carry out the inspection?</label>
+            <div class="flex flex-wrap gap-4 mt-2 text-sm">
+              <label class="flex items-center gap-2">
+                <input type="radio" name="inspectorMode" value="me" [(ngModel)]="inspectorMode" />
+                I will
+              </label>
+              <label class="flex items-center gap-2">
+                <input type="radio" name="inspectorMode" value="expert" [(ngModel)]="inspectorMode" />
+                An expert
+              </label>
+            </div>
+
+            <div *ngIf="inspectorMode === 'expert'" class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-3">
+              <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="inspectorOutside" [(ngModel)]="inspectorOutside" />
+                From outside Sewili Trades
+              </label>
+
+              <!-- Somebody on the platform, from the same list repairs use. -->
+              <div class="tn-who mt-2" *ngIf="!inspectorOutside">
+                <input type="text" class="form-input w-full" maxlength="200" autocomplete="off"
+                       [(ngModel)]="inspectorQuery" name="inspectorQuery"
+                       (ngModelChange)="onInspectorInput()"
+                       (focus)="onInspectorFocus()"
+                       (blur)="closeInspectorList()"
+                       placeholder="Search Sewili Trades">
+
+                <ul class="tn-who-list" *ngIf="inspectorListOpen">
+                  <li class="tn-who-busy" *ngIf="inspectorLooking">Looking…</li>
+                  <li class="tn-who-option" *ngFor="let option of inspectorMatches" (mousedown)="pickInspector(option)">
+                    <span class="tn-who-avatar">{{ initialsOf(option.name) }}</span>
+                    <span class="tn-who-text">
+                      <strong>
+                        {{ option.name }}
+                        <i class="mdi mdi-check-decagram tn-who-tick" *ngIf="option.isVerified" title="Verified by Sewili"></i>
+                      </strong>
+                      <em *ngIf="handymanSubtitle(option)">{{ handymanSubtitle(option) }}</em>
+                    </span>
+                  </li>
+                  <li class="tn-who-none" *ngIf="!inspectorLooking && !inspectorMatches.length">
+                    Nobody on Sewili Trades matches. Tick "From outside Sewili Trades" to name somebody else.
+                  </li>
+                </ul>
+
+                <p class="text-xs text-green-700 mt-1" *ngIf="inspectorPicked">
+                  <i class="mdi mdi-check me-1"></i>{{ inspectorPicked.name }}{{ inspectorPicked.trade ? ', ' + inspectorPicked.trade : '' }}
+                </p>
+              </div>
+
+              <!-- An expert with no account here: a surveyor, a pest inspector. -->
+              <div *ngIf="inspectorOutside" class="grid sm:grid-cols-2 gap-3 mt-2">
+                <input type="text" class="form-input w-full sm:col-span-2" maxlength="200"
+                       [(ngModel)]="outsideName" name="outsideName" placeholder="Their name or company">
+                <input type="text" class="form-input w-full" maxlength="120"
+                       [(ngModel)]="outsideTrade" name="outsideTrade" placeholder="Expertise, e.g. Building surveyor">
+                <input type="tel" class="form-input w-full" maxlength="40"
+                       [(ngModel)]="outsidePhone" name="outsidePhone" placeholder="Phone (optional)">
+              </div>
+            </div>
+          </ng-container>
+
           <label class="font-medium text-sm mt-3 block">Note to the tenant (optional)</label>
           <textarea rows="2" [(ngModel)]="inspectionNote" name="inspectionNote"
                     class="form-input mt-2 w-full"
@@ -664,6 +751,12 @@
                 <i class="mdi mdi-calendar-clock me-1 text-slate-400"></i>{{ inspectionWhen(i) }}
               </p>
               <p class="text-xs text-slate-400 mt-1" *ngIf="i.proposalCount > 1">Time proposal {{ i.proposalCount }}</p>
+              <!-- Who is coming, so the tenant knows who to let in. -->
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" *ngIf="inspectorLine(i)">
+                <i class="mdi mdi-account-hard-hat-outline me-1"></i>Carried out by {{ inspectorLine(i) }}
+                <span *ngIf="i.inspectorPhone"> · {{ i.inspectorPhone }}</span>
+                <span class="ms-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5" *ngIf="i.inspectorIsExternal">outside Sewili Trades</span>
+              </p>
             </div>
             <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap" [ngClass]="inspectionStatusClass(i)">
               {{ inspectionStatusLabel(i) }}
@@ -740,9 +833,18 @@
         </button>
       </div>
 
-      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.viewerIsTenant">
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.viewerIsTenant && !repairsAwaitConditionReport">
         Something broken or not working? Send a request with a photo. {{ agreement.managedByName || 'Your manager' }}
         books a date and who will do the work, and you confirm it - or message them first if it does not suit.
+      </p>
+
+      <!-- Repairs open once the tenancy is active. Until the move-in report is
+           finalised, anything wrong belongs in the report itself. -->
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="repairsAwaitConditionReport">
+        <i class="mdi mdi-clock-outline me-1"></i>
+        Repair requests open once the tenancy is active - after the move-in condition report has been
+        finalised by {{ agreement.managedByName || 'your manager' }}. Anything you find before then belongs in the
+        condition report above.
       </p>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1" *ngIf="agreement.viewerIsManager">
         Repairs the tenant has asked for. Book a date and who will do the work, and the tenant confirms it.

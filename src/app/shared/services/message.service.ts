@@ -34,14 +34,19 @@ export interface ChatMessage {
   createdOn: string;
 }
 
+/** What sending answers with: the stored message, when the API says what it is. */
+export interface SentMessage {
+  message: ChatMessage | null;
+}
+
 /**
  * Messages between people.
  *
- * Sending is accepted rather than completed: the API queues it and a consumer
- * writes the row, so the send call returns before the message exists. The thread
- * is refreshed off the back of the notification that the same event raises,
- * which is also what lights the icon in the navigation bar - one signal, so the
- * badge and the open conversation can never disagree about what has arrived.
+ * Sending stores the message and returns it; telling the recipient is queued,
+ * and a consumer raises the notification. The recipient's thread is refreshed
+ * off the back of that notification, which is also what lights the icon in the
+ * navigation bar - one signal, so the badge and the open conversation can never
+ * disagree about what has arrived.
  */
 @Injectable({ providedIn: 'root' })
 export class MessageService {
@@ -135,14 +140,25 @@ export class MessageService {
   }
 
   /**
-   * Queues a message. Errors are not swallowed: somebody pressed send and is
+   * Sends a message. Errors are not swallowed: somebody pressed send and is
    * watching for it to land.
+   *
+   * The API stores the row before it answers and returns it, so the caller can
+   * put the real message in place of its optimistic one at once. An API from
+   * before that answers with nothing but "accepted"; then `message` is null and
+   * the caller has to find the row in the thread itself.
    */
-  send(receiverId: number, messageText: string, advertId?: number | null): Observable<unknown> {
+  send(receiverId: number, messageText: string, advertId?: number | null): Observable<SentMessage> {
     return this.http.post<any>(
       this.baseUrl + 'send',
       { ReceiverId: receiverId, MessageText: messageText, AdvertId: advertId ?? null },
       { withCredentials: true }
+    ).pipe(
+      map((response) => {
+        const stored = response?.message;
+
+        return { message: stored && Number(stored.id) > 0 ? (stored as ChatMessage) : null };
+      })
     );
   }
 

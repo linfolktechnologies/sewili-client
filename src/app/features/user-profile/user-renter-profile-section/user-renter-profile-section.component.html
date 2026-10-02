@@ -402,22 +402,32 @@
 
       <div class="field-block mt-2" *ngIf="isAddressHistorySection && field.name === 'address'">
         <label class="field-label required-label">{{ 'form.searchAddress' | t }}</label>
+        <!-- Binds the row itself, not its text: with bindValue set, picking an
+             address handed onSelectAddress a string, and every field it fills
+             in from the row came out empty. Two characters before searching,
+             which is the shortest the address index will answer. -->
         <ng-select
           class="form-input mt-2"
           [items]="addressResults"
-          bindLabel="fullAddress"
-          bindValue="fullAddress"
+          bindLabel="displayName"
           [(ngModel)]="formData['searchAddress']"
           name="searchAddress"
           [typeahead]="searchAddressInput$"
           [loading]="addressLoading"
           [searchable]="true"
+          [minTermLength]="2"
+          [clearable]="true"
           [disabled]="isManualAddressEnabled"
           placeholder="Search address"
           (search)="onSearchAddress($event)"
           (change)="onSelectAddress($event)">
         </ng-select>
-        <p class="field-hint">{{ 'validation.requiredField' | t }}</p>
+        <!-- "Nothing matched" invites another spelling; this invites the box
+             below, which is the only thing that helps when the index is down. -->
+        <p class="field-hint" *ngIf="addressSearchUnavailable">
+          Address search is unavailable right now - tick "Add address manually" below to type it in.
+        </p>
+        <p class="field-hint" *ngIf="!addressSearchUnavailable">{{ 'validation.requiredField' | t }}</p>
 
         <label class="checkbox-row mt-4">
           <input

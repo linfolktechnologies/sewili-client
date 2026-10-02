@@ -204,7 +204,17 @@
     "username": "用户名",
     "agentTitle": "经纪人职位",
     "agentName": "经纪机构名称",
-    "domainName": "域名"
+    "domainName": "域名",
+    "accessRoadWidth": "通道道路宽度（英尺）",
+    "accessRoadWidthHint": "通往该物业的道路宽度",
+    "parkingCapacity": "停车容量（车辆）",
+    "furnishingStatus": "家具配置",
+    "selectFurnishing": "选择家具配置",
+    "furnishing": {
+      "unfurnished": "无家具",
+      "semiFurnished": "部分家具",
+      "fullyFurnished": "全套家具"
+    }
   },
   "validation": {
     "required": "此项为必填。",
@@ -304,7 +314,9 @@
     "beds": "卧室",
     "baths": "卫浴",
     "type": "类型",
-    "rentPriceRange": "租金区间（LKR）"
+    "rentPriceRange": "租金区间（LKR）",
+    "rentUpTo": "最高 {amount}",
+    "anyRent": "租金不限"
   },
   "listing": {
     "title": "我的房源",
@@ -409,7 +421,14 @@
     "solar": "太阳能",
     "hasWater": "供水",
     "onGridElectricity": "市电接入",
-    "cocAvailable": "具备 CoC 证书"
+    "cocAvailable": "具备 CoC 证书",
+    "landscaped": "专业园林景观",
+    "landscapedHint": "花园和庭院由专业景观设计师规划",
+    "architectDesigned": "建筑师设计",
+    "architectDesignedHint": "房屋由合格建筑师设计",
+    "swimmingPool": "游泳池",
+    "servantQuarters": "佣人房",
+    "parkingSpace": "停车位"
   },
   "footer": {
     "company": "公司",
@@ -424,6 +443,8 @@
     "squareMeter": "平方米",
     "mediaStreaming": "影音与直播",
     "streamingPlatform": "直播平台",
+    "virtualTour": "虚拟看房",
+    "virtualTourHint": "360° 全景浏览房源。拖动即可环顾四周，点击全屏按钮获得最佳效果。",
     "videoUnsupported": "你的浏览器不支持此视频格式。",
     "previewUnavailable": "预览图不可用",
     "propertyDetails": "房产详情",
@@ -479,7 +500,9 @@
     "open": "打开",
     "contactNumber": "联系电话",
     "messageMe": "给我留言",
-    "noNumber": "未提供号码"
+    "noNumber": "未提供号码",
+    "accessRoadWidth": "通道道路宽度",
+    "parkingCapacity": "停车容量"
   },
   "wizard": {
     "createAdvert": "创建房源",
@@ -517,7 +540,11 @@
     "processingHint": "正在将你的房产加入列表，请稍候。",
     "videoPreview": "视频预览",
     "addAddressManually": "手动输入地址",
-    "videoUrlHint": "选填。可添加一个或多个网址，用逗号或换行分隔。"
+    "videoUrlHint": "选填。可添加一个或多个网址，用逗号或换行分隔。",
+    "promoteLive": "推广已生效。在匹配的搜索中，您的房源现在会排在普通房源之前。",
+    "promotePending": "正在确认您的付款。付款完成后推广即会生效。",
+    "promoteCancelled": "付款已取消，您的房源未被推广。",
+    "promoteCheckFailed": "暂时无法确认推广。付款完成后将自动生效。"
   },
   "signup": {
     "agencyPaywallNote": "经营机构需要付费方案。您将先创建账户，然后选择按月或按年付费并填写机构信息。",
@@ -1082,5 +1109,28 @@
     "resend": "重新发送验证码",
     "sending": "发送中...",
     "wrongAccount": "注册时填错了邮箱？退出登录"
+  },
+  "subscription": {
+    "yourPlan": "您的方案",
+    "renewsOn": "将于 {date} 续订",
+    "renewsAutomatically": "自动续订",
+    "endsOn": "将于 {date} 结束,不再续订",
+    "endsAtPeriodEnd": "将在已付费周期结束时终止,不再续订",
+    "cancel": "取消订阅",
+    "resume": "保留我的订阅",
+    "working": "正在更新…",
+    "confirmTitle": "取消您的 {plan} 方案?",
+    "confirmBody": "它将保持有效至 {date},之后结束且不再续订。在此之前您可以随时保留。",
+    "confirmBodyNoDate": "它将保持有效至已付费周期结束,之后结束且不再续订。在此之前您可以随时保留。",
+    "confirmAgency": "结束后,机构将变为只读:已发布的房源保留,但在重新订阅前无法发布新房源、招聘员工或购买席位。",
+    "confirmYes": "取消方案",
+    "confirmNo": "保留方案",
+    "cancelled": "已完成。您的 {plan} 方案将不再续订。",
+    "resumed": "您的 {plan} 方案将继续。",
+    "failed": "无法更改,请稍后再试。",
+    "agencyHeld": "您已拥有机构方案",
+    "includedInAgent": "已包含在 Agent 中",
+    "coveredByAgency": "您的机构方案已包含此方案",
+    "upgradeNote": "从 {plan} 升级:机构方案开始后,您的 {plan} 方案将不再续订,因为 Agent 包含其全部内容。"
   }
 }

@@ -5,7 +5,10 @@
      visitors arrive with; the agency section below it is a different purchase
      with its own interval to choose. -->
 <section class="relative md:py-24 py-16">
-  <app-plan-matrix [highlightPlan]="highlightPlan" [highlightFeature]="highlightFeature"></app-plan-matrix>
+  <app-plan-matrix [highlightPlan]="highlightPlan" [highlightFeature]="highlightFeature"
+                   [subscribed]="subscribed" [busy]="busy"
+                   (cancelPlan)="cancelSubscription($event)"
+                   (resumePlan)="resumeSubscription($event)"></app-plan-matrix>
 </section>
 
 <section class="pricing-page" id="agency-plans">
@@ -32,8 +35,14 @@
     <p class="state" *ngIf="isLoading">{{ 'common.loading' | t }}</p>
     <p class="notice-error" *ngIf="loadError">{{ loadError }}</p>
 
-    <div class="plan-card" *ngIf="shown as plan">
+    <div class="plan-card" *ngIf="shown as plan" [class.is-current]="showingOwnAgencyPlan">
       <span class="plan-kicker">{{ 'agency.planName' | t }}</span>
+
+      <!-- The cadence they already pay on says so, the same as its tier card
+           above, so the two halves of the page agree. -->
+      <span class="plan-current" *ngIf="showingOwnAgencyPlan">
+        <i class="mdi mdi-check-circle"></i> {{ 'subscription.yourPlan' | t }}
+      </span>
 
       <p class="plan-price">
         <strong>{{ plan.totalPrice | number: '1.2-2' }}</strong>
@@ -61,9 +70,48 @@
         </li>
       </ul>
 
-      <button type="button" class="btn-buy" [disabled]="isStarting" (click)="start()">
-        {{ isStarting ? ('agency.opening' | t) : ('agency.startNow' | t) }}
-      </button>
+      <!-- Somebody already paying is offered their plan's state and a way to
+           stop it, not a second checkout the API would refuse. -->
+      <ng-container *ngIf="agencySubscribed as held; else buyButton">
+        <ng-container *ngIf="showingOwnAgencyPlan; else otherCadence">
+          <p class="plan-status" [class.ending]="held.cancelAtPeriodEnd">
+            <ng-container *ngIf="!held.cancelAtPeriodEnd">
+              {{ held.periodEnd
+                  ? ('subscription.renewsOn' | t: { date: (held.periodEnd | date: 'd MMM y') ?? '' })
+                  : ('subscription.renewsAutomatically' | t) }}
+            </ng-container>
+            <ng-container *ngIf="held.cancelAtPeriodEnd">
+              {{ held.periodEnd
+                  ? ('subscription.endsOn' | t: { date: (held.periodEnd | date: 'd MMM y') ?? '' })
+                  : ('subscription.endsAtPeriodEnd' | t) }}
+            </ng-container>
+          </p>
+
+          <button type="button" class="plan-cancel" [class.resume]="held.cancelAtPeriodEnd"
+                  [disabled]="busy === 'agency'"
+                  (click)="held.cancelAtPeriodEnd ? resumeSubscription(held) : cancelSubscription(held)">
+            {{ busy === 'agency'
+                ? ('subscription.working' | t)
+                : (held.cancelAtPeriodEnd ? ('subscription.resume' | t) : ('subscription.cancel' | t)) }}
+          </button>
+        </ng-container>
+
+        <ng-template #otherCadence>
+          <button type="button" class="btn-buy" disabled>{{ 'subscription.agencyHeld' | t }}</button>
+        </ng-template>
+      </ng-container>
+
+      <ng-template #buyButton>
+        <!-- An upgrade, said before they pay: the personal plan stops renewing
+             once this starts, because Agent includes everything in it. -->
+        <p class="plan-upgrade" *ngIf="personal">
+          <i class="mdi mdi-arrow-up-bold-circle-outline"></i>
+          {{ 'subscription.upgradeNote' | t: { plan: personalPlanName } }}
+        </p>
+        <button type="button" class="btn-buy" [disabled]="isStarting" (click)="start()">
+          {{ isStarting ? ('agency.opening' | t) : ('agency.startNow' | t) }}
+        </button>
+      </ng-template>
 
       <p class="plan-smallprint">{{ 'agency.cancelAnytime' | t }}</p>
     </div>

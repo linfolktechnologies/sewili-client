@@ -13,6 +13,7 @@ import { Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { IpServiceService } from '../../shared/common/ip-service';
 import { UserPreferenceService } from '../../shared/i18n/user-preference.service';
+import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
 export interface SocialLoginRequest {
   idToken: string;
@@ -120,6 +121,29 @@ export class AuthLoginService {
       );
   }
 
+  /**
+   * Replaces the stored token with the one this sign-in issued.
+   *
+   * Every successful sign-in goes through here, including a social sign-up
+   * that has not finished onboarding: the server has already given that browser
+   * the new person's cookies, and a token from whoever was signed in before
+   * would otherwise outrank them.
+   */
+  private adoptSessionFrom(response: any): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const accessToken = String(
+      response?.accessToken ?? response?.token ?? response?.id_token ?? ''
+    ).trim();
+
+    this.injector.get(SessionRefreshService).adoptSignIn(
+      accessToken,
+      String(response?.encryptedRoles ?? '').trim()
+    );
+  }
+
   socialLogin(model: SocialLoginRequest): Observable<SocialLoginResponse> {
     const payload: SocialLoginApiRequestDto = {
       IdToken: String(model.idToken || '').trim(),
@@ -144,6 +168,13 @@ export class AuthLoginService {
 
           if (normalizedIsNewUser === false) {
             this.handleLoginResponse(normalizedResponse, null);
+          } else if (isPlatformBrowser(this.platformId) && (normalizedResponse as any)?.isLoggedIn === true) {
+            // A new account mid sign-up is not handled as a sign-in yet, but
+            // its session is real - and the profile and token of whoever used
+            // this browser before are not theirs.
+            localStorage.removeItem('authUser');
+            sessionStorage.removeItem('authUser');
+            this.adoptSessionFrom(normalizedResponse);
           }
 
           return normalizedResponse;
@@ -356,17 +387,19 @@ export class AuthLoginService {
     const user = response.user;
     if (response.isLoggedIn == true) {
       if (isPlatformBrowser(this.platformId)) {
+        // The person first, then their token: the token is only ever used if
+        // it matches the stored profile, so writing it against the previous
+        // person's profile would throw it away.
+        if (user) {
+          localStorage.setItem('authUser', JSON.stringify(user));
+          sessionStorage.setItem('authUser', JSON.stringify(user));
+        }
+
         localStorage.setItem('isLoggedIn', 'true');
         sessionStorage.setItem('isLoggedIn', 'true');
         this.markForcedLoggedOut(false);
 
-        const accessToken = String(
-          response.accessToken ?? response.token ?? response.id_token ?? ''
-        ).trim();
-        if (accessToken) {
-          localStorage.setItem('token', accessToken);
-          sessionStorage.setItem('token', accessToken);
-        }
+        this.adoptSessionFrom(response);
       }
 
       const loginRoles = this.extractRolesFromLoginResponse(response);

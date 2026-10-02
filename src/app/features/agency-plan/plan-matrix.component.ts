@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { AuthLoginService } from '../auth/auth.service';
@@ -10,6 +10,28 @@ import {
   PlanFeatureValue
 } from './plan-catalogue.service';
 import { UserPlanService } from '../user-plan/user-plan.service';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+
+/**
+ * A subscription the viewer holds, as a tier card draws it.
+ *
+ * Personal and agency plans are separate purchases - one account can hold both
+ * - so each says which it is, and cancelling one never touches the other.
+ */
+export interface SubscribedPlan {
+  kind: 'personal' | 'agency';
+
+  /** The catalogue code of the tier it is: STANDARD, PREMIUM or AGENT. */
+  planCode: string;
+  name: string;
+  interval: string;
+
+  /** Paid up to. Null when the payment provider has not said. */
+  periodEnd: string | null;
+
+  /** Cancelled: runs to periodEnd, then ends. */
+  cancelAtPeriodEnd: boolean;
+}
 
 /** Shared by every cell a plan does not carry, so the map holds one of them. */
 const MISSING = { included: false, label: '' } as const;
@@ -30,7 +52,7 @@ const MISSING = { included: false, label: '' } as const;
 @Component({
   selector: 'app-plan-matrix',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './plan-matrix.component.html'
 })
 export class PlanMatrixComponent implements OnInit {
@@ -46,6 +68,19 @@ export class PlanMatrixComponent implements OnInit {
 
   /** Highlights the row they were refused, so the reason is easy to find. */
   @Input() highlightFeature = '';
+
+  /**
+   * What the viewer already pays for. The page that holds the subscriptions
+   * passes them in, and does the cancelling: the agency section below acts on
+   * the same agency plan, and the two must not disagree about it.
+   */
+  @Input() subscribed: SubscribedPlan[] = [];
+
+  /** Which kind of subscription has a change in flight, so its link waits. */
+  @Input() busy = '';
+
+  @Output() cancelPlan = new EventEmitter<SubscribedPlan>();
+  @Output() resumePlan = new EventEmitter<SubscribedPlan>();
 
   plans: CataloguePlan[] = [];
 
@@ -77,8 +112,47 @@ export class PlanMatrixComponent implements OnInit {
   }
 
   isCurrent(plan: CataloguePlan): boolean {
-    return !!this.currentPlan
-      && plan.code.toUpperCase() === this.currentPlan.toUpperCase();
+    if (this.includedInAgent(plan)) {
+      return false;
+    }
+
+    return !!this.subscriptionFor(plan)
+      || (!!this.currentPlan && plan.code.toUpperCase() === this.currentPlan.toUpperCase());
+  }
+
+  /**
+   * Whether the viewer is on the Agent tier: they hold the agency plan, or
+   * work for an agency that does.
+   */
+  get onAgentTier(): boolean {
+    return this.subscribed.some((held) => held.kind === 'agency') || !!this.permissions.agencyPlanCode();
+  }
+
+  /**
+   * A paid personal tier, for somebody on Agent.
+   *
+   * Agent is the top of the ladder and includes everything Standard and
+   * Premium do, so those are not sold to an agency account - it would be
+   * paying twice for one thing, and the API refuses it. The card says what is
+   * true instead: it is already included.
+   */
+  includedInAgent(plan: CataloguePlan): boolean {
+    return this.onAgentTier && plan.audience !== 'Agency' && plan.billingModel !== 'Free';
+  }
+
+  /** A tier the viewer is on in its own right, which the card marks as theirs. */
+  ownTier(plan: CataloguePlan): SubscribedPlan | undefined {
+    return this.includedInAgent(plan) ? undefined : this.subscriptionFor(plan);
+  }
+
+  /** Neither for sale nor theirs to choose: drawn as a muted button. */
+  muted(plan: CataloguePlan): boolean {
+    return this.isCurrent(plan) || this.includedInAgent(plan);
+  }
+
+  /** The subscription the viewer holds on this tier, if any. */
+  subscriptionFor(plan: CataloguePlan): SubscribedPlan | undefined {
+    return this.subscribed.find((held) => held.planCode.toUpperCase() === plan.code.toUpperCase());
   }
 
   valueFor(plan: CataloguePlan, code: string): PlanFeatureValue | undefined {
@@ -122,7 +196,7 @@ export class PlanMatrixComponent implements OnInit {
    */
   choose(plan: CataloguePlan): void {
     if (plan.audience === 'Agency') {
-      this.router.navigate([], { fragment: 'agency-plans' });
+      this.showAgencyPlans();
       return;
     }
 
@@ -160,6 +234,26 @@ export class PlanMatrixComponent implements OnInit {
         this.toastr.error(error?.message || 'Checkout could not be started.');
       }
     });
+  }
+
+  /**
+   * Takes them to the agency section, where the agency plan is bought.
+   *
+   * Scrolled to directly. This used to set the URL's fragment and rely on the
+   * router to scroll, but anchor scrolling is not switched on in this app, so
+   * the address changed and nothing moved - the Agent button looked dead.
+   * Turning it on for the whole app would change how every other page with a
+   * fragment behaves; this is the one button that needs it.
+   */
+  private showAgencyPlans(): void {
+    const section = typeof document !== 'undefined' ? document.getElementById('agency-plans') : null;
+
+    if (section) {
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    this.router.navigate(['/pricing'], { fragment: 'agency-plans' });
   }
 
   /**

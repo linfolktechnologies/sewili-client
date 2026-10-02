@@ -38,6 +38,9 @@ export interface UserSubscription {
   amountPaid: number;
   currency: string;
   currentPeriodEnd?: string | null;
+
+  /** Cancelled by the buyer: runs to currentPeriodEnd, then ends. */
+  cancelAtPeriodEnd?: boolean;
   createdOn: string;
 
   /** Where the buyer was headed when the paywall stopped them. */
@@ -181,6 +184,19 @@ export class UserPlanService {
         map((response) => this.content(response)),
         tap(() => this.forgetAccess())
       );
+  }
+
+  /**
+   * Stops the plan renewing. It runs to the end of the period already paid
+   * for - messaging and everything else included - then ends.
+   */
+  cancel(): Observable<UserSubscription | null> {
+    return this.http.post<any>(`${this.url}cancel`, {}).pipe(map((response) => this.content(response)));
+  }
+
+  /** Takes a cancellation back, while the paid period is still running. */
+  resume(): Observable<UserSubscription | null> {
+    return this.http.post<any>(`${this.url}resume`, {}).pipe(map((response) => this.content(response)));
   }
 
   private content = (response: any): any =>

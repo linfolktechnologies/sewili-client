@@ -398,10 +398,71 @@
 	img { max-width: 100%; max-height: 100%; }
 }
 
-/* On its way. Dimmed rather than hidden: it is on screen because pressing send
-   should change something, and honest about not being confirmed yet. */
+/* On its way. Barely dimmed: it is on screen because pressing send should
+   change something at once, and the clock is what says it is not confirmed
+   yet. Faded further it read as not having been sent at all. */
 .bubble.pending {
-	opacity: 0.65;
+	opacity: 0.82;
+}
+
+/* Ours, refused or unreachable. Plainly not sent, so nobody waits on a reply
+   to a message that never left. */
+.bubble-row.mine .bubble.failed {
+	background: #fff;
+	border-color: #fca5a5;
+	color: #991b1b;
+}
+
+.bubble-failed {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 4px;
+	font-size: 11px;
+	font-weight: 700;
+
+	button {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: #1d4ed8;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+}
+
+/* The thread before it has loaded: the shape of a conversation, not an
+   invitation to start one that is about to be contradicted. */
+.chat-loading {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.chat-loading-bubble {
+	display: block;
+	width: 52%;
+	height: 38px;
+	border-radius: 14px;
+	background: linear-gradient(90deg, #e2e8f0 25%, #edf2f7 37%, #e2e8f0 63%);
+	background-size: 400% 100%;
+	animation: msg-shimmer 1.4s ease infinite;
+
+	&.mine { align-self: flex-end; width: 40%; }
+	&.short { width: 30%; }
+}
+
+.chat-with-loading {
+	display: block;
+	width: 140px;
+	height: 14px;
+	margin: 2px 0 4px;
+	border-radius: 6px;
+	background: linear-gradient(90deg, #e2e8f0 25%, #edf2f7 37%, #e2e8f0 63%);
+	background-size: 400% 100%;
+	animation: msg-shimmer 1.4s ease infinite;
 }
 
 .chat-prompts {
@@ -564,16 +625,16 @@
 
 /* ── loading and failure ─────────────────────────────────────────────────── */
 
-.msg-skeleton-row,
-.msg-skeleton-panel {
+.msg-skeleton-row {
 	border-radius: 16px;
 	background: linear-gradient(90deg, #e2e8f0 25%, #edf2f7 37%, #e2e8f0 63%);
 	background-size: 400% 100%;
 	animation: msg-shimmer 1.4s ease infinite;
-}
 
-.msg-skeleton-row { height: 104px; }
-.msg-skeleton-panel { height: 420px; margin-top: 14px; }
+	/* Where the header will be, below where the back link will be. */
+	height: 104px;
+	margin-top: 31px;
+}
 
 @keyframes msg-shimmer {
 	from { background-position: 100% 50%; }
@@ -582,7 +643,8 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.msg-skeleton-row,
-	.msg-skeleton-panel { animation: none; }
+	.chat-loading-bubble,
+	.chat-with-loading { animation: none; }
 }
 
 .msg-error {
@@ -641,6 +703,21 @@
 		border-color: #334155;
 		color: #e2e8f0;
 	}
+
+	.msg-skeleton-row,
+	.chat-loading-bubble,
+	.chat-with-loading {
+		background: linear-gradient(90deg, #1e293b 25%, #273449 37%, #1e293b 63%);
+		background-size: 400% 100%;
+	}
+
+	.bubble-row.mine .bubble.failed {
+		background: #1e293b;
+		border-color: #7f1d1d;
+		color: #fca5a5;
+	}
+
+	.bubble-failed button { color: #93c5fd; }
 
 	.chat-prompts button {
 		background: rgba(30, 64, 175, 0.18);

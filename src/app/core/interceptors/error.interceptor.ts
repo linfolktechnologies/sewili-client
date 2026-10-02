@@ -161,10 +161,13 @@ export function errorInterceptor(
                 : handleUnauthorized(router);
             }
 
+            // No token to send (cookie-only sessions) means no header at all,
+            // rather than "Bearer " with nothing after it.
+            const token = session.currentToken();
             const retryRequest = request.clone({
               withCredentials: true,
               setHeaders: {
-                Authorization: `Bearer ${session.currentToken()}`,
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 'x-refresh-retry': '1',
               },
             });

@@ -264,15 +264,20 @@
                                 </div>
 
                                 <div class="price-range-values mt-2">
-                                    <span class="price-edge-value">{{ formatLkr(priceRangeMin) }}</span>
-                                    <span class="price-edge-value" *ngIf="shouldShowMaxPriceFilter()">{{ getPriceRangeMaxDisplay() }}</span>
+                                    <ng-container *ngIf="isRentalOnlyMode(); else priceRangeEdges">
+                                        <span class="price-edge-value">{{ getRentBudgetDisplay() }}</span>
+                                    </ng-container>
+                                    <ng-template #priceRangeEdges>
+                                        <span class="price-edge-value">{{ formatLkr(priceRangeMin) }}</span>
+                                        <span class="price-edge-value" *ngIf="shouldShowMaxPriceFilter()">{{ getPriceRangeMaxDisplay() }}</span>
+                                    </ng-template>
                                 </div>
 
                                 <div class="price-range-slider-wrap mt-3">
                                     <div
                                         class="price-range-selected"
-                                        [style.left.%]="getPriceRangeMinPercent()"
-                                        [style.right.%]="shouldShowMaxPriceFilter() ? 100 - getPriceRangeMaxPercent() : 100 - getPriceRangeMinPercent()">
+                                        [style.left.%]="isRentalOnlyMode() ? 0 : getPriceRangeMinPercent()"
+                                        [style.right.%]="100 - getPriceRangeMaxPercent()">
                                     </div>
 
                                     <input
@@ -282,7 +287,7 @@
                                         [min]="getPriceRangeMinLimit()"
                                         [max]="getPriceRangeMaxLimit()"
                                         step="1"
-                                        [value]="priceRangeMin"
+                                        [value]="isRentalOnlyMode() ? priceRangeMax : priceRangeMin"
                                         (input)="onPriceMinInput(+$any($event.target).value)">
 
                                     <input
@@ -733,7 +738,7 @@
                                         <p class="mt-2 text-sm text-slate-500 dark:text-slate-400 flex items-start gap-2">
                                             <i class="mdi mdi-map-marker-outline text-blue-600 text-lg mt-0.5"></i>
                                             <span class="line-clamp-2">
-                                                {{ (item.address || item.propertyLocation || item.location | placeLine) || 'Location details available on open' }}
+                                                {{ (item.locationLine || item.address || item.propertyLocation || item.location | placeLine) || 'Location details available on open' }}
                                             </span>
                                         </p>
                                     </div>

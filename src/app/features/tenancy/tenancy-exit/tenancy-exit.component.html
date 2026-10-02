@@ -1,0 +1,356 @@
+<!-- ============================================================
+     Ending the tenancy: a lease break the tenant asks for, or a lease
+     end the manager prepares from a week before the end date.
+     ============================================================ -->
+<section *ngIf="visible" class="pt-6 mt-6 border-t border-slate-100 dark:border-gray-800">
+  <h6 class="font-semibold flex items-center gap-2">
+    <i class="mdi mdi-door-open text-lg text-blue-600"></i>
+    Ending the tenancy
+  </h6>
+
+  <!-- ---------- a break that was refused, so the tenant knows why ---------- -->
+  <div *ngIf="statusIs('Declined') && agreement.viewerIsTenant"
+       class="mt-3 rounded-md border border-red-200 bg-red-50 dark:bg-red-950/20 dark:border-red-900 p-3 text-sm">
+    <p class="font-medium text-red-700 dark:text-red-300">Your lease break request was not agreed.</p>
+    <p class="mt-1 text-slate-600 dark:text-slate-300" *ngIf="exit?.managerNote">"{{ exit.managerNote }}"</p>
+  </div>
+
+  <!-- ---------- the tenant may ask to break ---------- -->
+  <div *ngIf="agreement.canRequestLeaseBreak" class="mt-3">
+    <p class="text-sm text-slate-500 dark:text-slate-400">
+      Need to leave before
+      <ng-container *ngIf="agreement.leaseEndDate; else noEnd">the lease ends on {{ agreement.leaseEndDate | date: 'd MMM y' }}</ng-container>
+      <ng-template #noEnd>the tenancy runs its course</ng-template>?
+      Ask {{ counterparty }} to break the lease. They will see your reason and your move-out date.
+    </p>
+    <button type="button" (click)="openBreakModal()" [disabled]="!!busy"
+            class="btn bg-amber-500 hover:bg-amber-600 text-white rounded-md mt-3 disabled:opacity-60">
+      <i class="mdi mdi-file-cancel-outline me-1"></i>
+      Break the lease
+    </button>
+  </div>
+
+  <!-- ---------- the manager starts the lease end ---------- -->
+  <div *ngIf="agreement.canStartLeaseEnd" class="mt-3">
+    <p class="text-sm text-slate-500 dark:text-slate-400">
+      The lease ends on {{ agreement.leaseEndDate | date: 'd MMM y' }}. Prepare the end-of-lease documents,
+      what is still owed and the keys, and send them to {{ counterparty }} to accept.
+    </p>
+    <button type="button" (click)="startLeaseEnd()" [disabled]="!!busy"
+            class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md mt-3 disabled:opacity-60">
+      <i class="mdi me-1" [ngClass]="busy === 'start' ? 'mdi-loading mdi-spin' : 'mdi-calendar-end'"></i>
+      Start the end of lease
+    </button>
+  </div>
+
+  <p *ngIf="leaseEndOpensLater" class="text-sm text-slate-500 dark:text-slate-400 mt-3">
+    <i class="mdi mdi-calendar-clock me-1"></i>
+    The end-of-lease paperwork opens on {{ agreement.leaseEndOpensOn | date: 'd MMM y' }}, a week before the lease ends.
+  </p>
+
+  <ng-container *ngIf="exit && !statusIs('Declined', 'Withdrawn')">
+    <!-- ---------- what this exit is ---------- -->
+    <div class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="font-medium">{{ isBreak ? 'Lease break' : 'End of lease' }}</p>
+        <span class="text-xs px-2 py-1 rounded-full"
+              [ngClass]="statusIs('Completed') ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                        : statusIs('Requested', 'SentToTenant') ? 'bg-amber-100 text-amber-700'
+                        : 'bg-blue-100 text-blue-700'">
+          {{ statusIs('Requested') ? 'Waiting for an answer'
+             : statusIs('Preparing') ? 'Documents being prepared'
+             : statusIs('SentToTenant') ? 'With the tenant to accept'
+             : statusIs('TenantAccepted') ? 'Accepted - closing'
+             : 'Closed' }}
+        </span>
+      </div>
+
+      <dl class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+        <div *ngIf="exit.exitDate">
+          <dt class="text-slate-400 text-xs">Move-out date</dt>
+          <dd>{{ exit.exitDate | date: 'EEE d MMM y' }}</dd>
+        </div>
+        <div *ngIf="isBreak && exit.requestedExitDate && exit.requestedExitDate !== exit.exitDate">
+          <dt class="text-slate-400 text-xs">Asked for</dt>
+          <dd>{{ exit.requestedExitDate | date: 'EEE d MMM y' }}</dd>
+        </div>
+        <div *ngIf="isBreak">
+          <dt class="text-slate-400 text-xs">Requested on</dt>
+          <dd>{{ exit.requestedOn | date: 'd MMM y' }}</dd>
+        </div>
+        <div *ngIf="exit.completedOn">
+          <dt class="text-slate-400 text-xs">Closed on</dt>
+          <dd>{{ exit.completedOn | date: 'd MMM y' }}</dd>
+        </div>
+      </dl>
+
+      <p *ngIf="isBreak && exit.reason" class="mt-3 text-sm">
+        <span class="text-slate-400 text-xs block">Why</span>
+        {{ exit.reason }}
+      </p>
+
+      <p *ngIf="exit.managerNote && !statusIs('Requested')" class="mt-3 text-sm">
+        <span class="text-slate-400 text-xs block">From {{ agreement.viewerIsTenant ? counterparty : 'you' }}</span>
+        {{ exit.managerNote }}
+      </p>
+    </div>
+
+    <!-- ---------- the tenant, waiting ---------- -->
+    <div *ngIf="agreement.viewerIsTenant && statusIs('Requested')" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      Waiting for {{ counterparty }} to answer.
+      <button type="button" *ngIf="agreement.canWithdrawLeaseBreak" (click)="withdraw()" [disabled]="!!busy"
+              class="ms-2 underline text-slate-600 dark:text-slate-300 disabled:opacity-60">Withdraw the request</button>
+    </div>
+
+    <p *ngIf="agreement.viewerIsTenant && statusIs('Preparing')" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      {{ isBreak ? counterparty + ' agreed to the lease break.' : '' }}
+      The documents are being prepared. You will be asked to read and accept them here.
+    </p>
+
+    <p *ngIf="agreement.viewerIsTenant && statusIs('TenantAccepted')" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      You accepted the end-of-lease documents. {{ counterparty }} will close the lease once the keys are back.
+    </p>
+
+    <!-- ---------- the manager answers a break ---------- -->
+    <div *ngIf="agreement.canDecideLeaseBreak" class="mt-4">
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        {{ counterparty }} wants to move out on {{ exit.requestedExitDate | date: 'd MMM y' }}. Agree and then prepare the
+        lease break documents, or decline and say why.
+      </p>
+      <textarea rows="2" [(ngModel)]="decisionNote" name="decisionNote" class="form-input mt-3 w-full"
+                placeholder="A note to the tenant. Required if you decline."></textarea>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button type="button" (click)="decide(true)" [disabled]="!!busy"
+                class="btn bg-green-600 hover:bg-green-700 text-white rounded-md disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'approve' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
+          Agree to the lease break
+        </button>
+        <button type="button" (click)="decide(false)" [disabled]="!!busy"
+                class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'decline' ? 'mdi-loading mdi-spin' : 'mdi-close'"></i>
+          Decline
+        </button>
+      </div>
+    </div>
+
+    <!-- ---------- the manager's form ---------- -->
+    <div *ngIf="agreement.canEditExit || agreement.canEditExitKeysOnly" class="mt-4 space-y-4">
+      <div *ngIf="exit.tenantNote && statusIs('Preparing')"
+           class="rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-900 p-3 text-sm">
+        <p class="font-medium text-amber-700 dark:text-amber-300">The tenant raised something about the documents</p>
+        <p class="mt-1">"{{ exit.tenantNote }}"</p>
+      </div>
+
+      <ng-container *ngIf="agreement.canEditExit">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-sm font-medium">Move-out date</label>
+            <app-date-picker [(ngModel)]="form.exitDate" name="exitDate" [defaultToToday]="false"
+                             placeholder="Choose the move-out date"></app-date-picker>
+          </div>
+          <div>
+            <label class="text-sm font-medium">Still owed by the tenant</label>
+            <input type="number" min="0" step="0.01" [(ngModel)]="form.amountOutstanding" name="amountOutstanding"
+                   class="form-input mt-1 w-full" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-sm font-medium">Remaining payments</label>
+          <textarea rows="3" [(ngModel)]="form.paymentsNote" name="paymentsNote" class="form-input mt-1 w-full"
+                    placeholder="Rent to the move-out date, break fees, what comes out of the bond, any refund."></textarea>
+        </div>
+
+        <!-- As many documents as the exit needs: the break agreement, a
+             statement of what is owed, legal notices. -->
+        <div>
+          <label class="text-sm font-medium">Documents</label>
+          <p class="text-xs text-slate-400">The {{ what }} agreement, statements and any legal documents. The tenant reads each one before accepting.</p>
+
+          <div class="mt-2 space-y-2" *ngIf="form.documents.length">
+            <div *ngFor="let doc of form.documents; let i = index"
+                 class="flex items-center gap-2 rounded-md border border-slate-200 dark:border-gray-800 p-2">
+              <i class="mdi mdi-file-document-outline text-slate-400"></i>
+              <input type="text" [(ngModel)]="doc.title" [name]="'docTitle' + i" class="form-input flex-1 text-sm"
+                     placeholder="What this document is" />
+              <a [href]="doc.path" target="_blank" rel="noopener" class="text-xs text-blue-600 underline">View</a>
+              <button type="button" (click)="removeDocument(i)" [disabled]="!!busy"
+                      class="text-slate-400 hover:text-red-500" aria-label="Remove">
+                <i class="mdi mdi-trash-can-outline"></i>
+              </button>
+            </div>
+          </div>
+
+          <label class="btn border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded-md mt-2 cursor-pointer">
+            <i class="mdi me-1" [ngClass]="uploading ? 'mdi-loading mdi-spin' : 'mdi-paperclip'"></i>
+            {{ uploading ? 'Uploading ' + uploading + '...' : 'Add documents' }}
+            <input type="file" multiple class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,image/*"
+                   (change)="addDocuments($event)" />
+          </label>
+        </div>
+      </ng-container>
+
+      <!-- The keys: what is still happening in the last days of a lease, so
+           they can be updated after the documents have gone to the tenant. -->
+      <div class="rounded-md border border-slate-200 dark:border-gray-800 p-3">
+        <label class="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" [(ngModel)]="form.keysReturned" name="keysReturned" />
+          The keys have been handed back
+        </label>
+        <div class="grid sm:grid-cols-2 gap-4 mt-3" *ngIf="form.keysReturned">
+          <div>
+            <label class="text-xs text-slate-400">Handed back on</label>
+            <app-date-picker [(ngModel)]="form.keysReturnedOn" name="keysReturnedOn"
+                             placeholder="Choose a date"></app-date-picker>
+          </div>
+        </div>
+        <textarea rows="2" [(ngModel)]="form.keysNote" name="keysNote" class="form-input mt-3 w-full"
+                  placeholder="Which keys, fobs and remotes; who has them now."></textarea>
+      </div>
+
+      <div *ngIf="agreement.canEditExit">
+        <label class="text-sm font-medium">A note to the tenant</label>
+        <textarea rows="2" [(ngModel)]="form.managerNote" name="managerNote" class="form-input mt-1 w-full"
+                  placeholder="Anything they should know before they accept."></textarea>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" (click)="save()" [disabled]="!!busy || uploading > 0"
+                class="btn border border-slate-300 dark:border-gray-700 rounded-md disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'save' ? 'mdi-loading mdi-spin' : 'mdi-content-save-outline'"></i>
+          Save
+        </button>
+        <button type="button" *ngIf="agreement.canEditExit" (click)="saveAndSend()" [disabled]="!!busy || uploading > 0"
+                class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'send' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+          Accept and send to tenant
+        </button>
+      </div>
+    </div>
+
+    <p *ngIf="agreement.viewerIsManager && statusIs('SentToTenant')" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      Sent to {{ counterparty }} on {{ exit.sentToTenantOn | date: 'd MMM y' }}. Waiting for them to read and accept the documents.
+    </p>
+
+    <!-- ---------- the tenant reads and accepts ---------- -->
+    <div *ngIf="agreement.canAnswerExit" class="mt-4">
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        Read each document. Accepting means you agree to them{{ isBreak ? ', and it closes your tenancy' : '' }}.
+      </p>
+
+      <div class="mt-3 grid sm:grid-cols-2 gap-3 text-sm" *ngIf="exit.paymentsNote || exit.amountOutstanding != null">
+        <div *ngIf="exit.amountOutstanding != null">
+          <span class="text-slate-400 text-xs block">Still owed</span>
+          {{ exit.amountOutstanding | number: '1.2-2' }}
+        </div>
+        <div *ngIf="exit.paymentsNote" class="sm:col-span-2">
+          <span class="text-slate-400 text-xs block">Remaining payments</span>
+          {{ exit.paymentsNote }}
+        </div>
+      </div>
+
+      <div class="mt-3 space-y-2">
+        <a *ngFor="let doc of exit.documents" [href]="doc.path" target="_blank" rel="noopener"
+           (click)="markOpened(doc.path)" (auxclick)="markOpened(doc.path)"
+           class="flex items-center gap-2 rounded-md border p-3 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+           [ngClass]="isOpened(doc.path) ? 'border-green-300 dark:border-green-800' : 'border-slate-200 dark:border-gray-800'">
+          <i class="mdi" [ngClass]="isOpened(doc.path) ? 'mdi-check-circle text-green-600' : 'mdi-file-document-outline text-blue-600'"></i>
+          <span class="flex-1">{{ doc.title }}</span>
+          <span class="text-xs" [ngClass]="isOpened(doc.path) ? 'text-green-600' : 'text-blue-600'">
+            {{ isOpened(doc.path) ? 'Opened' : 'Open' }}
+          </span>
+        </a>
+      </div>
+
+      <textarea rows="2" [(ngModel)]="answerNote" name="answerNote" class="form-input mt-4 w-full"
+                placeholder="Anything you want changed. Required if you are not accepting."></textarea>
+
+      <p class="text-xs text-amber-600 mt-3" *ngIf="!allOpened">
+        <i class="mdi mdi-information-outline me-1"></i>
+        Open every document to read it before you can accept.
+      </p>
+
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button type="button" (click)="answer(true)" [disabled]="!!busy || !allOpened"
+                [attr.title]="allOpened ? null : 'Open every document first'"
+                class="btn bg-green-600 hover:bg-green-700 text-white rounded-md disabled:opacity-60 disabled:cursor-not-allowed">
+          <i class="mdi me-1" [ngClass]="busy === 'accept' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
+          Accept the {{ what }}
+        </button>
+        <button type="button" (click)="answer(false)" [disabled]="!!busy"
+                class="btn border border-amber-500 text-amber-600 hover:bg-amber-500 hover:text-white rounded-md disabled:opacity-60">
+          <i class="mdi me-1" [ngClass]="busy === 'concern' ? 'mdi-loading mdi-spin' : 'mdi-message-alert-outline'"></i>
+          Ask for a change
+        </button>
+      </div>
+    </div>
+
+    <!-- ---------- the manager closes a lease end ---------- -->
+    <div *ngIf="agreement.viewerIsManager && !isBreak && statusIs('TenantAccepted')" class="mt-4">
+      <p class="text-sm text-slate-500 dark:text-slate-400" *ngIf="!exit.keysReturned">
+        {{ counterparty }} accepted the documents. Record the keys as handed back above, then end the lease.
+      </p>
+      <button type="button" *ngIf="agreement.canEndLease" (click)="endLease()" [disabled]="!!busy"
+              class="btn bg-red-600 hover:bg-red-700 text-white rounded-md mt-2 disabled:opacity-60">
+        <i class="mdi me-1" [ngClass]="busy === 'end' ? 'mdi-loading mdi-spin' : 'mdi-home-export-outline'"></i>
+        End the lease
+      </button>
+    </div>
+
+    <!-- ---------- closed ---------- -->
+    <p *ngIf="statusIs('Completed')" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      This tenancy ended on {{ exit.completedOn | date: 'd MMM y' }}<ng-container *ngIf="exit.exitDate">, with the move-out on {{ exit.exitDate | date: 'd MMM y' }}</ng-container>.
+    </p>
+
+    <div *ngIf="agreement.canDeleteImages" class="mt-4">
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        The tenant has moved out. You can now delete every photograph from this tenancy. Documents are kept.
+      </p>
+      <button type="button" (click)="deleteImages()" [disabled]="!!busy"
+              class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md mt-2 disabled:opacity-60">
+        <i class="mdi me-1" [ngClass]="busy === 'images' ? 'mdi-loading mdi-spin' : 'mdi-image-remove'"></i>
+        Delete tenancy photographs
+      </button>
+    </div>
+
+    <p *ngIf="imagesWaitForMoveOut" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      <i class="mdi mdi-image-lock-outline me-1"></i>
+      The tenancy photographs can be deleted after the move-out date, {{ exit.exitDate | date: 'd MMM y' }}.
+    </p>
+
+    <p *ngIf="exit.imagesDeletedOn" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+      <i class="mdi mdi-check me-1"></i>
+      The tenancy photographs were deleted on {{ exit.imagesDeletedOn | date: 'd MMM y' }}.
+    </p>
+  </ng-container>
+</section>
+
+<!-- ---------- the tenant's request ---------- -->
+<div *ngIf="showBreakModal" class="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/60 p-4"
+     (click)="showBreakModal = false">
+  <div class="w-full max-w-lg rounded-xl bg-white dark:bg-slate-900 p-6 shadow-xl" (click)="$event.stopPropagation()"
+       role="dialog" aria-modal="true" aria-label="Break the lease">
+    <h5 class="text-lg font-semibold">Break the lease</h5>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+      {{ counterparty }} will be asked to agree. If they do, they will send you the lease break documents to read and accept.
+    </p>
+
+    <label class="text-sm font-medium mt-4 block">When do you expect to move out?</label>
+    <app-date-picker [(ngModel)]="breakDate" name="breakDate" [defaultToToday]="false"
+                     [min]="breakMin" [max]="breakMax" placeholder="Choose a date"></app-date-picker>
+
+    <label class="text-sm font-medium mt-4 block">Why do you want to break the lease?</label>
+    <textarea rows="4" [(ngModel)]="breakReason" name="breakReason" class="form-input mt-1 w-full"
+              placeholder="A new job elsewhere, a change in the family, a problem with the property..."></textarea>
+
+    <div class="flex justify-end gap-2 mt-5">
+      <button type="button" (click)="showBreakModal = false" [disabled]="!!busy"
+              class="btn border border-slate-300 dark:border-gray-700 rounded-md">Cancel</button>
+      <button type="button" (click)="requestBreak()" [disabled]="!!busy"
+              class="btn bg-amber-500 hover:bg-amber-600 text-white rounded-md disabled:opacity-60">
+        <i class="mdi me-1" [ngClass]="busy === 'request' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+        Request the lease break
+      </button>
+    </div>
+  </div>
+</div>

@@ -41,6 +41,9 @@ export interface AgentSubscription {
   amountPaid: number;
   currency: string;
   currentPeriodEnd?: string | null;
+
+  /** Cancelled by the buyer: runs to currentPeriodEnd, then ends. */
+  cancelAtPeriodEnd?: boolean;
   createdOn: string;
 }
 
@@ -94,6 +97,19 @@ export class AgencyPlanService {
     return this.http
       .post<any>(`${this.url}confirm`, { SubscriptionId: subscriptionId, SessionId: sessionId })
       .pipe(map(this.content));
+  }
+
+  /**
+   * Stops the agency plan renewing. It runs to the end of the period already
+   * paid for, then ends; the API decides whose plan it is from the session.
+   */
+  cancel(): Observable<AgentSubscription | null> {
+    return this.http.post<any>(`${this.url}cancel`, {}).pipe(map(this.content));
+  }
+
+  /** Takes a cancellation back, while the paid period is still running. */
+  resume(): Observable<AgentSubscription | null> {
+    return this.http.post<any>(`${this.url}resume`, {}).pipe(map(this.content));
   }
 
   private content = (response: any): any =>

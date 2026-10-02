@@ -177,6 +177,28 @@
                     </div>
                 </div>
 
+                <!-- The 360 tour the media crew attached. First of the
+                     sections, because walking through the house is what the
+                     rest of the page describes. -->
+                <div class="details-block mt-8" *ngIf="virtualTourUrl" id="virtual-tour">
+                    <h3 class="block-title">{{ 'detail.virtualTour' | t }}</h3>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm mb-4 flex items-start">
+                        <i class="mdi mdi-rotate-3d-variant text-blue-600 me-2 text-lg"></i>
+                        <span>{{ 'detail.virtualTourHint' | t }}</span>
+                    </p>
+                    <div class="virtual-tour-frame">
+                        <iframe
+                            [src]="virtualTourUrl"
+                            [title]="'detail.virtualTour' | t"
+                            loading="lazy"
+                            frameborder="0"
+                            scrolling="no"
+                            allow="xr-spatial-tracking; gyroscope; accelerometer; fullscreen"
+                            allowfullscreen>
+                        </iframe>
+                    </div>
+                </div>
+
                 <div class="details-block mt-8">
                     <h3 class="block-title">{{ 'form.description' | t }}</h3>
                     <p class="text-slate-500 dark:text-slate-400 leading-7">{{ d.description }}</p>
@@ -296,6 +318,21 @@
                             <span>{{ 'detail.balconySize' | t }}</span>
                             <strong>{{ balconyDisplay }}</strong>
                         </div>
+                        <div class="feature-item" *ngIf="showAccessRoadWidth()">
+                            <i class="mdi mdi-road-variant text-blue-600"></i>
+                            <span>{{ 'detail.accessRoadWidth' | t }}</span>
+                            <strong>{{ d.accessRoadWidth }} ft</strong>
+                        </div>
+                        <div class="feature-item" *ngIf="showParkingCapacity()">
+                            <i class="mdi mdi-car-multiple text-blue-600"></i>
+                            <span>{{ 'detail.parkingCapacity' | t }}</span>
+                            <strong>{{ d.parkingCapacity }}</strong>
+                        </div>
+                        <div class="feature-item" *ngIf="showFurnishingStatus()">
+                            <i class="mdi mdi-sofa-outline text-blue-600"></i>
+                            <span>{{ 'form.furnishingStatus' | t }}</span>
+                            <strong>{{ furnishingLabelKey() | t }}</strong>
+                        </div>
                     </div>
                 </div>
 
@@ -337,6 +374,26 @@
                         <div class="flag-chip" [class.active]="d.isLandApproved" *ngIf="showLandOnlyFields()">
                             <i class="mdi mdi-check-decagram"></i>
                             {{ 'detail.landApproved' | t }}
+                        </div>
+                        <div class="flag-chip" [class.active]="d.isLandscaped" *ngIf="showLandscaped()" [title]="'amenity.landscapedHint' | t">
+                            <i class="mdi mdi-flower-tulip-outline"></i>
+                            {{ 'amenity.landscaped' | t }}
+                        </div>
+                        <div class="flag-chip" [class.active]="d.isArchitectureDesigned" *ngIf="showHomeGrounds()" [title]="'amenity.architectDesignedHint' | t">
+                            <i class="mdi mdi-floor-plan"></i>
+                            {{ 'amenity.architectDesigned' | t }}
+                        </div>
+                        <div class="flag-chip" [class.active]="d.hasSwimmingPool" *ngIf="showHomeGrounds()">
+                            <i class="mdi mdi-pool"></i>
+                            {{ 'amenity.swimmingPool' | t }}
+                        </div>
+                        <div class="flag-chip" [class.active]="d.hasServantQuarters" *ngIf="showHomeGrounds()">
+                            <i class="mdi mdi-home-account"></i>
+                            {{ 'amenity.servantQuarters' | t }}
+                        </div>
+                        <div class="flag-chip" [class.active]="d.hasParkingSpace" *ngIf="showParking()">
+                            <i class="mdi mdi-parking"></i>
+                            {{ 'amenity.parkingSpace' | t }}
                         </div>
                     </div>
 
@@ -502,8 +559,10 @@
                                 class="quick-action-card quick-action-card--inspection"
                                 [class.quick-action-card--inspection-locked]="!isInspectionScheduleClickable()"
                                 [attr.aria-disabled]="!isInspectionScheduleClickable()"
-                                title="View scheduled inspection times">
-                                <i class="mdi mdi-calendar-check-outline"></i>
+                                [attr.title]="haveAllInspectionsPassed() ? 'Every inspection time on this advert has passed' : 'View scheduled inspection times'">
+                                <i class="mdi"
+                                   [class.mdi-calendar-check-outline]="!haveAllInspectionsPassed()"
+                                   [class.mdi-calendar-remove-outline]="haveAllInspectionsPassed()"></i>
                                 <span>
                                     <strong>{{ getInspectionScheduleButtonLabel() }}</strong>
                                     <small>{{ getInspectionScheduleButtonSubLabel() }}</small>

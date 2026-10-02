@@ -208,7 +208,17 @@
     "username": "Username",
     "agentTitle": "Agent Title",
     "agentName": "Agent Name",
-    "domainName": "Domain Name"
+    "domainName": "Domain Name",
+    "accessRoadWidth": "Access road width (ft)",
+    "accessRoadWidthHint": "Width of the road leading to the property",
+    "parkingCapacity": "Parking capacity (vehicles)",
+    "furnishingStatus": "Furnishing",
+    "selectFurnishing": "Select furnishing",
+    "furnishing": {
+      "unfurnished": "Unfurnished",
+      "semiFurnished": "Semi-furnished",
+      "fullyFurnished": "Fully furnished"
+    }
   },
   "validation": {
     "required": "This field is required.",
@@ -314,7 +324,9 @@
     "beds": "Beds",
     "baths": "Baths",
     "type": "Type",
-    "rentPriceRange": "Rent Price Range (LKR)"
+    "rentPriceRange": "Rent Price Range (LKR)",
+    "rentUpTo": "Up to {amount}",
+    "anyRent": "Any rent"
   },
   "listing": {
     "title": "My Listings",
@@ -420,7 +432,14 @@
     "solar": "Solar",
     "hasWater": "Has Water",
     "onGridElectricity": "On-Grid Electricity",
-    "cocAvailable": "CoC Available"
+    "cocAvailable": "CoC Available",
+    "landscaped": "Professionally landscaped",
+    "landscapedHint": "Garden and grounds laid out by a professional landscaper",
+    "architectDesigned": "Architect designed",
+    "architectDesignedHint": "The house was designed by a qualified architect",
+    "swimmingPool": "Swimming pool",
+    "servantQuarters": "Servant's quarters",
+    "parkingSpace": "Parking space"
   },
   "footer": {
     "company": "Company",
@@ -435,6 +454,8 @@
     "squareMeter": "Square Meter",
     "mediaStreaming": "Media & Streaming",
     "streamingPlatform": "Streaming Platform",
+    "virtualTour": "Virtual tour",
+    "virtualTourHint": "Walk through the property in 360°. Drag to look around, and use the full-screen button for the best view.",
     "videoUnsupported": "Your browser does not support this video format.",
     "previewUnavailable": "Preview image unavailable",
     "propertyDetails": "Property Details",
@@ -490,7 +511,9 @@
     "open": "Open",
     "contactNumber": "Contact number",
     "messageMe": "Message me",
-    "noNumber": "No number listed"
+    "noNumber": "No number listed",
+    "accessRoadWidth": "Access road width",
+    "parkingCapacity": "Parking capacity"
   },
   "wizard": {
     "createAdvert": "Create Property Advert",
@@ -540,7 +563,11 @@
     "promoteContinue": "Continue without promoting",
     "promoteContinueWith": "Continue to payment",
     "promoteSkip": "Skip this",
-    "promoteOpening": "Opening payment…"
+    "promoteOpening": "Opening payment…",
+    "promoteLive": "Your promotion is live. Your advert now appears ahead of ordinary listings in matching searches.",
+    "promotePending": "Your payment is being confirmed. The promotion will appear as soon as it settles.",
+    "promoteCancelled": "Payment cancelled. Your advert was not promoted.",
+    "promoteCheckFailed": "We could not confirm the promotion just now. It will be applied automatically once your payment settles."
   },
   "signup": {
     "agencyPaywallNote": "Running an agency is a paid plan. You will create your account first, then choose monthly or yearly and describe your agency.",
@@ -1143,5 +1170,28 @@
     "resend": "Send a new code",
     "sending": "Sending...",
     "wrongAccount": "Signed up with the wrong address? Sign out"
+  },
+  "subscription": {
+    "yourPlan": "Your plan",
+    "renewsOn": "Renews on {date}",
+    "renewsAutomatically": "Renews automatically",
+    "endsOn": "Ends on {date} and will not renew",
+    "endsAtPeriodEnd": "Ends at the close of the paid period and will not renew",
+    "cancel": "Cancel subscription",
+    "resume": "Keep my subscription",
+    "working": "Updating…",
+    "confirmTitle": "Cancel your {plan} plan?",
+    "confirmBody": "It stays active until {date}, then ends without renewing. You can keep it any time before then.",
+    "confirmBodyNoDate": "It stays active to the end of the period you have paid for, then ends without renewing. You can keep it any time before then.",
+    "confirmAgency": "When it ends, the agency becomes read only: its published listings stay up, but it cannot list, hire or buy seats until it subscribes again.",
+    "confirmYes": "Cancel plan",
+    "confirmNo": "Keep plan",
+    "cancelled": "Done. Your {plan} plan will not renew.",
+    "resumed": "Your {plan} plan will carry on.",
+    "failed": "That could not be changed. Try again in a moment.",
+    "agencyHeld": "You already have an agency plan",
+    "includedInAgent": "Included in Agent",
+    "coveredByAgency": "Your agency plan includes this plan",
+    "upgradeNote": "An upgrade from {plan}: your {plan} plan stops renewing once the agency plan starts, because Agent includes everything in it."
   }
 }

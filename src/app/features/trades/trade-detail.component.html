@@ -39,6 +39,9 @@
                         <span class="tp-avatar-initials">{{ initials(w.fullName) }}</span>
                         <img *ngIf="w.profileImage" [src]="w.profileImage" [alt]="w.fullName"
                              (error)="hide($event)" />
+                        <!-- Verified: on the face itself, where the eye lands first. -->
+                        <span class="avatar-verified" *ngIf="w.isVerified" title="Verified by Sewili"
+                              aria-label="Verified by Sewili"><i class="mdi mdi-check-decagram"></i></span>
                     </span>
 
                     <div class="tp-head-text">
@@ -254,6 +257,8 @@
                                 <span>{{ initials(mate.fullName) }}</span>
                                 <img *ngIf="mate.profileImage" [src]="mate.profileImage" alt=""
                                      (error)="hide($event)" />
+                                <span class="avatar-verified" *ngIf="mate.isVerified" title="Verified by Sewili"
+                                      aria-label="Verified by Sewili"><i class="mdi mdi-check-decagram"></i></span>
                             </span>
                             <span class="tp-colleague-text">
                                 <strong>{{ mate.fullName }}</strong>

@@ -18,6 +18,7 @@ import {
   SaveRenterProfilePersonalDetailsInput
 } from '../../../shared/models/renter-profile.model';
 import { MasterLocationService } from '../../../shared/services/master-location.service';
+import { AddressSearchService } from '../../../shared/services/address-search.service';
 import { getStoredRenterProfileCode, getStoredRenterProfileData, isSectionCompleted, markSectionDbSaved, RENTER_PROFILE_SECTIONS, RenterProfileSection, saveRenterProfileSectionData, syncRenterProfileSummaryToStorage } from '../user-renter-profile/renter-profile-sections';
 import { UserService } from '../user.service';
 import { ToastrService } from 'ngx-toastr';
@@ -223,6 +224,8 @@ export class UserRenterProfileSectionComponent {
   cityInput$ = new Subject<string>();
   addressResults: any[] = [];
   addressLoading = false;
+  /** True when the address index could not be reached, as opposed to finding nothing. */
+  addressSearchUnavailable = false;
   searchAddressInput$ = new Subject<string>();
   selectedAddress: any = null;
   peopleList: HouseholdPersonEntry[] = [];
@@ -241,6 +244,7 @@ export class UserRenterProfileSectionComponent {
     private router: Router,
     private http: HttpClient,
     private masterLocationService: MasterLocationService,
+    private addressSearchService: AddressSearchService,
     private userService: UserService,
     private toastr: ToastrService,
     private imageWatermarkService: ImageWatermarkService
@@ -2146,27 +2150,44 @@ export class UserRenterProfileSectionComponent {
         })
       )
       .subscribe((results: any[]) => {
-        this.addressResults = results.map((addr: any) => ({
-          ...addr,
-          fullAddress: [addr.unit, addr.street, addr.city || addr.cityName, addr.stateOrProvince, addr.postalCode]
+        this.addressResults = results.map((addr: any) => {
+          // The index writes the whole address as one line; the pieces are only
+          // joined up when it did not, so a row is never shown blank.
+          const composed = [addr.unit, addr.street, addr.city || addr.cityName, addr.stateOrProvince, addr.postalCode]
             .filter((item: any) => String(item || '').trim() !== '')
-            .join(', ')
-        }));
+            .join(', ');
+
+          const displayName = String(addr.displayName || '').trim() || composed;
+
+          return { ...addr, displayName, fullAddress: displayName };
+        });
       });
 
     this.provinceInput$.next('');
   }
 
+  /**
+   * The same address book the advert form searches, through the shared service.
+   *
+   * This used to post straight to http://localhost:7002, a machine that only
+   * ever existed on one developer's desk - so the typeahead never returned a
+   * thing for anybody else. It also read the response as a bare array, which it
+   * is not: the rows arrive under `suggestions`, beside the flag saying whether
+   * the index could be reached at all.
+   */
   private fetchAddressResults(address: string): Observable<any[]> {
     if (!address) {
+      this.addressSearchUnavailable = false;
       return of([]);
     }
 
-    const body = { Address: address };
-    return this.http.post<any>('http://localhost:7002/api/AddressSearch/SearchAddress', body).pipe(
-      map(res => {
-        const content = res?.responseBody?.content || [];
-        return content.filter((item: any) => item != null);
+    return this.addressSearchService.suggest(address).pipe(
+      map(result => {
+        // "No address matches" invites another spelling; "the search is down"
+        // invites filling the address in by hand. The form has that second
+        // option, so saying which one this is actually leads somewhere.
+        this.addressSearchUnavailable = result.isAvailable === false;
+        return (result.suggestions || []).filter((item: any) => item != null);
       })
     );
   }

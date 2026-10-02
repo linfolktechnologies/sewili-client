@@ -273,6 +273,13 @@ export class AddPropertyComponent implements OnDestroy {
     { label: 'Hybrid', value: 4 },
   ];
 
+  /** Values match FurnishingStatus on the server; labels are translation keys. */
+  furnishingStatusOptions = [
+    { labelKey: 'form.furnishing.unfurnished', value: 1 },
+    { labelKey: 'form.furnishing.semiFurnished', value: 2 },
+    { labelKey: 'form.furnishing.fullyFurnished', value: 3 },
+  ];
+
   propertyForm!: FormGroup;
   propertyFormControls: any;
   submitted!: boolean;
@@ -556,6 +563,17 @@ export class AddPropertyComponent implements OnDestroy {
       hasGarage: [false],
       hasStorageCage: [false],
       hasElevator: [false],
+      // Land and grounds
+      isLandscaped: [false],
+      isArchitectureDesigned: [false],
+      accessRoadWidth: ['', [Validators.min(1), Validators.max(500)]],
+      hasSwimmingPool: [false],
+      hasServantQuarters: [false],
+      // Business premises
+      hasParkingSpace: [false],
+      parkingCapacity: ['', [Validators.min(1), Validators.max(10000)]],
+      // Every type with a building
+      furnishingStatus: [''],
     });
     this.propertyFormControls = this.propertyForm.controls;
 
@@ -843,6 +861,14 @@ export class AddPropertyComponent implements OnDestroy {
           hasGarage: Boolean(advert?.hasGarage ?? property?.hasGarage),
           hasStorageCage: Boolean(advert?.hasStorageCage ?? property?.hasStorageCage),
           hasElevator: Boolean(advert?.hasElevator ?? property?.hasElevator),
+          isLandscaped: Boolean(advert?.isLandscaped ?? property?.isLandscaped),
+          isArchitectureDesigned: Boolean(advert?.isArchitectureDesigned ?? property?.isArchitectureDesigned),
+          accessRoadWidth: advert?.accessRoadWidth ?? property?.accessRoadWidth ?? '',
+          hasSwimmingPool: Boolean(advert?.hasSwimmingPool ?? property?.hasSwimmingPool),
+          hasServantQuarters: Boolean(advert?.hasServantQuarters ?? property?.hasServantQuarters),
+          hasParkingSpace: Boolean(advert?.hasParkingSpace ?? property?.hasParkingSpace),
+          parkingCapacity: advert?.parkingCapacity ?? property?.parkingCapacity ?? '',
+          furnishingStatus: advert?.furnishingStatus ?? property?.furnishingStatus ?? '',
         }, { emitEvent: true });
 
         this.applyEditAddress(address, advert);
@@ -1379,6 +1405,19 @@ export class AddPropertyComponent implements OnDestroy {
       hasGarage: this.toNullableBool(formData.hasGarage),
       hasStorageCage: this.toNullableBool(formData.hasStorageCage),
       hasElevator: this.toNullableBool(formData.hasElevator),
+
+      // Sent only where the question applies to the chosen type, and as null
+      // otherwise. The server stores whatever arrives, so a listing changed
+      // from a house to an office would otherwise keep "swimming pool" and
+      // "landscaped" from a form that no longer asked about them.
+      isLandscaped: this.showLandscaped() ? this.toNullableBool(formData.isLandscaped) : null,
+      isArchitectureDesigned: this.showArchitectureDesigned() ? this.toNullableBool(formData.isArchitectureDesigned) : null,
+      accessRoadWidth: this.showAccessRoadWidth() ? this.toNullableFloat(formData.accessRoadWidth) : null,
+      hasSwimmingPool: this.showHomeGrounds() ? this.toNullableBool(formData.hasSwimmingPool) : null,
+      hasServantQuarters: this.showHomeGrounds() ? this.toNullableBool(formData.hasServantQuarters) : null,
+      hasParkingSpace: this.showParking() ? this.toNullableBool(formData.hasParkingSpace) : null,
+      parkingCapacity: this.showParkingCapacity() ? this.toNullableInteger(formData.parkingCapacity) : null,
+      furnishingStatus: this.showFurnishingStatus() ? this.toNullableInteger(formData.furnishingStatus) : null,
       images: []
     };
 
@@ -1679,6 +1718,14 @@ export class AddPropertyComponent implements OnDestroy {
       hasGarage: false,
       hasStorageCage: false,
       hasElevator: false,
+      isLandscaped: false,
+      isArchitectureDesigned: false,
+      accessRoadWidth: '',
+      hasSwimmingPool: false,
+      hasServantQuarters: false,
+      hasParkingSpace: false,
+      parkingCapacity: '',
+      furnishingStatus: '',
     });
     this.photos = [];
     this.selectedAddress = null;
@@ -3748,7 +3795,51 @@ export class AddPropertyComponent implements OnDestroy {
   }
 
   showFeaturesSection(): boolean {
-    return this.showHasGarage() || this.showHasStorageCage() || this.showHasElevator() || this.showLandOnlyFields();
+    return this.showHasGarage() || this.showHasStorageCage() || this.showHasElevator() || this.showLandOnlyFields()
+      || this.showLandscaped() || this.showParking();
+  }
+
+  /**
+   * Professionally landscaped grounds: anything that comes with its own land
+   * - the same types the land size is asked of. A bare plot can be landscaped
+   * too, so land is included.
+   */
+  showLandscaped(): boolean {
+    return this.showLandSize();
+  }
+
+  /**
+   * Designed by an architect: a building on its own land. Not bare land,
+   * which has nothing built to design.
+   */
+  showArchitectureDesigned(): boolean {
+    return [1, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  /** Width of the road to the gate, in feet - asked of every type with its own land. */
+  showAccessRoadWidth(): boolean {
+    return this.showLandSize();
+  }
+
+  /** Pool and staff quarters: a house, villa or bungalow. */
+  showHomeGrounds(): boolean {
+    return [1, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  /** Parking, for business premises: a commercial building or an office. */
+  showParking(): boolean {
+    return [4, 5].includes(this.getSelectedPropertyType());
+  }
+
+  /** How many vehicles - only once the premises are said to have parking at all. */
+  showParkingCapacity(): boolean {
+    return this.showParking() && this.propertyForm.get('hasParkingSpace')?.value === true;
+  }
+
+  /** Furnishing: every type with a building. Not bare land. */
+  showFurnishingStatus(): boolean {
+    const pt = this.getSelectedPropertyType();
+    return pt > 0 && ![6, 7].includes(pt);
   }
 
   showEnergySection(): boolean {

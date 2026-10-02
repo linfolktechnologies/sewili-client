@@ -164,6 +164,9 @@
                         <span class="td-avatar-initials">{{ initials(worker.fullName) }}</span>
                         <img *ngIf="worker.profileImage" [src]="worker.profileImage"
                              [alt]="worker.fullName" (error)="hide($event)" />
+                        <!-- Verified: on the face itself, where the eye lands first. -->
+                        <span class="avatar-verified" *ngIf="worker.isVerified" title="Verified by Sewili"
+                              aria-label="Verified by Sewili"><i class="mdi mdi-check-decagram"></i></span>
                     </span>
 
                     <h2 class="td-name">{{ worker.fullName }}</h2>

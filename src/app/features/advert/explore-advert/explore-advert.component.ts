@@ -34,6 +34,7 @@ import {
   NearbyPlacesService, PlaceSuggestion, placeIcon, placeLabel
 } from '../../../shared/services/nearby-places.service';
 import { advertRoute } from '../../../shared/routing/advert-link';
+import { addressLine } from '../../../shared/common/address-line';
 
 interface PropertyTypeOption {
   label: string;
@@ -1166,14 +1167,36 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onPriceMinInput(value: number): void {
-    const normalized = this.clampPriceToListingRange(value);
     if (this.isRentalOnlyMode()) {
-      this.priceRangeMin = normalized;
-      this.priceRangeMax = normalized;
-    } else {
-      this.priceRangeMin = Math.min(normalized, this.priceRangeMax);
+      this.onRentBudgetInput(value);
+      return;
     }
+
+    const normalized = this.clampPriceToListingRange(value);
+    this.priceRangeMin = Math.min(normalized, this.priceRangeMax);
     this.updatePriceFilters();
+  }
+
+  /**
+   * Rent mode's single handle: a budget - "up to this much a month".
+   *
+   * It used to set the minimum and the maximum to the same value, so dragging
+   * it to 480,000 searched for rents of exactly 480,000. Every cheaper rental
+   * was excluded and the page said nothing matched, while the slider read as
+   * if it were a ceiling. A renter sets what they can afford; anything under
+   * it is wanted, so the floor stays open.
+   */
+  onRentBudgetInput(value: number): void {
+    this.priceRangeMin = this.getPriceRangeMinLimit();
+    this.priceRangeMax = this.clampPriceToListingRange(value);
+    this.updatePriceFilters();
+  }
+
+  /** What the rent budget reads as: "Up to 480,000 LKR", or "Any rent" at the top of the scale. */
+  getRentBudgetDisplay(): string {
+    return this.isPriceMaxUnbounded()
+      ? this.i18n.t('advert.anyRent')
+      : this.i18n.t('advert.rentUpTo', { amount: this.formatLkr(this.priceRangeMax) });
   }
 
   onPriceMaxInput(value: number): void {
@@ -1308,6 +1331,12 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private applyListingModeToFilters(): void {
+    if (this.isRentalOnlyMode()) {
+      this.priceRangeMin = this.getPriceRangeMinLimit();
+      delete this.filters.minPrice;
+      delete this.filters.MinimumValue;
+    }
+
     delete this.filters.AdvertType;
     delete this.filters.IsAuction;
     delete (this.filters as any).availableBefore;
@@ -2113,7 +2142,11 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     // narrowed; in All mode, where the scale used to be the selling one, it
     // hid every rental priced below it - a house at 60,000 a month was
     // unfindable by its own title, and the page said no adverts matched.
-    const min = this.isPriceMinUnbounded() ? undefined : this.priceRangeMin;
+    // Rent mode has no floor at all: its one handle is the budget. Checked
+    // here, not only in the slider handler, because a search restored from
+    // the address bar or a saved search can still carry the minimum the old
+    // slider wrote - equal to the maximum, which matched only that one price.
+    const min = this.isRentalOnlyMode() || this.isPriceMinUnbounded() ? undefined : this.priceRangeMin;
 
     this.filters.minPrice = min;
     this.filters.MinimumValue = min;
@@ -2181,6 +2214,7 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       maximumPrice,
       price,
       priceRange: this.buildPriceRangeLabel(price, minimumPrice, maximumPrice),
+      locationLine: this.cardLocation(item, property),
 
       // What the API now says about a paid promotion. Read here rather than
       // left to the spread, so a card built from either source carries it.
@@ -2192,6 +2226,30 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       closedAs: item?.closedAs ?? item?.ClosedAs ?? null,
       isUnderOffer: item?.isUnderOffer ?? item?.IsUnderOffer ?? false,
     };
+  }
+
+  /**
+   * Where the property is, for the line under the card's title.
+   *
+   * Search has always sent it, nested in the property, but the card read only
+   * top-level fields the API does not send - so every card said "Location
+   * details available on open".
+   *
+   * The property's name comes first: the API composes it from the address
+   * (unit, street, city, district, province, postcode) and leaves out a
+   * withheld street, and an advert whose address changes moves to another
+   * property, so it never goes stale. The address itself stands in for a
+   * property with no name; the card's copy of it is partial, which is why it
+   * is second.
+   */
+  private cardLocation(item: any, property: any): string {
+    const name = this.firstNonEmptyString(property?.name, property?.Name);
+
+    if (name && !/unknown street/i.test(name)) {
+      return name;
+    }
+
+    return addressLine(property?.address ?? property?.Address ?? item?.address ?? null);
   }
 
   private handleApiResponse(data: any): void {
@@ -2373,6 +2431,10 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       city: card.suburb,
       cityName: card.suburb,
       district: card.district,
+
+      // The recommender's cache keeps the area, not the street - which is all
+      // a suggestion needs to say where it is.
+      locationLine: [...new Set([card.suburb, card.district].map((part) => String(part ?? '').trim()).filter(Boolean))].join(', '),
       propertyType: card.propertyType,
 
       // The template reads the numeric advert type rather than the words the

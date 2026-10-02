@@ -97,6 +97,19 @@
   color: #92400e;
 }
 
+// Grey, and quieter than the others: a slot that has been and gone is still
+// worth listing, but it is not something to act on.
+.is-expired {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+// The whole card steps back with it, so what is still to come reads first.
+.inspection-card.expired-card img {
+  filter: grayscale(0.55);
+  opacity: 0.75;
+}
+
 .inspection-location {
   margin: 0;
   font-size: 12px;
@@ -173,6 +186,11 @@
   .is-creator {
     background: rgba(146, 64, 14, 0.25);
     color: #fbbf24;
+  }
+
+  .is-expired {
+    background: rgba(100, 116, 139, 0.25);
+    color: #cbd5e1;
   }
 
   .creator-label {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
@@ -20,6 +20,12 @@ import { AgentAccessService } from '../../user-profile/agent-dashboard/agent-acc
 import { NearbyPlacesPanelComponent } from '../../../shared/components/nearby-places-panel/nearby-places-panel.component';
 import { MediaImageDirective } from '../../../shared/directives/media-image.directive';
 import { advertRoute } from '../../../shared/routing/advert-link';
+import { ToastrService } from 'ngx-toastr';
+import { I18nService } from '../../../shared/i18n/i18n.service';
+import { AdvertFeatureService } from '../advert-feature.service';
+// A type only, so the lazily loaded message page stays out of this bundle.
+import type { MessageHandoff } from '../advert-message/advert-message.component';
+import { isAddressWithheld } from '../../../shared/common/address-line';
 
 type StreamingProvider = 'youtube' | 'vimeo' | 'direct' | 'other';
 
@@ -176,6 +182,9 @@ export class AdvertDetailsComponent {
    */
   mapEmbedUrl: SafeResourceUrl | null = null;
 
+  /** The 360 tour the media crew attached, framed above the description. */
+  virtualTourUrl: SafeResourceUrl | null = null;
+
   /** True while the strip is being fetched, so it can hold its place. */
   isLoadingRelated = false;
 
@@ -278,6 +287,10 @@ export class AdvertDetailsComponent {
     pricePerSqft: 189,
     monthlyEstimate: 1497,
   };
+
+  private readonly advertFeatures = inject(AdvertFeatureService);
+  private readonly toastr = inject(ToastrService);
+  private readonly i18n = inject(I18nService);
 
   constructor(
     private route: ActivatedRoute,
@@ -390,6 +403,63 @@ export class AdvertDetailsComponent {
       if (id) {
         this.getAdvert(id);
       }
+    });
+
+    this.settleReturnFromStripe();
+  }
+
+  /**
+   * Stripe sends a buyer back here with ?promoted=1&session_id=... after paying
+   * for a promotion, or ?promoted=0 after cancelling.
+   *
+   * Nothing used to read those. The promotion waited for Stripe's webhook, so
+   * somebody who had just paid came back to their listing looking exactly as
+   * before, with no word either way - and where the webhook could not arrive
+   * at all, it stayed that way. Now the payment is confirmed with the server,
+   * which asks Stripe itself, and the listing is reloaded once it is promoted.
+   *
+   * The markers are taken out of the address first, so a refresh or a copied
+   * link does not repeat any of this. Repeating would be harmless - the server
+   * applies a payment once - but the message would show again.
+   */
+  private settleReturnFromStripe(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const promoted = query.get('promoted');
+
+    if (promoted === null) {
+      return;
+    }
+
+    const sessionId = String(query.get('session_id') ?? '').trim();
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { promoted: null, session_id: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
+
+    if (promoted !== '1' || !sessionId) {
+      this.toastr.info(this.i18n.t('wizard.promoteCancelled'));
+      return;
+    }
+
+    this.advertFeatures.confirm(sessionId).subscribe({
+      next: (result) => {
+        if (result?.status === 'applied') {
+          this.toastr.success(this.i18n.t('wizard.promoteLive'));
+
+          // Shows the badge and the run's end date straight away. The server
+          // has already refreshed its cached copy of this advert.
+          if (this.routeIdentifier) {
+            this.getAdvert(this.routeIdentifier);
+          }
+          return;
+        }
+
+        this.toastr.info(this.i18n.t('wizard.promotePending'));
+      },
+      error: () => this.toastr.warning(this.i18n.t('wizard.promoteCheckFailed'))
     });
   }
 
@@ -697,6 +767,17 @@ export class AdvertDetailsComponent {
       hasStorageCage: this.toBool(this.pick(ad.hasStorageCage, property.hasStorageCage, this.mock.hasStorageCage)),
       hasElevator: this.toBool(this.pick(ad.hasElevator, property.hasElevator, this.mock.hasElevator)),
       isLandApproved: this.toBool(this.pick(ad.isLandApproved, property.isLandApproved, this.mock.isLandApproved)),
+      // None of these has a mock fallback: each is a claim about the place -
+      // a pool, an architect, parking for twenty - and a sample value would
+      // make it for every listing that never stated it.
+      isLandscaped: this.toBool(this.pick(ad.isLandscaped, property.isLandscaped)),
+      isArchitectureDesigned: this.toBool(this.pick(ad.isArchitectureDesigned, property.isArchitectureDesigned)),
+      hasSwimmingPool: this.toBool(this.pick(ad.hasSwimmingPool, property.hasSwimmingPool)),
+      hasServantQuarters: this.toBool(this.pick(ad.hasServantQuarters, property.hasServantQuarters)),
+      hasParkingSpace: this.toBool(this.pick(ad.hasParkingSpace, property.hasParkingSpace)),
+      accessRoadWidth: this.toNumber(this.pick(ad.accessRoadWidth, property.accessRoadWidth)),
+      parkingCapacity: this.toNumber(this.pick(ad.parkingCapacity, property.parkingCapacity)),
+      furnishingStatus: this.toNumber(this.pick(ad.furnishingStatus, property.furnishingStatus)),
       daysOnMarket: this.toNumber(this.pick(ad.daysOnMarket, property.daysOnMarket, this.mock.daysOnMarket)),
       pricePerSqft: this.toNumber(this.pick(ad.pricePerSqft, property.pricePerSqft, this.mock.pricePerSqft)),
       monthlyEstimate: this.toNumber(this.pick(ad.monthlyEstimate, property.monthlyEstimate, this.mock.monthlyEstimate)),
@@ -749,6 +830,7 @@ export class AdvertDetailsComponent {
     this.mapEmbedUrl = this.buildMapEmbedUrl(address);
     this.loadRelatedProperties();
     this.streamingMediaItems = this.buildStreamingMediaItems(this.details.featuredVideoUrl);
+    this.virtualTourUrl = this.buildVirtualTourUrl(this.pick(ad.virtualTourUrl, ad.VirtualTourUrl, null));
     this.inspectionSlots = this.mapInspectionSlots(ad);
     this.ensureAgencyAdminKnown();
   }
@@ -926,7 +1008,12 @@ export class AdvertDetailsComponent {
     // once it exists.
     this.userPlans.getMessagingAccess(advertId).subscribe((access: MessagingAccess) => {
       if (access.canMessage) {
-        this.router.navigate(['/advert', 'message', advertId]);
+        // Who posted it goes along in navigation state, not the address: the
+        // page can start loading the conversation at once instead of after
+        // fetching this advert again, and still checks the advert itself.
+        this.router.navigate(['/advert', 'message', advertId], {
+          state: { messageTo: this.messageHandoff(advertId) }
+        });
         return;
       }
 
@@ -1027,6 +1114,34 @@ export class AdvertDetailsComponent {
    * URL in an iframe src otherwise. Safe here: the coordinates are numbers
    * checked by hasPin, and they are the only part of the URL that varies.
    */
+  /**
+   * The attached virtual tour, ready for the frame - or null, and no section.
+   *
+   * Only the media crew and admins can set it, and the API only accepts these
+   * hosts. Checked again here anyway, because this is the line that hands the
+   * address to bypassSecurityTrustResourceUrl: whatever passes it is framed on
+   * the page as if Sewili had put it there.
+   */
+  private buildVirtualTourUrl(raw: unknown): SafeResourceUrl | null {
+    const value = String(raw ?? '').trim();
+
+    if (!value) {
+      return null;
+    }
+
+    const parsed = this.tryParseUrl(value);
+
+    if (!parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port
+      || !AdvertDetailsComponent.TOUR_HOSTS.includes(parsed.hostname.toLowerCase())) {
+      return null;
+    }
+
+    return this.sanitizer.bypassSecurityTrustResourceUrl(parsed.href);
+  }
+
+  /** Where a tour may come from. Kept in step with VirtualTourLink.AllowedHosts on the API. */
+  private static readonly TOUR_HOSTS = ['kuula.co', 'www.kuula.co', 'my.matterport.com'];
+
   private buildMapEmbedUrl(address: any): SafeResourceUrl | null {
     if (!this.hasPin(address)) {
       return null;
@@ -1041,8 +1156,12 @@ export class AdvertDetailsComponent {
   }
 
   private resolveAddressText(address: any): string {
-    const unit = this.toText(this.pick(address?.unit, address?.unitNo));
-    const street = this.toText(this.pick(address?.street));
+    // A withheld address carries a generated unit code and "Unknown Street"
+    // only to keep its row unique. Shown, they read "WJKU5H3R Unknown Street,
+    // Polgasowita" - the area is what the owner agreed to share.
+    const withheld = isAddressWithheld(address);
+    const unit = withheld ? '' : this.toText(this.pick(address?.unit, address?.unitNo));
+    const street = withheld ? '' : this.toText(this.pick(address?.street));
     const city = this.toText(this.pick(address?.cityName, address?.city));
     const state = this.toText(this.pick(address?.stateOrProvince));
     const postal = this.toText(this.pick(address?.postalCode));
@@ -1118,6 +1237,24 @@ export class AdvertDetailsComponent {
 
   private toText(value: unknown): string {
     return String(value ?? '').trim();
+  }
+
+  /** What the message page needs to open the conversation before it has the advert. */
+  private messageHandoff(advertId: number): MessageHandoff | null {
+    const poster: PostedUserSummary | undefined = this.details?.postedUser;
+    const userId = Number(poster?.id ?? 0) || 0;
+
+    if (userId <= 0) {
+      return null;
+    }
+
+    return {
+      advertId,
+      userId,
+      name: poster?.fullName ?? '',
+      image: poster?.profileImage ?? '',
+      agency: this.details?.agent?.title || this.details?.agent?.name || ''
+    };
   }
 
   private mapPostedUser(postedUser: any): PostedUserSummary {
@@ -1589,15 +1726,55 @@ export class AdvertDetailsComponent {
       && this.inspectionSlots.some((slot) => this.canJoinInspectionSlot(slot));
   }
 
+  /** Every inspection time on this advert has finished. */
+  haveAllInspectionsPassed(): boolean {
+    return this.inspectionSlots.length > 0
+      && this.inspectionSlots.every((slot) => this.isInspectionSlotPast(slot));
+  }
+
   getInspectionScheduleButtonLabel(): string {
+    if (this.haveAllInspectionsPassed()) {
+      return 'Inspection dates expired';
+    }
+
     const count = this.inspectionSlots.length;
     return count === 1 ? '1 inspection time' : `${count} inspection times`;
   }
 
+  /**
+   * Why the card can or cannot be opened, for whoever is looking.
+   *
+   * It used to say "You scheduled these slots" whenever it could not be
+   * opened - which is only true for the owner. A visitor looking at an advert
+   * whose viewings were all last month was told they had scheduled them.
+   * There are four different reasons, and each gets its own words.
+   */
   getInspectionScheduleButtonSubLabel(): string {
-    return this.isInspectionScheduleClickable()
-      ? 'Tap to pick a time'
-      : 'You scheduled these slots';
+    if (this.isInspectionScheduleClickable()) {
+      return 'Tap to pick a time';
+    }
+
+    const passed = this.haveAllInspectionsPassed();
+
+    if (this.isAdvertOwner()) {
+      return passed ? 'Schedule new times for viewers' : 'You scheduled these slots';
+    }
+
+    if (this.hasAppliedForCurrentAdvert) {
+      return 'You have already applied';
+    }
+
+    if (this.hasBeenMarkedInspected()) {
+      return 'You have already viewed this property';
+    }
+
+    if (passed) {
+      return this.inspectionSlots.length === 1
+        ? 'The inspection time has passed'
+        : `All ${this.inspectionSlots.length} times have passed`;
+    }
+
+    return 'No inspection times are open';
   }
 
   openInspectionScheduleModal(event: Event): void {
@@ -2133,6 +2310,49 @@ export class AdvertDetailsComponent {
 
   showHasStorageCage(): boolean {
     return [2, 3, 4, 5, 11].includes(this.getSelectedPropertyType());
+  }
+
+  // The same type rules as the advert form, so the page shows a chip for
+  // exactly the questions the poster was asked.
+
+  /** Anything with its own land - the types the land size is asked of. */
+  showLandscaped(): boolean {
+    return [1, 6, 7, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  /** A building on its own land: house, villa, bungalow. */
+  showHomeGrounds(): boolean {
+    return [1, 8, 9].includes(this.getSelectedPropertyType());
+  }
+
+  /** Business premises: commercial building or office. */
+  showParking(): boolean {
+    return [4, 5].includes(this.getSelectedPropertyType());
+  }
+
+  /** Shown only when stated: an empty road width says nothing worth a row. */
+  showAccessRoadWidth(): boolean {
+    return this.showLandscaped() && this.toNumber(this.details?.accessRoadWidth) > 0;
+  }
+
+  showParkingCapacity(): boolean {
+    return this.showParking() && this.details?.hasParkingSpace === true
+      && this.toNumber(this.details?.parkingCapacity) > 0;
+  }
+
+  showFurnishingStatus(): boolean {
+    const pt = this.getSelectedPropertyType();
+    return pt > 0 && ![6, 7].includes(pt) && !!this.furnishingLabelKey();
+  }
+
+  /** The translation key for the stated furnishing, or '' when none was given. */
+  furnishingLabelKey(): string {
+    switch (this.toNumber(this.details?.furnishingStatus)) {
+      case 1: return 'form.furnishing.unfurnished';
+      case 2: return 'form.furnishing.semiFurnished';
+      case 3: return 'form.furnishing.fullyFurnished';
+      default: return '';
+    }
   }
 
   showAmenities(): boolean {

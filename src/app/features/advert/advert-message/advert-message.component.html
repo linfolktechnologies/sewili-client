@@ -4,11 +4,6 @@
   <div class="container">
     <div class="msg-shell">
 
-      <div class="msg-skeleton" *ngIf="isLoading">
-        <div class="msg-skeleton-row"></div>
-        <div class="msg-skeleton-panel"></div>
-      </div>
-
       <div class="msg-error" *ngIf="!isLoading && loadError">
         <i class="mdi mdi-alert-circle-outline"></i>
         <div>
@@ -17,47 +12,56 @@
         </div>
       </div>
 
-      <ng-container *ngIf="!isLoading && !loadError && advert as ad">
-        <a class="msg-back" [routerLink]="advertRoute(ad)">
-          <i class="mdi mdi-arrow-left"></i> Back to the listing
-        </a>
+      <!-- On screen from the start. The conversation is fetched as soon as the
+           other party is known, alongside the advert, so the thread does not
+           wait behind the header; only the header waits for the advert. -->
+      <ng-container *ngIf="!loadError">
+        <ng-container *ngIf="advert as ad; else headerLoading">
+          <a class="msg-back" [routerLink]="advertRoute(ad)">
+            <i class="mdi mdi-arrow-left"></i> Back to the listing
+          </a>
 
-        <!-- The listing this is about, at the top. Everything below is a
-             conversation regarding it, and without it on screen neither side
-             can tell which property is being discussed. -->
-        <a class="advert-header" [routerLink]="advertRoute(ad)">
-          <div class="advert-header-image">
-            <img *ngIf="ad.image; else noImage" [src]="ad.image" [alt]="ad.title" loading="lazy" />
-            <ng-template #noImage>
-              <span class="advert-header-placeholder"><i class="mdi mdi-home-city-outline"></i></span>
-            </ng-template>
-          </div>
-
-          <div class="min-w-0 flex-1">
-            <div class="advert-header-tags">
-              <span class="advert-header-type">{{ ad.listingType }}</span>
-              <span class="advert-header-closed" *ngIf="ad.closedAs">{{ ad.closedAs }}</span>
+          <!-- The listing this is about, at the top. Everything below is a
+               conversation regarding it, and without it on screen neither side
+               can tell which property is being discussed. -->
+          <a class="advert-header" [routerLink]="advertRoute(ad)">
+            <div class="advert-header-image">
+              <img *ngIf="ad.image; else noImage" [src]="ad.image" [alt]="ad.title" loading="lazy" />
+              <ng-template #noImage>
+                <span class="advert-header-placeholder"><i class="mdi mdi-home-city-outline"></i></span>
+              </ng-template>
             </div>
 
-            <h1 class="advert-header-title">{{ ad.title }}</h1>
+            <div class="min-w-0 flex-1">
+              <div class="advert-header-tags">
+                <span class="advert-header-type">{{ ad.listingType }}</span>
+                <span class="advert-header-closed" *ngIf="ad.closedAs">{{ ad.closedAs }}</span>
+              </div>
 
-            <p class="advert-header-location" *ngIf="ad.location">
-              <i class="mdi mdi-map-marker-outline"></i>{{ ad.location }}
-            </p>
+              <h1 class="advert-header-title">{{ ad.title }}</h1>
 
-            <div class="advert-header-facts">
-              <span *ngIf="ad.bedrooms"><i class="uil uil-bed-double"></i>{{ ad.bedrooms }} beds</span>
-              <span *ngIf="ad.bathrooms"><i class="uil uil-bath"></i>{{ ad.bathrooms }} baths</span>
-              <span *ngIf="ad.area"><i class="uil uil-compress-arrows"></i>{{ ad.area | number }} sq ft</span>
+              <p class="advert-header-location" *ngIf="ad.location">
+                <i class="mdi mdi-map-marker-outline"></i>{{ ad.location }}
+              </p>
+
+              <div class="advert-header-facts">
+                <span *ngIf="ad.bedrooms"><i class="uil uil-bed-double"></i>{{ ad.bedrooms }} beds</span>
+                <span *ngIf="ad.bathrooms"><i class="uil uil-bath"></i>{{ ad.bathrooms }} baths</span>
+                <span *ngIf="ad.area"><i class="uil uil-compress-arrows"></i>{{ ad.area | number }} sq ft</span>
+              </div>
             </div>
-          </div>
 
-          <div class="advert-header-price">
-            <span>Price</span>
-            <strong>LKR {{ ad.price | number }}</strong>
-            <em *ngIf="ad.maxPrice">to {{ ad.maxPrice | number }}</em>
-          </div>
-        </a>
+            <div class="advert-header-price">
+              <span>Price</span>
+              <strong>LKR {{ ad.price | number }}</strong>
+              <em *ngIf="ad.maxPrice">to {{ ad.maxPrice | number }}</em>
+            </div>
+          </a>
+        </ng-container>
+
+        <ng-template #headerLoading>
+          <div class="msg-skeleton-row" aria-hidden="true"></div>
+        </ng-template>
 
         <div class="chat-panel">
           <div class="chat-panel-head">
@@ -67,7 +71,8 @@
                    onerror="this.style.display='none'" />
             </div>
             <div class="min-w-0">
-              <p class="chat-with">{{ sellerName }}</p>
+              <p class="chat-with" *ngIf="sellerName; else nameLoading">{{ sellerName }}</p>
+              <ng-template #nameLoading><span class="chat-with-loading" aria-hidden="true"></span></ng-template>
               <p class="chat-sub">
                 {{ sellerAgency || 'Listed this property' }}
               </p>
@@ -80,7 +85,13 @@
           <div class="chat-stream" #stream>
             <!-- A blank thread is where most people give up, so it says what
                  this is for and offers a way in rather than sitting empty. -->
-            <div class="chat-empty" *ngIf="bubbles.length === 0">
+            <div class="chat-loading" *ngIf="threadLoading && bubbles.length === 0" aria-label="Loading the conversation">
+              <span class="chat-loading-bubble"></span>
+              <span class="chat-loading-bubble mine"></span>
+              <span class="chat-loading-bubble short"></span>
+            </div>
+
+            <div class="chat-empty" *ngIf="!threadLoading && bubbles.length === 0">
               <span class="chat-empty-icon"><i class="mdi mdi-message-text-outline"></i></span>
               <strong>Start the conversation</strong>
               <p>
@@ -103,13 +114,19 @@
                      onerror="this.style.display='none'" />
               </span>
 
-              <div class="bubble" [class.pending]="bubble.pending">
+              <div class="bubble" [class.pending]="bubble.pending" [class.failed]="bubble.failed">
                 <p *ngIf="!bubble.isDeleted">{{ bubble.text }}</p>
                 <p class="withdrawn" *ngIf="bubble.isDeleted">Message withdrawn</p>
                 <span class="bubble-meta">
                   {{ bubble.at | date:'d MMM, h:mm a' }}
                   <i class="mdi mdi-clock-outline" *ngIf="bubble.pending" title="Sending"></i>
-                  <i class="mdi mdi-check" *ngIf="bubble.mine && !bubble.pending" title="Sent"></i>
+                  <i class="mdi mdi-check" *ngIf="bubble.mine && !bubble.pending && !bubble.failed" title="Sent"></i>
+                  <i class="mdi mdi-alert-circle-outline" *ngIf="bubble.failed" title="Not sent"></i>
+                </span>
+                <span class="bubble-failed" *ngIf="bubble.failed">
+                  Not sent
+                  <button type="button" (click)="retryFailed()">Retry</button>
+                  <button type="button" (click)="discard(bubble.key)">Discard</button>
                 </span>
               </div>
             </div>
@@ -117,7 +134,7 @@
 
           <!-- One tap to a useful first message. A blank box is the hardest
                thing to answer, and "hi" wastes a round trip for both sides. -->
-          <div class="chat-prompts" *ngIf="bubbles.length === 0 && sellerId > 0">
+          <div class="chat-prompts" *ngIf="!threadLoading && bubbles.length === 0 && sellerId > 0">
             <button type="button" *ngFor="let prompt of prompts" (click)="usePrompt(prompt)">
               {{ prompt }}
             </button>
@@ -144,7 +161,7 @@
 
           <ng-template #composer>
             <div class="chat-compose">
-              <input type="text" class="chat-input" placeholder="Ask about this property…"
+              <input #composerInput type="text" class="chat-input" placeholder="Ask about this property…"
                      [(ngModel)]="draft"
                      [disabled]="sellerId <= 0"
                      (keyup.enter)="send()" />
@@ -157,7 +174,7 @@
             </div>
           </ng-template>
 
-          <p class="chat-hint" *ngIf="sellerId <= 0">
+          <p class="chat-hint" *ngIf="!isLoading && sellerId <= 0">
             This listing does not say who posted it, so there is nobody to write to.
           </p>
         </div>

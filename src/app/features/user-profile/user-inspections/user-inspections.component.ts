@@ -39,14 +39,33 @@ export class UserInspectionsComponent implements OnInit {
     return String(item.coverImage || '').trim() || '/assets/images/property/1.jpg';
   }
 
+  /**
+   * Whether the slot is over. Measured from the END, not the start: an
+   * inspection running right now is the one thing on this page somebody might
+   * be standing outside for, and calling it expired would send them home.
+   *
+   * An unreadable date is treated as not expired - saying "expired" about a
+   * date we could not read would be a guess, and the hopeful guess is safer.
+   */
+  isExpired(item: CombinedInspectionItem): boolean {
+    const ends = new Date(String(item.endTime || item.startTime || '').trim()).getTime();
+    return Number.isNaN(ends) ? false : ends < Date.now();
+  }
+
   getStatusLabel(item: CombinedInspectionItem): string {
+    // Having turned up outranks the clock: "Attended" is a fact about this
+    // person, "Expired" only says the date has gone by.
+    if (item.isAttended) return 'Attended';
+    if (this.isExpired(item)) return 'Expired';
     if (item.isCreatedByUser) return "You're Hosting";
-    return item.isAttended ? 'Attended' : 'Scheduled';
+    return 'Scheduled';
   }
 
   getStatusClass(item: CombinedInspectionItem): string {
+    if (item.isAttended) return 'is-attended';
+    if (this.isExpired(item)) return 'is-expired';
     if (item.isCreatedByUser) return 'is-creator';
-    return item.isAttended ? 'is-attended' : 'is-scheduled';
+    return 'is-scheduled';
   }
 
   hasDirections(item: CombinedInspectionItem): boolean {
@@ -103,7 +122,19 @@ export class UserInspectionsComponent implements OnInit {
             isCreatedByUser: this.isCreatorOfSchedule(i)
           }));
 
-        this.inspections = items.sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+        // What is still to come, soonest first, then what has been and gone,
+        // most recent first. Sorting purely by date put every expired slot at
+        // the top of the page, so the next inspection somebody actually has to
+        // turn up to was the hardest thing on the screen to find.
+        this.inspections = items.sort((a, b) => {
+          const aExpired = this.isExpired(a);
+          const bExpired = this.isExpired(b);
+          if (aExpired !== bExpired) return aExpired ? 1 : -1;
+
+          const aStarts = new Date(a.startTime).getTime();
+          const bStarts = new Date(b.startTime).getTime();
+          return aExpired ? bStarts - aStarts : aStarts - bStarts;
+        });
         this.isLoading = false;
       },
       error: () => {

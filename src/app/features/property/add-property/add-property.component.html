@@ -482,6 +482,13 @@
                   </div>
                 </ng-container>
 
+                <!-- ─── Land access ─── -->
+                <div class="col-span-6" *ngIf="showAccessRoadWidth()">
+                  <label class="font-medium">{{ 'form.accessRoadWidth' | t }}</label>
+                  <input formControlName="accessRoadWidth" type="number" step="0.5" min="1" max="500" class="form-input mt-2" placeholder="e.g. 12" />
+                  <small class="field-hint">{{ 'form.accessRoadWidthHint' | t }}</small>
+                </div>
+
                 <!-- ─── Building Specifics ─── -->
                 <div class="col-span-6" *ngIf="showCeilingHeight()">
                   <label class="font-medium">{{ 'form.ceilingHeight' | t }}</label>
@@ -523,7 +530,40 @@
                         <span class="flex-1 text-sm font-medium">{{ 'detail.landApproved' | t }}</span>
                         <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('isLandApproved')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
                       </div>
+                      <div class="feature-toggle" *ngIf="showLandscaped()" [class.active]="propertyForm.get('isLandscaped')?.value" (click)="toggleCheckbox('isLandscaped')"
+                        [title]="'amenity.landscapedHint' | t">
+                        <i class="mdi mdi-flower-tulip-outline text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.landscaped' | t }}</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('isLandscaped')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showArchitectureDesigned()" [class.active]="propertyForm.get('isArchitectureDesigned')?.value" (click)="toggleCheckbox('isArchitectureDesigned')"
+                        [title]="'amenity.architectDesignedHint' | t">
+                        <i class="mdi mdi-floor-plan text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.architectDesigned' | t }}</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('isArchitectureDesigned')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showHomeGrounds()" [class.active]="propertyForm.get('hasSwimmingPool')?.value" (click)="toggleCheckbox('hasSwimmingPool')">
+                        <i class="mdi mdi-pool text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.swimmingPool' | t }}</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasSwimmingPool')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showHomeGrounds()" [class.active]="propertyForm.get('hasServantQuarters')?.value" (click)="toggleCheckbox('hasServantQuarters')">
+                        <i class="mdi mdi-home-account text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.servantQuarters' | t }}</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasServantQuarters')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
+                      <div class="feature-toggle" *ngIf="showParking()" [class.active]="propertyForm.get('hasParkingSpace')?.value" (click)="toggleCheckbox('hasParkingSpace')">
+                        <i class="mdi mdi-parking text-lg"></i>
+                        <span class="flex-1 text-sm font-medium">{{ 'amenity.parkingSpace' | t }}</span>
+                        <i class="mdi toggle-check text-base" [ngClass]="propertyForm.get('hasParkingSpace')?.value ? 'mdi-check-circle' : 'mdi-circle-outline'"></i>
+                      </div>
                     </div>
+                  </div>
+
+                  <!-- Only once the premises are said to have parking at all. -->
+                  <div class="col-span-6" *ngIf="showParkingCapacity()">
+                    <label class="font-medium">{{ 'form.parkingCapacity' | t }}</label>
+                    <input formControlName="parkingCapacity" type="number" step="1" min="1" max="10000" class="form-input mt-2" placeholder="e.g. 10" />
                   </div>
                 </ng-container>
 
@@ -625,6 +665,15 @@
                   <select formControlName="flooringType" class="form-input mt-2">
                     <option value="">{{ 'form.selectFlooring' | t }}</option>
                     <option *ngFor="let opt of flooringTypeOptions" [value]="opt.value">{{ opt.label }}</option>
+                  </select>
+                </div>
+
+                <!-- ─── Furnishing ─── -->
+                <div class="col-span-12" *ngIf="showFurnishingStatus()">
+                  <label class="font-medium">{{ 'form.furnishingStatus' | t }}</label>
+                  <select formControlName="furnishingStatus" class="form-input mt-2">
+                    <option value="">{{ 'form.selectFurnishing' | t }}</option>
+                    <option *ngFor="let opt of furnishingStatusOptions" [value]="opt.value">{{ opt.labelKey | t }}</option>
                   </select>
                 </div>
 

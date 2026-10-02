@@ -192,6 +192,18 @@ export class SessionRefreshService {
             return false;
           }
 
+          // The refresh cookie belongs to the browser, not to this tab: the
+          // admin console signs in through the same API, and so did whoever
+          // used this browser last. A renewal that comes back as somebody
+          // other than the person on screen is not this session renewed - it
+          // is somebody else's, and adopting it is how a page signed in as one
+          // account came to read and write another's trades profile.
+          if (!this.belongsToSignedInUser(token)) {
+            this.lastFailureWasRejection = true;
+            this.endMismatchedSession();
+            return false;
+          }
+
           this.lastFailureWasRejection = false;
           this.applySession(token, String(response?.encryptedRoles || '').trim());
           this.scheduleNext();
@@ -218,6 +230,37 @@ export class SessionRefreshService {
     });
 
     return this.inFlight;
+  }
+
+  /**
+   * Takes the session a sign-in just issued, in place of whatever was here.
+   *
+   * Everything from the previous session goes first, whether or not the
+   * response carried a replacement. A sign-in on a browser where somebody was
+   * still signed in used to leave their token behind, and it went on being
+   * sent as the bearer header under the new person's name.
+   */
+  adoptSignIn(accessToken: string, encryptedRoles: string): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    for (const key of ['token', SessionRefreshService.ROLES_HEADER_KEY]) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
+
+    this.checkedToken = '';
+
+    const token = String(accessToken || '').replace(/^Bearer\s+/i, '').trim();
+
+    if (token) {
+      this.applySession(token, String(encryptedRoles || '').trim());
+      this.scheduleNext();
+    } else if (encryptedRoles) {
+      localStorage.setItem(SessionRefreshService.ROLES_HEADER_KEY, encryptedRoles);
+      sessionStorage.setItem(SessionRefreshService.ROLES_HEADER_KEY, encryptedRoles);
+    }
   }
 
   /** True when there is no usable access token left. */
@@ -360,8 +403,125 @@ export class SessionRefreshService {
     }
 
     const raw = localStorage.getItem('token') || sessionStorage.getItem('token') || '';
-    return raw.replace(/^Bearer\s+/i, '').trim();
+    const token = raw.replace(/^Bearer\s+/i, '').trim();
+
+    if (!token) {
+      return '';
+    }
+
+    // Asked on every request, so the answer is kept for the token it was
+    // worked out for; it only changes when the token or the person does.
+    const person = this.storedPersonRaw();
+    if (token === this.checkedToken && person === this.checkedPerson) {
+      return this.checkedResult ? token : '';
+    }
+
+    const belongs = this.belongsToSignedInUser(token);
+    this.checkedToken = token;
+    this.checkedPerson = person;
+    this.checkedResult = belongs;
+
+    if (!belongs) {
+      // Somebody else's, left from before the current sign-in. Never sent:
+      // the APIs take a tab's own token over the shared cookie, so sending
+      // it would make this page act as them.
+      localStorage.removeItem('token');
+      sessionStorage.removeItem('token');
+      return '';
+    }
+
+    return token;
   }
+
+  private checkedToken = '';
+  private checkedPerson: string | null = null;
+  private checkedResult = true;
+
+  private storedPersonRaw(): string | null {
+    return localStorage.getItem('authUser') ?? sessionStorage.getItem('authUser');
+  }
+
+  /**
+   * Whether a token is the person this browser shows as signed in.
+   *
+   * By Keycloak id first and email second; either matching is enough, so a
+   * stored profile missing one of them is not mistaken for somebody else. When
+   * nothing can be compared - no profile yet, mid sign-up - the answer is yes:
+   * this guards against a known person being swapped, not against an unknown.
+   */
+  private belongsToSignedInUser(token: string): boolean {
+    const payload = this.payloadOf(token);
+
+    if (!payload) {
+      return true;
+    }
+
+    let person: Record<string, any> | null = null;
+    try {
+      person = JSON.parse(this.storedPersonRaw() || 'null');
+    } catch {
+      person = null;
+    }
+
+    if (!person || typeof person !== 'object') {
+      return true;
+    }
+
+    const norm = (value: unknown) => String(value ?? '').trim().toLowerCase();
+
+    const personId = norm(person['keycloakUserId'] ?? person['KeycloakUserId'] ?? person['keyCloakUserId']);
+    const personEmail = norm(person['email'] ?? person['Email'] ?? person['emailAddress']);
+    const tokenId = norm(payload['sub']);
+    const tokenEmail = norm(payload['email']);
+
+    const idComparable = !!personId && !!tokenId;
+    const emailComparable = !!personEmail && !!tokenEmail;
+
+    if (!idComparable && !emailComparable) {
+      return true;
+    }
+
+    return (idComparable && personId === tokenId) || (emailComparable && personEmail === tokenEmail);
+  }
+
+  /**
+   * This browser is now holding somebody else's session. The page is signed
+   * out and reloaded onto the sign-in screen, so nothing keeps showing one
+   * account while the server answers as another.
+   *
+   * Wider than clearSession: the profile keys go too, or the navbar would go
+   * on showing the previous name. And the sign-out is marked as forced, which
+   * is what stops it being undone - the server's "is anyone signed in?" is
+   * truthfully yes, as the other person, and without the mark that answer put
+   * this page straight back into a session with nobody to compare it to.
+   */
+  private endMismatchedSession(): void {
+    for (const key of SessionRefreshService.PERSON_KEYS) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
+
+    for (const store of [localStorage, sessionStorage]) {
+      store.setItem('isLoggedIn', 'false');
+      store.setItem(SessionRefreshService.FORCED_SIGN_OUT_KEY, 'true');
+    }
+
+    this.checkedToken = '';
+
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
+      window.location.assign('/auth/login');
+    }
+  }
+
+  /** Everything stored about the signed-in person, as opposed to the visitor. */
+  private static readonly PERSON_KEYS = [
+    'isLoggedIn', 'token', 'Availability', SessionRefreshService.ROLES_HEADER_KEY, 'authUser',
+    'userName', 'userCode', 'documentId', 'userImage', 'firstName', 'lastName', 'fullName',
+    'email', 'phone', 'rentalApplications', 'isFirstTimeLogin', 'emailVerified', 'mfaComplete'
+  ];
+
+  /** AuthLoginService's flag for "signed out here; do not ask the server". Cleared by a sign-in. */
+  private static readonly FORCED_SIGN_OUT_KEY = 'auth_forced_logged_out';
 
   /** Expiry in epoch milliseconds, or null when the token cannot be read. */
   private expiryOf(token: string): number | null {

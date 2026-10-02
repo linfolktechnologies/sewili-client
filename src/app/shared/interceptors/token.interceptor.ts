@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import {
   HttpInterceptor,
   HttpEvent,
@@ -6,11 +6,14 @@ import {
   HttpRequest,
 } from "@angular/common/http";
 import { Observable } from "rxjs";
+import { SessionRefreshService } from "../../core/auth/session-refresh.service";
 
 @Injectable({
   providedIn: "root",
 })
 export class TokenInterceptor implements HttpInterceptor {
+  private readonly session = inject(SessionRefreshService);
+
   constructor() {}
 
   intercept(
@@ -33,26 +36,14 @@ export class TokenInterceptor implements HttpInterceptor {
     return next.handle(tokenizedReq);
   }
 
+  /**
+   * The stored token, but only if it is the signed-in person's.
+   *
+   * Read through the session service rather than straight from storage: the
+   * APIs answer as the bearer token whenever it and the cookie disagree, so a
+   * token left from a previous sign-in would make this page act as them.
+   */
   private getAccessToken(): string {
-    const fromLocalStorage = this.readStorage('localStorage');
-    if (fromLocalStorage) {
-      return fromLocalStorage;
-    }
-
-    return this.readStorage('sessionStorage');
-  }
-
-  private readStorage(storageName: 'localStorage' | 'sessionStorage'): string {
-    if (typeof window === 'undefined') {
-      return '';
-    }
-
-    const storage = storageName === 'localStorage' ? window.localStorage : window.sessionStorage;
-    const raw = String(storage.getItem('token') || '').trim();
-    if (!raw) {
-      return '';
-    }
-
-    return raw.replace(/^Bearer\s+/i, '').trim();
+    return this.session.currentToken();
   }
 }

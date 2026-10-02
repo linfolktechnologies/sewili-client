@@ -13,15 +13,25 @@
              table below scrolls sideways, which is fine for checking a detail
              and useless for choosing. -->
         <div class="grid md:grid-cols-2 lg:grid-cols-4 grid-cols-1 gap-6 mb-10">
+            <!-- The tier they pay for is ringed in green and says so; that
+                 outranks "most chosen", because somebody already paying is
+                 looking for what they have. -->
             <div *ngFor="let plan of plans"
                  class="rounded-md bg-white dark:bg-slate-900 shadow dark:shadow-gray-800 p-6 relative"
-                 [class.ring-2]="plan.isPopular || plan.code === highlightPlan"
-                 [class.ring-blue-600]="plan.isPopular || plan.code === highlightPlan">
+                 [class.ring-2]="!!ownTier(plan) || (!includedInAgent(plan) && (plan.isPopular || plan.code === highlightPlan))"
+                 [class.ring-emerald-500]="!!ownTier(plan)"
+                 [class.ring-blue-600]="!ownTier(plan) && !includedInAgent(plan) && (plan.isPopular || plan.code === highlightPlan)">
 
-                <span *ngIf="plan.isPopular"
-                      class="absolute -top-3 left-6 bg-blue-600 text-white text-xs px-3 py-1 rounded-full">
-                    Most chosen
+                <span *ngIf="ownTier(plan); else popularBadge"
+                      class="absolute -top-3 left-6 bg-emerald-600 text-white text-xs px-3 py-1 rounded-full">
+                    <i class="mdi mdi-check-circle"></i> {{ 'subscription.yourPlan' | t }}
                 </span>
+                <ng-template #popularBadge>
+                    <span *ngIf="plan.isPopular && !includedInAgent(plan)"
+                          class="absolute -top-3 left-6 bg-blue-600 text-white text-xs px-3 py-1 rounded-full">
+                        Most chosen
+                    </span>
+                </ng-template>
 
                 <h6 class="font-semibold text-lg">{{ plan.name }}</h6>
                 <p class="text-slate-400 text-sm mt-1 mb-4 min-h-[40px]">{{ plan.tagline }}</p>
@@ -46,18 +56,19 @@
                 </div>
 
                 <button type="button" (click)="choose(plan)"
-                        [disabled]="isStarting === plan.code || isCurrent(plan)"
+                        [disabled]="isStarting === plan.code || muted(plan)"
                         class="btn w-full rounded-md"
-                        [class.bg-blue-600]="!isCurrent(plan)"
-                        [class.hover:bg-blue-700]="!isCurrent(plan)"
-                        [class.border-blue-600]="!isCurrent(plan)"
-                        [class.text-white]="!isCurrent(plan)"
-                        [class.bg-transparent]="isCurrent(plan)"
-                        [class.border]="isCurrent(plan)"
-                        [class.border-slate-200]="isCurrent(plan)"
-                        [class.text-slate-400]="isCurrent(plan)">
+                        [class.bg-blue-600]="!muted(plan)"
+                        [class.hover:bg-blue-700]="!muted(plan)"
+                        [class.border-blue-600]="!muted(plan)"
+                        [class.text-white]="!muted(plan)"
+                        [class.bg-transparent]="muted(plan)"
+                        [class.border]="muted(plan)"
+                        [class.border-slate-200]="muted(plan)"
+                        [class.text-slate-400]="muted(plan)">
                     <ng-container *ngIf="isCurrent(plan)">Your plan</ng-container>
-                    <ng-container *ngIf="!isCurrent(plan)">
+                    <ng-container *ngIf="includedInAgent(plan)">{{ 'subscription.includedInAgent' | t }}</ng-container>
+                    <ng-container *ngIf="!muted(plan)">
                         <ng-container *ngIf="isStarting === plan.code">Starting...</ng-container>
                         <ng-container *ngIf="isStarting !== plan.code">
                             {{ plan.billingModel === 'Free' ? 'Included' :
@@ -65,6 +76,44 @@
                         </ng-container>
                     </ng-container>
                 </button>
+
+                <!-- When it renews or ends, and the way to stop or keep it.
+                     Cancelling stops the renewal; what they paid for runs to
+                     the end of the period, which is why the date is here. -->
+                <div *ngIf="subscriptionFor(plan) as held" class="mt-3 text-center">
+                    <!-- A personal plan still running out under an agency plan:
+                         it is covered, and it will not be charged again. -->
+                    <p class="text-xs font-medium text-emerald-700" *ngIf="includedInAgent(plan)">
+                        {{ 'subscription.coveredByAgency' | t }}
+                    </p>
+                    <p class="text-xs"
+                       [class.text-slate-500]="!held.cancelAtPeriodEnd"
+                       [class.text-amber-600]="held.cancelAtPeriodEnd">
+                        <ng-container *ngIf="!held.cancelAtPeriodEnd">
+                            {{ held.periodEnd
+                                ? ('subscription.renewsOn' | t: { date: (held.periodEnd | date: 'd MMM y') ?? '' })
+                                : ('subscription.renewsAutomatically' | t) }}
+                        </ng-container>
+                        <ng-container *ngIf="held.cancelAtPeriodEnd">
+                            {{ held.periodEnd
+                                ? ('subscription.endsOn' | t: { date: (held.periodEnd | date: 'd MMM y') ?? '' })
+                                : ('subscription.endsAtPeriodEnd' | t) }}
+                        </ng-container>
+                    </p>
+
+                    <!-- No "keep" for one the agency plan covers: renewing it
+                         would be paying twice, and the API refuses it. -->
+                    <button type="button" *ngIf="!(includedInAgent(plan) && held.cancelAtPeriodEnd)"
+                            class="mt-1 text-xs font-semibold underline underline-offset-2 disabled:opacity-60"
+                            [class.text-red-600]="!held.cancelAtPeriodEnd"
+                            [class.text-emerald-700]="held.cancelAtPeriodEnd"
+                            [disabled]="busy === held.kind"
+                            (click)="held.cancelAtPeriodEnd ? resumePlan.emit(held) : cancelPlan.emit(held)">
+                        {{ busy === held.kind
+                            ? ('subscription.working' | t)
+                            : (held.cancelAtPeriodEnd ? ('subscription.resume' | t) : ('subscription.cancel' | t)) }}
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -77,6 +126,9 @@
                         <th class="p-4 text-start min-w-[220px]">Included</th>
                         <th *ngFor="let plan of plans" class="p-4 text-center min-w-[120px]">
                             {{ plan.name }}
+                            <span *ngIf="ownTier(plan)" class="block text-xs font-medium text-emerald-600">
+                                {{ 'subscription.yourPlan' | t }}
+                            </span>
                         </th>
                     </tr>
                 </thead>

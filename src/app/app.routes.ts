@@ -252,6 +252,16 @@ const appRoutes: Routes = [
             (m) => m.INSPECTION_ROUTES
           ),
       },
+      // The address every "somebody registered for your inspection" notification
+      // and email has been sending hosts to, which was never a route here - so
+      // the host clicked through to "page not found". The notifications already
+      // stored keep that address, and the emails are in people's inboxes, so this
+      // forwards rather than only correcting the sender.
+      {
+        path: 'inspections/:id',
+        redirectTo: 'inspection/details/:id',
+        pathMatch: 'full',
+      },
       {
         path: 'advert-media',
         loadChildren: () =>

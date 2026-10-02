@@ -187,6 +187,30 @@ export interface HandymanOption {
   tradeCode?: string | null;
 }
 
+/**
+ * Who carries out a routine inspection, when it is not the manager: somebody
+ * from Sewili Trades (by account), or an expert from outside (by name).
+ */
+export interface InspectorChoice {
+  conductedByUserId?: number | null;
+  isExternal: boolean;
+  name?: string | null;
+  trade?: string | null;
+  phone?: string | null;
+}
+
+/** The manager's lease break / lease end form, as the API takes it. */
+export interface TenancyExitForm {
+  exitDate: string | null;
+  paymentsNote: string | null;
+  amountOutstanding: number | null;
+  keysReturned: boolean;
+  keysReturnedOn: string | null;
+  keysNote: string | null;
+  managerNote: string | null;
+  documents: { title: string; path: string }[] | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TenancyService {
   private readonly http = inject(HttpClient);
@@ -284,6 +308,48 @@ export class TenancyService {
     });
   }
 
+  // ---------- bringing it to a close ----------
+  //
+  // A lease break the tenant asks for, or a lease end the manager prepares in
+  // the week before the end date. Every call answers with the whole agreement,
+  // flags and all, the same as the rest of this page.
+
+  requestLeaseBreak(agreementCode: string, exitDate: string, reason: string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/break/request', { agreementCode, exitDate, reason });
+  }
+
+  withdrawLeaseBreak(agreementCode: string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/break/withdraw', { agreementCode });
+  }
+
+  decideLeaseBreak(agreementCode: string, approve: boolean, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/break/decide', { agreementCode, approve, note: note ?? null });
+  }
+
+  startLeaseEnd(agreementCode: string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/end/start', { agreementCode });
+  }
+
+  saveExit(agreementCode: string, form: TenancyExitForm): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/save', { agreementCode, ...form });
+  }
+
+  sendExit(agreementCode: string, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/send', { agreementCode, note: note ?? null });
+  }
+
+  answerExit(agreementCode: string, accept: boolean, note?: string | null): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/answer', { agreementCode, accept, note: note ?? null });
+  }
+
+  endLease(agreementCode: string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/end/complete', { agreementCode });
+  }
+
+  deleteTenancyImages(agreementCode: string): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'exit/images/delete', { agreementCode });
+  }
+
   // ---------- the tenancy begins ----------
 
   setDates(
@@ -327,14 +393,20 @@ export class TenancyService {
     agreementCode: string,
     startIso: string,
     endIso: string,
-    note?: string | null
+    note?: string | null,
+    inspector?: InspectorChoice | null
   ): Observable<ResponseModel> {
     return this.http.post<ResponseModel>(this.baseUrl + 'inspection/schedule', {
       agreementCode,
       scheduledStart: startIso,
       scheduledEnd: endIso,
       intervalMonths: 6,
-      note: note || null
+      note: note || null,
+      conductedByUserId: inspector?.conductedByUserId ?? null,
+      inspectorIsExternal: inspector?.isExternal ?? false,
+      inspectorName: inspector?.name ?? null,
+      inspectorTrade: inspector?.trade ?? null,
+      inspectorPhone: inspector?.phone ?? null
     });
   }
 
@@ -559,6 +631,50 @@ export class TenancyService {
         if (!relative && !absolute) {
           throw new Error(
             String(response?.responseBody?.description ?? 'That file could not be uploaded.')
+          );
+        }
+
+        return relative ? `${environment.mediaUrl}Images/${relative}` : absolute;
+      })
+    );
+  }
+
+  /**
+   * One document for a lease break or lease end - the break agreement, a
+   * statement of what is owed, a legal notice. A scanned page that is a
+   * picture goes through the image route; anything else through the document
+   * route, which keeps the file exactly as uploaded.
+   */
+  uploadExitDocument(file: File, agreementCode: string): Observable<string> {
+    if (file.type.startsWith('image/')) {
+      return this.uploadFile(file, agreementCode, 'photo');
+    }
+
+    if (file.size > TenancyService.maxDocumentBytes) {
+      return throwError(() => new Error('Each document can be up to 15 MB. Please choose a smaller one.'));
+    }
+
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    return this.readAsDataUrl(file).pipe(
+      switchMap((dataUrl) =>
+        this.http.post<any>(`${environment.mediaUrl}Images/UploadDocument`, {
+          file: dataUrl,
+          fileName: file.name,
+          // A title of its own. Uploads that share a title replace each other,
+          // and the second document must not delete the first.
+          title: `tenancy-${agreementCode}-exit-${stamp}`,
+          description: `Tenancy ${agreementCode} exit`
+        })
+      ),
+      map((response) => {
+        const content = response?.responseBody?.content ?? response?.ResponseBody?.Content;
+        const relative = String(content?.relativeUrl ?? content?.RelativeUrl ?? '').trim();
+        const absolute = String(content?.url ?? content?.Url ?? '').trim();
+
+        if (!relative && !absolute) {
+          throw new Error(
+            String(response?.responseBody?.description ?? 'That document could not be uploaded.')
           );
         }
 

@@ -7,12 +7,14 @@ import { Subject, debounceTime, takeUntil } from 'rxjs';
 import {
   AGREEMENT_TRACK,
   HandymanOption,
+  InspectorChoice,
   PROPERTY_SECTIONS,
   REPAIR_URGENCY,
   TenancyService
 } from '../tenancy.service';
 import { ChatMessage, MessageService } from '../../../shared/services/message.service';
 import { DatePickerComponent } from '../../../shared/widgets/date-picker/date-picker.component';
+import { TenancyExitComponent } from '../tenancy-exit/tenancy-exit.component';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, EventInput } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -54,7 +56,7 @@ type RepairBooking = {
 @Component({
   selector: 'app-tenancy-agreement',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DatePickerComponent, FullCalendarModule],
+  imports: [CommonModule, FormsModule, RouterLink, DatePickerComponent, FullCalendarModule, TenancyExitComponent],
   templateUrl: './tenancy-agreement.component.html',
 
   // Inline, because the rest of this page is Tailwind in the template and a
@@ -180,6 +182,47 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   // ---------- the tenant's answer ----------
   responseNote = '';
 
+  /**
+   * Whether the tenant has opened the agreement document.
+   *
+   * Accepting is agreeing to what it says, so the button waits until it has
+   * been opened. Remembered in this browser against the document itself, so
+   * coming back to the page does not ask again - but a revised document the
+   * landlord sends after a decline has to be opened afresh.
+   */
+  agreementOpened = false;
+
+  /**
+   * True while Accept has to wait. Never when there is no document to open:
+   * that would leave the tenant with no way to accept at all.
+   */
+  get mustOpenAgreementFirst(): boolean {
+    return !!this.agreement?.draftDocumentPath && !this.agreementOpened;
+  }
+
+  markAgreementOpened(): void {
+    this.agreementOpened = true;
+
+    try {
+      localStorage.setItem(this.openedKey(), String(this.agreement?.draftDocumentPath ?? ''));
+    } catch {
+      // Private browsing or blocked storage: it holds for this visit, which is enough.
+    }
+  }
+
+  private readOpened(): boolean {
+    try {
+      const path = String(this.agreement?.draftDocumentPath ?? '');
+      return !!path && localStorage.getItem(this.openedKey()) === path;
+    } catch {
+      return false;
+    }
+  }
+
+  private openedKey(): string {
+    return `sewili.agreement-opened.${this.agreement?.agreementCode ?? ''}`;
+  }
+
   // ---------- the dates ----------
   datesMoveIn = '';
   datesHandover = '';
@@ -210,6 +253,23 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   inspectionFrom = '10:00';
   inspectionTo = '11:00';
   inspectionNote = '';
+
+  // ---------- who carries out the inspection ----------
+  //
+  // The manager, unless they say otherwise: an expert from Sewili Trades,
+  // picked from the same list repairs use, or - ticked - somebody from
+  // outside the platform, a surveyor or a pest inspector, by name.
+  inspectorMode: 'me' | 'expert' = 'me';
+  inspectorOutside = false;
+  inspectorQuery = '';
+  inspectorPicked: HandymanOption | null = null;
+  inspectorMatches: HandymanOption[] = [];
+  inspectorListOpen = false;
+  inspectorLooking = false;
+  outsideName = '';
+  outsideTrade = '';
+  outsidePhone = '';
+  private inspectorTimer: any = null;
 
   /** The inspection being given a new time, or null when the form schedules a new one. */
   reschedulingId: number | null = null;
@@ -308,6 +368,7 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
           return;
         }
 
+        this.agreementOpened = this.readOpened();
         this.seedFromAgreement();
         this.refreshInspections();
         this.loadRepairs();
@@ -569,6 +630,11 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
 
     if (!accept && !this.responseNote.trim()) {
       this.toastr.error('Please say what is wrong, so the landlord can fix it.');
+      return;
+    }
+
+    if (accept && this.mustOpenAgreementFirst) {
+      this.toastr.error('Open the agreement and read it before accepting.');
       return;
     }
 
@@ -919,6 +985,92 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     this.refreshCalendar();
   }
 
+  onInspectorInput(): void {
+    // Typed over, so no longer the person picked.
+    this.inspectorPicked = null;
+    this.inspectorListOpen = true;
+    clearTimeout(this.inspectorTimer);
+    this.inspectorTimer = setTimeout(() => this.lookUpInspectors(), 250);
+  }
+
+  onInspectorFocus(): void {
+    this.inspectorListOpen = true;
+
+    if (this.inspectorMatches.length === 0) {
+      this.lookUpInspectors();
+    }
+  }
+
+  private lookUpInspectors(): void {
+    this.inspectorLooking = true;
+
+    this.tenancy.findHandymen(this.inspectorQuery).subscribe((matches) => {
+      this.inspectorLooking = false;
+      this.inspectorMatches = matches;
+    });
+  }
+
+  pickInspector(option: HandymanOption): void {
+    this.inspectorPicked = option;
+    this.inspectorQuery = option.name;
+    this.inspectorListOpen = false;
+  }
+
+  closeInspectorList(): void {
+    // After the click on a suggestion has landed, not before.
+    setTimeout(() => (this.inspectorListOpen = false), 150);
+  }
+
+  /** What goes with the request, or an error message when the choice is incomplete. */
+  private inspectorChoice(): { choice: InspectorChoice | null; problem: string | null } {
+    if (this.inspectorMode === 'me') {
+      return { choice: null, problem: null };
+    }
+
+    if (this.inspectorOutside) {
+      const name = this.outsideName.trim();
+
+      return name.length < 2
+        ? { choice: null, problem: 'Give the name of the expert from outside Sewili Trades.' }
+        : {
+            choice: {
+              isExternal: true,
+              name,
+              trade: this.outsideTrade.trim() || null,
+              phone: this.outsidePhone.trim() || null
+            },
+            problem: null
+          };
+    }
+
+    return this.inspectorPicked
+      ? { choice: { isExternal: false, conductedByUserId: this.inspectorPicked.userId }, problem: null }
+      : { choice: null, problem: 'Pick somebody from Sewili Trades, or tick "From outside Sewili Trades".' };
+  }
+
+  private resetInspector(): void {
+    this.inspectorMode = 'me';
+    this.inspectorOutside = false;
+    this.inspectorQuery = '';
+    this.inspectorPicked = null;
+    this.inspectorMatches = [];
+    this.outsideName = '';
+    this.outsideTrade = '';
+    this.outsidePhone = '';
+  }
+
+  /** Who carries out an inspection, as the row says it. */
+  inspectorLine(inspection: any): string {
+    const name = String(inspection?.inspectorName ?? '').trim();
+
+    if (!name) {
+      return '';
+    }
+
+    const trade = String(inspection?.inspectorTrade ?? '').trim();
+    return trade ? `${name} (${trade})` : name;
+  }
+
   /** Sends a first proposal, or a new time for the one being rescheduled. */
   scheduleOrReschedule(): void {
     if (!this.agreement || this.busy) {
@@ -945,11 +1097,20 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     }
 
     const rescheduling = this.reschedulingId;
+
+    // Who carries it out is chosen with the first proposal; a new time keeps them.
+    const { choice, problem } = rescheduling ? { choice: null, problem: null } : this.inspectorChoice();
+
+    if (problem) {
+      this.toastr.error(problem);
+      return;
+    }
+
     this.busy = 'inspection';
 
     const request = rescheduling
       ? this.tenancy.rescheduleInspection(rescheduling, start.toISOString(), end.toISOString(), this.inspectionNote.trim())
-      : this.tenancy.scheduleInspection(this.agreement.agreementCode, start.toISOString(), end.toISOString(), this.inspectionNote.trim());
+      : this.tenancy.scheduleInspection(this.agreement.agreementCode, start.toISOString(), end.toISOString(), this.inspectionNote.trim(), choice);
 
     request.subscribe({
       next: (response) => {
@@ -962,6 +1123,7 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
         this.reschedulingId = null;
         this.inspectionNote = '';
         this.inspectionDate = '';
+        this.resetInspector();
         this.reloadAgreement(rescheduling
           ? 'The new time has been sent to the tenant.'
           : 'The inspection request has been sent to the tenant.');
@@ -1149,8 +1311,19 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     return !!this.agreement && (this.tenancyUnderWay || this.repairs.length > 0);
   }
 
+  /**
+   * Only once the tenancy is active: the agreement signed and the move-in
+   * condition report finalised by the landlord. While the report is still
+   * open, something found belongs in the report, where it is recorded against
+   * the move-in. The API refuses it too.
+   */
   get canRaiseRepair(): boolean {
-    return !!this.agreement?.viewerIsTenant && this.tenancyUnderWay;
+    return !!this.agreement?.viewerIsTenant && this.statusIs('Active');
+  }
+
+  /** The section shows, but repairs wait for the condition report to be finalised. */
+  get repairsAwaitConditionReport(): boolean {
+    return !!this.agreement?.viewerIsTenant && this.statusIs('AwaitingConditionReport');
   }
 
   private loadRepairs(): void {
@@ -1888,6 +2061,14 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     }
 
     this.toastr.success(message);
+  }
+
+  /** The exit section changed the tenancy; take the agreement as the server now has it. */
+  onExitChanged(content: any): void {
+    if (content) {
+      this.agreement = content;
+      this.refreshInspections();
+    }
   }
 
   private failed(error: any): void {

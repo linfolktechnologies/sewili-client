@@ -31,6 +31,7 @@
       <article
         class="inspection-card"
         [class.creator-card]="item.isCreatedByUser"
+        [class.expired-card]="isExpired(item)"
         *ngFor="let item of inspections; trackBy: trackByKey"
       >
         <img [src]="getCardImage(item)" [alt]="item.advertTitle || 'Advert inspection'">

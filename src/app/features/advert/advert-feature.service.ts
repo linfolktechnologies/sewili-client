@@ -83,6 +83,24 @@ export class AdvertFeatureService {
       .pipe(map((response) => (response?.responseBody?.content?.url ?? null) as string | null));
   }
 
+  /**
+   * Settles a promotion on the way back from Stripe.
+   *
+   * The server asks Stripe whether the session was paid and, if it was,
+   * applies the promotion - once, however many times this or the webhook
+   * arrives. Without it the promotion waited for Stripe's webhook alone, which
+   * a development machine never receives and which in production can run late
+   * enough that the buyer comes back to a listing that is not promoted yet.
+   *
+   * Errors are passed on so the page can say so; "pending" is a normal answer
+   * while a payment is still settling.
+   */
+  confirm(sessionId: string): Observable<{ status: string; featuredUntil?: string | null } | null> {
+    return this.http
+      .post<any>(`${environment.paymentUrl}advertFeature/confirm`, { SessionId: sessionId })
+      .pipe(map((response) => response?.responseBody?.content ?? null));
+  }
+
   getCurrent(advertId: number): Observable<AdvertFeatureState | null> {
     return this.http.get<any>(`${this.url}current?advertId=${advertId}`).pipe(
       map((response) => (response?.responseBody?.content ?? null) as AdvertFeatureState | null),
