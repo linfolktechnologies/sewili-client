@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { catchError, map, shareReplay, tap } from 'rxjs/operators';
+import { Observable, of, throwError } from 'rxjs';
+import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
@@ -124,7 +124,23 @@ export class PermissionsService {
       return this.inFlight;
     }
 
-    this.inFlight = this.http.get<any>(this.url).pipe(
+    // A lookup nobody is waiting on, so marked as one. Unmarked, a 401 here
+    // ran the whole "session is dead" routine - refresh, wipe the shared
+    // sign-in state, send the tab to /unauthorized - and wiping shared state
+    // fires storage events, so every other open tab reloaded its permissions,
+    // got the same 401 and did the same: production saw 54 of these and 28
+    // refreshes in seven seconds from one person's tabs.
+    //
+    // Instead: one renewal and one retry, for the ordinary case of a token
+    // that has just run out; past that, nothing - the menu shows no extras and
+    // the next request somebody actually makes decides about the session.
+    const optional = { headers: { 'x-optional-auth': '1' } };
+
+    this.inFlight = this.http.get<any>(this.url, optional).pipe(
+      catchError((error) => error?.status === 401
+        ? this.session.refresh().pipe(
+            switchMap((renewed) => renewed ? this.http.get<any>(this.url, optional) : throwError(() => error)))
+        : throwError(() => error)),
       map((response) => {
         const content = (response?.responseBody?.content
           ?? response?.ResponseBody?.Content) as MyPermissions | null;

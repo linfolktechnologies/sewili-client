@@ -107,11 +107,7 @@ export class TradeLoginComponent implements OnInit {
 
     this.form = this.fb.group({
       username: ['', Validators.required],
-      password: ['', Validators.required],
-
-      // "Do not ask for a code on this device again." Off by default: silence
-      // means the challenge every time, which is the safe reading.
-      rememberDevice: [false]
+      password: ['', Validators.required]
     });
 
     // A bookmark reaches this address directly, so the redirect the landing

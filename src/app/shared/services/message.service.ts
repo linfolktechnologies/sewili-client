@@ -101,7 +101,12 @@ export class MessageService {
       return of(0);
     }
 
-    return this.http.get<any>(this.baseUrl + 'unreadCount', { withCredentials: true }).pipe(
+    // The navbar badge: a background lookup, so a 401 here keeps the last
+    // count rather than signing the tab out.
+    return this.http.get<any>(this.baseUrl + 'unreadCount', {
+      withCredentials: true,
+      headers: { 'x-optional-auth': '1' }
+    }).pipe(
       map((response) => Number(response?.unread ?? 0)),
       tap((count) => this.unreadCount.set(count)),
       catchError(() => of(this.unreadCount()))

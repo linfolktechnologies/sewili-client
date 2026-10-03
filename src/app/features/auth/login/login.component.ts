@@ -76,7 +76,6 @@ export class LoginComponent implements OnInit {
       // "Don't ask for a code on this device again." Off by default: silence
       // means the challenge every time, which is the safe reading. Only read
       // by the server when the account has an authenticator.
-      rememberDevice: [false],
     });
 
     this.subscription.add(
