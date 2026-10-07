@@ -188,6 +188,30 @@ export class I18nService {
     return params ? this.interpolate(text, params) : text;
   }
 
+  /**
+   * Every key under a prefix, in natural order: keysUnder('privacy.section')
+   * gives privacy.section.s01, s02 ... s10 rather than s01, s10, s02.
+   *
+   * What lets a page be a list the admin console controls. A section added in
+   * reference data (group "UI.privacy.section", name "s13") appears without a
+   * release; the English fallback is included so a key that exists only there
+   * is not lost while a translation loads.
+   */
+  keysUnder(prefix: string): string[] {
+    const start = prefix.endsWith('.') ? prefix : prefix + '.';
+    const keys = new Set<string>();
+
+    for (const source of [this.fallbackDictionary(), this.dictionary()]) {
+      for (const key of Object.keys(source)) {
+        if (key.startsWith(start)) {
+          keys.add(key);
+        }
+      }
+    }
+
+    return [...keys].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  }
+
   /** Whether a key holds markup rather than plain text. */
   isHtml(key: string): boolean {
     return this.htmlKeys().has(key);

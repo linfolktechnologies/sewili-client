@@ -1,0 +1,112 @@
+// The policy's text arrives as HTML from reference data, so it is outside this
+// component's own template and its emulated encapsulation: ::ng-deep, held
+// inside .privacy-policy so none of it leaks onto the rest of the site.
+// Tailwind's preflight strips headings and lists of their styling, which is
+// why each is given its look back here.
+:host ::ng-deep .privacy-policy {
+	.privacy-intro p {
+		color: #475569;
+		font-size: 1.05rem;
+		line-height: 1.75;
+		margin-bottom: 0.75rem;
+	}
+
+	.privacy-section {
+		display: block;
+		margin-top: 2rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid #e2e8f0;
+	}
+
+	h2 {
+		font-size: 1.25rem;
+		font-weight: 600;
+		color: #0f172a;
+		margin-bottom: 0.75rem;
+	}
+
+	h3 {
+		font-size: 1.05rem;
+		font-weight: 600;
+		color: #1e293b;
+		margin: 1rem 0 0.5rem;
+	}
+
+	p,
+	li {
+		color: #64748b;
+		line-height: 1.7;
+	}
+
+	p + p {
+		margin-top: 0.6rem;
+	}
+
+	ul {
+		list-style: disc;
+		padding-inline-start: 1.25rem;
+		margin: 0.5rem 0 0.75rem;
+	}
+
+	li + li {
+		margin-top: 0.35rem;
+	}
+
+	strong {
+		color: #334155;
+		font-weight: 600;
+	}
+
+	a {
+		color: #2563eb;
+		text-decoration: underline;
+	}
+}
+
+:host-context(.dark) ::ng-deep .privacy-policy {
+	.privacy-intro p {
+		color: #cbd5e1;
+	}
+
+	.privacy-section {
+		border-top-color: #1e293b;
+	}
+
+	h2 {
+		color: #f1f5f9;
+	}
+
+	h3 {
+		color: #e2e8f0;
+	}
+
+	p,
+	li {
+		color: #94a3b8;
+	}
+
+	strong {
+		color: #e2e8f0;
+	}
+
+	a {
+		color: #60a5fa;
+	}
+}
+
+// On paper: black on white, no shadow, full width.
+@media print {
+	:host ::ng-deep .privacy-policy {
+		box-shadow: none;
+		padding: 0;
+
+		h2,
+		h3,
+		p,
+		li,
+		strong,
+		.privacy-intro p {
+			color: #000;
+		}
+	}
+}
