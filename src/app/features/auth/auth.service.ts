@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { IpServiceService } from '../../shared/common/ip-service';
 import { UserPreferenceService } from '../../shared/i18n/user-preference.service';
 import { SessionRefreshService } from '../../core/auth/session-refresh.service';
+import { AccountService } from '../account/account.service';
 
 export interface SocialLoginRequest {
   idToken: string;
@@ -441,6 +442,22 @@ export class AuthLoginService {
       this.setSocialOnboardingRequired(requiresSocialOnboarding);
 
       const postLoginRedirectUrl = this.consumePostLoginRedirectUrl();
+
+      // A deactivated account, or one waiting to be deleted, signs in like any
+      // other - that is how it gets back - but lands on the screen that says
+      // so, ahead of onboarding or wherever it was headed. Where it was headed
+      // is kept, so reactivating carries on there. Remembered for the tab
+      // either way, which is what lets the guard answer without asking.
+      const account = this.injector.get(AccountService);
+      const accountState = account.rememberFromSignIn(response);
+
+      if (account.isHeld(accountState?.state)) {
+        account.holdReturnUrl(postLoginRedirectUrl);
+        this.emitAuthStateChanged(true);
+        this.router.navigateByUrl('/account/deactivated');
+        return;
+      }
+
       if (requiresSocialOnboarding || this.requiresForcedAgentOnboarding(user)) {
         this.emitAuthStateChanged(true);
         this.redirectToForcedAgentOnboarding(user, postLoginRedirectUrl);

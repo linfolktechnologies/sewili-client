@@ -1212,5 +1212,117 @@
       "s11": "<h2>11. Children</h2><p>Sewili is intended for people aged 18 and over. We do not knowingly create accounts for children. A renter profile may mention household members under 18 who will live at a property; please include only what is needed for the application.</p>",
       "s12": "<h2>12. Changes and contact</h2><p>We may update this policy as Sewili changes. The date at the top shows when it last changed, and we will tell you about important changes.</p><p>For any privacy question or request - including deleting your documents or your account - use <strong>Help &amp; Support</strong> in your Sewili account, or email <a href=\"mailto:support@sewili.com\">support@sewili.com</a>.</p>"
     }
+  },
+  "account": {
+    "title": "Your account",
+    "subtitle": "Download a copy of your data, or pause or close your account.",
+    "loadFailed": "We could not check your account just now.",
+    "state": {
+      "active": "Active",
+      "deactivated": "Deactivated",
+      "pendingDeletion": "Deletion scheduled"
+    },
+    "role": {
+      "tenant": "tenant",
+      "landlord": "landlord",
+      "manager": "property manager",
+      "primaryAdmin": "primary administrator"
+    },
+    "export": {
+      "title": "Download my data",
+      "hint": "A ZIP file with your profile, listings, messages, applications, tenancies and the files you uploaded.",
+      "button": "Download my data",
+      "preparing": "Preparing your download…",
+      "wait": "This can take a minute. Please keep this page open.",
+      "done": "Your data has been downloaded.",
+      "failed": "Your data could not be downloaded. Please try again."
+    },
+    "deactivate": {
+      "title": "Deactivate account",
+      "hint": "Pause your account. Your listings are hidden until you sign in and reactivate it.",
+      "hintEmployee": "Pause your account. Your listings are hidden until you reactivate it, or until an agency administrator transfers them to someone else.",
+      "button": "Deactivate",
+      "confirmTitle": "Deactivate your account?",
+      "confirmPrivate": "Your listings will be hidden from everyone until you reactivate your account. You can still sign in to reactivate it or to download your data.",
+      "confirmEmployee": "Your listings will be hidden from everyone until you reactivate your account, or until an administrator of your agency transfers them to another member. You can still sign in to reactivate it or to download your data.",
+      "confirmButton": "Deactivate account",
+      "failed": "Your account could not be deactivated. Please try again."
+    },
+    "delete": {
+      "title": "Delete account",
+      "hint": "Permanently delete your account and your personal data.",
+      "button": "Delete account",
+      "whatHappens": "What happens next",
+      "scheduleNow": "Your account is deactivated straight away and your listings are hidden.",
+      "scheduleDate": "It is deleted 7 days later, or when your paid period ends if that is later. Renewals stop.",
+      "paidUntil": "Your paid period ends on {date}, so your account will not be deleted before then.",
+      "expected": "Expected deletion date: {date}",
+      "listingsEmployee": "Your open listings are transferred to your agency's primary administrator.",
+      "listingsPrivate": "Your listings and their photos are deleted on that date.",
+      "keeps": "Messages, reviews, tenancy records and payments stay with the other people involved, shown as \"Deleted User\".",
+      "cancelAnyTime": "Until that date you can sign in and cancel the deletion.",
+      "blockedTitle": "You cannot delete your account yet",
+      "blockerTenancy": "{title} ({code}): you are the {role} on a tenancy that is still in progress.",
+      "blockerPrimaryAdmin": "You are the primary administrator of {agency}. Delete the agency from the agency console first.",
+      "handOverNote": "Handing the primary administrator role to someone else is not available yet.",
+      "openTenancy": "Open tenancy",
+      "openConsole": "Open agency console",
+      "typeToConfirm": "Type DELETE to confirm",
+      "confirmButton": "Delete my account",
+      "deleting": "Deleting…",
+      "failed": "Your account could not be deleted. Please try again."
+    },
+    "held": {
+      "titleDeactivated": "Your account is deactivated",
+      "titlePending": "Your account is scheduled for deletion",
+      "bodyDeactivated": "Your listings are hidden from everyone. Reactivate your account to use Sewili again and show them.",
+      "bodyPending": "Your account will be deleted on {date}. Until then you can cancel the deletion and keep everything as it is.",
+      "bodyPendingNoDate": "Your account will be deleted soon. Until then you can cancel the deletion and keep everything as it is.",
+      "agencyNote": "Listings that an agency administrator has already transferred to someone else stay with them.",
+      "reactivate": "Reactivate account",
+      "cancelDeletion": "Cancel deletion",
+      "reactivating": "Reactivating…",
+      "reactivated": "Welcome back. Your account is active again.",
+      "reactivateFailed": "Your account could not be reactivated. Please try again.",
+      "signOut": "Sign out"
+    },
+    "agency": {
+      "title": "Pause or close the agency",
+      "hint": "Only the agency's primary administrator can see and do this.",
+      "loadFailed": "The agency's status could not be loaded.",
+      "isDeactivated": "The agency is deactivated. All its listings are hidden until you reactivate it.",
+      "pendingOn": "The agency will be deleted on {date}. Until then you can cancel the deletion.",
+      "pendingNoDate": "The agency is scheduled for deletion. Until then you can cancel the deletion.",
+      "deactivate": "Deactivate agency",
+      "deactivateConfirmTitle": "Deactivate the agency?",
+      "deactivateConfirm": "Every listing by your agency's members will be hidden from everyone until you reactivate the agency. Your team can still sign in.",
+      "reactivate": "Reactivate agency",
+      "cancelDeletion": "Cancel deletion",
+      "delete": "Delete agency",
+      "deleteNow": "The agency is deactivated straight away and all its listings are hidden.",
+      "deleteDate": "It is deleted 7 days later, or when the agency's paid plan ends if that is later. Renewals stop.",
+      "deleteListings": "On that date the agency's listings, photos and branding are deleted, and its seats are released.",
+      "deleteEmployees": "Your employees keep their own Sewili accounts as private users. Your own personal account is not deleted.",
+      "deleteCancel": "Until that date you can cancel the deletion here.",
+      "blockedTitle": "The agency cannot be deleted yet",
+      "blockerTenancy": "{title} ({code}) is managed on behalf of the agency and is still in progress.",
+      "confirmDelete": "Delete the agency",
+      "deactivatedNotice": "The agency is deactivated. Its listings are hidden.",
+      "reactivatedNotice": "The agency is active again and its listings are visible.",
+      "deletionScheduledNotice": "The agency is scheduled for deletion and its renewals have stopped.",
+      "failed": "That did not work. Please try again."
+    },
+    "adverts": {
+      "ownerDeactivated": "Hidden - owner deactivated",
+      "ownerDeactivatedHint": "Transfer it to another member to show it again.",
+      "transfer": "Transfer",
+      "transferTo": "Transfer to",
+      "choose": "Choose a member",
+      "noOwners": "There is no one else in the agency who can take this listing.",
+      "transferButton": "Move listing",
+      "transferred": "\"{title}\" now belongs to {name}.",
+      "transferFailed": "The listing could not be transferred.",
+      "ownersFailed": "The agency's members could not be loaded."
+    }
   }
 }

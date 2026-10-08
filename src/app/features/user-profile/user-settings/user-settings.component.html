@@ -123,5 +123,97 @@
 			</button>
 		</div>
 	</form>
-</div>
 
+	<!-- The account itself: a copy of the data, pausing it, closing it.
+	     Outside the settings form on purpose - none of this is "saved" with
+	     the button above, and each action takes effect when it is pressed. -->
+	<section class="setting-card danger-zone mt-6">
+		<div class="setting-head">
+			<i class="mdi mdi-account-cog-outline text-red-600"></i>
+			<div>
+				<h6>{{ 'account.title' | t }}</h6>
+				<p>{{ 'account.subtitle' | t }}</p>
+			</div>
+		</div>
+
+		<p *ngIf="accountError" class="save-notice error mt-4">{{ accountError }}</p>
+
+		<!-- Download -->
+		<div class="account-row">
+			<div>
+				<strong>{{ 'account.export.title' | t }}</strong>
+				<p>{{ 'account.export.hint' | t }}</p>
+				<!-- Said while it works: the server builds the file as it sends
+				     it, and a big account takes long enough that a silent
+				     button reads as a hung one. -->
+				<p *ngIf="isExporting" class="working">
+					<i class="mdi mdi-loading mdi-spin"></i> {{ 'account.export.wait' | t }}
+				</p>
+			</div>
+			<button type="button" class="btn-plain" [disabled]="isExporting" (click)="downloadData()">
+				<i class="mdi" [ngClass]="isExporting ? 'mdi-loading mdi-spin' : 'mdi-download-outline'"></i>
+				{{ (isExporting ? 'account.export.preparing' : 'account.export.button') | t }}
+			</button>
+		</div>
+
+		<!-- Deactivate -->
+		<div class="account-row">
+			<div>
+				<strong>{{ 'account.deactivate.title' | t }}</strong>
+				<p>{{ (isAgencyEmployee ? 'account.deactivate.hintEmployee' : 'account.deactivate.hint') | t }}</p>
+			</div>
+			<button type="button" class="btn-plain warn" [disabled]="isDeactivating" (click)="deactivate()">
+				<i class="mdi mdi-account-off-outline"></i>
+				{{ 'account.deactivate.button' | t }}
+			</button>
+		</div>
+
+		<!-- Delete -->
+		<div class="account-row">
+			<div>
+				<strong>{{ 'account.delete.title' | t }}</strong>
+				<p>{{ 'account.delete.hint' | t }}</p>
+			</div>
+			<button type="button" class="btn-plain danger" *ngIf="!isDeleteOpen" (click)="openDelete()">
+				<i class="mdi mdi-delete-outline"></i>
+				{{ 'account.delete.button' | t }}
+			</button>
+		</div>
+
+		<div class="delete-panel" *ngIf="isDeleteOpen">
+			<p *ngIf="isAccountLoading" class="working">{{ 'common.loading' | t }}</p>
+
+			<ng-container *ngIf="!isAccountLoading && accountLoadFailed">
+				<p class="save-notice error">{{ 'account.loadFailed' | t }}</p>
+				<button type="button" class="btn-plain mt-2" (click)="loadAccountStatus()">{{ 'common.retry' | t }}</button>
+			</ng-container>
+
+			<ng-container *ngIf="!isAccountLoading && accountStatus">
+				<h6>{{ 'account.delete.whatHappens' | t }}</h6>
+				<ul class="schedule">
+					<li>{{ 'account.delete.scheduleNow' | t }}</li>
+					<li>{{ 'account.delete.scheduleDate' | t }}</li>
+					<li *ngIf="paidUntilDate">{{ 'account.delete.paidUntil' | t: { date: paidUntilDate } }}</li>
+					<li><strong>{{ 'account.delete.expected' | t: { date: expectedDeletionDate } }}</strong></li>
+					<li>{{ (isAgencyEmployee ? 'account.delete.listingsEmployee' : 'account.delete.listingsPrivate') | t }}</li>
+					<li>{{ 'account.delete.keeps' | t }}</li>
+					<li>{{ 'account.delete.cancelAnyTime' | t }}</li>
+				</ul>
+
+				<app-account-blockers [blockers]="accountStatus.deletionBlockers" scope="user"></app-account-blockers>
+
+				<label class="font-medium text-sm block mt-4" for="delete-confirm">{{ 'account.delete.typeToConfirm' | t }}</label>
+				<input id="delete-confirm" name="deleteConfirm" type="text" autocomplete="off" spellcheck="false"
+				       class="form-input mt-2 w-full md:w-64" placeholder="DELETE"
+				       [(ngModel)]="deleteConfirmText" [disabled]="deletionBlocked || isDeleting" />
+
+				<div class="flex flex-wrap gap-2 mt-4">
+					<button type="button" class="btn-plain" (click)="closeDelete()">{{ 'common.cancel' | t }}</button>
+					<button type="button" class="btn-solid-danger" [disabled]="!canConfirmDeletion" (click)="confirmDeletion()">
+						{{ (isDeleting ? 'account.delete.deleting' : 'account.delete.confirmButton') | t }}
+					</button>
+				</div>
+			</ng-container>
+		</div>
+	</section>
+</div>

@@ -108,7 +108,10 @@ export class MfaReminderComponent implements OnInit, OnDestroy {
 
     // Never on the auth pages. The setup page itself is one of them, and a
     // banner telling somebody to go where they already are reads as broken.
-    if (this.currentUrl.startsWith('/auth/') || this.currentUrl.startsWith('/auth-')) {
+    // Nor on the deactivated-account screen, whose whole point is to offer
+    // three choices and nothing else.
+    if (this.currentUrl.startsWith('/auth/') || this.currentUrl.startsWith('/auth-')
+      || this.currentUrl.startsWith('/account/')) {
       this.visible = false;
       return;
     }

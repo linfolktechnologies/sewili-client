@@ -1151,5 +1151,117 @@
       "s11": "<h2>11. 儿童</h2><p>Sewili 面向 18 岁及以上人士。我们不会在知情的情况下为儿童创建账户。租客档案中可能会提及将入住某处房产的 18 岁以下家庭成员；请仅填写申请所需的信息。</p>",
       "s12": "<h2>12. 政策变更与联系方式</h2><p>随着 Sewili 的发展变化，我们可能会更新本政策。页面顶部的日期显示本政策的最后更新时间，如有重要变更，我们会通知您。</p><p>如有任何隐私问题或请求（包括删除您的文件或账户），请使用您 Sewili 账户中的<strong>帮助与支持</strong>，或发送电子邮件至 <a href=\"mailto:support@sewili.com\">support@sewili.com</a>。</p>"
     }
+  },
+  "account": {
+    "title": "你的账户",
+    "subtitle": "下载你的数据副本，或暂停、关闭你的账户。",
+    "loadFailed": "暂时无法查看你的账户状态。",
+    "state": {
+      "active": "正常",
+      "deactivated": "已停用",
+      "pendingDeletion": "待删除"
+    },
+    "role": {
+      "tenant": "租客",
+      "landlord": "房东",
+      "manager": "物业管理人",
+      "primaryAdmin": "主管理员"
+    },
+    "export": {
+      "title": "下载我的数据",
+      "hint": "一个 ZIP 文件，包含你的个人资料、房源、消息、申请、租约以及你上传的文件。",
+      "button": "下载我的数据",
+      "preparing": "正在准备下载…",
+      "wait": "这可能需要一分钟，请不要关闭此页面。",
+      "done": "你的数据已下载。",
+      "failed": "数据下载失败，请重试。"
+    },
+    "deactivate": {
+      "title": "停用账户",
+      "hint": "暂停你的账户。在你重新登录并恢复账户之前，你的房源将被隐藏。",
+      "hintEmployee": "暂停你的账户。在你恢复账户、或中介管理员将房源转给他人之前，你的房源将被隐藏。",
+      "button": "停用",
+      "confirmTitle": "要停用你的账户吗？",
+      "confirmPrivate": "在你恢复账户之前，你的房源对所有人隐藏。你仍然可以登录来恢复账户或下载你的数据。",
+      "confirmEmployee": "在你恢复账户、或你所在中介的管理员将房源转给其他成员之前，你的房源对所有人隐藏。你仍然可以登录来恢复账户或下载你的数据。",
+      "confirmButton": "停用账户",
+      "failed": "账户停用失败，请重试。"
+    },
+    "delete": {
+      "title": "删除账户",
+      "hint": "永久删除你的账户和个人数据。",
+      "button": "删除账户",
+      "whatHappens": "接下来会发生什么",
+      "scheduleNow": "你的账户会立即停用，房源随即隐藏。",
+      "scheduleDate": "账户将在 7 天后删除；如果你的付费期在那之后才结束，则在付费期结束时删除。续订会停止。",
+      "paidUntil": "你的付费期将于 {date} 结束，在此之前账户不会被删除。",
+      "expected": "预计删除日期：{date}",
+      "listingsEmployee": "你在架的房源将转给你所在中介的主管理员。",
+      "listingsPrivate": "你的房源及其照片将在当天删除。",
+      "keeps": "消息、评价、租约记录和付款记录会保留在其他相关人员那里，你将显示为 \"Deleted User\"。",
+      "cancelAnyTime": "在此日期之前，你可以登录并取消删除。",
+      "blockedTitle": "你暂时还不能删除账户",
+      "blockerTenancy": "{title}（{code}）：你是一份仍在进行中的租约的{role}。",
+      "blockerPrimaryAdmin": "你是 {agency} 的主管理员。请先在中介管理面板中删除该中介。",
+      "handOverNote": "目前还不能把主管理员身份转交给他人。",
+      "openTenancy": "打开租约",
+      "openConsole": "打开中介管理面板",
+      "typeToConfirm": "输入 DELETE 以确认",
+      "confirmButton": "删除我的账户",
+      "deleting": "正在删除…",
+      "failed": "账户删除失败，请重试。"
+    },
+    "held": {
+      "titleDeactivated": "你的账户已停用",
+      "titlePending": "你的账户已安排删除",
+      "bodyDeactivated": "你的房源已对所有人隐藏。恢复账户即可重新使用 Sewili 并让房源重新显示。",
+      "bodyPending": "你的账户将于 {date} 删除。在此之前，你可以取消删除，一切保持原样。",
+      "bodyPendingNoDate": "你的账户即将被删除。在此之前，你可以取消删除，一切保持原样。",
+      "agencyNote": "中介管理员已经转给他人的房源，会继续留在对方名下。",
+      "reactivate": "恢复账户",
+      "cancelDeletion": "取消删除",
+      "reactivating": "正在恢复…",
+      "reactivated": "欢迎回来，你的账户已恢复正常。",
+      "reactivateFailed": "账户恢复失败，请重试。",
+      "signOut": "退出登录"
+    },
+    "agency": {
+      "title": "暂停或关闭中介",
+      "hint": "只有中介的主管理员可以查看和执行此操作。",
+      "loadFailed": "无法加载中介状态。",
+      "isDeactivated": "该中介已停用。在你恢复之前，其所有房源均被隐藏。",
+      "pendingOn": "该中介将于 {date} 删除。在此之前你可以取消删除。",
+      "pendingNoDate": "该中介已安排删除。在此之前你可以取消删除。",
+      "deactivate": "停用中介",
+      "deactivateConfirmTitle": "要停用该中介吗？",
+      "deactivateConfirm": "在你恢复中介之前，其所有成员的房源都会对所有人隐藏。你的团队仍然可以登录。",
+      "reactivate": "恢复中介",
+      "cancelDeletion": "取消删除",
+      "delete": "删除中介",
+      "deleteNow": "中介会立即停用，其所有房源随即隐藏。",
+      "deleteDate": "中介将在 7 天后删除；如果中介的付费套餐在那之后才到期，则在到期时删除。续订会停止。",
+      "deleteListings": "届时，中介的房源、照片和品牌素材将被删除，席位也会释放。",
+      "deleteEmployees": "你的员工会保留各自的 Sewili 账户，成为个人用户。你本人的账户不会被删除。",
+      "deleteCancel": "在此日期之前，你可以在这里取消删除。",
+      "blockedTitle": "暂时还不能删除该中介",
+      "blockerTenancy": "{title}（{code}）由中介代为管理，且仍在进行中。",
+      "confirmDelete": "删除该中介",
+      "deactivatedNotice": "中介已停用，其房源已隐藏。",
+      "reactivatedNotice": "中介已恢复，其房源重新可见。",
+      "deletionScheduledNotice": "中介已安排删除，续订已停止。",
+      "failed": "操作未成功，请重试。"
+    },
+    "adverts": {
+      "ownerDeactivated": "已隐藏 - 房源所有人已停用",
+      "ownerDeactivatedHint": "将其转给其他成员即可重新显示。",
+      "transfer": "转移",
+      "transferTo": "转给",
+      "choose": "选择成员",
+      "noOwners": "中介里没有其他人可以接收此房源。",
+      "transferButton": "转移房源",
+      "transferred": "“{title}”现在归 {name} 所有。",
+      "transferFailed": "房源转移失败。",
+      "ownersFailed": "无法加载中介成员。"
+    }
   }
 }

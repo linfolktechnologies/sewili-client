@@ -148,3 +148,85 @@
     </button>
   </div>
 </ng-container>
+
+<!-- Pausing or closing the agency. Its own card, below the save bar on
+     purpose: none of it is saved with the form, each action takes effect when
+     it is pressed, and only the primary administrator is shown it at all. -->
+<section class="card mt-6 agency-danger" *ngIf="isPrimaryAdmin">
+  <div class="card-head">
+    <div>
+      <h2>{{ 'account.agency.title' | t }}</h2>
+      <p>{{ 'account.agency.hint' | t }}</p>
+    </div>
+    <span class="pill" *ngIf="agency"
+          [ngClass]="agency.state === 'active' ? 'ok' : agency.state === 'deactivated' ? 'warn' : 'danger'">
+      {{ 'account.state.' + agency.state | t }}
+    </span>
+  </div>
+
+  <div class="state" *ngIf="isAgencyLoading && !agency">{{ 'common.loading' | t }}</div>
+
+  <ng-container *ngIf="!isAgencyLoading && agencyLoadFailed && !agency">
+    <p class="notice-error">{{ 'account.agency.loadFailed' | t }}</p>
+    <button type="button" class="btn-outline small mt-2" (click)="retryAgencyState()">{{ 'common.retry' | t }}</button>
+  </ng-container>
+
+  <p class="notice-ok" *ngIf="agencyNotice">{{ agencyNotice }}</p>
+  <p class="notice-error" *ngIf="agencyError">{{ agencyError }}</p>
+
+  <ng-container *ngIf="agency">
+    <!-- Where it stands now, in words, before any button. -->
+    <p class="notice" *ngIf="agency.state === 'deactivated'">{{ 'account.agency.isDeactivated' | t }}</p>
+    <p class="notice" *ngIf="agency.state === 'pendingDeletion'">
+      {{ (agencyDeletionDate ? 'account.agency.pendingOn' : 'account.agency.pendingNoDate') | t: { date: agencyDeletionDate } }}
+    </p>
+
+    <div class="flex flex-wrap gap-2 mt-3">
+      <button type="button" class="btn-outline" *ngIf="agency.state === 'active'"
+              [disabled]="isAgencyBusy" (click)="deactivateAgency()">
+        <i class="mdi mdi-pause-circle-outline"></i> {{ 'account.agency.deactivate' | t }}
+      </button>
+
+      <button type="button" class="btn-primary" *ngIf="agency.state !== 'active'"
+              [disabled]="isAgencyBusy" (click)="reactivateAgency()">
+        <i class="mdi mdi-play-circle-outline"></i>
+        {{ (agency.state === 'pendingDeletion' ? 'account.agency.cancelDeletion' : 'account.agency.reactivate') | t }}
+      </button>
+
+      <button type="button" class="btn-outline danger"
+              *ngIf="agency.state !== 'pendingDeletion' && !isAgencyDeleteOpen"
+              [disabled]="isAgencyBusy" (click)="openAgencyDelete()">
+        <i class="mdi mdi-delete-outline"></i> {{ 'account.agency.delete' | t }}
+      </button>
+    </div>
+
+    <!-- Typed in place rather than in a dialog, so what happens stays on
+         screen while DELETE is typed under it. -->
+    <div class="agency-delete" *ngIf="isAgencyDeleteOpen">
+      <h3>{{ 'account.delete.whatHappens' | t }}</h3>
+      <ul>
+        <li>{{ 'account.agency.deleteNow' | t }}</li>
+        <li>{{ 'account.agency.deleteDate' | t }}</li>
+        <li>{{ 'account.agency.deleteListings' | t }}</li>
+        <li>{{ 'account.agency.deleteEmployees' | t }}</li>
+        <li>{{ 'account.agency.deleteCancel' | t }}</li>
+      </ul>
+
+      <app-account-blockers [blockers]="agencyBlockers" scope="agency"></app-account-blockers>
+
+      <label class="field mt-3">
+        {{ 'account.delete.typeToConfirm' | t }}
+        <input type="text" name="agencyDeleteConfirm" autocomplete="off" spellcheck="false" placeholder="DELETE"
+               [(ngModel)]="agencyDeleteConfirmText" [disabled]="agencyBlockers.length > 0 || isAgencyBusy" />
+      </label>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-outline small" (click)="closeAgencyDelete()">{{ 'common.cancel' | t }}</button>
+        <button type="button" class="btn-primary small danger-solid" [disabled]="!canConfirmAgencyDeletion"
+                (click)="confirmAgencyDeletion()">
+          {{ (isAgencyBusy ? 'account.delete.deleting' : 'account.agency.confirmDelete') | t }}
+        </button>
+      </div>
+    </div>
+  </ng-container>
+</section>

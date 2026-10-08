@@ -31,6 +31,14 @@
       <div class="flex flex-wrap items-center gap-2">
         <strong class="truncate">{{ advert.title }}</strong>
         <span class="pill" [ngClass]="statusTone(advert.statusName)">{{ advert.statusName }}</span>
+
+        <!-- Hidden from the public because its owner deactivated their
+             account. The hint says what brings it back, since that is up to
+             the person reading this. -->
+        <span class="pill danger" *ngIf="advert.ownerDeactivated"
+              [title]="'account.adverts.ownerDeactivatedHint' | t">
+          <i class="mdi mdi-eye-off-outline"></i> {{ 'account.adverts.ownerDeactivated' | t }}
+        </span>
       </div>
 
       <p class="row-sub truncate">{{ advert.address }}</p>
@@ -40,6 +48,39 @@
         <span><i class="mdi mdi-calendar-check-outline"></i> {{ advert.inspectionCount }}</span>
         <span><i class="mdi mdi-account-outline"></i> {{ advert.ownerName }}</span>
         <span><i class="mdi mdi-calendar-blank-outline"></i> {{ advert.createdOn | date: 'mediumDate' }}</span>
+      </div>
+
+      <p class="row-sub mt-1" *ngIf="advert.ownerDeactivated && canTransfer">
+        {{ 'account.adverts.ownerDeactivatedHint' | t }}
+      </p>
+
+      <!-- Picked in place, like the rejection reason below: the listing being
+           moved stays on screen while its new owner is chosen. -->
+      <div class="reject-box" *ngIf="transferringId === advert.advertId">
+        <div class="state" *ngIf="isLoadingOwners">{{ 'common.loading' | t }}</div>
+
+        <ng-container *ngIf="!isLoadingOwners && owners">
+          <p class="row-sub" *ngIf="ownersFor(advert).length === 0">{{ 'account.adverts.noOwners' | t }}</p>
+
+          <label class="field" *ngIf="ownersFor(advert).length > 0">
+            {{ 'account.adverts.transferTo' | t }}
+            <select name="transferTo" [(ngModel)]="transferTo">
+              <option [ngValue]="0" disabled>{{ 'account.adverts.choose' | t }}</option>
+              <option *ngFor="let owner of ownersFor(advert)" [ngValue]="owner.userId">{{ owner.name }}</option>
+            </select>
+          </label>
+        </ng-container>
+
+        <div class="flex gap-2">
+          <button type="button" class="btn-outline small" (click)="transferringId = 0">
+            {{ 'common.cancel' | t }}
+          </button>
+          <button type="button" class="btn-primary small"
+                  [disabled]="!transferTo || busyId === advert.advertId"
+                  (click)="confirmTransfer(advert)">
+            {{ 'account.adverts.transferButton' | t }}
+          </button>
+        </div>
       </div>
 
       <!-- Typed in place rather than in a dialog: the advert being rejected
@@ -67,6 +108,13 @@
       <a class="btn-outline small" [href]="publicUrl(advert)" target="_blank" rel="noopener">
         <i class="mdi mdi-open-in-new"></i> {{ 'common.view' | t }}
       </a>
+
+      <!-- On every listing, not only the hidden ones: moving work between
+           colleagues is an ordinary thing for an agency to do. -->
+      <button type="button" class="btn-outline small" *ngIf="canTransfer && transferringId !== advert.advertId"
+              [disabled]="busyId === advert.advertId" (click)="openTransfer(advert)">
+        <i class="mdi mdi-account-switch-outline"></i> {{ 'account.adverts.transfer' | t }}
+      </button>
 
       <!-- Held by somebody else. Said plainly, with who and for how long, so
            the reason the buttons are missing is not a mystery. -->

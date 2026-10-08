@@ -158,6 +158,20 @@ export interface TenantAdvert {
 
   /** Who is reviewing it now, if anybody. */
   claim?: TenantAdvertClaim | null;
+
+  /**
+   * The owner has deactivated their account, so the listing is hidden from
+   * everyone until they come back or it is transferred to another member.
+   */
+  ownerDeactivated?: boolean;
+}
+
+/** A member a listing can be handed to: active in this agency, and not deactivated. */
+export interface TenantAdvertOwner {
+  userId: number;
+  name: string;
+  isActive: boolean;
+  isDeactivated: boolean;
 }
 
 export interface AdvertPerformance {
@@ -414,6 +428,37 @@ export class TenantAgentService {
   releaseAdvert(advertId: number): Observable<TenantAdvert | null> {
     return this.http
       .post<any>(`${this.advertTenantUrl}adverts/release`, { AdvertId: advertId })
+      .pipe(map(this.content));
+  }
+
+  /**
+   * Who a listing may be moved to.
+   *
+   * From admin-api rather than advert-api, unlike the rest of this section:
+   * membership and deactivation are people questions, and admin-api is the
+   * service that answers those for the agency.
+   */
+  getAdvertOwners(): Observable<TenantAdvertOwner[]> {
+    return this.http
+      .get<any>(`${this.tenantUrl}adverts/owners`)
+      .pipe(map((r) => (this.content(r) ?? []).map((o: any) => ({
+        userId: Number(o?.userId ?? o?.UserId ?? 0),
+        name: String(o?.name ?? o?.Name ?? ''),
+        isActive: (o?.isActive ?? o?.IsActive) !== false,
+        isDeactivated: (o?.isDeactivated ?? o?.IsDeactivated) === true
+      }))));
+  }
+
+  /**
+   * Moves a listing to another member of the agency.
+   *
+   * The way a deactivated employee's listings come back into view without
+   * them, and the same act for any listing an administrator wants handled by
+   * somebody else. Answers with the moved row.
+   */
+  transferAdvert(advertId: number, toUserId: number): Observable<Partial<TenantAdvert> | null> {
+    return this.http
+      .post<any>(`${this.tenantUrl}adverts/transfer`, { AdvertId: advertId, ToUserId: toUserId })
       .pipe(map(this.content));
   }
 

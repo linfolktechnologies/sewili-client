@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { emailVerifiedGuard } from './shared/guards/email-verified.guard';
+import { accountActiveGuard } from './shared/guards/account-active.guard';
 import { BuyComponent } from './pages/buy/buy.component';
 import { SellComponent } from './pages/sell/sell.component';
 import { GridComponent } from './pages/listing/grid-view/grid/grid.component';
@@ -216,6 +217,17 @@ const appRoutes: Routes = [
           import('./features/user-plan/plans.component').then((m) => m.PlansComponent),
       },
 
+      // Where a deactivated account, or one waiting to be deleted, is held
+      // after signing in: the way back, the data download and sign out, and
+      // nothing else. accountActiveGuard sends people here and exempts it.
+      {
+        path: 'account/deactivated',
+        loadComponent: () =>
+          import('./features/account/account-deactivated/account-deactivated.component').then(
+            (m) => m.AccountDeactivatedComponent
+          ),
+      },
+
       // Somebody's public page, reached from the card on any of their
       // listings. Anonymous on purpose, and deliberately not /user-profile:
       // that one is the signed-in owner's own dashboard - saved searches,
@@ -292,7 +304,7 @@ const appRoutes: Routes = [
 ];
 
 /**
- * Every route, with the verification check attached to each one.
+ * Every route, with the verification and account checks attached to each one.
  *
  * Applied here rather than written onto each route by hand. There are around
  * fifty top level routes and more arriving; a guard that has to be remembered
@@ -302,13 +314,17 @@ const appRoutes: Routes = [
  * Only the top level needs it. A lazy child cannot be reached without matching
  * its parent first, so the parent's guard has already run by then.
  *
- * The guard exempts the pages an unverified account still needs, so a blanket
- * application is safe; see email-verified.guard.ts for which and why.
+ * Each guard exempts the pages its account still needs, so a blanket
+ * application is safe; see email-verified.guard.ts and account-active.guard.ts
+ * for which and why.
  */
 export const routes: Routes = appRoutes.map((route) =>
   // Skipped for pure redirects, which Angular resolves without running guards,
   // and for the wildcard, whose 404 has nothing to protect.
   route.redirectTo || route.path === '**'
     ? route
-    : { ...route, canActivate: [...(route.canActivate ?? []), emailVerifiedGuard] }
+    // Verification first: an account that has not proven its address has
+    // nothing to reactivate yet, and Angular honours the first guard's
+    // redirect when both ask for one.
+    : { ...route, canActivate: [...(route.canActivate ?? []), emailVerifiedGuard, accountActiveGuard] }
 );

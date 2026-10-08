@@ -6,7 +6,9 @@ import { AuthLoginService } from '../../../features/auth/auth.service';
 import { AdvertDraftService } from '../../services/advert-draft.service';
 
 /** Where the alert has nothing to add, or would be in the way. */
-const QUIET_ROUTES = ['/property/add', '/advert/add', '/auth/', '/auth-', '/payments/photo-slots'];
+// '/account/' is the deactivated-account screen: a held account cannot post
+// the ad it is being reminded about, so the nudge would only be noise there.
+const QUIET_ROUTES = ['/property/add', '/advert/add', '/auth/', '/auth-', '/payments/photo-slots', '/account/'];
 
 const DISMISSED_KEY = 'sewili.unfinishedAdAlert.dismissed';
 

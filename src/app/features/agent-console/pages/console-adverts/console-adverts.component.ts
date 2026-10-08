@@ -1,8 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TenantAdvert, TenantAgentService, TenantContext } from '../../../user-profile/agent-dashboard/tenant-agent.service';
+import {
+  TenantAdvert,
+  TenantAdvertOwner,
+  TenantAgentService,
+  TenantContext
+} from '../../../user-profile/agent-dashboard/tenant-agent.service';
+import { AgentAccessService } from '../../../user-profile/agent-dashboard/agent-access.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { advertPath } from '../../../../shared/routing/advert-link';
 
 /**
@@ -22,6 +29,8 @@ import { advertPath } from '../../../../shared/routing/advert-link';
 })
 export class ConsoleAdvertsComponent implements OnInit {
   private readonly tenant = inject(TenantAgentService);
+  private readonly access = inject(AgentAccessService);
+  private readonly i18n = inject(I18nService);
 
   context: TenantContext | null = null;
   adverts: TenantAdvert[] = [];
@@ -165,6 +174,100 @@ export class ConsoleAdvertsComponent implements OnInit {
       error: (error) => {
         this.busyId = 0;
         this.loadError = error?.message || 'The decision could not be saved.';
+      }
+    });
+  }
+
+  // ---------- moving a listing to another member ----------
+
+  /**
+   * Offered to administrators of the agency only. An approver reaches this
+   * page too, but the owners and transfer endpoints are Tenant.Admin, and a
+   * button that can only be refused is worse than none.
+   */
+  get canTransfer(): boolean {
+    return this.access.status()?.isTenantAdmin === true;
+  }
+
+  /** The advert whose new owner is being picked, and who was picked. */
+  transferringId = 0;
+  transferTo = 0;
+
+  /** Loaded the first time a transfer is opened, then kept for the page. */
+  owners: TenantAdvertOwner[] | null = null;
+  isLoadingOwners = false;
+
+  openTransfer(advert: TenantAdvert): void {
+    this.transferringId = advert.advertId;
+    this.transferTo = 0;
+    this.rejectingId = 0;
+    this.loadError = '';
+    this.notice = '';
+
+    if (this.owners === null && !this.isLoadingOwners) {
+      this.isLoadingOwners = true;
+
+      this.tenant.getAdvertOwners().subscribe({
+        next: (owners) => {
+          this.isLoadingOwners = false;
+          this.owners = owners;
+        },
+        error: (error) => {
+          this.isLoadingOwners = false;
+          this.loadError = error?.message || this.i18n.t('account.adverts.ownersFailed');
+        }
+      });
+    }
+  }
+
+  /** Everyone the listing could go to - which is never the person who has it. */
+  ownersFor(advert: TenantAdvert): TenantAdvertOwner[] {
+    return (this.owners ?? []).filter((owner) =>
+      owner.userId !== advert.ownerUserId && owner.isActive && !owner.isDeactivated);
+  }
+
+  confirmTransfer(advert: TenantAdvert): void {
+    const target = (this.owners ?? []).find((owner) => owner.userId === Number(this.transferTo));
+
+    if (!target) {
+      return;
+    }
+
+    this.busyId = advert.advertId;
+    this.loadError = '';
+    this.notice = '';
+
+    this.tenant.transferAdvert(advert.advertId, target.userId).subscribe({
+      next: (moved) => {
+        this.busyId = 0;
+        this.transferringId = 0;
+        this.transferTo = 0;
+
+        // The row is refreshed in place rather than the list reloaded, for
+        // the reason claim() gives. The reply comes from admin-api, whose row
+        // need not carry every field advert-api's list does, so only what it
+        // did send is laid over the row - and the new owner is written in
+        // from the picker either way, since that is the part that changed.
+        const sent = Object.fromEntries(
+          Object.entries(moved ?? {}).filter(([, value]) => value !== undefined && value !== null)
+        ) as Partial<TenantAdvert>;
+
+        this.adverts = this.adverts.map((a) => a.advertId === advert.advertId
+          ? {
+              ...a,
+              ownerUserId: target.userId,
+              ownerName: target.name,
+              ownerDeactivated: false,
+              ...sent,
+              advertId: a.advertId
+            }
+          : a);
+
+        this.notice = this.i18n.t('account.adverts.transferred', { title: advert.title, name: target.name });
+      },
+      error: (error) => {
+        this.busyId = 0;
+        this.loadError = error?.message || this.i18n.t('account.adverts.transferFailed');
       }
     });
   }
