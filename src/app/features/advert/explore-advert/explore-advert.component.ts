@@ -74,6 +74,9 @@ export interface Filters {
   /** An exact advert code. The Title box also accepts one, by shape. */
   AdvertPublicCode?: string;
   PropertyType?: number;
+
+  /** A category - several types, "any of these". Wins over PropertyType. */
+  PropertyTypes?: number[];
   NoOfRooms?: number;
   RoomsNoOrMore?: boolean;
   NoOfStories?: number;
@@ -461,11 +464,6 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     this.route.queryParams
       .pipe(takeUntil(this.destroy$))
       .subscribe(params => {
-        const hasCategorySelection = this.applyCategoryFromQueryParam(params['category']);
-        if (hasCategorySelection) {
-          this.currentPage = 1;
-        }
-
         // Our own write, coming back round. Re-applying it would be harmless
         // but re-running the search would not: every search would run twice,
         // once for the request and once for the address bar catching up.
@@ -480,36 +478,6 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     this.initLocationStreams();
   }
 
-  private applyCategoryFromQueryParam(categoryParam: unknown): boolean {
-    if (categoryParam === null || categoryParam === undefined || String(categoryParam).trim() === '') {
-      return false;
-    }
-
-    const normalized = String(categoryParam).trim().toLowerCase();
-    const numericType = Number(normalized);
-
-    if (Number.isFinite(numericType) && numericType >= 1 && numericType <= 5) {
-      this.filters.PropertyType = numericType;
-      return true;
-    }
-
-    const lookup: Record<string, number> = {
-      residential: 1,
-      land: 2,
-      commercial: 3,
-      commertial: 3,
-      industrial: 4,
-      investment: 5
-    };
-
-    const mapped = lookup[normalized];
-    if (mapped) {
-      this.filters.PropertyType = mapped;
-      return true;
-    }
-
-    return false;
-  }
 
   private applySavedSearchDraft(): void {
     const draft = this.readSavedSearchSnapshot(this.savedSearchDraftStorageKey);
@@ -695,13 +663,6 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
 
     if (this.currentPage > 1) {
       params['page'] = String(this.currentPage);
-    }
-
-    // Carried through rather than rebuilt: the category comes in from the home
-    // page's own links and is not part of the filter panel.
-    const category = this.route.snapshot.queryParams['category'];
-    if (category) {
-      params['category'] = String(category);
     }
 
     return params;
@@ -977,6 +938,14 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       delete outgoing.District;
     }
 
+    // One or the other. The server prefers the list anyway; sending only it
+    // keeps the request saying what the panel shows.
+    if (outgoing.PropertyTypes?.length) {
+      delete outgoing.PropertyType;
+    } else {
+      delete outgoing.PropertyTypes;
+    }
+
     return outgoing;
   }
 
@@ -1042,6 +1011,15 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private ensurePropertyTypeIsAllowedForMode(): void {
+    if (this.filters.PropertyTypes?.length) {
+      const allowedTypes = this.getFilteredPropertyTypeOptions().map((item) => item.value);
+      this.filters.PropertyTypes = this.filters.PropertyTypes.filter((t) => allowedTypes.includes(t));
+
+      if (!this.filters.PropertyTypes.length) {
+        delete this.filters.PropertyTypes;
+      }
+    }
+
     const selected = Number(this.filters.PropertyType || 0);
     if (selected <= 0) {
       return;
@@ -1635,6 +1613,10 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     this.copyNumberFilter(filters, 'WithinArea', this.filters.WithinArea);
     this.copyStringFilter(filters, 'Title', this.filters.Title);
     this.copyNumberFilter(filters, 'PropertyType', this.filters.PropertyType);
+
+    if (this.filters.PropertyTypes?.length) {
+      filters['PropertyTypes'] = [...this.filters.PropertyTypes];
+    }
     this.copyNumberFilter(filters, 'NoOfRooms', this.filters.NoOfRooms);
     this.copyBooleanFilter(filters, 'RoomsNoOrMore', this.filters.RoomsNoOrMore);
     this.copyNumberFilter(filters, 'NoOfStories', this.filters.NoOfStories);
@@ -1882,12 +1864,19 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
 
   selectPropertyType(value?: number): void {
     if (!value) {
-      if (this.filters.PropertyType === undefined) {
+      if (this.filters.PropertyType === undefined && !this.filters.PropertyTypes?.length) {
         return;
       }
       delete this.filters.PropertyType;
+      delete this.filters.PropertyTypes;
       this.applyFilters();
       return;
+    }
+
+    // Picking one type narrows a category down to it.
+    if (this.filters.PropertyTypes?.length) {
+      delete this.filters.PropertyTypes;
+      delete this.filters.PropertyType;
     }
 
     const numericValue = Number(value);
@@ -1906,7 +1895,12 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     this.applyFilters();
   }
 
+  /** Every type of a category shows as chosen, so the panel says what the results are. */
   isPropertyTypeSelected(value: number): boolean {
+    if (this.filters.PropertyTypes?.length) {
+      return this.filters.PropertyTypes.includes(value);
+    }
+
     return Number(this.filters.PropertyType || 0) === value;
   }
 
@@ -2011,6 +2005,41 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     return single ? [single] : undefined;
   }
 
+  /**
+   * A category's types, from the URL or a saved search.
+   *
+   * Repeated parameters arrive as an array, a single one as a bare string -
+   * the same as Cities. An older link names a category instead (the home page
+   * used to send ?category=residential, or a number); those still open the
+   * nearest category rather than an unfiltered search.
+   */
+  private normalizePropertyTypes(value: unknown, legacyCategory: unknown): number[] | undefined {
+    const raw = Array.isArray(value) ? value : value === null || value === undefined ? [] : [value];
+    const valid = (n: number) => Number.isInteger(n) && n >= 1 && n <= 11;
+    const list = Array.from(new Set(raw.map((v) => Number(v)).filter(valid)));
+
+    if (list.length > 0) {
+      return list;
+    }
+
+    const legacy = String(legacyCategory ?? '').trim().toLowerCase();
+    const named: Record<string, number[]> = {
+      residential: [1, 8, 9],
+      houses: [1, 8, 9],
+      apartments: [2, 3, 11],
+      land: [6, 7],
+      commercial: [4, 5],
+      commertial: [4, 5],
+      rooms: [10]
+    };
+
+    if (named[legacy]) {
+      return named[legacy];
+    }
+
+    return valid(Number(legacy)) ? [Number(legacy)] : undefined;
+  }
+
   private normalizeSavedSearchFilters(filters: unknown): Record<string, unknown> {
     if (!filters || typeof filters !== 'object' || Array.isArray(filters)) {
       return {};
@@ -2030,6 +2059,7 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       WithinArea: this.toOptionalNumber(source['WithinArea'] ?? source['withinArea']),
       Title: this.toOptionalString(source['Title'] ?? source['title']),
       PropertyType: this.toOptionalNumber(source['PropertyType'] ?? source['propertyType']),
+      PropertyTypes: this.normalizePropertyTypes(source['PropertyTypes'] ?? source['propertyTypes'], source['category']),
       NoOfRooms: this.toOptionalNumber(source['NoOfRooms'] ?? source['noOfRooms']),
       RoomsNoOrMore: this.toOptionalBoolean(source['RoomsNoOrMore'] ?? source['roomsNoOrMore']),
       NoOfStories: this.toOptionalNumber(source['NoOfStories'] ?? source['noOfStories']),

@@ -1,7 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpResponse, HttpHeaders, HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { saveDownload } from '../../shared/common/file-download';
 import { ResponseModel } from '../../shared/models/response.mode';
 import { SessionRefreshService } from '../../core/auth/session-refresh.service';
 
@@ -71,6 +72,15 @@ export const REPAIR_URGENCY: { value: number; label: string; hint: string }[] = 
   { value: 3, label: 'Emergency', hint: 'Danger, flooding, no power or no way to lock up' }
 ];
 
+/**
+ * What lies behind a repair. The values are RepairCause on the server; the
+ * words are i18n keys under repairCause.
+ */
+export const REPAIR_CAUSE: { value: number; key: string; icon: string }[] = [
+  { value: 1, key: 'emergencyDamage', icon: 'mdi-hammer-wrench' },
+  { value: 2, key: 'buildingDefect', icon: 'mdi-home-alert-outline' }
+];
+
 export interface RaiseRepairRequest {
   agreementCode: string;
   sectionType: number;
@@ -78,6 +88,7 @@ export interface RaiseRepairRequest {
   title: string;
   description?: string | null;
   urgency: number;
+  cause: number;
   imagePaths: string[];
 }
 
@@ -185,6 +196,22 @@ export interface HandymanOption {
   baseCity?: string | null;
   isVerified: boolean;
   tradeCode?: string | null;
+
+  /**
+   * A listed Sewili Trades member with a calendar. Picking one of these sends
+   * the repair to them to accept first; anybody else is booked in one step.
+   */
+  isSewiliTrade?: boolean | null;
+}
+
+/** The manager's proposed time for a Sewili Trades member. Instants are UTC. */
+export interface ProposeRepairRequest {
+  repairId: number;
+  tradeUserId: number;
+  start: string;
+  end: string;
+  isCustomTime: boolean;
+  note?: string | null;
 }
 
 /**
@@ -575,6 +602,62 @@ export class TenancyService {
     return this.http.post<ResponseModel>(this.baseUrl + 'repairs/schedule', request);
   }
 
+  // ---------- repair bookings with a Sewili Trades member ----------
+  //
+  // The manager proposes a time; the tradesperson accepts, declines or
+  // suggests another; the manager confirms; only then is the tenant asked.
+  // Each answer comes back as the server's verdict, and the page reloads the
+  // repairs rather than guessing what changed.
+
+  proposeRepair(request: ProposeRepairRequest): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/propose', request);
+  }
+
+  /** TraderAccepted -> ManagerConfirmed. The tenant is told now, not before. */
+  confirmRepairBooking(bookingId: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/booking/confirm', { bookingId });
+  }
+
+  /** Takes the tradesperson's own suggested time - they have already agreed to it. */
+  acceptRepairCounter(bookingId: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/booking/accept-counter', { bookingId });
+  }
+
+  cancelRepairBooking(bookingId: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/booking/cancel', { bookingId });
+  }
+
+  /**
+   * Every file on a completed repair as one ZIP, saved by the browser. For
+   * the manager, the landlord and the tradesperson who did it, until the file
+   * cleaner deletes them. Emits the saved name.
+   */
+  downloadRepairFiles(repairId: number, requestCode: string): Observable<string> {
+    return this.http
+      .get(`${this.baseUrl}repairs/${repairId}/files`, {
+        responseType: 'blob',
+        observe: 'response',
+        withCredentials: true,
+        headers: new HttpHeaders({ 'x-skip-404-redirect': '1' })
+      })
+      .pipe(map((response: HttpResponse<Blob>) => saveDownload(response, `repair-${requestCode || repairId}-files.zip`)));
+  }
+
+  /** The tenant agrees the tradesperson has finished. The manager then closes the repair. */
+  approveRepairCompletion(repairId: number): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/approve-completion', { repairId });
+  }
+
+  /** The tenant cannot make the time; a reason and their own suggestion are both required. */
+  rejectRepairTime(request: {
+    repairId: number;
+    reason: string;
+    suggestedStart: string;
+    suggestedEnd: string;
+  }): Observable<ResponseModel> {
+    return this.http.post<ResponseModel>(this.baseUrl + 'repairs/reject-time', request);
+  }
+
   confirmRepair(repairId: number, note?: string | null): Observable<ResponseModel> {
     return this.http.post<ResponseModel>(this.baseUrl + 'repairs/confirm', {
       repairId,
@@ -676,6 +759,51 @@ export class TenancyService {
           throw new Error(
             String(response?.responseBody?.description ?? 'That document could not be uploaded.')
           );
+        }
+
+        return relative ? `${environment.mediaUrl}Images/${relative}` : absolute;
+      })
+    );
+  }
+
+  /**
+   * A tradesperson's proof of the work on a job: a photo through the image
+   * route, a PDF through the document route, like the tenant's proof.
+   *
+   * Titled by booking rather than by tenancy. The tradesperson never sees the
+   * agreement code, and the tenancy's own folders are cleared at move-out;
+   * this proof belongs to the job. The stamp keeps two uploads from sharing a
+   * title, which would make the second delete the first.
+   */
+  uploadWorkProof(file: File, bookingId: number): Observable<string> {
+    const isImage = file.type.startsWith('image/');
+
+    if (!isImage && file.size > TenancyService.maxDocumentBytes) {
+      return throwError(() => new Error('Each file can be up to 15 MB. Please choose a smaller one.'));
+    }
+
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const title = `trade-job-${bookingId}-work-${stamp}`;
+    const description = `Trade job ${bookingId}`;
+
+    return this.readAsDataUrl(file).pipe(
+      switchMap((dataUrl) =>
+        isImage
+          ? this.http.post<any>(`${environment.mediaUrl}Images/UploadImageCropped`, {
+              id: 0, title, description, file: dataUrl, publicId: '', url: '', relativeUrl: '',
+              imageType: 2, resourceId: 0, fileName: file.name
+            })
+          : this.http.post<any>(`${environment.mediaUrl}Images/UploadDocument`, {
+              file: dataUrl, fileName: file.name, title, description
+            })
+      ),
+      map((response) => {
+        const content = response?.responseBody?.content ?? response?.ResponseBody?.Content;
+        const relative = String(content?.relativeUrl ?? content?.RelativeUrl ?? '').trim();
+        const absolute = String(content?.url ?? content?.Url ?? '').trim();
+
+        if (!relative && !absolute) {
+          throw new Error(String(response?.responseBody?.description ?? 'That file could not be uploaded.'));
         }
 
         return relative ? `${environment.mediaUrl}Images/${relative}` : absolute;

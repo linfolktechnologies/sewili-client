@@ -1,0 +1,273 @@
+// The schedule card on a trade profile. The profile page's tokens, restated
+// here because a child component does not see the parent's encapsulated styles.
+
+:host {
+  display: block;
+  --ts-surface: #ffffff;
+  --ts-line: rgba(148, 163, 184, 0.22);
+  --ts-line-strong: rgba(148, 163, 184, 0.4);
+  --ts-ink: #0f172a;
+  --ts-ink-soft: #475569;
+  --ts-ink-faint: #64748b;
+  --ts-accent: #2563eb;
+  --ts-accent-soft: rgba(37, 99, 235, 0.1);
+}
+
+:host-context(.dark) {
+  --ts-surface: #0f172a;
+  --ts-line: rgba(148, 163, 184, 0.16);
+  --ts-line-strong: rgba(148, 163, 184, 0.3);
+  --ts-ink: #e2e8f0;
+  --ts-ink-soft: #94a3b8;
+  --ts-ink-faint: #94a3b8;
+  --ts-accent: #60a5fa;
+  --ts-accent-soft: rgba(96, 165, 250, 0.14);
+}
+
+.ts-card {
+  border: 1px solid var(--ts-line);
+  border-radius: 16px;
+  background: var(--ts-surface);
+  padding: 18px 20px;
+}
+
+.ts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ts-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ts-ink);
+
+  i { color: var(--ts-accent); font-size: 18px; }
+}
+
+.ts-hint {
+  margin: 6px 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ts-ink-soft);
+}
+
+.ts-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.ts-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px dashed var(--ts-line-strong);
+  border-radius: 12px;
+  font-size: 13.5px;
+  color: var(--ts-ink-soft);
+
+  i { font-size: 18px; color: var(--ts-accent); }
+}
+
+.ts-state-error i { color: #dc2626; }
+
+.ts-empty {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #b45309;
+}
+
+.ts-block {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ts-line);
+}
+
+.ts-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+
+  h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--ts-ink); }
+}
+
+.ts-hours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 18px;
+  margin: 0;
+
+  div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+  dt { color: var(--ts-ink-faint); }
+  dd { margin: 0; color: var(--ts-ink); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+.ts-off { color: var(--ts-ink-faint) !important; font-weight: 400 !important; font-size: 13.5px; }
+
+.ts-editor { display: flex; flex-direction: column; gap: 10px; }
+
+.ts-day {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--ts-line);
+}
+
+.ts-day-name { padding-top: 9px; font-size: 13.5px; font-weight: 600; color: var(--ts-ink); }
+
+.ts-windows { display: flex; flex-direction: column; gap: 6px; }
+
+.ts-closed { padding-top: 9px; font-size: 13px; color: var(--ts-ink-faint); }
+
+.ts-window {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  select { width: auto; min-width: 92px; padding-top: 6px; padding-bottom: 6px; }
+  span { color: var(--ts-ink-faint); }
+}
+
+.ts-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+
+  > span { font-weight: 600; color: var(--ts-ink); }
+  small { font-size: 12px; color: var(--ts-ink-faint); }
+  select, input { width: 100%; }
+}
+
+.ts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.ts-offs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--ts-line);
+    border-radius: 11px;
+  }
+
+  span { display: flex; flex-direction: column; font-size: 13.5px; color: var(--ts-ink); }
+  em { font-style: normal; font-size: 12.5px; color: var(--ts-ink-faint); }
+}
+
+.ts-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--ts-line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ts-ink-soft);
+  cursor: pointer;
+
+  &:hover:not(:disabled) { color: #dc2626; border-color: #dc2626; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.ts-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ts-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ts-copy { align-self: flex-start; }
+
+.ts-error { margin: 8px 0 0; font-size: 13px; color: #dc2626; }
+
+.ts-saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #16a34a;
+}
+
+.ts-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.ts-btn-primary {
+  background: var(--ts-accent);
+  color: #fff;
+
+  &:hover:not(:disabled) { filter: brightness(1.06); }
+}
+
+.ts-btn-ghost {
+  border-color: var(--ts-line-strong);
+  color: var(--ts-ink-soft);
+  background: transparent;
+
+  &:hover:not(:disabled) { border-color: var(--ts-accent); color: var(--ts-accent); }
+}
+
+@media (max-width: 640px) {
+  .ts-card { padding: 16px; }
+
+  .ts-day { grid-template-columns: minmax(0, 1fr) auto; }
+  .ts-day-name { grid-column: 1 / -1; padding-top: 0; }
+
+  .ts-window select { min-width: 0; flex: 1 1 0; }
+}

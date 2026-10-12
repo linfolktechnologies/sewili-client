@@ -7,6 +7,8 @@ import { SeoService } from '../../shared/services/seo.service';
 import { ReviewListComponent } from '../agents/review-list.component';
 import { StarRatingComponent } from '../agents/star-rating.component';
 import { TradeContact, TradeProfileDetail, TradeSummary, TradesService } from './trades.service';
+import { TradeScheduleComponent } from './trade-schedule.component';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 
 /**
  * One tradesperson's page.
@@ -32,7 +34,9 @@ import { TradeContact, TradeProfileDetail, TradeSummary, TradesService } from '.
     NavbarFullComponent,
     FooterComponent,
     StarRatingComponent,
-    ReviewListComponent
+    ReviewListComponent,
+    TradeScheduleComponent,
+    TranslatePipe
   ],
   templateUrl: './trade-detail.component.html',
   styleUrl: './trade-detail.component.scss'

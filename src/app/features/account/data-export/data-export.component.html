@@ -1,0 +1,36 @@
+<div class="dx" [class.dx-stack]="layout === 'stack'">
+    <div class="dx-text" *ngIf="layout === 'row'">
+        <strong>{{ 'account.export.title' | t }}</strong>
+        <p>{{ 'account.export.hint' | t }} {{ 'account.export.keptFor' | t }}</p>
+    </div>
+
+    <div class="dx-actions">
+        <button type="button" class="dx-btn" [class.dx-btn-primary]="!!current" *ngIf="current" [disabled]="isDownloading || isPreparing" (click)="download()">
+            <i class="mdi" [ngClass]="isDownloading ? 'mdi-loading mdi-spin' : 'mdi-download-outline'"></i>
+            {{ (isDownloading ? 'account.export.downloading' : 'account.export.download') | t }}
+        </button>
+        <button type="button" class="dx-btn" [disabled]="isPreparing || isDownloading" (click)="prepare()">
+            <i class="mdi" [ngClass]="isPreparing ? 'mdi-loading mdi-spin' : (current ? 'mdi-refresh' : 'mdi-download-outline')"></i>
+            {{ (isPreparing ? 'account.export.preparing' : (current ? 'account.export.again' : 'account.export.button')) | t }}
+        </button>
+    </div>
+
+    <!-- Said while it works: the server builds the file before it can be
+         saved, and a big account takes long enough that a silent button
+         reads as a hung one. -->
+    <p class="dx-working" *ngIf="isPreparing">
+        <i class="mdi mdi-loading mdi-spin"></i> {{ 'account.export.wait' | t }}
+    </p>
+
+    <!-- The notice: when it goes, every time it is shown. -->
+    <div class="dx-ready" *ngIf="current && !isPreparing">
+        <i class="mdi mdi-clock-alert-outline"></i>
+        <p>
+            <strong>{{ 'account.export.ready' | t }}</strong>
+            {{ 'account.export.readyBody' | t: { created: created, size: size, expires: expires } }}
+        </p>
+    </div>
+
+    <p class="dx-kept" *ngIf="layout === 'stack' && !current">{{ 'account.export.keptFor' | t }}</p>
+    <p class="dx-error" *ngIf="error">{{ error }}</p>
+</div>

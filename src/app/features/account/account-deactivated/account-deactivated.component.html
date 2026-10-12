@@ -48,18 +48,7 @@
                         </ng-container>
                     </button>
 
-                    <button type="button"
-                            class="btn bg-transparent border border-slate-300 dark:border-slate-700 hover:border-blue-600 hover:text-blue-600 rounded-md w-full"
-                            [disabled]="isExporting"
-                            (click)="downloadData()">
-                        <i class="mdi me-1" [ngClass]="isExporting ? 'mdi-loading mdi-spin' : 'mdi-download-outline'"></i>
-                        {{ (isExporting ? 'account.export.preparing' : 'account.export.button') | t }}
-                    </button>
-
-                    <!-- Said while it is working: the server builds the file as it
-                         sends it, and a big account takes long enough that a
-                         silent button reads as a hung one. -->
-                    <p *ngIf="isExporting" class="text-xs text-center text-slate-400">{{ 'account.export.wait' | t }}</p>
+                    <app-data-export layout="stack"></app-data-export>
                 </div>
 
                 <div class="text-center mt-6 pt-4 border-t border-gray-100 dark:border-gray-800">

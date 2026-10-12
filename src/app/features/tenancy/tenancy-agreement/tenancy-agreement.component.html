@@ -851,6 +851,15 @@
         Mark it completed once the work is done.
       </p>
 
+      <!-- Choosing a time with a Sewili Trades member. A dialog over the page. -->
+      <app-repair-proposal *ngIf="proposal"
+                           [repair]="proposal.repair"
+                           [trade]="proposal.trade"
+                           [suggestedStart]="proposal.suggestedStart"
+                           [suggestedEnd]="proposal.suggestedEnd"
+                           (closed)="closeProposal()"
+                           (sent)="onProposalSent($event)" />
+
       <!-- The tenant's request. -->
       <div class="rounded-md border border-slate-200 dark:border-gray-800 p-4 mt-4" *ngIf="repairFormOpen">
         <h6 class="text-sm font-semibold">Request a repair</h6>
@@ -892,6 +901,24 @@
           </button>
         </div>
 
+        <!-- What lies behind it. Asked of everybody, with examples, because
+             the two are easy to mix up: a leak is the building, a window
+             broken by a cricket ball is not. -->
+        <label class="font-medium text-sm mt-3 block">{{ 'repairCause.question' | t }}</label>
+        <p class="text-xs text-slate-400 mt-1">{{ 'repairCause.note' | t }}</p>
+        <div class="grid md:grid-cols-2 gap-2 mt-2">
+          <button type="button" *ngFor="let c of causes" (click)="repairDraft.cause = c.value"
+                  class="rounded-md border px-3 py-2 text-start text-sm"
+                  [attr.aria-pressed]="repairDraft.cause === c.value"
+                  [ngClass]="repairDraft.cause === c.value
+                    ? 'border-blue-600 bg-blue-50 dark:bg-slate-800'
+                    : 'border-slate-200 dark:border-gray-800'">
+            <span class="block font-medium"><i class="mdi me-1" [ngClass]="c.icon"></i>{{ 'repairCause.' + c.key + '.title' | t }}</span>
+            <span class="block text-xs text-slate-500 dark:text-slate-400 mt-1">{{ 'repairCause.' + c.key + '.hint' | t }}</span>
+            <span class="block text-xs text-slate-400 mt-1">{{ 'repairCause.' + c.key + '.examples' | t }}</span>
+          </button>
+        </div>
+
         <label class="font-medium text-sm mt-3 block">Proof: photos, or a PDF (up to 10 files)</label>
         <input type="file" accept="image/*,application/pdf" multiple (change)="onRepairFilesPicked($event)"
                class="form-input mt-2 w-full">
@@ -926,6 +953,9 @@
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap" *ngIf="causeKey(r) as cause"
+                    [ngClass]="cause === 'emergencyDamage' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'"
+                    [attr.title]="'repairCause.' + cause + '.hint' | t">{{ 'repairCause.' + cause + '.title' | t }}</span>
               <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap" [ngClass]="urgencyClass(r)">{{ r.urgencyName }}</span>
               <span class="text-xs rounded-full px-2 py-1 whitespace-nowrap" [ngClass]="repairStatusClass(r)">{{ repairStatusLabel(r) }}</span>
             </div>
@@ -962,6 +992,100 @@
             </p>
           </div>
 
+          <!-- The booking with a Sewili Trades member: where the back and forth
+               has got to. The manager sees every step; the tenant only ever
+               sees their own "can't make it", because the booking reaches them
+               as an ordinary date once the manager has confirmed it. -->
+          <div class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-3 text-sm"
+               *ngIf="r.booking && (agreement.viewerIsManager || bookingStatus(r) === 'TenantRejected')">
+            <p class="flex flex-wrap items-center gap-2">
+              <i class="mdi mdi-account-hard-hat-outline text-slate-400"></i>
+              <strong>{{ r.booking.trade?.name }}</strong>
+              <a *ngIf="r.booking.trade?.tradeCode" [routerLink]="['/trades', r.booking.trade.tradeCode]" target="_blank"
+                 class="text-xs text-blue-600 hover:underline">{{ 'tradeSchedule.booking.viewProfile' | t }}</a>
+              <span class="text-xs rounded-full px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500"
+                    *ngIf="r.booking.isCustomTime">{{ 'tradeSchedule.jobs.customTime' | t }}</span>
+            </p>
+
+            <ng-container [ngSwitch]="bookingStatus(r)">
+              <p class="mt-1 text-amber-700 dark:text-amber-400" *ngSwitchCase="'Proposed'">
+                <i class="mdi mdi-timer-sand me-1"></i>{{ 'tradeSchedule.booking.awaitingTrade' | t: { name: r.booking.trade?.name || '', time: bookingRange(r.booking.start, r.booking.end) } }}
+              </p>
+              <p class="mt-1 text-blue-700 dark:text-blue-300" *ngSwitchCase="'TraderAccepted'">
+                <i class="mdi mdi-check me-1"></i>{{ 'tradeSchedule.booking.tradeAccepted' | t: { name: r.booking.trade?.name || '', time: bookingRange(r.booking.start, r.booking.end) } }}
+              </p>
+              <ng-container *ngSwitchCase="'TraderDeclined'">
+                <p class="mt-1 text-red-600">
+                  <i class="mdi mdi-close-circle-outline me-1"></i>{{ 'tradeSchedule.booking.tradeDeclined' | t: { name: r.booking.trade?.name || '', time: bookingRange(r.booking.start, r.booking.end) } }}
+                </p>
+                <p class="mt-1 text-xs text-slate-600 dark:text-slate-300" *ngIf="r.booking.traderDeclineReason">
+                  <strong>{{ 'tradeSchedule.reason' | t }}:</strong> {{ r.booking.traderDeclineReason }}
+                </p>
+              </ng-container>
+              <p class="mt-1 text-blue-700 dark:text-blue-300" *ngSwitchCase="'TraderCountered'">
+                <i class="mdi mdi-calendar-arrow-right me-1"></i>{{ 'tradeSchedule.booking.tradeCountered' | t: { name: r.booking.trade?.name || '', time: bookingRange(r.booking.start, r.booking.end), counter: bookingRange(r.booking.counterStart, r.booking.counterEnd) } }}
+              </p>
+              <p class="mt-1 text-green-700 dark:text-green-400" *ngSwitchCase="'ManagerConfirmed'">
+                <i class="mdi mdi-check-all me-1"></i>{{ 'tradeSchedule.booking.waitingTenant' | t: { name: r.booking.trade?.name || '', time: bookingRange(r.booking.start, r.booking.end) } }}
+              </p>
+              <p class="mt-1 text-green-700 dark:text-green-400" *ngSwitchCase="'TenantAccepted'">
+                <i class="mdi mdi-check-decagram me-1"></i>{{ 'tradeSchedule.booking.tenantAccepted' | t: { time: bookingRange(r.booking.start, r.booking.end) } }}
+              </p>
+              <ng-container *ngSwitchCase="'TenantRejected'">
+                <p class="mt-1 text-red-600">
+                  <i class="mdi mdi-account-alert-outline me-1"></i>{{ (agreement.viewerIsTenant ? 'tradeSchedule.booking.youRejected' : 'tradeSchedule.booking.tenantRejected') | t: { time: bookingRange(r.booking.start, r.booking.end) } }}
+                </p>
+                <p class="mt-1 text-xs text-slate-600 dark:text-slate-300" *ngIf="r.booking.tenantRejectReason">
+                  <strong>{{ 'tradeSchedule.reason' | t }}:</strong> {{ r.booking.tenantRejectReason }}
+                </p>
+                <p class="mt-1 text-xs text-slate-600 dark:text-slate-300" *ngIf="r.booking.tenantSuggestedStart">
+                  <strong>{{ 'tradeSchedule.booking.suggestedTime' | t }}:</strong> {{ bookingRange(r.booking.tenantSuggestedStart, r.booking.tenantSuggestedEnd) }}
+                </p>
+              </ng-container>
+              <p class="mt-1 text-slate-500" *ngSwitchCase="'Cancelled'">
+                <i class="mdi mdi-cancel me-1"></i>{{ 'tradeSchedule.booking.cancelledState' | t: { time: bookingRange(r.booking.start, r.booking.end) } }}
+              </p>
+            </ng-container>
+            <p class="mt-1 text-xs text-slate-400">{{ 'tradeSchedule.sriLankaTime' | t }}</p>
+          </div>
+
+          <!-- The tradesperson's report on the work. Everybody on the tenancy
+               sees what the visit came to; the note and the files reach the
+               tenant only on Premium - the server leaves them out otherwise,
+               and says so. -->
+          <div class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-3 text-sm" *ngIf="r.booking?.workReportedOn">
+            <p class="flex flex-wrap items-center gap-2">
+              <i class="mdi text-blue-600" [ngClass]="r.booking.workOutcome === 2 ? 'mdi-magnify' : 'mdi-check-decagram-outline'"></i>
+              <strong>{{ 'tradeSchedule.work.reportBy' | t: { name: r.booking.trade?.name || '' } }}</strong>
+              <span class="text-xs rounded-full px-2 py-0.5 bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300">{{ 'tradeSchedule.work.outcome.' + workOutcomeKey(r.booking.workOutcome) | t }}</span>
+              <span class="text-xs text-slate-400">{{ readable(r.booking.workReportedOn) }}</span>
+            </p>
+            <p class="mt-2 text-slate-600 dark:text-slate-300 whitespace-pre-line" *ngIf="r.booking.workNote">{{ r.booking.workNote }}</p>
+            <div class="flex flex-wrap gap-2 mt-2" *ngIf="r.booking.workFiles?.length">
+              <ng-container *ngFor="let f of r.booking.workFiles">
+                <a *ngIf="isDocument(f.path)" [href]="f.path" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-gray-800 px-2 py-1 text-xs hover:border-blue-600">
+                  <i class="mdi mdi-file-pdf-box text-red-600"></i>{{ f.fileName || ('tradeSchedule.work.document' | t) }}
+                </a>
+                <a *ngIf="!isDocument(f.path)" [href]="f.path" target="_blank" rel="noopener">
+                  <img [src]="f.path" [alt]="f.fileName || ''" class="size-20 rounded-md object-cover border border-slate-200 dark:border-gray-800">
+                </a>
+              </ng-container>
+            </div>
+            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400" *ngIf="r.booking.workReportHidden">
+              <i class="mdi mdi-lock-outline me-1"></i>{{ 'tradeSchedule.work.premiumOnly' | t }}
+              <a routerLink="/pricing" class="text-blue-600 hover:underline ms-1">{{ 'tradeSchedule.work.seePlans' | t }}</a>
+            </p>
+            <p class="mt-2 text-xs text-green-700 dark:text-green-400" *ngIf="r.booking.completionApprovedOn">
+              <i class="mdi mdi-check-circle-outline me-1"></i>{{ 'tradeSchedule.work.approvedOn' | t: { date: readable(r.booking.completionApprovedOn) } }}
+              <span *ngIf="agreement.viewerIsManager && r.canComplete"> {{ 'tradeSchedule.work.managerCanClose' | t }}</span>
+            </p>
+            <p class="mt-2 text-xs text-amber-700 dark:text-amber-400"
+               *ngIf="!r.booking.completionApprovedOn && agreement.viewerIsManager">
+              <i class="mdi mdi-timer-sand me-1"></i>{{ 'tradeSchedule.work.waitingTenantApproval' | t }}
+            </p>
+          </div>
+
           <!-- How it ended. -->
           <p class="text-xs text-slate-600 dark:text-slate-300 mt-2" *ngIf="r.statusName === 'Completed'">
             <strong>Completed {{ readable(r.completedOn) }}<span *ngIf="r.completionNote">:</span></strong> {{ r.completionNote }}
@@ -978,17 +1102,65 @@
               </a>
             </ng-container>
           </div>
+          <!-- The files of a completed repair are deleted a few days after
+               everybody who can download them was told. The date is shown
+               until then; afterwards, that they went. -->
+          <div class="mt-2 flex flex-wrap items-center gap-2" *ngIf="r.statusName === 'Completed' && (r.filesDeleteAfter || r.filesDeletedOn)">
+            <button type="button" *ngIf="r.canDownloadFiles" (click)="downloadRepairFiles(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn border border-slate-200 dark:border-gray-800 hover:border-blue-600 hover:text-blue-600 rounded-md text-sm disabled:opacity-60">
+              <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'files' ? 'mdi-loading mdi-spin' : 'mdi-folder-download-outline'"></i>{{ (repairSaving[r.id] === 'files' ? 'repairFiles.downloading' : 'repairFiles.download') | t }}
+            </button>
+            <p class="text-xs text-amber-700 dark:text-amber-400" *ngIf="r.filesDeleteAfter && !r.filesDeletedOn">
+              <i class="mdi mdi-clock-alert-outline me-1"></i>{{ (r.canDownloadFiles ? 'repairFiles.deleteOn' : 'repairFiles.deleteOnTenant') | t: { date: readable(r.filesDeleteAfter) } }}
+            </p>
+            <p class="text-xs text-slate-500" *ngIf="r.filesDeletedOn">
+              <i class="mdi mdi-delete-clock-outline me-1"></i>{{ 'repairFiles.deleted' | t: { date: readable(r.filesDeletedOn) } }}
+            </p>
+          </div>
+
           <p class="text-xs text-red-600 mt-2" *ngIf="r.statusName === 'Rejected' && r.rejectionReason">
             <strong>Refused:</strong> {{ r.rejectionReason }}
           </p>
 
           <!-- What the reader can do next. -->
-          <div class="flex flex-wrap gap-2 mt-3" *ngIf="!bookings[r.id] && !completions[r.id] && !rejections[r.id]">
+          <div class="flex flex-wrap gap-2 mt-3" *ngIf="!bookings[r.id] && !completions[r.id] && !rejections[r.id] && !timeRejections[r.id]">
+            <button type="button" *ngIf="r.canApproveCompletion" (click)="approveCompletion(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'approveCompletion' ? 'mdi-loading mdi-spin' : 'mdi-check-decagram'"></i>{{ 'tradeSchedule.work.approve' | t }}
+            </button>
             <button type="button" *ngIf="r.canConfirm" (click)="confirmRepair(r)" [disabled]="!!repairSaving[r.id]"
                     class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
               <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'confirm' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>Confirm this date
             </button>
-            <button type="button" *ngIf="r.canSchedule" (click)="openBooking(r)" [disabled]="!!repairSaving[r.id]"
+            <!-- The tenant cannot make the time the manager agreed with the tradesperson. -->
+            <button type="button" *ngIf="r.canRejectTime" (click)="openTimeRejection(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+              <i class="mdi mdi-calendar-remove-outline me-1"></i>{{ 'tradeSchedule.tenant.cantMakeIt' | t }}
+            </button>
+
+            <!-- The manager's side of a Sewili Trades booking. -->
+            <button type="button" *ngIf="r.canConfirmBooking" (click)="confirmTradeBooking(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'bookingConfirm' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>{{ 'tradeSchedule.booking.confirm' | t }}
+            </button>
+            <button type="button" *ngIf="r.canAcceptCounter" (click)="acceptTradeCounter(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn bg-green-600 hover:bg-green-700 text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'bookingCounter' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>{{ 'tradeSchedule.booking.acceptSuggestion' | t }}
+            </button>
+            <button type="button" *ngIf="r.canPropose && bookingStatus(r) === 'TraderCountered'" (click)="proposeAgain(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+              <i class="mdi mdi-calendar-edit me-1"></i>{{ 'tradeSchedule.booking.proposeOther' | t }}
+            </button>
+            <button type="button" *ngIf="r.canPropose && bookingStatus(r) === 'TenantRejected'" (click)="sendAgain(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi mdi-send me-1"></i>{{ 'tradeSchedule.booking.sendAgain' | t }}
+            </button>
+            <button type="button" *ngIf="r.canCancelBooking" (click)="cancelTradeBooking(r)" [disabled]="!!repairSaving[r.id]"
+                    class="btn border border-red-500 text-red-500 hover:bg-red-500 hover:text-white rounded-md text-sm disabled:opacity-60">
+              <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'bookingCancel' ? 'mdi-loading mdi-spin' : 'mdi-calendar-remove'"></i>{{ 'tradeSchedule.booking.cancel' | t }}
+            </button>
+
+            <button type="button" *ngIf="r.canSchedule || r.canPropose" (click)="openBooking(r)" [disabled]="!!repairSaving[r.id]"
                     class="btn rounded-md text-sm disabled:opacity-60"
                     [ngClass]="r.scheduledFor ? 'border border-slate-200 dark:border-gray-800' : 'bg-blue-600 hover:bg-blue-700 text-white'">
               <i class="mdi me-1" [ngClass]="r.scheduledFor ? 'mdi-calendar-edit' : 'mdi-calendar-plus'"></i>{{ r.scheduledFor ? 'Change the booking' : 'Book the repair' }}
@@ -1018,11 +1190,11 @@
               <div>
                 <label class="font-medium text-sm">Day</label>
                 <app-date-picker [(ngModel)]="booking.day" [name]="'repairDay' + r.id"
-                                 [min]="today" [defaultToToday]="false"
+                                 [min]="repairToday" [defaultToToday]="false"
                                  placeholder="Choose a day"></app-date-picker>
               </div>
               <div>
-                <label class="font-medium text-sm">Time</label>
+                <label class="font-medium text-sm">Time <span class="text-xs font-normal text-slate-400">({{ 'tradeSchedule.sriLankaTime' | t }})</span></label>
                 <select class="form-input mt-2 w-full" [(ngModel)]="booking.time" [name]="'repairTime' + r.id">
                   <option *ngFor="let t of inspectionTimes" [value]="t">{{ t }}</option>
                 </select>
@@ -1030,10 +1202,16 @@
               <div>
                 <label class="font-medium text-sm">Who is doing the work</label>
 
-                <!-- A suggestion list over the platform's own tradespeople.
-                     Still a free text box: plenty of work is booked with
-                     somebody who is not on Sewili at all, and a picker that
-                     refused them would be a picker managers work around. -->
+                <!-- Sewili Trades by default, so a member with a calendar is
+                     asked first. Plenty of work is still booked with somebody
+                     who is not on Sewili at all; the tick box says so, rather
+                     than a picker managers learn to type around. -->
+                <label class="flex items-center gap-2 text-sm mt-2">
+                  <input type="checkbox" [ngModel]="booking.outside" [name]="'repairOutside' + r.id"
+                         (ngModelChange)="setBookingOutside(r, $event)" />
+                  {{ 'tradeSchedule.booking.outside' | t }}
+                </label>
+
                 <div class="tn-who">
                   <input type="text" class="form-input mt-2 w-full" maxlength="200"
                          autocomplete="off"
@@ -1041,9 +1219,9 @@
                          (ngModelChange)="onHandymanInput(r)"
                          (focus)="onHandymanFocus(r)"
                          (blur)="closeHandymanList()"
-                         placeholder="Start typing, or pick from Sewili Trades">
+                         [placeholder]="(booking.outside ? 'tradeSchedule.booking.outsideName' : 'tradeSchedule.booking.searchTrades') | t">
 
-                  <ul class="tn-who-list" *ngIf="handymanOpenFor === +r.id">
+                  <ul class="tn-who-list" *ngIf="!booking.outside && handymanOpenFor === +r.id">
                     <li class="tn-who-busy" *ngIf="handymanLooking[+r.id]">Looking…</li>
 
                     <li class="tn-who-option" *ngFor="let option of handymanMatches[+r.id] || []"
@@ -1063,10 +1241,13 @@
 
                     <li class="tn-who-none"
                         *ngIf="!handymanLooking[+r.id] && !(handymanMatches[+r.id] || []).length">
-                      Nobody on Sewili matches — type the name and number yourself.
+                      {{ 'tradeSchedule.booking.noMatch' | t }}
                     </li>
                   </ul>
                 </div>
+                <p class="text-xs text-slate-400 mt-1" *ngIf="r.canPropose && !booking.outside">
+                  <i class="mdi mdi-calendar-account-outline me-1"></i>{{ 'tradeSchedule.booking.pickerHint' | t }}
+                </p>
               </div>
               <div>
                 <label class="font-medium text-sm">Their trade (optional)</label>
@@ -1094,6 +1275,44 @@
               <button type="button" (click)="cancelBooking(r)" [disabled]="!!repairSaving[r.id]"
                       class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
                 Cancel
+              </button>
+            </div>
+          </div>
+
+          <!-- The tenant cannot make the time: a reason and a time of their own. -->
+          <div class="mt-3 rounded-md border border-slate-200 dark:border-gray-800 p-3" *ngIf="timeRejections[r.id] as tr">
+            <h6 class="text-sm font-semibold">{{ 'tradeSchedule.tenant.cantMakeIt' | t }}</h6>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ 'tradeSchedule.tenant.hint' | t }}</p>
+
+            <label class="font-medium text-sm mt-3 block">{{ 'tradeSchedule.reason' | t }}</label>
+            <textarea rows="2" class="form-input mt-2 w-full" maxlength="500"
+                      [(ngModel)]="tr.reason" [name]="'timeReason' + r.id"
+                      [placeholder]="'tradeSchedule.tenant.reasonPlaceholder' | t"></textarea>
+
+            <div class="grid md:grid-cols-2 gap-3 mt-3">
+              <div>
+                <label class="font-medium text-sm">{{ 'tradeSchedule.tenant.suggestDay' | t }}</label>
+                <app-date-picker [(ngModel)]="tr.date" [name]="'timeDay' + r.id"
+                                 [min]="repairToday" [defaultToToday]="false"
+                                 [placeholder]="'tradeSchedule.chooseDay' | t"></app-date-picker>
+              </div>
+              <div>
+                <label class="font-medium text-sm">{{ 'tradeSchedule.tenant.suggestTime' | t }} <span class="text-xs font-normal text-slate-400">({{ 'tradeSchedule.sriLankaTime' | t }})</span></label>
+                <select class="form-input mt-2 w-full" [(ngModel)]="tr.start" [name]="'timeStart' + r.id">
+                  <option *ngFor="let t of dayTimes" [value]="t">{{ t }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button type="button" (click)="saveTimeRejection(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm disabled:opacity-60">
+                <i class="mdi me-1" [ngClass]="repairSaving[r.id] === 'rejectTime' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+                {{ 'tradeSchedule.tenant.send' | t }}
+              </button>
+              <button type="button" (click)="cancelTimeRejection(r)" [disabled]="!!repairSaving[r.id]"
+                      class="btn border border-slate-200 dark:border-gray-800 rounded-md text-sm disabled:opacity-60">
+                {{ 'tradeSchedule.cancel' | t }}
               </button>
             </div>
           </div>

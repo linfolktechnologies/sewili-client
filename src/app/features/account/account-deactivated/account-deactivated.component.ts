@@ -20,10 +20,12 @@ import { AccountService, AccountState, AccountStatus, formatAccountDate } from '
  * carry it, and somebody reactivated from another device is let straight back
  * in rather than shown a screen that is no longer true.
  */
+import { DataExportComponent } from '../data-export/data-export.component';
+
 @Component({
   selector: 'app-account-deactivated',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe],
+  imports: [CommonModule, RouterLink, TranslatePipe, DataExportComponent],
   templateUrl: './account-deactivated.component.html'
 })
 export class AccountDeactivatedComponent implements OnInit {
@@ -39,7 +41,6 @@ export class AccountDeactivatedComponent implements OnInit {
   status: AccountStatus | null = null;
 
   isReactivating = false;
-  isExporting = false;
   error = '';
 
   ngOnInit(): void {
@@ -114,25 +115,6 @@ export class AccountDeactivatedComponent implements OnInit {
     });
   }
 
-  downloadData(): void {
-    if (this.isExporting) {
-      return;
-    }
-
-    this.isExporting = true;
-    this.error = '';
-
-    this.account.downloadExport().subscribe({
-      next: () => {
-        this.isExporting = false;
-        this.toastr.success(this.i18n.t('account.export.done'));
-      },
-      error: async (error) => {
-        this.isExporting = false;
-        this.error = (await this.account.exportErrorMessage(error)) || this.i18n.t('account.export.failed');
-      }
-    });
-  }
 
   private continueToSite(): void {
     this.router.navigateByUrl(this.account.consumeReturnUrl() || '/home', { replaceUrl: true });

@@ -1,0 +1,193 @@
+// A week of slots. Its own tokens rather than the profile page's, because it
+// is drawn inside the tenancy page's booking dialog as well.
+
+:host {
+  display: block;
+  --twc-line: rgba(148, 163, 184, 0.28);
+  --twc-ink: #0f172a;
+  --twc-ink-faint: #64748b;
+  --twc-free-bg: rgba(22, 163, 74, 0.1);
+  --twc-free-ink: #15803d;
+  --twc-busy-bg: rgba(148, 163, 184, 0.16);
+  --twc-busy-ink: #94a3b8;
+  --twc-booked-bg: rgba(37, 99, 235, 0.1);
+  --twc-booked-ink: #1d4ed8;
+  --twc-off-bg: rgba(245, 158, 11, 0.08);
+}
+
+:host-context(.dark) {
+  --twc-line: rgba(148, 163, 184, 0.2);
+  --twc-ink: #e2e8f0;
+  --twc-ink-faint: #94a3b8;
+  --twc-free-bg: rgba(74, 222, 128, 0.14);
+  --twc-free-ink: #4ade80;
+  --twc-busy-bg: rgba(148, 163, 184, 0.12);
+  --twc-busy-ink: #64748b;
+  --twc-booked-bg: rgba(96, 165, 250, 0.16);
+  --twc-booked-ink: #93c5fd;
+  --twc-off-bg: rgba(251, 191, 36, 0.08);
+}
+
+.twc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  strong { font-size: 14px; color: var(--twc-ink); }
+}
+
+.twc-nav {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--twc-line);
+  background: transparent;
+  color: var(--twc-ink);
+  font-size: 20px;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.35; cursor: not-allowed; }
+}
+
+.twc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.twc-day {
+  min-width: 0;
+  border: 1px solid var(--twc-line);
+  border-radius: 12px;
+  padding: 8px 6px;
+}
+
+.twc-day-off { background: var(--twc-off-bg); }
+
+.twc-day-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--twc-ink);
+  text-align: center;
+
+  em { font-style: normal; font-size: 11px; font-weight: 600; color: #b45309; }
+}
+
+.twc-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.twc-slot {
+  display: block;
+  width: 100%;
+  padding: 5px 2px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.twc-free { background: var(--twc-free-bg); color: var(--twc-free-ink); }
+.twc-busy { background: var(--twc-busy-bg); color: var(--twc-busy-ink); text-decoration: line-through; }
+.twc-booked { background: var(--twc-booked-bg); }
+
+.twc-pickable {
+  cursor: pointer;
+
+  &:hover { border-color: var(--twc-free-ink); }
+}
+
+.twc-picked {
+  background: #16a34a;
+  color: #fff;
+  border-color: #16a34a;
+}
+
+.twc-none {
+  display: block;
+  padding: 6px 0;
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--twc-ink-faint);
+}
+
+.twc-bookings {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.twc-booking {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: var(--twc-booked-bg);
+  color: var(--twc-booked-ink);
+  font-size: 11.5px;
+  line-height: 1.3;
+
+  strong { font-variant-numeric: tabular-nums; }
+  em { font-style: normal; }
+}
+
+.twc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--twc-ink-faint);
+
+  span { display: inline-flex; align-items: center; gap: 6px; }
+}
+
+.twc-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+}
+
+.twc-dot.twc-busy { text-decoration: none; }
+
+.twc-zone { margin-left: auto; }
+
+// A phone cannot fit seven columns of times: each day becomes a row.
+@media (max-width: 767px) {
+  .twc-grid { grid-template-columns: 1fr; }
+
+  .twc-day {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+
+  .twc-day-head { align-items: flex-start; text-align: left; margin-bottom: 0; padding-top: 4px; }
+
+  .twc-slots { flex-direction: row; flex-wrap: wrap; }
+
+  .twc-slot { width: auto; min-width: 58px; padding: 5px 8px; }
+
+  .twc-none { text-align: left; }
+
+  .twc-bookings { grid-column: 2; margin-top: 0; }
+
+  .twc-zone { margin-left: 0; }
+}

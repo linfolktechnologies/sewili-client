@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AuthGuard } from '../../shared/guards/auth.guard';
 
 /**
  * Trades: the people who fix things.
@@ -59,6 +60,17 @@ export const TRADES_ROUTES: Routes = [
     path: 'join',
     redirectTo: 'login',
     pathMatch: 'full'
+  },
+
+  // A tradesperson's job requests - where their notifications send them.
+  // Signed-in only: the list is theirs, and somebody arriving from an email
+  // link while signed out is sent to sign in and brought back here. First of
+  // the two-segment routes, so "me" is never read as a trade code.
+  {
+    path: 'me/jobs',
+    canActivate: [AuthGuard],
+    loadComponent: () =>
+      import('./trade-jobs.component').then((m) => m.TradeJobsComponent)
   },
 
   // Reviewing somebody. Before :tradeCode, or "review" would be read as a

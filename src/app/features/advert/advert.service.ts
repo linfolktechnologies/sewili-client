@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { catchError, Observable } from 'rxjs';
+import { catchError, map, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResponseModel } from '../../shared/models/response.mode';
 import { JoinInspectionDto } from '../rental-application/rental-application.service';
@@ -20,6 +20,13 @@ export interface CancelInspectionDto {
   AdvertId: number;
 }
 
+/** One home-page category: its key, the types it searches for, and how many are live. */
+export interface PropertyCategoryCount {
+  key: string;
+  propertyTypes: number[];
+  count: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -35,6 +42,22 @@ export class AdvertService {
       this.advertUrl + "add",
       requestForm
     );
+  }
+
+  /**
+   * The home page's listing categories with live counts, counted by the
+   * search's own rules. Anonymous, and quiet: a home page that cannot count
+   * still shows its categories.
+   */
+  getCategoryCounts(): Observable<PropertyCategoryCount[]> {
+    return this.http
+      .get<ResponseModel>(this.advertUrl + 'categories', {
+        headers: new HttpHeaders({ 'x-optional-auth': '1', 'x-skip-404-redirect': '1' })
+      })
+      .pipe(
+        map((response: any) => (response?.responseBody?.content ?? []) as PropertyCategoryCount[]),
+        catchError(() => of([] as PropertyCategoryCount[]))
+      );
   }
 
   getAdverts(requestForm: any): Observable<ResponseModel> {

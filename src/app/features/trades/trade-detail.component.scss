@@ -181,6 +181,7 @@
 }
 
 .tp-head-action { margin-left: auto; margin-bottom: 4px; }
+.tp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 // ---------------- layout ----------------
 
@@ -536,4 +537,5 @@
   .tp-head-body { padding: 0 16px 18px; }
   .tp-avatar { width: 76px; height: 76px; margin-top: -38px; }
   .tp-head-action { margin-left: 0; width: 100%; justify-content: center; }
+  .tp-head-actions .tp-btn { flex: 1 1 0; justify-content: center; }
 }

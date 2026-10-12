@@ -6,6 +6,7 @@ import { ToastrService } from 'ngx-toastr';
 import { DialogService } from '../../../shared/services/dialog.service';
 import { AccountService, AccountStatus, formatAccountDate } from '../../account/account.service';
 import { AccountBlockersComponent } from '../../account/account-blockers/account-blockers.component';
+import { DataExportComponent } from '../../account/data-export/data-export.component';
 import { I18nService, SiteLanguage } from '../../../shared/i18n/i18n.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { UserPreferenceService } from '../../../shared/i18n/user-preference.service';
@@ -21,7 +22,7 @@ import {
 @Component({
   selector: 'app-user-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, AccountBlockersComponent],
+  imports: [CommonModule, FormsModule, TranslatePipe, AccountBlockersComponent, DataExportComponent],
   templateUrl: './user-settings.component.html',
   styleUrl: './user-settings.component.scss'
 })
@@ -167,7 +168,6 @@ export class UserSettingsComponent {
   accountLoadFailed = false;
   accountError = '';
 
-  isExporting = false;
   isDeactivating = false;
 
   /** The delete panel is opened on purpose rather than shown all the time. */
@@ -230,25 +230,6 @@ export class UserSettingsComponent {
       && this.deleteConfirmText.trim() === 'DELETE';
   }
 
-  downloadData(): void {
-    if (this.isExporting) {
-      return;
-    }
-
-    this.isExporting = true;
-    this.accountError = '';
-
-    this.account.downloadExport().subscribe({
-      next: () => {
-        this.isExporting = false;
-        this.toastr.success(this.i18n.t('account.export.done'));
-      },
-      error: async (error) => {
-        this.isExporting = false;
-        this.accountError = (await this.account.exportErrorMessage(error)) || this.i18n.t('account.export.failed');
-      }
-    });
-  }
 
   async deactivate(): Promise<void> {
     if (this.isDeactivating) {

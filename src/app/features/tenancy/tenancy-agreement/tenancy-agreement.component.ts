@@ -9,6 +9,7 @@ import {
   HandymanOption,
   InspectorChoice,
   PROPERTY_SECTIONS,
+  REPAIR_CAUSE,
   REPAIR_URGENCY,
   TenancyService
 } from '../tenancy.service';
@@ -19,6 +20,20 @@ import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarOptions, EventInput } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import { DialogService } from '../../../shared/services/dialog.service';
+import { I18nService } from '../../../shared/i18n/i18n.service';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import {
+  formatSiteDateTime,
+  formatSiteRange,
+  siteDate,
+  siteInstant,
+  siteTime,
+  siteToday
+} from '../../../shared/common/site-time';
+import { blobErrorMessage } from '../../../shared/common/file-download';
+import { workOutcomeKey, bookingStatusName } from '../../trades/trade-schedule.service';
+import { ProposalTrade, RepairProposalComponent } from '../repair-proposal/repair-proposal.component';
 
 /**
  * One tenancy, and whatever its reader is next expected to do with it.
@@ -40,6 +55,10 @@ type RepairDraft = {
   title: string;
   description: string;
   urgency: number;
+
+  /** Emergency damage or a building defect; null until the tenant says. */
+  cause: number | null;
+
   files: File[];
 };
 
@@ -51,12 +70,24 @@ type RepairBooking = {
   phone: string;
   trade: string;
   cost: number | null;
+
+  /** Somebody not on Sewili Trades: typed in by hand, never looked up. */
+  outside: boolean;
 };
 
 @Component({
   selector: 'app-tenancy-agreement',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DatePickerComponent, FullCalendarModule, TenancyExitComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    DatePickerComponent,
+    FullCalendarModule,
+    TenancyExitComponent,
+    TranslatePipe,
+    RepairProposalComponent
+  ],
   templateUrl: './tenancy-agreement.component.html',
 
   // Inline, because the rest of this page is Tailwind in the template and a
@@ -147,6 +178,8 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   private readonly tenancy = inject(TenancyService);
   private readonly toastr = inject(ToastrService);
   private readonly messages = inject(MessageService);
+  private readonly dialogs = inject(DialogService);
+  private readonly i18n = inject(I18nService);
 
   readonly sections = PROPERTY_SECTIONS;
   readonly tracks = AGREEMENT_TRACK;
@@ -287,6 +320,7 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   // ---------- repairs ----------
 
   readonly urgencies = REPAIR_URGENCY;
+  readonly causes = REPAIR_CAUSE;
 
   repairs: any[] = [];
   repairsLoaded = false;
@@ -302,6 +336,28 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
 
   /** Which repairs are being saved, and doing what. */
   repairSaving: Record<number, string | undefined> = {};
+
+  /**
+   * The "when should they come" dialog for a Sewili Trades member, while open.
+   * One at a time: it is a dialog, and it covers the page.
+   */
+  proposal: {
+    repair: any;
+    trade: ProposalTrade;
+    suggestedStart: string | null;
+    suggestedEnd: string | null;
+  } | null = null;
+
+  /** The tenant's "can't make this time" forms, by repair id. Times are Sri Lanka time. */
+  timeRejections: Record<number, { reason: string; date: string; start: string }> = {};
+
+  /** Today in Sri Lanka - the earliest day a repair can be booked for, wherever the reader is. */
+  readonly repairToday = siteToday();
+
+  /** Half-hour steps across the whole day, for the tenant's own suggested time. */
+  readonly dayTimes: string[] = Array.from({ length: 48 }, (_, i) =>
+    `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`
+  );
 
   /** The conversation with the other side, opened from one repair. */
   talkRepairId: number | null = null;
@@ -1372,6 +1428,13 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Asked every time rather than defaulted: a default would be the answer
+    // for everybody who did not read the question.
+    if (draft.cause === null) {
+      this.toastr.error(this.i18n.t('repairCause.required'));
+      return;
+    }
+
     this.busy = 'repair';
 
     const code = this.agreement.agreementCode;
@@ -1390,6 +1453,7 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
           title: draft.title.trim(),
           description: draft.description.trim() || null,
           urgency: Number(draft.urgency),
+          cause: Number(draft.cause),
           imagePaths: paths
         }).subscribe({
           next: (response) => {
@@ -1469,6 +1533,10 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   onHandymanInput(repair: any): void {
     const id = Number(repair.id);
 
+    if (this.bookings[id]?.outside) {
+      return;
+    }
+
     // Typed over, so no longer the person they picked.
     this.handymanPicked[id] = null;
     this.handymanOpenFor = id;
@@ -1478,6 +1546,10 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   /** Opens the list on focus, so a manager sees who is available before typing. */
   onHandymanFocus(repair: any): void {
     const id = Number(repair.id);
+
+    if (this.bookings[id]?.outside) {
+      return;
+    }
 
     this.handymanOpenFor = id;
 
@@ -1514,6 +1586,15 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     const booking = this.bookings[id];
 
     if (!booking) {
+      return;
+    }
+
+    // A Sewili Trades member with a calendar is asked first, in their own
+    // free time, rather than booked straight onto the tenant's day. The
+    // one-step form below stays for everybody else.
+    if (option.isSewiliTrade && option.tradeCode && repair.canPropose) {
+      this.handymanOpenFor = null;
+      this.openProposal(repair, { userId: Number(option.userId), name: option.name, tradeCode: option.tradeCode });
       return;
     }
 
@@ -1555,15 +1636,22 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   openBooking(repair: any): void {
     const at = repair.scheduledFor ? new Date(repair.scheduledFor) : null;
     const upcoming = !!at && at.getTime() > Date.now();
-    const time = upcoming ? this.localTime(at!) : '';
+
+    // Sri Lanka time, like every other repair time: the house is there, and
+    // so is the tenant who has to be in.
+    const time = upcoming ? siteTime(at) : '';
 
     this.bookings[Number(repair.id)] = {
-      day: upcoming ? this.localDay(at!) : '',
+      day: upcoming ? siteDate(at) : '',
       time: this.inspectionTimes.includes(time) ? time : '10:00',
       name: repair.assignedProfessionalName || '',
       phone: repair.assignedProfessionalPhone || '',
       trade: repair.assignedProfessionalTrade || '',
-      cost: repair.estimatedCost ?? null
+      cost: repair.estimatedCost ?? null,
+
+      // A booking already made with somebody who has no account here opens
+      // the way it was made.
+      outside: !!repair.assignedProfessionalName && !repair.assignedUserId
     };
 
     // A booking already tied to an account stays tied to it unless the manager
@@ -1584,6 +1672,33 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     delete this.handymanMatches[id];
   }
 
+  /**
+   * Switches between picking from Sewili Trades and naming somebody else.
+   *
+   * Going outside drops the link to the person picked: the booking is then
+   * with whoever is typed in, not with an account that happens to share the
+   * name. Coming back clears a name that was never picked from the list.
+   */
+  setBookingOutside(repair: any, outside: boolean): void {
+    const id = Number(repair.id);
+    const booking = this.bookings[id];
+
+    if (!booking) {
+      return;
+    }
+
+    booking.outside = outside;
+    this.handymanOpenFor = null;
+
+    if (outside) {
+      this.handymanPicked[id] = null;
+    } else if (!this.handymanPicked[id]) {
+      // The matches were for the name just cleared; the next focus looks again.
+      booking.name = '';
+      delete this.handymanMatches[id];
+    }
+  }
+
   cancelBooking(repair: any): void {
     delete this.bookings[Number(repair.id)];
   }
@@ -1601,16 +1716,31 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // The day and time as the manager reads them, sent as one instant.
-    const when = new Date(`${booking.day}T${booking.time}:00`);
+    // The day and time in Sri Lanka, sent as one instant. Built from the
+    // browser's own zone it was off by hours for a manager abroad.
+    const instant = siteInstant(booking.day, booking.time);
+    const when = new Date(instant ?? NaN);
 
-    if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+    if (!instant || Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
       this.toastr.error('Choose a day and time in the future.');
       return;
     }
 
-    if (!booking.name.trim()) {
+    if (booking.outside && !booking.name.trim()) {
       this.toastr.error('Say who is doing the work, so the tenant knows who to let in.');
+      return;
+    }
+
+    // Only when the name on screen is still the one they picked. The server
+    // prefers this over the typed fields, so sending a stale id would book
+    // somebody the manager had already replaced.
+    const picked = this.handymanPicked[id];
+    const handymanUserId = !booking.outside && picked && picked.name === booking.name.trim()
+      ? picked.userId
+      : null;
+
+    if (!booking.outside && !handymanUserId) {
+      this.toastr.error(this.i18n.t('tradeSchedule.booking.pickOrOutside'));
       return;
     }
 
@@ -1618,19 +1748,12 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
 
     this.tenancy.scheduleRepair({
       repairId: id,
-      scheduledFor: when.toISOString(),
+      scheduledFor: instant,
       assignedProfessionalName: booking.name.trim(),
       assignedProfessionalPhone: booking.phone.trim() || null,
       assignedProfessionalTrade: booking.trade.trim() || null,
       estimatedCost: this.numberOrNull(booking.cost),
-
-      // Only when the name on screen is still the one they picked. The server
-      // prefers this over the typed fields, so sending a stale id would book
-      // somebody the manager had already replaced.
-      handymanUserId:
-        this.handymanPicked[id] && this.handymanPicked[id]!.name === booking.name.trim()
-          ? this.handymanPicked[id]!.userId
-          : null
+      handymanUserId
     }).subscribe({
       next: (response) => this.applyRepair(response, id, repair.scheduledFor
         ? 'The new booking is sent to the tenant to confirm.'
@@ -1738,6 +1861,258 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     });
   }
 
+  // ---------- booking a Sewili Trades member ----------
+  //
+  // The manager proposes a time; the tradesperson accepts, declines or
+  // suggests another; the manager confirms; only then is the tenant asked.
+  // The tenant can still say the time does not work, with one of their own,
+  // and the manager sends it round again. Which buttons show is the server's
+  // can* flags; the booking's status only decides the words.
+
+  openProposal(repair: any, trade: ProposalTrade, suggestedStart: string | null = null, suggestedEnd: string | null = null): void {
+    this.proposal = { repair, trade, suggestedStart, suggestedEnd };
+  }
+
+  closeProposal(): void {
+    this.proposal = null;
+  }
+
+  /** Sent to the tradesperson. The one-step form is closed too: this replaced it. */
+  onProposalSent(response: any): void {
+    const repair = this.proposal?.repair;
+    const name = this.proposal?.trade.name ?? '';
+
+    this.proposal = null;
+
+    if (repair) {
+      delete this.bookings[Number(repair.id)];
+    }
+
+    this.toastr.success(this.i18n.t('tradeSchedule.booking.proposed', { name }));
+    this.takeRepairOrReload(response, Number(repair?.id));
+  }
+
+  /** The latest booking's status name, or '' for none. */
+  bookingStatus(repair: any): string {
+    return repair?.booking ? bookingStatusName(repair.booking.status) : '';
+  }
+
+  bookingRange(start: string | null | undefined, end: string | null | undefined): string {
+    return formatSiteRange(start, end, this.i18n.current());
+  }
+
+  /** The tradesperson on this repair's booking, as the dialog wants them. */
+  private bookingTrade(repair: any): ProposalTrade | null {
+    const trade = repair?.booking?.trade;
+
+    return trade?.userId && trade?.tradeCode
+      ? { userId: Number(trade.userId), name: trade.name || '', tradeCode: trade.tradeCode }
+      : null;
+  }
+
+  /** The same tradesperson, another time - after a decline or a counter-proposal. */
+  proposeAgain(repair: any): void {
+    const trade = this.bookingTrade(repair);
+
+    if (trade) {
+      this.openProposal(repair, trade);
+    } else {
+      this.openBooking(repair);
+    }
+  }
+
+  /** After the tenant said no: their suggested time, pre-filled as a custom time. */
+  sendAgain(repair: any): void {
+    const trade = this.bookingTrade(repair);
+
+    if (!trade) {
+      this.openBooking(repair);
+      return;
+    }
+
+    this.openProposal(repair, trade, repair.booking?.tenantSuggestedStart ?? null, repair.booking?.tenantSuggestedEnd ?? null);
+  }
+
+  confirmTradeBooking(repair: any): void {
+    this.runBookingAction(repair, 'bookingConfirm',
+      () => this.tenancy.confirmRepairBooking(Number(repair.booking.id)), 'tradeSchedule.booking.confirmed');
+  }
+
+  acceptTradeCounter(repair: any): void {
+    this.runBookingAction(repair, 'bookingCounter',
+      () => this.tenancy.acceptRepairCounter(Number(repair.booking.id)), 'tradeSchedule.booking.counterAccepted');
+  }
+
+  /** The tenant agrees the work is done. The manager is told, and closes it. */
+  async approveCompletion(repair: any): Promise<void> {
+    const ok = await this.dialogs.confirm(this.i18n.t('tradeSchedule.work.approveConfirm', {
+      name: repair?.booking?.trade?.name || ''
+    }));
+
+    if (!ok) {
+      return;
+    }
+
+    this.runBookingAction(repair, 'approveCompletion',
+      () => this.tenancy.approveRepairCompletion(Number(repair.id)), 'tradeSchedule.work.approved');
+  }
+
+  workOutcomeKey(value: number | null | undefined): string {
+    return workOutcomeKey(value);
+  }
+
+  /** Every file on the repair as one ZIP, before the cleaner deletes them. */
+  downloadRepairFiles(repair: any): void {
+    const id = Number(repair.id);
+
+    if (this.repairSaving[id]) {
+      return;
+    }
+
+    this.repairSaving[id] = 'files';
+
+    this.tenancy.downloadRepairFiles(id, repair.requestCode).subscribe({
+      next: () => delete this.repairSaving[id],
+      error: async (error) => {
+        delete this.repairSaving[id];
+        this.toastr.error((await blobErrorMessage(error)) || this.i18n.t('repairFiles.failed'));
+      }
+    });
+  }
+
+  async cancelTradeBooking(repair: any): Promise<void> {
+    const ok = await this.dialogs.confirm(this.i18n.t('tradeSchedule.booking.cancelConfirm', {
+      name: repair?.booking?.trade?.name || ''
+    }));
+
+    if (!ok) {
+      return;
+    }
+
+    this.runBookingAction(repair, 'bookingCancel',
+      () => this.tenancy.cancelRepairBooking(Number(repair.booking.id)), 'tradeSchedule.booking.cancelled');
+  }
+
+  private runBookingAction(
+    repair: any,
+    action: string,
+    call: () => ReturnType<TenancyService['cancelRepairBooking']>,
+    messageKey: string
+  ): void {
+    const id = Number(repair.id);
+
+    if (this.repairSaving[id] || !repair?.booking?.id) {
+      return;
+    }
+
+    this.repairSaving[id] = action;
+
+    call().subscribe({
+      next: (response) => {
+        delete this.repairSaving[id];
+
+        if (response?.responseBody?.isSuccessful === false) {
+          this.toastr.error(this.describe(response) || this.i18n.t('tradeSchedule.booking.failed'));
+          return;
+        }
+
+        this.toastr.success(this.i18n.t(messageKey, { name: repair?.booking?.trade?.name || '' }));
+        this.takeRepairOrReload(response, id);
+      },
+      error: (error) => this.repairFailed(id, error)
+    });
+  }
+
+  // ---------- the tenant cannot make the time ----------
+
+  openTimeRejection(repair: any): void {
+    this.timeRejections[Number(repair.id)] = { reason: '', date: '', start: '10:00' };
+  }
+
+  cancelTimeRejection(repair: any): void {
+    delete this.timeRejections[Number(repair.id)];
+  }
+
+  /**
+   * A reason and a time of their own, both required: "not Tuesday" leaves the
+   * manager guessing, "Saturday at ten" can be sent straight on. The suggestion
+   * is as long as the booking it replaces.
+   */
+  saveTimeRejection(repair: any): void {
+    const id = Number(repair.id);
+    const draft = this.timeRejections[id];
+
+    if (!draft || this.repairSaving[id]) {
+      return;
+    }
+
+    if (!draft.reason.trim()) {
+      this.toastr.error(this.i18n.t('tradeSchedule.tenant.reasonRequired'));
+      return;
+    }
+
+    const start = siteInstant(draft.date, draft.start);
+
+    if (!start) {
+      this.toastr.error(this.i18n.t('tradeSchedule.tenant.suggestRequired'));
+      return;
+    }
+
+    if (new Date(start).getTime() <= Date.now()) {
+      this.toastr.error(this.i18n.t('tradeSchedule.jobs.inFuture'));
+      return;
+    }
+
+    const booked = repair.booking;
+    const length = booked?.start && booked?.end
+      ? new Date(booked.end).getTime() - new Date(booked.start).getTime()
+      : 0;
+    const end = new Date(new Date(start).getTime() + (length > 0 ? length : 60 * 60_000)).toISOString();
+
+    this.repairSaving[id] = 'rejectTime';
+
+    this.tenancy.rejectRepairTime({
+      repairId: id,
+      reason: draft.reason.trim(),
+      suggestedStart: start,
+      suggestedEnd: end
+    }).subscribe({
+      next: (response) => {
+        delete this.repairSaving[id];
+
+        if (response?.responseBody?.isSuccessful === false) {
+          this.toastr.error(this.describe(response) || this.i18n.t('tradeSchedule.booking.failed'));
+          return;
+        }
+
+        delete this.timeRejections[id];
+        this.toastr.success(this.i18n.t('tradeSchedule.tenant.sent', {
+          name: this.agreement?.managedByName || this.i18n.t('tradeSchedule.tenant.yourManager')
+        }));
+        this.takeRepairOrReload(response, id);
+      },
+      error: (error) => this.repairFailed(id, error)
+    });
+  }
+
+  /**
+   * The repair the server sent back, when it sent one; otherwise the list again.
+   *
+   * The booking routes are new, and whether they answer with the repair, the
+   * booking or nothing at all is theirs to choose - reloading is never wrong,
+   * only a round trip slower.
+   */
+  private takeRepairOrReload(response: any, id: number): void {
+    const fresh = response?.responseBody?.content;
+
+    if (fresh && Number(fresh.id) === id && fresh.requestCode) {
+      this.repairs = this.repairs.map((r) => (Number(r.id) === id ? fresh : r));
+      return;
+    }
+
+    this.loadRepairs();
+  }
+
   /** Puts the server's copy of one repair in place, and closes its forms. */
   private applyRepair(response: any, id: number, message: string): void {
     delete this.repairSaving[id];
@@ -1756,6 +2131,7 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     delete this.bookings[id];
     delete this.completions[id];
     delete this.rejections[id];
+    delete this.timeRejections[id];
     this.toastr.success(message);
   }
 
@@ -1767,13 +2143,26 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
   }
 
   private emptyRepairDraft(): RepairDraft {
-    return { sectionType: 0, sectionLabel: '', title: '', description: '', urgency: 1, files: [] };
+    return { sectionType: 0, sectionLabel: '', title: '', description: '', urgency: 1, cause: null, files: [] };
   }
 
   /** The status in words for whoever is reading. */
   repairStatusLabel(repair: any): string {
     const status = String(repair?.statusName || '').toLowerCase();
     const isTenant = !!this.agreement?.viewerIsTenant;
+    const booking = this.bookingStatus(repair);
+
+    // Still Requested while a Sewili Trades member is being asked, but "book
+    // it in" would tell the manager to do something they have already done.
+    if (status === 'requested' && !isTenant) {
+      if (booking === 'Proposed' || booking === 'TraderAccepted' || booking === 'TraderCountered') {
+        return this.i18n.t('tradeSchedule.booking.inProgressPill');
+      }
+
+      if (booking === 'TenantRejected') {
+        return this.i18n.t('tradeSchedule.booking.tenantRejectedPill');
+      }
+    }
 
     if (status === 'requested') return isTenant ? 'Sent to your manager' : 'New - book it in';
     if (status === 'acknowledged') return isTenant ? 'Seen by your manager' : 'Acknowledged';
@@ -1797,6 +2186,11 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
     return 'bg-slate-100 dark:bg-slate-800 text-slate-500';
   }
 
+  /** The i18n key of a repair's cause, or '' when it was never said. */
+  causeKey(repair: any): string {
+    return REPAIR_CAUSE.find((c) => c.value === Number(repair?.cause))?.key ?? '';
+  }
+
   urgencyClass(repair: any): string {
     const urgency = String(repair?.urgencyName || '').toLowerCase();
 
@@ -1811,10 +2205,7 @@ export class TenancyAgreementComponent implements OnInit, OnDestroy {
       return '';
     }
 
-    const at = new Date(repair.scheduledFor);
-    const day = at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-
-    return `${day}, ${this.localTime(at)}`;
+    return `${formatSiteDateTime(repair.scheduledFor, this.i18n.current())} (${this.i18n.t('tradeSchedule.sriLankaTime')})`;
   }
 
   /** Where the problem is, in words: "Bathroom - the main bathroom". */

@@ -20,10 +20,17 @@
                     </p>
                 </div>
 
-                <a class="te-view" *ngIf="existing"
-                   [routerLink]="['/trades', existing.worker.tradeCode]">
-                    <i class="mdi mdi-open-in-new"></i>View my public profile
-                </a>
+                <div class="te-head-links" *ngIf="existing">
+                    <a class="te-view" [routerLink]="['/trades', 'me', 'jobs']">
+                        <i class="mdi mdi-briefcase-outline"></i>{{ 'tradeSchedule.jobRequests' | t }}
+                    </a>
+                    <a class="te-view" [routerLink]="['/trades', existing.worker.tradeCode]" fragment="schedule">
+                        <i class="mdi mdi-calendar-month-outline"></i>{{ 'tradeSchedule.mySchedule' | t }}
+                    </a>
+                    <a class="te-view" [routerLink]="['/trades', existing.worker.tradeCode]">
+                        <i class="mdi mdi-open-in-new"></i>View my public profile
+                    </a>
+                </div>
             </header>
 
             <!-- Hidden, and the one control that brings it back. Above the form

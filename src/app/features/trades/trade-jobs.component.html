@@ -1,0 +1,289 @@
+<app-navbar-full />
+
+<section class="relative md:pt-24 pt-20 pb-20 bg-slate-50/60 dark:bg-slate-950/40 min-h-[70vh]">
+    <div class="container relative">
+        <div class="tj-wrap">
+            <header class="tj-head">
+                <div>
+                    <h1 class="tj-title">{{ 'tradeSchedule.jobs.title' | t }}</h1>
+                    <p class="tj-sub">{{ 'tradeSchedule.jobs.subtitle' | t }}</p>
+                </div>
+                <div class="tj-head-links">
+                    <a class="tj-link" [routerLink]="['/trades', 'me']">
+                        <i class="mdi mdi-account-hard-hat-outline"></i>{{ 'tradeSchedule.jobs.myProfile' | t }}
+                    </a>
+                    <span class="tj-zone"><i class="mdi mdi-clock-outline"></i>{{ 'tradeSchedule.sriLankaTime' | t }}</span>
+                </div>
+            </header>
+
+            <div class="tj-state" *ngIf="isLoading">
+                <i class="mdi mdi-loading mdi-spin"></i>{{ 'tradeSchedule.jobs.loading' | t }}
+            </div>
+
+            <div class="tj-state tj-state-error" *ngIf="!isLoading && loadError">
+                <i class="mdi mdi-alert-circle-outline"></i>{{ loadError }}
+                <button type="button" class="tj-btn tj-btn-ghost" (click)="load()">{{ 'tradeSchedule.retry' | t }}</button>
+            </div>
+
+            <div class="tj-empty" *ngIf="!isLoading && !loadError && !jobs.length">
+                <i class="mdi mdi-briefcase-outline"></i>
+                <h2>{{ 'tradeSchedule.jobs.emptyTitle' | t }}</h2>
+                <p>{{ 'tradeSchedule.jobs.emptyBody' | t }}</p>
+            </div>
+
+            <ng-container *ngIf="!isLoading && !loadError && jobs.length">
+                <h2 class="tj-group" *ngIf="waiting.length">
+                    {{ 'tradeSchedule.jobs.waiting' | t }} <span>{{ waiting.length }}</span>
+                </h2>
+                <ng-container *ngFor="let job of waiting">
+                    <ng-container *ngTemplateOutlet="card; context: { $implicit: job }"></ng-container>
+                </ng-container>
+
+                <h2 class="tj-group" *ngIf="others.length">{{ 'tradeSchedule.jobs.everythingElse' | t }}</h2>
+                <ng-container *ngFor="let job of others">
+                    <ng-container *ngTemplateOutlet="card; context: { $implicit: job }"></ng-container>
+                </ng-container>
+            </ng-container>
+        </div>
+    </div>
+</section>
+
+<ng-template #card let-job>
+    <article class="tj-card" [id]="'job-' + job.bookingId">
+        <div class="tj-card-head">
+            <div>
+                <h3><i class="mdi mdi-wrench-outline"></i>{{ job.repair?.title }}</h3>
+                <p class="tj-meta">
+                    <span *ngIf="job.property?.addressText"><i class="mdi mdi-map-marker-outline"></i>{{ job.property.addressText }}</span>
+                    <span *ngIf="job.manager?.name"><i class="mdi mdi-account-tie-outline"></i>{{ 'tradeSchedule.jobs.from' | t: { name: job.manager.name } }}</span>
+                </p>
+            </div>
+            <span class="tj-pill" [ngClass]="statusClass(job)">{{ 'tradeSchedule.jobStatus.' + stage(job) | t }}</span>
+        </div>
+
+        <p class="tj-when">
+            <i class="mdi mdi-calendar-clock"></i>
+            <strong>{{ range(job.start, job.end) }}</strong>
+            <em *ngIf="job.isCustomTime">{{ 'tradeSchedule.jobs.customTime' | t }}</em>
+        </p>
+
+        <!-- Their own suggestion, while the manager decides. -->
+        <p class="tj-note tj-note-blue" *ngIf="job.counterStart && status(job) === 'TraderCountered'">
+            <i class="mdi mdi-calendar-arrow-right"></i>
+            {{ 'tradeSchedule.jobs.youSuggested' | t: { time: range(job.counterStart, job.counterEnd) } }}
+        </p>
+
+        <p class="tj-desc" *ngIf="job.repair?.description">{{ job.repair.description }}</p>
+
+        <p class="tj-note tj-note-red" *ngIf="status(job) === 'TraderDeclined' && job.traderDeclineReason">
+            <i class="mdi mdi-close-circle-outline"></i>
+            {{ 'tradeSchedule.jobs.youDeclined' | t: { reason: job.traderDeclineReason } }}
+        </p>
+
+        <!-- The tenant could not make it. The manager decides what happens
+             next; this is so the tradesperson is not left wondering. -->
+        <div class="tj-note tj-note-red" *ngIf="status(job) === 'TenantRejected'">
+            <i class="mdi mdi-account-alert-outline"></i>
+            <span>
+                {{ 'tradeSchedule.jobs.tenantRejected' | t }}
+                <span *ngIf="job.tenantRejectReason"><br><strong>{{ 'tradeSchedule.reason' | t }}:</strong> {{ job.tenantRejectReason }}</span>
+                <span *ngIf="job.tenantSuggestedStart"><br><strong>{{ 'tradeSchedule.jobs.tenantSuggests' | t }}:</strong>
+                    {{ range(job.tenantSuggestedStart, job.tenantSuggestedEnd) }}</span>
+            </span>
+        </div>
+
+        <!-- Their report on the work, once sent. -->
+        <div class="tj-report" *ngIf="job.workReportedOn">
+            <p class="tj-report-head">
+                <i class="mdi" [ngClass]="job.workOutcome === 2 ? 'mdi-magnify' : 'mdi-check-decagram-outline'"></i>
+                <strong>{{ 'tradeSchedule.work.outcome.' + outcomeKey(job.workOutcome) | t }}</strong>
+                <span>{{ 'tradeSchedule.work.reportedOn' | t: { date: when(job.workReportedOn) } }}</span>
+            </p>
+            <p class="tj-report-note" *ngIf="job.workNote">{{ job.workNote }}</p>
+            <div class="tj-files" *ngIf="job.workFiles?.length">
+                <ng-container *ngFor="let file of job.workFiles">
+                    <a *ngIf="isDocument(file.path)" class="tj-file-doc" [href]="file.path" target="_blank" rel="noopener">
+                        <i class="mdi mdi-file-pdf-box"></i>{{ file.fileName || ('tradeSchedule.work.document' | t) }}
+                    </a>
+                    <a *ngIf="!isDocument(file.path)" [href]="file.path" target="_blank" rel="noopener">
+                        <img [src]="file.path" [alt]="file.fileName || ''" class="tj-file-thumb">
+                    </a>
+                </ng-container>
+            </div>
+            <p class="tj-report-state" *ngIf="stage(job) === 'WorkReported'">
+                <i class="mdi mdi-timer-sand"></i>{{ 'tradeSchedule.work.waitingTenant' | t }}
+            </p>
+            <p class="tj-report-state tj-report-ok" *ngIf="job.completionApprovedOn">
+                <i class="mdi mdi-check-circle-outline"></i>{{ 'tradeSchedule.work.tenantApproved' | t: { date: when(job.completionApprovedOn) } }}
+            </p>
+        </div>
+
+        <!-- The finished job's files, until the cleaner deletes them. -->
+        <div class="tj-files-due" *ngIf="job.filesDeleteAfter || job.filesDeletedOn">
+            <button type="button" class="tj-btn tj-btn-ghost" *ngIf="job.canDownloadFiles" [disabled]="downloading[job.bookingId]" (click)="downloadFiles(job)">
+                <i class="mdi" [ngClass]="downloading[job.bookingId] ? 'mdi-loading mdi-spin' : 'mdi-folder-download-outline'"></i>
+                {{ (downloading[job.bookingId] ? 'repairFiles.downloading' : 'repairFiles.download') | t }}
+            </button>
+            <p *ngIf="job.filesDeleteAfter && !job.filesDeletedOn" class="tj-files-warn">
+                <i class="mdi mdi-clock-alert-outline"></i>{{ 'repairFiles.deleteOn' | t: { date: when(job.filesDeleteAfter) } }}
+            </p>
+            <p *ngIf="job.filesDeletedOn">
+                <i class="mdi mdi-delete-clock-outline"></i>{{ 'repairFiles.deleted' | t: { date: when(job.filesDeletedOn) } }}
+            </p>
+        </div>
+
+        <p class="tj-done" *ngIf="done[job.bookingId] && !needsAnswer(job)">
+            <i class="mdi mdi-check-circle-outline"></i>{{ done[job.bookingId]! | t }}
+        </p>
+
+        <!-- What they can do. -->
+        <div class="tj-actions" *ngIf="needsAnswer(job) && !declines[job.bookingId] && !counters[job.bookingId]">
+            <button type="button" class="tj-btn tj-btn-green" *ngIf="job.canAccept" [disabled]="!!saving[job.bookingId]" (click)="accept(job)">
+                <i class="mdi" [ngClass]="saving[job.bookingId] === 'accept' ? 'mdi-loading mdi-spin' : 'mdi-check'"></i>
+                {{ 'tradeSchedule.jobs.accept' | t }}
+            </button>
+            <button type="button" class="tj-btn tj-btn-ghost" *ngIf="job.canCounter" [disabled]="!!saving[job.bookingId]" (click)="openCounter(job)">
+                <i class="mdi mdi-calendar-edit"></i>{{ 'tradeSchedule.jobs.suggest' | t }}
+            </button>
+            <button type="button" class="tj-btn tj-btn-red" *ngIf="job.canDecline" [disabled]="!!saving[job.bookingId]" (click)="openDecline(job)">
+                <i class="mdi mdi-close"></i>{{ 'tradeSchedule.jobs.decline' | t }}
+            </button>
+        </div>
+
+        <!-- After the visit: what it came to, with proof. -->
+        <div class="tj-actions" *ngIf="job.canReport && !needsAnswer(job)">
+            <button type="button" class="tj-btn tj-btn-primary" (click)="openReport(job)">
+                <i class="mdi mdi-clipboard-check-outline"></i>
+                {{ (job.workReportedOn ? 'tradeSchedule.work.update' : 'tradeSchedule.work.report') | t }}
+            </button>
+        </div>
+
+        <!-- Decline, with a reason. -->
+        <div class="tj-form" *ngIf="declines[job.bookingId] as draft">
+            <label class="tj-field">
+                <span>{{ 'tradeSchedule.jobs.declineReason' | t }}</span>
+                <textarea rows="2" class="form-input" maxlength="500" [(ngModel)]="draft.reason"
+                          [name]="'decline' + job.bookingId"
+                          [placeholder]="'tradeSchedule.jobs.declinePlaceholder' | t"></textarea>
+            </label>
+            <div class="tj-actions">
+                <button type="button" class="tj-btn tj-btn-red" [disabled]="!!saving[job.bookingId]" (click)="decline(job)">
+                    <i class="mdi" [ngClass]="saving[job.bookingId] === 'decline' ? 'mdi-loading mdi-spin' : 'mdi-close'"></i>
+                    {{ 'tradeSchedule.jobs.sendDecline' | t }}
+                </button>
+                <button type="button" class="tj-btn tj-btn-ghost" [disabled]="!!saving[job.bookingId]" (click)="closeDecline(job)">
+                    {{ 'tradeSchedule.cancel' | t }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Suggest another time. -->
+        <div class="tj-form" *ngIf="counters[job.bookingId] as draft">
+            <p class="tj-hint">{{ 'tradeSchedule.jobs.suggestHint' | t }}</p>
+            <div class="tj-row">
+                <div class="tj-field">
+                    <span>{{ 'tradeSchedule.day' | t }}</span>
+                    <app-date-picker [(ngModel)]="draft.date" [name]="'counterDay' + job.bookingId" [min]="today"
+                                     [defaultToToday]="false" [placeholder]="'tradeSchedule.chooseDay' | t"></app-date-picker>
+                </div>
+                <label class="tj-field">
+                    <span>{{ 'tradeSchedule.start' | t }}</span>
+                    <select class="form-input" [(ngModel)]="draft.start" [name]="'counterStart' + job.bookingId">
+                        <option *ngFor="let time of startTimes" [value]="time">{{ time }}</option>
+                    </select>
+                </label>
+                <label class="tj-field">
+                    <span>{{ 'tradeSchedule.end' | t }}</span>
+                    <select class="form-input" [(ngModel)]="draft.end" [name]="'counterEnd' + job.bookingId">
+                        <option *ngFor="let time of endTimes" [value]="time">{{ time }}</option>
+                    </select>
+                </label>
+            </div>
+            <p class="tj-zone-note">{{ 'tradeSchedule.sriLankaTime' | t }}</p>
+            <div class="tj-actions">
+                <button type="button" class="tj-btn tj-btn-primary" [disabled]="!!saving[job.bookingId]" (click)="counter(job)">
+                    <i class="mdi" [ngClass]="saving[job.bookingId] === 'counter' ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+                    {{ 'tradeSchedule.jobs.sendSuggestion' | t }}
+                </button>
+                <button type="button" class="tj-btn tj-btn-ghost" [disabled]="!!saving[job.bookingId]" (click)="closeCounter(job)">
+                    {{ 'tradeSchedule.cancel' | t }}
+                </button>
+            </div>
+        </div>
+
+        <p class="tj-error" *ngIf="errors[job.bookingId]">{{ errors[job.bookingId] }}</p>
+    </article>
+</ng-template>
+
+<!-- The work report. -->
+<div class="tj-backdrop" *ngIf="reportFor && reportDraft as draft" (click)="closeReport()">
+    <div class="tj-modal" role="dialog" aria-modal="true" aria-labelledby="tj-report-title" (click)="$event.stopPropagation()">
+        <header class="tj-modal-head">
+            <div>
+                <h2 id="tj-report-title">{{ 'tradeSchedule.work.title' | t }}</h2>
+                <p>{{ reportFor.repair.title }}</p>
+            </div>
+            <button type="button" class="tj-close" (click)="closeReport()" [disabled]="reportSaving"
+                    [attr.aria-label]="'tradeSchedule.cancel' | t">
+                <i class="mdi mdi-close"></i>
+            </button>
+        </header>
+
+        <p class="tj-hint">{{ 'tradeSchedule.work.intro' | t }}</p>
+
+        <div class="tj-field">
+            <span>{{ 'tradeSchedule.work.whatHappened' | t }}</span>
+            <div class="tj-choices">
+                <button type="button" *ngFor="let o of outcomes" class="tj-choice"
+                        [class.tj-choice-on]="draft.outcome === o.value" [attr.aria-pressed]="draft.outcome === o.value"
+                        (click)="draft.outcome = o.value">
+                    <strong><i class="mdi" [ngClass]="o.icon"></i>{{ 'tradeSchedule.work.outcome.' + o.key | t }}</strong>
+                    <small>{{ 'tradeSchedule.work.outcomeHint.' + o.key | t }}</small>
+                </button>
+            </div>
+        </div>
+
+        <label class="tj-field tj-gap">
+            <span>{{ 'tradeSchedule.work.note' | t }}</span>
+            <textarea rows="4" class="form-input" maxlength="4000" [(ngModel)]="draft.note" name="workNote"
+                      [placeholder]="'tradeSchedule.work.notePlaceholder' | t"></textarea>
+        </label>
+
+        <div class="tj-field tj-gap">
+            <span>{{ 'tradeSchedule.work.files' | t: { max: maxFiles } }}</span>
+            <input type="file" class="form-input" accept="image/*,application/pdf" multiple
+                   [disabled]="reportFileCount >= maxFiles || reportSaving" (change)="onReportFiles($event)">
+            <ul class="tj-file-list" *ngIf="reportFileCount">
+                <li *ngFor="let file of draft.kept; let i = index">
+                    <i class="mdi" [ngClass]="isDocument(file.path) ? 'mdi-file-pdf-box' : 'mdi-image-outline'"></i>
+                    <span>{{ file.fileName || ('tradeSchedule.work.document' | t) }}</span>
+                    <button type="button" (click)="removeKept(i)" [disabled]="reportSaving" [attr.aria-label]="'tradeSchedule.work.remove' | t">
+                        <i class="mdi mdi-close"></i>
+                    </button>
+                </li>
+                <li *ngFor="let file of draft.files; let i = index">
+                    <i class="mdi" [ngClass]="file.type.startsWith('image/') ? 'mdi-image-outline' : 'mdi-file-pdf-box'"></i>
+                    <span>{{ file.name }}</span>
+                    <button type="button" (click)="removeNew(i)" [disabled]="reportSaving" [attr.aria-label]="'tradeSchedule.work.remove' | t">
+                        <i class="mdi mdi-close"></i>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <p class="tj-hint tj-gap">{{ 'tradeSchedule.work.whoSees' | t }}</p>
+        <p class="tj-error" *ngIf="reportError">{{ reportError }}</p>
+
+        <div class="tj-actions">
+            <button type="button" class="tj-btn tj-btn-primary" [disabled]="reportSaving" (click)="saveReport()">
+                <i class="mdi" [ngClass]="reportSaving ? 'mdi-loading mdi-spin' : 'mdi-send'"></i>
+                {{ (reportSaving && draft.files.length ? 'tradeSchedule.work.uploading' : 'tradeSchedule.work.send') | t }}
+            </button>
+            <button type="button" class="tj-btn tj-btn-ghost" [disabled]="reportSaving" (click)="closeReport()">
+                {{ 'tradeSchedule.cancel' | t }}
+            </button>
+        </div>
+    </div>
+</div>
+
+<app-footer />

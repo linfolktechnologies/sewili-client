@@ -7,6 +7,7 @@ import { NavbarFullComponent } from '../../components/navbar-full/navbar-full.co
 import { FooterComponent } from '../../shared/widgets/footer/footer.component';
 import { SeoService } from '../../shared/services/seo.service';
 import { takeTradeSignupDraft } from './trade-draft';
+import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 import {
   SaveTradeDocument,
   TradeCategoryCount,
@@ -33,7 +34,7 @@ import {
 @Component({
   selector: 'app-trade-profile-edit',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, NavbarFullComponent, FooterComponent],
+  imports: [CommonModule, FormsModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe],
   templateUrl: './trade-profile-edit.component.html',
   styleUrl: './trade-profile-edit.component.scss'
 })

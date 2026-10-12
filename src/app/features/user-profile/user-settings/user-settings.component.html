@@ -139,22 +139,7 @@
 		<p *ngIf="accountError" class="save-notice error mt-4">{{ accountError }}</p>
 
 		<!-- Download -->
-		<div class="account-row">
-			<div>
-				<strong>{{ 'account.export.title' | t }}</strong>
-				<p>{{ 'account.export.hint' | t }}</p>
-				<!-- Said while it works: the server builds the file as it sends
-				     it, and a big account takes long enough that a silent
-				     button reads as a hung one. -->
-				<p *ngIf="isExporting" class="working">
-					<i class="mdi mdi-loading mdi-spin"></i> {{ 'account.export.wait' | t }}
-				</p>
-			</div>
-			<button type="button" class="btn-plain" [disabled]="isExporting" (click)="downloadData()">
-				<i class="mdi" [ngClass]="isExporting ? 'mdi-loading mdi-spin' : 'mdi-download-outline'"></i>
-				{{ (isExporting ? 'account.export.preparing' : 'account.export.button') | t }}
-			</button>
-		</div>
+		<app-data-export layout="row"></app-data-export>
 
 		<!-- Deactivate -->
 		<div class="account-row">

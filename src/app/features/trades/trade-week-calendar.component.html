@@ -1,0 +1,54 @@
+<div class="twc">
+    <div class="twc-bar">
+        <button type="button" class="twc-nav" [disabled]="week === 0" (click)="move(-1)"
+                [attr.aria-label]="'tradeSchedule.calendar.previousWeek' | t">
+            <i class="mdi mdi-chevron-left"></i>
+        </button>
+        <strong>{{ weekLabel }}</strong>
+        <button type="button" class="twc-nav" [disabled]="week >= weeks.length - 1" (click)="move(1)"
+                [attr.aria-label]="'tradeSchedule.calendar.nextWeek' | t">
+            <i class="mdi mdi-chevron-right"></i>
+        </button>
+    </div>
+
+    <div class="twc-grid">
+        <div class="twc-day" *ngFor="let day of currentWeek" [class.twc-day-off]="day.isTimeOff">
+            <div class="twc-day-head">
+                <span>{{ dayLabel(day.date) }}</span>
+                <em *ngIf="day.isTimeOff">{{ 'tradeSchedule.calendar.timeOff' | t }}</em>
+            </div>
+
+            <div class="twc-slots">
+                <ng-container *ngFor="let slot of day.slots">
+                    <button *ngIf="selectable && slot.available" type="button"
+                            class="twc-slot twc-free twc-pickable" [class.twc-picked]="isPicked(slot)"
+                            (click)="pick(slot)">
+                        {{ slot.label }}
+                    </button>
+                    <span *ngIf="!(selectable && slot.available)" class="twc-slot"
+                          [ngClass]="slot.available ? 'twc-free' : 'twc-busy'"
+                          [attr.title]="(slot.available ? 'tradeSchedule.calendar.free' : 'tradeSchedule.calendar.busy') | t">
+                        {{ slot.label }}
+                    </span>
+                </ng-container>
+
+                <span class="twc-none" *ngIf="!day.slots.length">{{ 'tradeSchedule.calendar.notWorking' | t }}</span>
+            </div>
+
+            <!-- The owner's own bookings. Nobody else is ever given these. -->
+            <div class="twc-bookings" *ngIf="day.bookings.length">
+                <span class="twc-booking" *ngFor="let booking of day.bookings" [attr.title]="booking.title">
+                    <strong>{{ booking.time }}</strong>
+                    <em>{{ booking.statusKey | t }}</em>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="twc-legend">
+        <span><i class="twc-dot twc-free"></i>{{ 'tradeSchedule.calendar.free' | t }}</span>
+        <span><i class="twc-dot twc-busy"></i>{{ 'tradeSchedule.calendar.busy' | t }}</span>
+        <span *ngIf="bookings.length"><i class="twc-dot twc-booked"></i>{{ 'tradeSchedule.calendar.yourBooking' | t }}</span>
+        <span class="twc-zone"><i class="mdi mdi-clock-outline"></i>{{ 'tradeSchedule.sriLankaTime' | t }}</span>
+    </div>
+</div>

@@ -1,0 +1,191 @@
+<section class="ts-card" id="schedule">
+    <div class="ts-head">
+        <h2 class="ts-title"><i class="mdi mdi-calendar-month-outline"></i>{{ 'tradeSchedule.title' | t }}</h2>
+
+        <!-- The way into the requests that fill this calendar. -->
+        <a class="ts-btn ts-btn-ghost" *ngIf="isMine" [routerLink]="['/trades', 'me', 'jobs']">
+            <i class="mdi mdi-briefcase-outline"></i>{{ 'tradeSchedule.jobRequests' | t }}
+            <span class="ts-count" *ngIf="waitingCount">{{ waitingCount }}</span>
+        </a>
+    </div>
+
+    <p class="ts-hint">
+        {{ (isMine ? 'tradeSchedule.hintMine' : 'tradeSchedule.hintPublic') | t }}
+    </p>
+
+    <!-- ---------- the calendar ---------- -->
+    <div class="ts-state" *ngIf="isLoading">
+        <i class="mdi mdi-loading mdi-spin"></i>{{ 'tradeSchedule.calendar.loading' | t }}
+    </div>
+
+    <div class="ts-state ts-state-error" *ngIf="!isLoading && loadError">
+        <i class="mdi mdi-calendar-alert"></i>{{ loadError }}
+    </div>
+
+    <ng-container *ngIf="!isLoading && !loadError && availability">
+        <app-trade-week-calendar [availability]="availability"
+                                 [bookings]="isMine ? bookings : []"
+                                 [timeOff]="isMine ? timeOff : []" />
+
+        <p class="ts-empty" *ngIf="!hasHours && isMine && ownLoaded">
+            <i class="mdi mdi-information-outline"></i>{{ 'tradeSchedule.own.noHoursYet' | t }}
+        </p>
+    </ng-container>
+
+    <!-- ---------- the owner's controls ---------- -->
+    <ng-container *ngIf="isMine && ownLoaded">
+        <p class="ts-error" *ngIf="ownError">{{ ownError }}</p>
+
+        <!-- Working hours. -->
+        <div class="ts-block">
+            <div class="ts-block-head">
+                <h3>{{ 'tradeSchedule.hours.title' | t }}</h3>
+                <button type="button" class="ts-btn ts-btn-ghost" *ngIf="!editingHours" (click)="startEditingHours()">
+                    <i class="mdi mdi-pencil-outline"></i>{{ 'tradeSchedule.hours.edit' | t }}
+                </button>
+            </div>
+
+            <p class="ts-saved" *ngIf="hoursSaved && !editingHours">
+                <i class="mdi mdi-check-circle-outline"></i>{{ 'tradeSchedule.hours.saved' | t }}
+            </p>
+
+            <!-- Read-only summary. -->
+            <dl class="ts-hours" *ngIf="!editingHours">
+                <div *ngFor="let day of days">
+                    <dt>{{ dayName(day.dayOfWeek) }}</dt>
+                    <dd [class.ts-off]="!day.windows.length">
+                        {{ day.windows.length ? windowsLabel(day) : ('tradeSchedule.hours.closed' | t) }}
+                    </dd>
+                </div>
+                <div>
+                    <dt>{{ 'tradeSchedule.hours.slotLength' | t }}</dt>
+                    <dd>{{ 'tradeSchedule.hours.minutes' | t: { minutes: slotMinutes } }}</dd>
+                </div>
+            </dl>
+
+            <!-- The editor. -->
+            <div class="ts-editor" *ngIf="editingHours">
+                <p class="ts-hint">{{ 'tradeSchedule.hours.editorHint' | t }}</p>
+
+                <div class="ts-day" *ngFor="let day of days">
+                    <span class="ts-day-name">{{ dayName(day.dayOfWeek) }}</span>
+
+                    <div class="ts-windows">
+                        <span class="ts-closed" *ngIf="!day.windows.length">{{ 'tradeSchedule.hours.closed' | t }}</span>
+
+                        <div class="ts-window" *ngFor="let window of day.windows; let i = index">
+                            <select class="form-input" [(ngModel)]="window.start"
+                                    [name]="'start' + day.dayOfWeek + '-' + i"
+                                    [attr.aria-label]="'tradeSchedule.hours.from' | t">
+                                <option *ngFor="let time of startTimes" [value]="time">{{ time }}</option>
+                            </select>
+                            <span>-</span>
+                            <select class="form-input" [(ngModel)]="window.end"
+                                    [name]="'end' + day.dayOfWeek + '-' + i"
+                                    [attr.aria-label]="'tradeSchedule.hours.to' | t">
+                                <option *ngFor="let time of endTimes" [value]="time">{{ time }}</option>
+                            </select>
+                            <button type="button" class="ts-icon" (click)="removeWindow(day, i)"
+                                    [attr.aria-label]="'tradeSchedule.hours.remove' | t">
+                                <i class="mdi mdi-close"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="ts-link" (click)="addWindow(day)">
+                        <i class="mdi mdi-plus"></i>{{ 'tradeSchedule.hours.add' | t }}
+                    </button>
+                </div>
+
+                <button type="button" class="ts-link ts-copy" (click)="copyMondayToWeekdays()">
+                    <i class="mdi mdi-content-copy"></i>{{ 'tradeSchedule.hours.copyMonday' | t }}
+                </button>
+
+                <label class="ts-field">
+                    <span>{{ 'tradeSchedule.hours.slotLength' | t }}</span>
+                    <select class="form-input" [(ngModel)]="slotMinutes" name="slotMinutes">
+                        <option *ngFor="let length of slotLengths" [ngValue]="length">
+                            {{ 'tradeSchedule.hours.minutes' | t: { minutes: length } }}
+                        </option>
+                    </select>
+                    <small>{{ 'tradeSchedule.hours.slotHint' | t }}</small>
+                </label>
+
+                <p class="ts-error" *ngIf="hoursError">{{ hoursError }}</p>
+
+                <div class="ts-actions">
+                    <button type="button" class="ts-btn ts-btn-primary" [disabled]="savingHours" (click)="saveHours()">
+                        <i class="mdi" [ngClass]="savingHours ? 'mdi-loading mdi-spin' : 'mdi-content-save-outline'"></i>
+                        {{ 'tradeSchedule.hours.save' | t }}
+                    </button>
+                    <button type="button" class="ts-btn ts-btn-ghost" [disabled]="savingHours" (click)="cancelEditingHours()">
+                        {{ 'tradeSchedule.cancel' | t }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Time off. -->
+        <div class="ts-block">
+            <div class="ts-block-head">
+                <h3>{{ 'tradeSchedule.timeOff.title' | t }}</h3>
+                <button type="button" class="ts-btn ts-btn-ghost" *ngIf="!offFormOpen" (click)="openTimeOff()">
+                    <i class="mdi mdi-plus"></i>{{ 'tradeSchedule.timeOff.add' | t }}
+                </button>
+            </div>
+
+            <p class="ts-off" *ngIf="!upcomingTimeOff.length && !offFormOpen">{{ 'tradeSchedule.timeOff.none' | t }}</p>
+
+            <ul class="ts-offs" *ngIf="upcomingTimeOff.length">
+                <li *ngFor="let off of upcomingTimeOff">
+                    <span>
+                        <strong>{{ timeOffLabel(off) }}</strong>
+                        <em *ngIf="off.reason">{{ off.reason }}</em>
+                    </span>
+                    <button type="button" class="ts-icon" [disabled]="removingOffId === off.id" (click)="removeTimeOff(off)"
+                            [attr.aria-label]="'tradeSchedule.timeOff.remove' | t"
+                            [attr.title]="'tradeSchedule.timeOff.remove' | t">
+                        <i class="mdi" [ngClass]="removingOffId === off.id ? 'mdi-loading mdi-spin' : 'mdi-trash-can-outline'"></i>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="ts-editor" *ngIf="offFormOpen">
+                <div class="ts-row">
+                    <div class="ts-field">
+                        <span>{{ 'tradeSchedule.timeOff.from' | t }}</span>
+                        <app-date-picker [(ngModel)]="offFrom" name="offFrom" [min]="today"
+                                         [defaultToToday]="false"
+                                         [placeholder]="'tradeSchedule.chooseDay' | t"></app-date-picker>
+                    </div>
+                    <div class="ts-field">
+                        <span>{{ 'tradeSchedule.timeOff.to' | t }}</span>
+                        <app-date-picker [(ngModel)]="offTo" name="offTo" [min]="offFrom || today"
+                                         [defaultToToday]="false"
+                                         [placeholder]="'tradeSchedule.timeOff.sameDay' | t"></app-date-picker>
+                    </div>
+                </div>
+
+                <label class="ts-field">
+                    <span>{{ 'tradeSchedule.timeOff.reason' | t }}</span>
+                    <input type="text" class="form-input" maxlength="200" [(ngModel)]="offReason" name="offReason"
+                           [placeholder]="'tradeSchedule.timeOff.reasonPlaceholder' | t">
+                </label>
+
+                <p class="ts-error" *ngIf="offError">{{ offError }}</p>
+
+                <div class="ts-actions">
+                    <button type="button" class="ts-btn ts-btn-primary" [disabled]="addingOff || !offFrom" (click)="addTimeOff()">
+                        <i class="mdi" [ngClass]="addingOff ? 'mdi-loading mdi-spin' : 'mdi-calendar-remove-outline'"></i>
+                        {{ 'tradeSchedule.timeOff.save' | t }}
+                    </button>
+                    <button type="button" class="ts-btn ts-btn-ghost" [disabled]="addingOff" (click)="closeTimeOff()">
+                        {{ 'tradeSchedule.cancel' | t }}
+                    </button>
+                </div>
+            </div>
+
+            <p class="ts-error" *ngIf="offError && !offFormOpen">{{ offError }}</p>
+        </div>
+    </ng-container>
+</section>

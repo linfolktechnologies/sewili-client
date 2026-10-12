@@ -72,6 +72,12 @@
   color: var(--te-ink-soft);
 }
 
+.te-head-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
 .te-view {
   display: inline-flex;
   align-items: center;

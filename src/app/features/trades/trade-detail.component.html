@@ -60,10 +60,14 @@
                     </div>
 
                     <!-- Their own page: the edit button rather than the phone. -->
-                    <a class="tp-btn tp-btn-primary tp-head-action" *ngIf="profile?.isMine"
-                       [routerLink]="['/trades', 'me']">
-                        <i class="mdi mdi-pencil-outline"></i>Edit my profile
-                    </a>
+                    <div class="tp-head-action tp-head-actions" *ngIf="profile?.isMine">
+                        <a class="tp-btn tp-btn-ghost" [routerLink]="['/trades', 'me', 'jobs']">
+                            <i class="mdi mdi-briefcase-outline"></i>{{ 'tradeSchedule.jobRequests' | t }}
+                        </a>
+                        <a class="tp-btn tp-btn-primary" [routerLink]="['/trades', 'me']">
+                            <i class="mdi mdi-pencil-outline"></i>Edit my profile
+                        </a>
+                    </div>
                 </div>
             </header>
 
@@ -102,6 +106,10 @@
                             <span class="tp-area" *ngFor="let area of w.areas">{{ area }}</span>
                         </div>
                     </section>
+
+                    <!-- When they are free. Everybody sees free and busy; the
+                         tradesperson also sets their hours and time off here. -->
+                    <app-trade-schedule [tradeCode]="w.tradeCode" [isMine]="!!profile?.isMine" />
 
                     <section class="tp-card">
                         <h2 class="tp-card-title">
