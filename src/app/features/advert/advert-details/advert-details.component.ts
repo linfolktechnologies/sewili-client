@@ -103,6 +103,9 @@ interface RelatedProperty {
   isFeatured: boolean;
   featureType?: string;
   featuredUntil?: string | null;
+
+  /** A sample listing: labelled, and its phone number is not real. */
+  isDemo: boolean;
 }
 
 @Component({
@@ -743,6 +746,7 @@ export class AdvertDetailsComponent {
       // The promotion. No mock fallback and no default: an advert claiming a
       // promotion nobody bought is worse than one that says nothing.
       isFeatured: this.toBool(ad.isFeatured),
+      isDemo: this.toBool(ad.isDemo),
       featureType: String(this.pick(ad.featureType, '') ?? ''),
       featuredUntil: this.pick(ad.featuredUntil, null),
       ac: this.toBool(this.pick(ad.ac, property.ac, this.mock.ac)),
@@ -972,7 +976,19 @@ export class AdvertDetailsComponent {
     }
   }
 
-  revealContact(): void {
+  /**
+   * Shows the number. On a demo listing the visitor is told first that it is
+   * not a real advert and the number will not reach anybody - said before the
+   * number appears, not after somebody has already rung it.
+   */
+  async revealContact(): Promise<void> {
+    if (this.details?.isDemo) {
+      await this.dialogService.warning(this.i18n.t('advert.demoPhone'), {
+        title: this.i18n.t('advert.demoTitle'),
+        confirmText: this.i18n.t('advert.demoUnderstood')
+      });
+    }
+
     this.isContactRevealed = true;
   }
 
@@ -1066,7 +1082,8 @@ export class AdvertDetailsComponent {
       agentName: this.pick(row?.agentName, null),
       agentLogo: this.pick(row?.agentLogo, null),
       agentColor: this.pick(row?.agentColor, null),
-      isFeatured: row?.isFeatured === true
+      isFeatured: row?.isFeatured === true,
+      isDemo: row?.isDemo === true
     };
   }
 

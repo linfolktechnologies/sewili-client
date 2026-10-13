@@ -698,6 +698,9 @@
                                                 Under offer
                                             </span>
                                             <span [class]="getListingTypeClass(item)">{{ getListingTypeLabel(item) }}</span>
+                                            <span class="card-quick-chip" *ngIf="cardPropertyType(item) as type">
+                                                <i class="mdi" [ngClass]="type.icon"></i>{{ type.label }}
+                                            </span>
                                             <span class="card-quick-chip" *ngIf="item.area || item.squareFootage || item.sqf">
                                                 {{ item.area || item.squareFootage || item.sqf }} {{ item.areaUnit || 'sq ft' }}
                                             </span>
@@ -745,6 +748,7 @@
 
                                     <div class="text-end lg:hidden">
                                         <span class="text-slate-400 text-sm">{{ 'advert.price' | t }}</span>
+                                        <span class="card-demo-label ms-2" *ngIf="item.isDemo" [attr.title]="'advert.demoHint' | t">{{ 'advert.demo' | t }}</span>
                                         <p class="text-lg font-semibold leading-tight">{{ getCardPriceLabel(item) }}</p>
                                     </div>
                                 </div>
@@ -780,7 +784,10 @@
                             </div>
 
                             <div class="border-t lg:border-t-0 lg:border-s border-slate-100 dark:border-gray-800 bg-slate-50/70 dark:bg-slate-950/30 p-6">
+                                <!-- A sample listing says so beside its price: the
+                                     number a visitor is most likely to act on. -->
                                 <span class="text-slate-400 text-sm">{{ 'advert.price' | t }}</span>
+                                <span class="card-demo-label ms-2" *ngIf="item.isDemo" [attr.title]="'advert.demoHint' | t">{{ 'advert.demo' | t }}</span>
                                 <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
                                     {{ getCardPriceLabel(item) }}
                                 </p>

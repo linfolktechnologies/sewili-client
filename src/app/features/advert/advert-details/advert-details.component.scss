@@ -55,6 +55,32 @@
 	padding: 6px 12px;
 }
 
+.badge-chip-demo {
+	border-color: #fecaca;
+	background: #fef2f2;
+	color: #dc2626;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.related-demo {
+	display: inline-flex;
+	padding: 1px 7px;
+	margin-right: 6px;
+	border-radius: 9999px;
+	border-width: 1px;
+	border-style: solid;
+	font-size: 10px;
+	vertical-align: middle;
+}
+
+:host-context(.dark) .badge-chip-demo {
+	border-color: rgba(248, 113, 113, 0.4);
+	background: rgba(220, 38, 38, 0.15);
+	color: #fca5a5;
+}
+
 .quick-actions-panel {
 	border: 1px solid rgba(16, 62, 123, 0.12);
 	border-radius: 20px;

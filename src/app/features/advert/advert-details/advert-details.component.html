@@ -102,6 +102,11 @@
                         <i class="mdi mdi-calendar-clock-outline"></i>
                         Min {{ d.minRentalDuration }} year(s)
                     </span>
+                    <!-- A sample listing says so where the facts about it start. -->
+                    <span class="badge-chip badge-chip-demo" *ngIf="d.isDemo" [attr.title]="'advert.demoHint' | t">
+                        <i class="mdi mdi-alert-circle-outline"></i>
+                        {{ 'advert.demo' | t }}
+                    </span>
                 </div>
 
                 <h1 class="text-2xl md:text-3xl font-semibold mt-4">{{ d.title }}</h1>
@@ -821,7 +826,10 @@
                                 </ng-template>
 
                                 <div class="flex-1 min-w-0">
-                                    <p class="related-title">{{ item.title }}</p>
+                                    <p class="related-title">
+                                        <span class="badge-chip-demo related-demo" *ngIf="item.isDemo">{{ 'advert.demo' | t }}</span>
+                                        {{ item.title }}
+                                    </p>
                                     <p class="related-location">{{ item.location }}</p>
 
                                     <!-- Read before they are read: a bed, a bath

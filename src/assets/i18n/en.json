@@ -326,7 +326,12 @@
     "type": "Type",
     "rentPriceRange": "Rent Price Range (LKR)",
     "rentUpTo": "Up to {amount}",
-    "anyRent": "Any rent"
+    "anyRent": "Any rent",
+    "demo": "Demo",
+    "demoHint": "A sample listing, not a real property for sale or rent.",
+    "demoTitle": "This is a demo listing",
+    "demoPhone": "This is a demo, not a real ad. Please be aware that this phone number is not valid.",
+    "demoUnderstood": "I understand"
   },
   "listing": {
     "title": "My Listings",

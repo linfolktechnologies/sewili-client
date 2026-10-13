@@ -316,7 +316,12 @@
     "type": "类型",
     "rentPriceRange": "租金区间（LKR）",
     "rentUpTo": "最高 {amount}",
-    "anyRent": "租金不限"
+    "anyRent": "租金不限",
+    "demo": "演示",
+    "demoHint": "这是示例房源，并非真实出售或出租的物业。",
+    "demoTitle": "这是演示房源",
+    "demoPhone": "这是演示，并非真实广告。请注意，此电话号码无效。",
+    "demoUnderstood": "我知道了"
   },
   "listing": {
     "title": "我的房源",

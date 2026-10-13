@@ -43,6 +43,7 @@ export const environment = {
   dockerUrl: 'http://localhost:8080/api/',
   dockerHubUrl: 'http://localhost:8080/hubs/',
   encryptionKey: 'e0dc1397-9cab-4bf9-a4df-8330c724e3d2',
+  mapsAPIKey: 'AIzaSyBs-2sUOUlMRz_GHKGQLD93dHVyrrKamcM'
   // Never put OAuth client secrets in Angular; keep them on the backend only.
 };
 

@@ -305,7 +305,7 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
     { label: 'Land', value: 6 },
     { label: 'Commercial Land', value: 7 },
     { label: 'Villa', value: 8 },
-    { label: 'Bunglow', value: 9 },
+    { label: 'Bungalow', value: 9 },
     { label: 'Room', value: 10 },
     { label: 'Studio Apartment', value: 11 }
   ];
@@ -2466,6 +2466,7 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
       // a suggestion needs to say where it is.
       locationLine: [...new Set([card.suburb, card.district].map((part) => String(part ?? '').trim()).filter(Boolean))].join(', '),
       propertyType: card.propertyType,
+      isDemo: card.isDemo === true,
 
       // The template reads the numeric advert type rather than the words the
       // cache stores, so it is converted here rather than the template being
@@ -2755,6 +2756,21 @@ export class AdvertComponent implements OnInit, OnDestroy, AfterViewInit {
    * compares names - so the translation happens once, here, rather than the
    * server being taught to speak in the front end's numbers.
    */
+  /**
+   * What kind of property a card is, by its type's label and icon. The card
+   * carries the type as the enum's name ("Bunglow", "ApartmentUnit") or, from
+   * older paths, its number; either finds the same option.
+   */
+  cardPropertyType(item: any): { label: string; icon: string } | null {
+    const raw = item?.property?.propertyType ?? item?.Property?.PropertyType ?? item?.propertyType ?? item?.PropertyType;
+    const names = ['House', 'Apartment', 'ApartmentUnit', 'Commercial', 'OfficeComplex', 'Land',
+      'CommercialLand', 'Villa', 'Bunglow', 'Room', 'StudioApartment'];
+    const value = typeof raw === 'number' ? raw : names.indexOf(String(raw ?? '').trim()) + 1;
+    const option = this.propertyTypeOptions.find((o) => o.value === value);
+
+    return option ? { label: option.label, icon: this.getPropertyTypeIcon(option.value) } : null;
+  }
+
   private propertyTypeName(value: number | null | undefined): string | null {
     if (value == null) {
       return null;

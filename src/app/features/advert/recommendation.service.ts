@@ -30,6 +30,9 @@ export interface RecommendedAd {
   agentColor: string | null;
   featureType: string | null;
   isFeatured: boolean;
+
+  /** A sample listing; the card labels it. */
+  isDemo?: boolean;
   updatedAt: string;
 }
 
