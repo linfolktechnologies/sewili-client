@@ -1,56 +1,186 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgSelectModule } from '@ng-select/ng-select';
-import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { Subject, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, switchMap, takeUntil, tap } from 'rxjs/operators';
+import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
+import { PlaceNamePipe, TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { I18nService } from '../../../shared/i18n/i18n.service';
+import { RequestModel } from '../../../shared/models/request.model';
+import { DialogService } from '../../../shared/services/dialog.service';
 import { LocationOption, MasterLocationService } from '../../../shared/services/master-location.service';
+import { NearbyPlacesService, PlaceSuggestion, placeIcon, placeLabel } from '../../../shared/services/nearby-places.service';
 import { FooterComponent } from '../../../shared/widgets/footer/footer.component';
 import { PropertyService } from '../property.service';
-import { PropertySearchRequest } from '../extensions/property.search.request';
-import { RequestModel } from '../../../shared/models/request.model';
-import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
-import { RouterLink } from '@angular/router';
-import { DialogService } from '../../../shared/services/dialog.service';
-import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+
+/**
+ * What the panel narrows on, named as the API names it.
+ *
+ * Every field is a column on the property or its address - this page searches
+ * properties, not adverts, so nothing here reads an advert. Price and floor
+ * area are not here: they are slider state, and only become filters once a
+ * handle has moved off its end of the scale.
+ */
+interface PropertyFilters {
+  Title?: string;
+
+  Cities?: string[];
+  StateOrProvince?: string;
+  District?: string;
+
+  PropertyType?: number;
+  PropertyTypes?: number[];
+
+  BedRooms?: number;
+  BathRooms?: number;
+  NoOfRoomsMin?: number;
+  NoOfRoomsMax?: number;
+  NoOfStories?: number;
+  StoriesNoOrMore?: boolean;
+  FloorLevel?: number;
+  CarSpaces?: number;
+  LandAreaMin?: number;
+  LandAreaMax?: number;
+
+  IsAirConditioned?: boolean;
+  IsGarage?: boolean;
+  HasStorageCage?: boolean;
+  HasElevator?: boolean;
+  Heater?: boolean;
+  Dishwasher?: boolean;
+  HeatedWater?: boolean;
+  PetsAllowed?: boolean;
+  Solar?: boolean;
+  HasWater?: boolean;
+  HasOnGridElectricity?: boolean;
+  HasCoC?: boolean;
+  HasSwimmingPool?: boolean;
+  HasParkingSpace?: boolean;
+  IsLandscaped?: boolean;
+}
+
+type AmenityKey =
+  | 'IsAirConditioned' | 'IsGarage' | 'HasStorageCage' | 'HasElevator' | 'Heater' | 'Dishwasher'
+  | 'HeatedWater' | 'PetsAllowed' | 'Solar' | 'HasWater' | 'HasOnGridElectricity' | 'HasCoC'
+  | 'HasSwimmingPool' | 'HasParkingSpace' | 'IsLandscaped';
+
+type NumberKey =
+  | 'BedRooms' | 'BathRooms' | 'NoOfRoomsMin' | 'NoOfRoomsMax' | 'NoOfStories' | 'FloorLevel'
+  | 'CarSpaces' | 'LandAreaMin' | 'LandAreaMax' | 'PropertyType';
+
+type SectionKey = 'propertyType' | 'location' | 'utilities';
+
+// Property types, grouped by what they can have. The same groups the advert
+// panel uses to decide which controls make sense - stories on a plot of land,
+// or a floor level on a house, are questions with no answer.
+const RESIDENTIAL = [1, 2, 3, 8, 9, 10, 11];
+const WITH_STOREYS = [1, 2, 3, 4, 5, 8, 9];
+const WITH_FLOOR_LEVEL = [2, 3, 5, 11];
+const LAND = [6, 7];
+const WITH_GARAGE = [1, 4, 8, 9];
+const WITH_STORAGE_CAGE = [2, 3, 4, 5, 11];
+const WITH_GROUNDS = [1, 6, 7, 8, 9];
+const BUILDINGS = [1, 2, 3, 4, 5, 8, 9, 10, 11];
+
+/**
+ * The price scale. Stepped rather than linear: the table runs from a 30,000 a
+ * month room to a 178,000,000 villa, and a straight line across that leaves
+ * every rent squeezed into the first pixel of the track.
+ */
+const PRICE_STEPS = [
+  0, 10_000, 25_000, 50_000, 75_000, 100_000, 150_000, 250_000, 500_000,
+  1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000,
+  100_000_000, 200_000_000
+];
+
+/** Floor area, in square feet - the unit SquareFeet is stored in. */
+const AREA_STEPS = [0, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000];
 
 @Component({
   selector: 'app-grid',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgSelectModule, FooterComponent, RouterLink,
-    CommonModule,
-    NavbarFullComponent,
-    FooterComponent, TranslatePipe],
+  imports: [CommonModule, FormsModule, NgSelectModule, RouterLink, NavbarFullComponent, FooterComponent, TranslatePipe, PlaceNamePipe],
   templateUrl: './explore-property.component.html',
   styleUrl: './explore-property.component.scss',
 })
-export class ExplorePropertyComponent implements OnInit {
+export class ExplorePropertyComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly locations = inject(MasterLocationService);
+  private readonly nearbyPlaces = inject(NearbyPlacesService);
+  private readonly propertyService = inject(PropertyService);
+  private readonly dialogService = inject(DialogService);
+  private readonly i18n = inject(I18nService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private readonly destroy$ = new Subject<void>();
+
+  @ViewChild('filterForm') private filterForm?: NgForm;
 
   properties: any[] = [];
-  maxPrice: any;
-  minPrice: any;
-  property: any;
   isLoading = false;
 
-  // ---------- what the search is narrowed by ----------
+  filters: PropertyFilters = {};
+
+  // ---------- the property types ----------
+
+  /** The values are PropertyType on the server; the labels go through the dictionary. */
+  readonly propertyTypeOptions = [
+    { value: 1, key: 'search.typeHouse', icon: 'mdi-home' },
+    { value: 2, key: 'search.typeApartment', icon: 'mdi-office-building' },
+    { value: 3, key: 'search.typeApartmentUnit', icon: 'mdi-door' },
+    { value: 4, key: 'search.typeCommercial', icon: 'mdi-store' },
+    { value: 5, key: 'search.typeOfficeComplex', icon: 'mdi-domain' },
+    { value: 6, key: 'search.typeLand', icon: 'mdi-forest' },
+    { value: 7, key: 'search.typeCommercialLand', icon: 'mdi-map' },
+    { value: 8, key: 'search.typeVilla', icon: 'mdi-home-modern' },
+    { value: 9, key: 'search.typeBungalow', icon: 'mdi-home-floor-1' },
+    { value: 10, key: 'search.typeRoom', icon: 'mdi-bed' },
+    { value: 11, key: 'search.typeStudioApartment', icon: 'mdi-sofa' }
+  ];
+
+  readonly bedroomOptions = [1, 2, 3, 4, 5];
+  readonly bathroomOptions = [1, 2, 3, 4];
+
+  /**
+   * The utilities and amenities, each with the types it applies to. The advert
+   * panel's list, less nothing, plus the property columns it never offered
+   * (pool, parking space, landscaping). Empty `types` means every type.
+   */
+  readonly amenities: { key: AmenityKey; label: string; types: number[] }[] = [
+    { key: 'IsAirConditioned', label: 'amenity.airConditioned', types: BUILDINGS },
+    { key: 'IsGarage', label: 'amenity.garage', types: WITH_GARAGE },
+    { key: 'HasStorageCage', label: 'amenity.storageCage', types: WITH_STORAGE_CAGE },
+    { key: 'HasElevator', label: 'amenity.elevator', types: WITH_STOREYS },
+    { key: 'Heater', label: 'amenity.heater', types: RESIDENTIAL },
+    { key: 'Dishwasher', label: 'amenity.dishwasher', types: RESIDENTIAL },
+    { key: 'HeatedWater', label: 'amenity.heatedWater', types: RESIDENTIAL },
+    { key: 'PetsAllowed', label: 'amenity.petsAllowed', types: RESIDENTIAL },
+    { key: 'Solar', label: 'amenity.solar', types: BUILDINGS },
+    { key: 'HasWater', label: 'amenity.hasWater', types: WITH_GROUNDS },
+    { key: 'HasOnGridElectricity', label: 'amenity.onGridElectricity', types: WITH_GROUNDS },
+    { key: 'HasCoC', label: 'amenity.cocAvailable', types: BUILDINGS },
+    { key: 'HasSwimmingPool', label: 'amenity.swimmingPool', types: RESIDENTIAL },
+    { key: 'HasParkingSpace', label: 'amenity.parkingSpace', types: BUILDINGS },
+    { key: 'IsLandscaped', label: 'amenity.landscaped', types: WITH_GROUNDS }
+  ];
+
+  // ---------- sliders ----------
   //
-  // These reach the API as Filters. Every one of them was already declared on
-  // the request DTO and none was ever read: the repository paged the whole
-  // table, so this form did nothing whatever was typed into it.
+  // The values are what is searched; the handles only show where they sit on
+  // the scale. A value restored from a link that is not on a step is searched
+  // as given, and only snaps to a step once its handle is moved.
 
-  /** Matched against the property's address, its description and its advert's headline. */
-  title = '';
+  readonly priceSteps = PRICE_STEPS;
+  readonly areaSteps = AREA_STEPS;
 
-  /** Province, district and city, in descending order of breadth. */
-  province = '';
-  district = '';
-  city = '';
-
-  propertyType: number | null = null;
-  bedrooms: number | null = null;
   priceMin: number | null = null;
   priceMax: number | null = null;
+  areaMin: number | null = null;
+  areaMax: number | null = null;
+
+  // ---------- location ----------
 
   provinceList: LocationOption[] = [];
   districtList: LocationOption[] = [];
@@ -60,31 +190,48 @@ export class ExplorePropertyComponent implements OnInit {
   districtLoading = false;
   cityLoading = false;
 
-  /** Typing shouldn't fire a request per keystroke, or fight the one before it. */
-  private readonly typed = new Subject<void>();
+  readonly cityInput$ = new Subject<string>();
+
+  /** Whether the province and district pickers are showing. Off by default, as on the advert panel. */
+  searchByProvinceOrDistrict = false;
+
+  /** How many town chips fit before the row would wrap past the field. */
+  readonly maxVisibleCityChips = 3;
+
+  // ---------- around a place ----------
+
+  readonly placeInput$ = new Subject<string>();
+  placeSuggestions: PlaceSuggestion[] = [];
+  placeLoading = false;
+  selectedPlace: PlaceSuggestion | null = null;
+  nearRadiusKm = 5;
+
+  readonly placeIcon = placeIcon;
+  readonly placeLabel = placeLabel;
+
+  // ---------- the text box and its suggestions ----------
 
   /**
-   * The kinds of property somebody can ask for.
-   *
-   * The values are PropertyType on the server. The old form offered
-   * "Residential / Land / Commercial / Industrial / Investment", which are not
-   * the values it stores and were never sent anywhere.
+   * What is typed, settled. The text itself goes through, not a bare signal:
+   * distinctUntilChanged on a signal sees every keystroke as the same nothing
+   * and lets only the first through.
    */
-  readonly propertyTypes = [
-    { value: 1, label: 'House' },
-    { value: 2, label: 'Apartment' },
-    { value: 3, label: 'Apartment Unit' },
-    { value: 4, label: 'Commercial' },
-    { value: 5, label: 'Office Complex' },
-    { value: 6, label: 'Land' },
-    { value: 7, label: 'Commercial Land' },
-    { value: 8, label: 'Villa' },
-    { value: 9, label: 'Bungalow' },
-    { value: 10, label: 'Room' },
-    { value: 11, label: 'Studio Apartment' }
-  ];
+  private readonly typed = new Subject<string>();
 
-  readonly bedroomOptions = [1, 2, 3, 4, 5];
+  suggestions: { label: string; place: string }[] = [];
+  suggestionsOpen = false;
+  activeSuggestion = -1;
+
+  /** The address just taken from the list - its own search must not reopen the list. */
+  private pickedText = '';
+
+  sectionCollapsed: Record<SectionKey, boolean> = {
+    propertyType: true,
+    location: true,
+    utilities: true
+  };
+
+  // ---------- paging ----------
 
   currentPage = 1;
   pageSize = 20;
@@ -93,26 +240,250 @@ export class ExplorePropertyComponent implements OnInit {
   pages: number[] = [];
   paginationFlags: any = {};
 
+  /** The filters behind the results on screen, so the count can say whether they are filtered. */
+  resultsFiltered = false;
+
+  /**
+   * What the address bar was last known to say. The page both writes the URL
+   * and reads it back; without this its own write would look like somebody
+   * pressing back, and set off a second search.
+   */
+  private lastSyncedSearchUrl = '';
+
   readonly fallbackImages = Array.from({ length: 12 }, (_, i) => `/assets/images/property/${i + 1}.jpg`);
 
-  constructor(private propertyService: PropertyService, private dialogService: DialogService) {
-
-  }
   ngOnInit(): void {
-    this.typed.pipe(debounceTime(350), distinctUntilChanged()).subscribe(() => {
+    this.watchTyping();
+    this.watchTownInput();
+    this.watchPlaceInput();
+    this.loadProvinces();
+
+    // The address bar is the search - every filter lands in the query string,
+    // so a search survives a refresh, the back button and being sent to
+    // somebody else. This is the only place that reads it: on the first load
+    // and on every back and forward.
+    this.route.queryParams
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((params) => {
+        if (this.serializeParams(params) === this.lastSyncedSearchUrl) {
+          return;
+        }
+
+        this.applySearchFromQueryParams(params);
+        this.getPropertiesList();
+      });
+  }
+
+  ngAfterViewInit(): void {
+    // The URL follows the panel as it is filled in, not only when a search
+    // runs - so picking three towns and then opening a result does not lose
+    // the towns.
+    this.filterForm?.valueChanges
+      ?.pipe(debounceTime(300), takeUntil(this.destroy$))
+      .subscribe(() => this.syncSearchToUrl());
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  // ==================== the text box ====================
+
+  private watchTyping(): void {
+    const settled = this.typed.pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$));
+
+    settled.subscribe(() => {
       this.currentPage = 1;
       this.getPropertiesList();
     });
 
-    this.loadProvinces();
-    this.getPropertiesList();
+    // The suggestions are the same search, a few rows of it - the server keeps
+    // these answers cached. switchMap drops an answer that arrives after newer
+    // typing.
+    settled
+      .pipe(switchMap((text) => text.length < 2 || text === this.pickedText
+        ? of(null)
+        : this.propertyService.getProperties({
+            Filters: { Title: text },
+            Paging: { PageNo: 1, PageSize: 8 },
+            Sorting: []
+          } as RequestModel).pipe(catchError(() => of(null)))))
+      .subscribe((data) => {
+        if (!data) {
+          this.suggestions = [];
+          this.suggestionsOpen = false;
+          return;
+        }
+
+        const rows = data?.responseBody?.content?.entities || [];
+        const seen = new Set<string>();
+
+        this.suggestions = rows
+          .map((item: any) => ({
+            label: String(item?.name || item?.addressName || this.getLocation(item) || '').trim(),
+            place: [item?.cityName || item?.city, item?.district].filter(Boolean).join(', ')
+          }))
+          .filter((s: { label: string }) => s.label && !seen.has(s.label.toLowerCase()) && !!seen.add(s.label.toLowerCase()));
+        this.activeSuggestion = -1;
+        this.suggestionsOpen = this.suggestions.length > 0 && document.activeElement?.id === 'searchname';
+      });
   }
 
-  // ==================== where ====================
-  //
-  // Province narrows district, which narrows city. Loaded from the address
-  // service the advert form already uses, so the names offered here are the
-  // same names stored on an address - which is what makes them match.
+  onTitleChanged(): void {
+    this.typed.next(String(this.filters.Title || '').trim());
+  }
+
+  /** Takes an address from the list: into the box, and searched for. */
+  pickSuggestion(index: number): void {
+    const chosen = this.suggestions[index];
+
+    if (!chosen) {
+      return;
+    }
+
+    this.filters.Title = chosen.label;
+    this.pickedText = chosen.label;
+    this.suggestionsOpen = false;
+    this.typed.next(chosen.label);
+  }
+
+  onSearchKeydown(event: KeyboardEvent): void {
+    if (!this.suggestionsOpen || !this.suggestions.length) {
+      return;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.activeSuggestion = (this.activeSuggestion + step + this.suggestions.length) % this.suggestions.length;
+    } else if (event.key === 'Enter' && this.activeSuggestion >= 0) {
+      event.preventDefault();
+      this.pickSuggestion(this.activeSuggestion);
+    } else if (event.key === 'Escape') {
+      this.suggestionsOpen = false;
+    }
+  }
+
+  /** After the click on a suggestion has landed, not before. */
+  closeSuggestions(): void {
+    setTimeout(() => (this.suggestionsOpen = false), 150);
+  }
+
+  // ==================== sections ====================
+
+  toggleSection(section: SectionKey): void {
+    this.sectionCollapsed[section] = !this.sectionCollapsed[section];
+  }
+
+  isSectionCollapsed(section: SectionKey): boolean {
+    return this.sectionCollapsed[section];
+  }
+
+  // ==================== property type ====================
+
+  /** One type, or a category of several from a link. Picking a card narrows a category down to it. */
+  selectPropertyType(value?: number): void {
+    if (!value) {
+      if (this.filters.PropertyType === undefined && !this.filters.PropertyTypes?.length) {
+        return;
+      }
+
+      delete this.filters.PropertyType;
+      delete this.filters.PropertyTypes;
+    } else if (this.filters.PropertyTypes?.length) {
+      delete this.filters.PropertyTypes;
+      this.filters.PropertyType = value;
+    } else if (this.filters.PropertyType === value) {
+      // The selected card again deselects it.
+      delete this.filters.PropertyType;
+    } else {
+      this.filters.PropertyType = value;
+    }
+
+    this.dropHiddenFilters();
+    this.applyFilters();
+  }
+
+  isPropertyTypeSelected(value: number): boolean {
+    if (this.filters.PropertyTypes?.length) {
+      return this.filters.PropertyTypes.includes(value);
+    }
+
+    return this.filters.PropertyType === value;
+  }
+
+  /** The types being searched for - none when any type will do. */
+  private selectedTypes(): number[] {
+    if (this.filters.PropertyTypes?.length) {
+      return this.filters.PropertyTypes;
+    }
+
+    return this.filters.PropertyType ? [this.filters.PropertyType] : [];
+  }
+
+  /**
+   * Whether a control applies to the types chosen.
+   *
+   * With no type chosen everything is offered. The advert panel hides bedrooms
+   * until a type is picked; here they are the commonest thing asked, so they
+   * are offered from the start and only withdrawn for a type that cannot have
+   * them.
+   */
+  appliesTo(types: number[]): boolean {
+    const selected = this.selectedTypes();
+    return selected.length === 0 || selected.some((t) => types.includes(t));
+  }
+
+  showRooms(): boolean { return this.appliesTo(RESIDENTIAL); }
+  showStoreys(): boolean { return this.appliesTo(WITH_STOREYS); }
+  showFloorLevel(): boolean { return this.appliesTo(WITH_FLOOR_LEVEL); }
+  showFloorArea(): boolean { return this.appliesTo(BUILDINGS); }
+  showLandArea(): boolean { return this.appliesTo([...LAND, 1, 4, 8, 9]); }
+
+  get visibleAmenities() {
+    return this.amenities.filter((a) => this.appliesTo(a.types));
+  }
+
+  /**
+   * A control that has just been withdrawn takes its value with it. Left set,
+   * it would go on narrowing every search with nothing on screen to say why.
+   */
+  private dropHiddenFilters(): void {
+    if (!this.showRooms()) {
+      delete this.filters.BedRooms;
+      delete this.filters.BathRooms;
+      delete this.filters.NoOfRoomsMin;
+      delete this.filters.NoOfRoomsMax;
+    }
+
+    if (!this.showStoreys()) {
+      delete this.filters.NoOfStories;
+      delete this.filters.StoriesNoOrMore;
+    }
+
+    if (!this.showFloorLevel()) {
+      delete this.filters.FloorLevel;
+    }
+
+    if (!this.showFloorArea()) {
+      this.areaMin = null;
+      this.areaMax = null;
+    }
+
+    if (!this.showLandArea()) {
+      delete this.filters.LandAreaMin;
+      delete this.filters.LandAreaMax;
+    }
+
+    for (const amenity of this.amenities) {
+      if (!this.appliesTo(amenity.types)) {
+        delete this.filters[amenity.key];
+      }
+    }
+  }
+
+  // ==================== location ====================
 
   private loadProvinces(): void {
     this.provinceLoading = true;
@@ -126,71 +497,530 @@ export class ExplorePropertyComponent implements OnInit {
     });
   }
 
+  private loadDistricts(province: string): void {
+    this.districtLoading = true;
+
+    this.locations.searchDistricts(province).subscribe({
+      next: (list) => {
+        this.districtList = list;
+        this.districtLoading = false;
+      },
+      error: () => (this.districtLoading = false)
+    });
+  }
+
+  /** Towns by name alone - several towns may sit in different provinces. */
+  private watchTownInput(): void {
+    this.cityInput$
+      .pipe(
+        debounceTime(300),
+        tap(() => (this.cityLoading = true)),
+        // ng-select pushes null through the typeahead when it wipes the search
+        // box after a pick.
+        switchMap((term: string | null) => this.locations.searchCitiesByName(term ?? '').pipe(catchError(() => of([])))),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((list) => {
+        this.cityList = list;
+        this.cityLoading = false;
+      });
+  }
+
+  onCitySearch(event: { term?: string }): void {
+    this.cityInput$.next(event?.term || '');
+  }
+
+  onCityFocus(): void {
+    // Opens with something in it - an autocomplete that is blank until the
+    // first keystroke reads as broken.
+    this.cityInput$.next('');
+  }
+
+  get visibleCityChips(): string[] {
+    return (this.filters.Cities ?? []).slice(0, this.maxVisibleCityChips);
+  }
+
+  get hiddenCityChipCount(): number {
+    return Math.max(0, (this.filters.Cities ?? []).length - this.maxVisibleCityChips);
+  }
+
+  removeCity(city: string): void {
+    this.filters.Cities = (this.filters.Cities ?? []).filter((c) => c !== city);
+  }
+
+  clearCities(): void {
+    this.filters.Cities = [];
+  }
+
+  onSearchByProvinceOrDistrictChange(): void {
+    if (!this.searchByProvinceOrDistrict) {
+      // Hidden means not applied.
+      delete this.filters.StateOrProvince;
+      delete this.filters.District;
+      this.districtList = [];
+    }
+  }
+
   onProvinceChange(): void {
-    // A narrower filter cannot outlive the broader one it sat inside: a
-    // district from the last province would silently match nothing.
-    this.district = '';
-    this.city = '';
+    // A district from the last province would silently match nothing. The
+    // towns are left alone: they are not children of this picker.
+    delete this.filters.District;
     this.districtList = [];
-    this.cityList = [];
 
-    if (this.province) {
-      this.districtLoading = true;
+    if (this.filters.StateOrProvince) {
+      this.loadDistricts(this.filters.StateOrProvince);
+    }
+  }
 
-      this.locations.searchDistricts(this.province).subscribe({
-        next: (list) => {
-          this.districtList = list;
-          this.districtLoading = false;
-        },
-        error: () => (this.districtLoading = false)
+  // ==================== around a place ====================
+
+  private watchPlaceInput(): void {
+    this.placeInput$
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap((term) => {
+          this.placeLoading = true;
+          return this.nearbyPlaces.suggest(term, 12);
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((matches) => {
+        this.placeSuggestions = matches;
+        this.placeLoading = false;
       });
+  }
+
+  onPlaceSelected(place: PlaceSuggestion | null): void {
+    this.selectedPlace = place || null;
+    this.applyFilters();
+  }
+
+  clearPlace(): void {
+    this.selectedPlace = null;
+    this.applyFilters();
+  }
+
+  // ==================== price and floor area ====================
+
+  /** Where a value sits on a stepped scale: the nearest step. */
+  stepIndex(steps: number[], value: number | null, fallback: number): number {
+    if (value === null || !Number.isFinite(value)) {
+      return fallback;
     }
 
-    this.applyFilters();
+    let best = 0;
+    for (let i = 1; i < steps.length; i++) {
+      if (Math.abs(steps[i] - value) < Math.abs(steps[best] - value)) {
+        best = i;
+      }
+    }
+    return best;
   }
 
-  onDistrictChange(): void {
-    this.city = '';
-    this.cityList = [];
+  /** The lower handle at the bottom of its scale is no floor at all. */
+  onPriceMinInput(index: number): void {
+    const maxIndex = this.stepIndex(PRICE_STEPS, this.priceMax, PRICE_STEPS.length - 1);
+    const i = Math.min(index, maxIndex);
+    this.priceMin = i <= 0 ? null : PRICE_STEPS[i];
+  }
 
-    if (this.province && this.district) {
-      this.cityLoading = true;
+  /** The upper handle at the top of its scale is no ceiling - "200,000,000+". */
+  onPriceMaxInput(index: number): void {
+    const minIndex = this.stepIndex(PRICE_STEPS, this.priceMin, 0);
+    const i = Math.max(index, minIndex);
+    this.priceMax = i >= PRICE_STEPS.length - 1 ? null : PRICE_STEPS[i];
+  }
 
-      this.locations.searchCities(this.province, this.district).subscribe({
-        next: (list) => {
-          this.cityList = list;
-          this.cityLoading = false;
-        },
-        error: () => (this.cityLoading = false)
-      });
+  onAreaMinInput(index: number): void {
+    const maxIndex = this.stepIndex(AREA_STEPS, this.areaMax, AREA_STEPS.length - 1);
+    const i = Math.min(index, maxIndex);
+    this.areaMin = i <= 0 ? null : AREA_STEPS[i];
+  }
+
+  onAreaMaxInput(index: number): void {
+    const minIndex = this.stepIndex(AREA_STEPS, this.areaMin, 0);
+    const i = Math.max(index, minIndex);
+    this.areaMax = i >= AREA_STEPS.length - 1 ? null : AREA_STEPS[i];
+  }
+
+  /** The highlighted stretch of a track, as left/right percentages. */
+  trackLeft(steps: number[], min: number | null): number {
+    return (this.stepIndex(steps, min, 0) / (steps.length - 1)) * 100;
+  }
+
+  trackRight(steps: number[], max: number | null): number {
+    return 100 - (this.stepIndex(steps, max, steps.length - 1) / (steps.length - 1)) * 100;
+  }
+
+  priceLabel(value: number | null, isMax: boolean): string {
+    if (value === null) {
+      return isMax
+        ? this.formatLkr(PRICE_STEPS[PRICE_STEPS.length - 1]) + '+'
+        : this.formatLkr(0);
     }
 
-    this.applyFilters();
+    return this.formatLkr(value);
   }
 
-  onTitleChanged(): void {
-    this.typed.next();
+  areaLabel(value: number | null, isMax: boolean): string {
+    const shown = value === null
+      ? (isMax ? AREA_STEPS[AREA_STEPS.length - 1] : 0)
+      : value;
+    const text = this.i18n.t('search.sqft', { n: shown.toLocaleString('en-LK') });
+
+    return value === null && isMax ? text + '+' : text;
   }
 
-  get hasFilters(): boolean {
-    return !!(this.title || this.province || this.district || this.city
-      || this.propertyType || this.bedrooms || this.priceMin || this.priceMax);
+  formatLkr(value: number): string {
+    const safe = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+    return safe.toLocaleString('en-LK') + ' LKR';
   }
 
-  clearFilters(): void {
-    this.title = '';
-    this.province = '';
-    this.district = '';
-    this.city = '';
-    this.propertyType = null;
-    this.bedrooms = null;
-    this.priceMin = null;
-    this.priceMax = null;
+  // ==================== the search ====================
+
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.getPropertiesList();
+  }
+
+  /** Whether anything is narrowing the results - offered a Clear button only then. */
+  hasActiveFilters(): boolean {
+    return Object.keys(this.buildFilters()).length > 0;
+  }
+
+  /**
+   * Empties the panel and searches again, the address bar included: the
+   * search writes the URL, so a cleared panel leaves a clean
+   * /property/explore behind it.
+   */
+  clearAllFilters(): void {
+    this.filters = {};
+    this.searchByProvinceOrDistrict = false;
     this.districtList = [];
-    this.cityList = [];
+    this.selectedPlace = null;
+    this.nearRadiusKm = 5;
+    this.priceMin = this.priceMax = this.areaMin = this.areaMax = null;
+    this.pickedText = '';
+    this.suggestions = [];
+    this.suggestionsOpen = false;
 
     this.applyFilters();
   }
+
+  getPropertiesList(): void {
+    this.isLoading = true;
+
+    const filters = this.buildFilters();
+
+    const searchQuery: RequestModel = {
+      Filters: filters,
+      Paging: {
+        PageNo: this.currentPage,
+        PageSize: this.pageSize
+      },
+      Sorting: [{ ColumnName: 'price', SortOrder: 'asc' }]
+    };
+
+    // The address bar follows the search on every route into it - the panel,
+    // the type cards, the pager.
+    this.syncSearchToUrl();
+
+    this.propertyService.getProperties(searchQuery)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => {
+          const entities = data?.responseBody?.content?.entities || [];
+          this.properties = entities.map((item: any, index: number) => ({
+            ...item,
+            displayImage: this.resolvePropertyImage(item, index),
+          }));
+          this.resultsFiltered = Object.keys(filters).length > 0;
+          this.updatePaginationData(data);
+          this.generatePageNumbers();
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.isLoading = false;
+          console.error('Error fetching properties:', err);
+          this.dialogService.error(this.i18n.t('search.fetchError'));
+        },
+      });
+  }
+
+  /**
+   * What goes to the server: only what is set.
+   *
+   * Blank values are left out rather than sent empty, and a flag only when it
+   * is ticked - an unticked box means "I do not mind", not "must not have one".
+   */
+  private buildFilters(): Record<string, unknown> {
+    const f = this.filters;
+    const out: Record<string, unknown> = {};
+
+    const text = (value: unknown) => String(value ?? '').trim();
+    const num = (value: unknown) => {
+      if (value === null || value === undefined || value === '') {
+        return undefined;
+      }
+      const n = Number(value);
+      return Number.isFinite(n) ? n : undefined;
+    };
+
+    if (text(f.Title)) { out['Title'] = text(f.Title); }
+
+    const cities = (f.Cities ?? []).map(text).filter((c) => c.length > 0);
+    if (cities.length) { out['Cities'] = cities; }
+
+    if (this.searchByProvinceOrDistrict) {
+      if (text(f.StateOrProvince)) { out['StateOrProvince'] = text(f.StateOrProvince); }
+      if (text(f.District)) { out['District'] = text(f.District); }
+    }
+
+    if (f.PropertyTypes?.length) {
+      out['PropertyTypes'] = [...f.PropertyTypes];
+    } else if (f.PropertyType) {
+      out['PropertyType'] = f.PropertyType;
+    }
+
+    if (this.selectedPlace) {
+      out['NearPlaceId'] = this.selectedPlace.id;
+      out['NearLatitude'] = this.selectedPlace.latitude;
+      out['NearLongitude'] = this.selectedPlace.longitude;
+      out['NearRadiusKm'] = Number(this.nearRadiusKm);
+    }
+
+    if (this.priceMin !== null) { out['PriceMin'] = this.priceMin; }
+    if (this.priceMax !== null) { out['PriceMax'] = this.priceMax; }
+
+    if (this.showFloorArea()) {
+      if (this.areaMin !== null) { out['AreaMin'] = this.areaMin; }
+      if (this.areaMax !== null) { out['AreaMax'] = this.areaMax; }
+    }
+
+    const numbers: NumberKey[] = [
+      'BedRooms', 'BathRooms', 'NoOfRoomsMin', 'NoOfRoomsMax', 'NoOfStories',
+      'FloorLevel', 'CarSpaces', 'LandAreaMin', 'LandAreaMax'
+    ];
+
+    for (const key of numbers) {
+      const value = num(f[key]);
+      if (value !== undefined && value >= 0) {
+        out[key] = value;
+      }
+    }
+
+    if (out['NoOfStories'] !== undefined && f.StoriesNoOrMore) {
+      out['StoriesNoOrMore'] = true;
+    }
+
+    for (const amenity of this.amenities) {
+      if (f[amenity.key] === true) {
+        out[amenity.key] = true;
+      }
+    }
+
+    return out;
+  }
+
+  // ==================== the address bar ====================
+
+  /** The current search as query parameters - only what is set, so a fresh search is a bare /property/explore. */
+  private buildSearchQueryParams(): Record<string, string | string[]> {
+    const params: Record<string, string | string[]> = {};
+
+    for (const [key, value] of Object.entries(this.buildFilters())) {
+      if (key.startsWith('Near')) {
+        continue;
+      }
+
+      // Repeated keys rather than one joined value: a town with a comma in its
+      // name would quietly split into two otherwise.
+      params[key] = Array.isArray(value) ? value.map(String) : String(value);
+    }
+
+    // The place travels with its name, so a restored link can draw the box
+    // without asking the places service to resolve an id first.
+    if (this.selectedPlace) {
+      params['NearPlaceId'] = String(this.selectedPlace.id);
+      params['NearPlaceName'] = this.selectedPlace.name;
+      params['NearLatitude'] = String(this.selectedPlace.latitude);
+      params['NearLongitude'] = String(this.selectedPlace.longitude);
+      params['NearRadiusKm'] = String(this.nearRadiusKm);
+    }
+
+    if (this.currentPage > 1) {
+      params['page'] = String(this.currentPage);
+    }
+
+    return params;
+  }
+
+  /**
+   * Writes the search into the address bar, in place: every tweak of a filter
+   * is not somewhere to come back to, and one history entry per keystroke
+   * would make leaving the page take fifteen presses of back.
+   */
+  private syncSearchToUrl(): void {
+    const params = this.buildSearchQueryParams();
+    const signature = this.serializeParams(params);
+
+    if (signature === this.lastSyncedSearchUrl) {
+      return;
+    }
+
+    this.lastSyncedSearchUrl = signature;
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: params,
+      replaceUrl: true
+    });
+  }
+
+  /** Key order is not meaningful in a query string, so it must not be here. */
+  private serializeParams(params: Record<string, unknown>): string {
+    const normalized: Record<string, string[]> = {};
+
+    for (const key of Object.keys(params).sort()) {
+      const value = (params as any)[key];
+      if (value === null || value === undefined || value === '') {
+        continue;
+      }
+      normalized[key] = (Array.isArray(value) ? value : [value]).map((v) => String(v));
+    }
+
+    return JSON.stringify(normalized);
+  }
+
+  /**
+   * Rebuilds the panel from the address bar - a pasted link, a bookmark and
+   * the back button all arrive at the same place. Everything is validated
+   * rather than cast: the values come from a URL anyone can edit.
+   */
+  private applySearchFromQueryParams(params: Record<string, unknown>): void {
+    const get = (...keys: string[]) => keys.map((k) => params[k]).find((v) => v !== undefined && v !== null && v !== '');
+    const str = (...keys: string[]) => {
+      const v = get(...keys);
+      const s = String(Array.isArray(v) ? v[0] : v ?? '').trim();
+      return s || undefined;
+    };
+    const num = (...keys: string[]) => {
+      const s = str(...keys);
+      const n = s === undefined ? NaN : Number(s);
+      return Number.isFinite(n) && n >= 0 ? n : undefined;
+    };
+    const flag = (...keys: string[]) => {
+      const s = str(...keys)?.toLowerCase();
+      return s === 'true' || s === '1' ? true : undefined;
+    };
+    const list = (...keys: string[]) => {
+      const v = get(...keys);
+      const raw = Array.isArray(v) ? v : v === undefined ? [] : [v];
+      return Array.from(new Set(raw.map((x) => String(x ?? '').trim()).filter((x) => x.length > 0)));
+    };
+
+    const filters: PropertyFilters = {};
+
+    filters.Title = str('Title', 'title');
+
+    // A link from before the multi-select carries one City.
+    const cities = list('Cities', 'cities');
+    const single = str('City', 'city');
+    filters.Cities = cities.length ? cities : single ? [single] : [];
+
+    filters.StateOrProvince = str('StateOrProvince', 'Province', 'province');
+    filters.District = str('District', 'district');
+
+    const validType = (n: number) => Number.isInteger(n) && n >= 1 && n <= 11;
+    const types = list('PropertyTypes', 'propertyTypes').map(Number).filter(validType);
+    const type = num('PropertyType', 'propertyType');
+
+    if (types.length > 1) {
+      filters.PropertyTypes = types;
+    } else if (types.length === 1) {
+      filters.PropertyType = types[0];
+    } else if (type !== undefined && validType(type)) {
+      filters.PropertyType = type;
+    }
+
+    const numbers: NumberKey[] = [
+      'BedRooms', 'BathRooms', 'NoOfRoomsMin', 'NoOfRoomsMax', 'NoOfStories',
+      'FloorLevel', 'CarSpaces', 'LandAreaMin', 'LandAreaMax'
+    ];
+
+    for (const key of numbers) {
+      const value = num(key);
+      if (value !== undefined) {
+        (filters as any)[key] = value;
+      }
+    }
+
+    filters.StoriesNoOrMore = flag('StoriesNoOrMore');
+
+    for (const amenity of this.amenities) {
+      filters[amenity.key] = flag(amenity.key);
+    }
+
+    this.filters = filters;
+
+    this.priceMin = num('PriceMin') ?? null;
+    this.priceMax = num('PriceMax') ?? null;
+    this.areaMin = num('AreaMin') ?? null;
+    this.areaMax = num('AreaMax') ?? null;
+
+    // The pair is shown when it holds something, so a restored search never
+    // filters by a province with nothing on screen accounting for it.
+    this.searchByProvinceOrDistrict = !!(filters.StateOrProvince || filters.District);
+    this.districtList = [];
+    if (filters.StateOrProvince) {
+      this.loadDistricts(filters.StateOrProvince);
+    }
+
+    this.applyPlaceFromQueryParams(params);
+
+    const page = Number(str('page'));
+    this.currentPage = Number.isInteger(page) && page > 0 ? page : 1;
+
+    // Text from the URL is a search, not something being typed - no list.
+    this.pickedText = filters.Title ?? '';
+
+    // A section holding a restored filter is opened, so what narrows the
+    // results is on screen rather than folded away.
+    this.sectionCollapsed = {
+      propertyType: !this.selectedTypes().length,
+      location: !(filters.Cities?.length || this.searchByProvinceOrDistrict),
+      utilities: !this.amenities.some((a) => filters[a.key])
+    };
+
+    this.lastSyncedSearchUrl = this.serializeParams(params);
+  }
+
+  private applyPlaceFromQueryParams(params: Record<string, unknown>): void {
+    const id = Number(params['NearPlaceId']);
+    const latitude = Number(params['NearLatitude']);
+    const longitude = Number(params['NearLongitude']);
+
+    if (!params['NearPlaceId'] || !Number.isFinite(id) || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      this.selectedPlace = null;
+      return;
+    }
+
+    const radius = Number(params['NearRadiusKm']);
+    this.nearRadiusKm = Number.isFinite(radius) && radius >= 1 && radius <= 25 ? radius : 5;
+
+    this.selectedPlace = {
+      id,
+      name: String(params['NearPlaceName'] ?? '').trim() || this.i18n.t('search.selectedPlace'),
+      placeType: '',
+      cityName: null,
+      district: null,
+      latitude,
+      longitude
+    };
+  }
+
+  // ==================== results ====================
 
   /** The location line on a card, from whichever parts the address carries. */
   getLocation(item: any): string {
@@ -200,89 +1030,13 @@ export class ExplorePropertyComponent implements OnInit {
       .join(', ');
   }
 
-  getPropertiesList(search?: PropertySearchRequest) {
-    this.isLoading = true;
-
-    const searchQuery: RequestModel = {
-      // Actually sent now. Blank values are omitted rather than sent empty, so
-      // a form with one box filled in narrows on that box alone.
-      Filters: this.buildFilters(),
-      Paging: {
-        PageNo: this.currentPage,
-        PageSize: this.pageSize
-      },
-      Sorting: [
-        {
-          ColumnName: "price",
-          SortOrder: "asc"
-        }
-      ]
-    };
-
-    this.propertyService.getProperties(searchQuery).subscribe({
-      next: (data) => {
-        const entities = data?.responseBody?.content?.entities || [];
-        this.properties = entities.map((item: any, index: number) => ({
-          ...item,
-          displayImage: this.resolvePropertyImage(item, index),
-        }));
-        this.updatePaginationData(data);
-        this.generatePageNumbers();
-        this.isLoading = false;
-      },
-      error: (err) => {
-        this.isLoading = false;
-        console.error("Error fetching properties:", err);
-        this.dialogService.error('An error occurred while fetching properties. Please try again.');
-      },
-    });
-  }
-
-  /**
-   * The filters, with the empty ones left out.
-   *
-   * Omitted rather than sent as null: the server treats blank as "not
-   * filtering", but a payload carrying eight nulls says nothing about intent
-   * and is harder to read in a log than one carrying the two things asked for.
-   */
-  private buildFilters(): Record<string, unknown> {
-    const filters: Record<string, unknown> = {};
-
-    const text = (value: string) => String(value || '').trim();
-
-    if (text(this.title)) { filters['Title'] = text(this.title); }
-    if (text(this.province)) { filters['StateOrProvince'] = text(this.province); }
-    if (text(this.district)) { filters['District'] = text(this.district); }
-    if (text(this.city)) { filters['City'] = text(this.city); }
-
-    if (this.propertyType) { filters['PropertyType'] = this.propertyType; }
-
-    if (this.bedrooms) {
-      filters['NoOfRooms'] = this.bedrooms;
-
-      // "3 bedrooms" is a floor, not a requirement - somebody looking for three
-      // will take four. An exact match hides most of what they want.
-      filters['RoomsNoOrMore'] = true;
-    }
-
-    if (this.priceMin != null && this.priceMin > 0) { filters['PriceMin'] = this.priceMin; }
-    if (this.priceMax != null && this.priceMax > 0) { filters['PriceMax'] = this.priceMax; }
-
-    return filters;
-  }
-
-  applyFilters(): void {
-    this.currentPage = 1;
-    this.getPropertiesList();
-  }
-
   private updatePaginationData(data: any): void {
     const pagination = data?.responseBody?.content?.pagination;
 
     if (pagination) {
       this.currentPage = pagination.pageNo || this.currentPage;
       this.totalPages = Math.max(1, pagination.pageCount || 1);
-      this.totalItems = pagination.totalRowCount || this.properties.length;
+      this.totalItems = pagination.totalRowCount ?? this.properties.length;
       this.paginationFlags = {
         previousPage: pagination.previousPage,
         nextPage: pagination.nextPage,
@@ -302,7 +1056,7 @@ export class ExplorePropertyComponent implements OnInit {
     this.pages = [];
     const maxVisiblePages = 5;
     let startPage = Math.max(1, this.currentPage - Math.floor(maxVisiblePages / 2));
-    let endPage = Math.min(this.totalPages, startPage + maxVisiblePages - 1);
+    const endPage = Math.min(this.totalPages, startPage + maxVisiblePages - 1);
 
     if (endPage - startPage + 1 < maxVisiblePages) {
       startPage = Math.max(1, endPage - maxVisiblePages + 1);
@@ -347,11 +1101,9 @@ export class ExplorePropertyComponent implements OnInit {
   }
 
   private resolvePropertyImage(item: any, index: number): string {
-    if (item?.files?.length) {
-      const fromFile = item.files.find((f: any) => f?.absolutePath)?.absolutePath;
-      if (fromFile) {
-        return fromFile;
-      }
+    const fromFile = item?.files?.find((f: any) => f?.absolutePath)?.absolutePath;
+    if (fromFile) {
+      return fromFile;
     }
 
     const fromFields = item?.image || item?.coverImage || item?.imageUrl;
@@ -359,30 +1111,25 @@ export class ExplorePropertyComponent implements OnInit {
       return fromFields;
     }
 
-    const fallbackIndex = this.resolveFallbackImageIndex(item, index);
+    const id = Number(item?.id);
+    const fallbackIndex = Number.isFinite(id) && id > 0 ? id % this.fallbackImages.length : index % this.fallbackImages.length;
     return this.fallbackImages[fallbackIndex];
   }
 
-  private resolveFallbackImageIndex(item: any, index: number): number {
-    const id = Number(item?.id);
-    if (Number.isFinite(id) && id > 0) {
-      return id % this.fallbackImages.length;
-    }
-
-    return index % this.fallbackImages.length;
-  }
-
   getPropertyName(item: any): string {
-    return item?.name || item?.title || item?.address || 'Property';
+    return item?.name || item?.title || item?.address || this.i18n.t('search.propertyFallbackName');
   }
 
   getDisplayPrice(item: any): string {
     const value = item?.value || item?.price;
     if (!value) {
-      return 'Contact for Price';
+      return this.i18n.t('search.contactForPrice');
     }
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? `Rs. ${parsed.toLocaleString('en-US')}` : String(value);
+
+    const parsed = Number(String(value).replace(/,/g, ''));
+    return Number.isFinite(parsed)
+      ? this.i18n.t('search.priceAmount', { amount: parsed.toLocaleString('en-US') })
+      : String(value);
   }
 
   trackByItemId(index: number, item: any): number {
@@ -392,60 +1139,4 @@ export class ExplorePropertyComponent implements OnInit {
   trackByPageNumber(index: number, page: number): number {
     return page;
   }
-  featureData = [
-    {
-      icon: 'mdi mdi-cards-heart',
-      title: 'Comfortable',
-      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
-    },
-    {
-      icon: 'mdi mdi-shield-sun',
-      title: 'Extra Security',
-      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
-    },
-    {
-      icon: 'mdi mdi-star',
-      title: 'Luxury',
-      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
-    },
-    {
-      icon: 'mdi mdi-currency-usd',
-      title: 'Best Price',
-      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
-    },
-    {
-      icon: 'mdi mdi-map-marker',
-      title: 'Stratagic Location',
-      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
-    },
-    {
-      icon: 'mdi mdi-chart-arc',
-      title: 'Efficient',
-      desc: 'If the distribution of letters and words is random, the reader will not be distracted from making.'
-    },
-  ]
-  // property = [
-  //   { id: 1, name: 'Houses' },
-  //   { id: 2, name: 'Apartment' },
-  //   { id: 3, name: 'Offices' },
-  //   { id: 4, name: 'Townhome' },
-  // ];
-
-  // minPrice = [
-  //   { id: 1, name: '500' },
-  //   { id: 2, name: '1000' },
-  //   { id: 3, name: '2000' },
-  //   { id: 4, name: '3000' },
-  //   { id: 5, name: '4000' },
-  // ];
-
-  // maxPrice = [
-  //   { id: 1, name: '500' },
-  //   { id: 2, name: '1000' },
-  //   { id: 3, name: '2000' },
-  //   { id: 4, name: '3000' },
-  //   { id: 5, name: '4000' },
-  // ];
-
-  // propertylist: Property[] = propertyData;
 }

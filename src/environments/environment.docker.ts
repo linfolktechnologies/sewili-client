@@ -5,7 +5,7 @@ export const environment = {
   // Store listings for the mobile apps. Empty until they are published; the
   // homepage shows the buttons as "Coming soon" until a link is set here.
   appStoreUrl: '',
-  playStoreUrl: '',
+  playStoreUrl: 'https://play.google.com/store/apps/details?id=com.sewili.app',
   baseUrl: 'http://localhost:8080/auth-api/',
   authUrl: 'http://localhost:8080/auth-api/',
   advertUrl: 'https://api.sewili.com/advert-api/',

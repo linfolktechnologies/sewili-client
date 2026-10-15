@@ -22,148 +22,416 @@
     <div class="container relative">
         <div class="grid md:grid-cols-12 grid-cols-1 gap-[30px]">
             <div class="lg:col-span-4 md:col-span-6">
+                <!-- The Search Ads panel, for properties: the same sections in
+                     the same order and the same look, less what only an advert
+                     has (listing mode, availability, rental duration, saved
+                     searches). Everything here is a column on the property or
+                     its address. -->
                 <div
-                    class="shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
-                    <form (ngSubmit)="applyFilters()">
+                    class="filter-panel shadow-sm shadow-gyay-200 dark:shadow-gray-700 p-6 rounded-xl bg-white dark:bg-slate-900 sticky top-20">
+                    <form #filterForm="ngForm" class="filter-panel__body" (ngSubmit)="applyFilters()">
                         <div class="grid grid-cols-1 gap-3">
 
-                            <!-- Search by title.
-                                 Across the property's address, its description
-                                 and the headline of any advert on it - somebody
-                                 typing "Rothschild" and somebody typing
-                                 "panoramic views" are describing the same place
-                                 and both expect to find it. -->
+                            <!-- The property's own text: its address, description
+                                 and code. Searches as the typing settles, and
+                                 offers matching addresses underneath. -->
                             <div>
                                 <label for="searchname" class="font-medium">{{ 'search.searchProperties' | t }}</label>
                                 <div class="relative mt-2">
                                     <i class="uil uil-search text-lg absolute top-[8px] start-3"></i>
                                     <input name="search" id="searchname" type="text"
                                         class="form-input border !border-gray-200 dark:!border-gray-800 !ps-10"
-                                        [(ngModel)]="title" [ngModelOptions]="{ standalone: true }"
+                                        [(ngModel)]="filters.Title"
                                         (ngModelChange)="onTitleChanged()"
-                                        placeholder="Address, description or listing title" />
+                                        (keydown)="onSearchKeydown($event)"
+                                        (focus)="suggestionsOpen = suggestions.length > 0"
+                                        (blur)="closeSuggestions()"
+                                        autocomplete="off" role="combobox" aria-autocomplete="list"
+                                        [attr.aria-expanded]="suggestionsOpen" aria-controls="address-suggestions"
+                                        [placeholder]="'search.propertyKeywordPlaceholder' | t" />
+
+                                    <ul id="address-suggestions" role="listbox" *ngIf="suggestionsOpen"
+                                        class="absolute z-20 mt-1 w-full max-h-72 overflow-auto rounded-md border border-slate-200 dark:border-gray-800 bg-white dark:bg-slate-900 shadow-lg py-1">
+                                        <li *ngFor="let s of suggestions; let i = index" role="option"
+                                            [attr.aria-selected]="i === activeSuggestion"
+                                            (mousedown)="pickSuggestion(i)"
+                                            class="flex items-start gap-2 px-3 py-2 cursor-pointer text-sm"
+                                            [ngClass]="i === activeSuggestion ? 'bg-blue-50 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800'">
+                                            <i class="mdi mdi-map-marker-outline text-blue-600 mt-0.5"></i>
+                                            <span class="min-w-0">
+                                                <span class="block truncate">{{ s.label }}</span>
+                                                <span class="block text-xs text-slate-400 truncate" *ngIf="s.place">{{ s.place }}</span>
+                                            </span>
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
 
-                            <!-- Province narrows district, which narrows city.
-                                 The names come from the same address service the
-                                 advert form uses, which is what makes them match
-                                 what is stored. -->
-                            <div>
-                                <label class="font-medium">{{ 'form.province' | t }}</label>
-                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
-                                    [items]="provinceList" bindLabel="name" bindValue="nameEn"
-                                    [(ngModel)]="province" [ngModelOptions]="{ standalone: true }"
-                                    [loading]="provinceLoading" [clearable]="true"
-                                    [placeholder]="'form.province' | t"
-                                    (change)="onProvinceChange()">
-                                </ng-select>
+                            <div class="collapsible-section">
+                                <button type="button" class="section-toggle" (click)="toggleSection('propertyType')">
+                                    <span class="font-medium">{{ 'advert.propertyType' | t }}</span>
+                                    <i class="mdi" [ngClass]="isSectionCollapsed('propertyType') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
+                                </button>
+
+                                <div class="section-content" *ngIf="!isSectionCollapsed('propertyType')">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="property-type-caption">{{ 'search.propertyTypeHint' | t }}</span>
+                                        <button type="button" class="property-type-clear" (click)="selectPropertyType(undefined)">{{ 'common.clear' | t }}</button>
+                                    </div>
+
+                                    <div class="property-type-grid mt-2">
+                                        <button
+                                            type="button"
+                                            class="property-type-card"
+                                            [class.selected]="isPropertyTypeSelected(option.value)"
+                                            *ngFor="let option of propertyTypeOptions"
+                                            (click)="selectPropertyType(option.value)">
+                                            <span class="property-type-icon-wrap">
+                                                <i class="mdi text-xl" [ngClass]="option.icon"></i>
+                                            </span>
+                                            <span class="property-type-label">{{ option.key | t }}</span>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="font-medium">{{ 'form.district' | t }}</label>
-                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
-                                    [items]="districtList" bindLabel="name" bindValue="nameEn"
-                                    [(ngModel)]="district" [ngModelOptions]="{ standalone: true }"
-                                    [loading]="districtLoading" [clearable]="true"
-                                    [disabled]="!province"
-                                    [placeholder]="province ? ('form.district' | t) : 'Choose a province first'"
-                                    (change)="onDistrictChange()">
-                                </ng-select>
+                            <div class="collapsible-section">
+                                <button type="button" class="section-toggle" (click)="toggleSection('location')">
+                                    <span class="font-medium">{{ 'search.location' | t }}</span>
+                                    <i class="mdi" [ngClass]="isSectionCollapsed('location') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
+                                </button>
+
+                                <div class="section-content" *ngIf="!isSectionCollapsed('location')">
+                                    <!-- Towns first, and several of them, as on the
+                                         advert panel. The chips sit below the field
+                                         so a long selection cannot push the input
+                                         out of the panel. -->
+                                    <div>
+                                        <label class="font-medium">{{ 'form.city' | t }}</label>
+                                        <ng-select [items]="cityList" bindLabel="name" bindValue="nameEn"
+                                            [placeholder]="'search.townsPlaceholder' | t" [(ngModel)]="filters.Cities" name="cities"
+                                            [multiple]="true" [closeOnSelect]="false" [hideSelected]="true"
+                                            [clearSearchOnAdd]="true"
+                                            [loading]="cityLoading" [typeahead]="cityInput$" [minTermLength]="0"
+                                            appendTo="body"
+                                            (focus)="onCityFocus()" (search)="onCitySearch($event)"
+                                            class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                            <ng-template ng-multi-label-tmp></ng-template>
+                                        </ng-select>
+
+                                        <div class="flex flex-wrap items-center gap-2 mt-2" *ngIf="(filters.Cities || []).length">
+                                            <span *ngFor="let city of visibleCityChips"
+                                                class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-blue-600/10 text-blue-600">
+                                                {{ city | placeName }}
+                                                <button type="button" class="leading-none" (click)="removeCity(city)"
+                                                    [attr.aria-label]="'search.removeTown' | t: { name: city }">
+                                                    <i class="mdi mdi-close"></i>
+                                                </button>
+                                            </span>
+
+                                            <span *ngIf="hiddenCityChipCount > 0"
+                                                class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
+                                                [title]="(filters.Cities || []).join(', ')">
+                                                +{{ hiddenCityChipCount }}
+                                            </span>
+
+                                            <button type="button" class="text-xs text-slate-400 underline" (click)="clearCities()">
+                                                {{ 'common.clear' | t }}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-3">
+                                        <label class="inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" name="searchByProvinceOrDistrict"
+                                                [(ngModel)]="searchByProvinceOrDistrict"
+                                                (ngModelChange)="onSearchByProvinceOrDistrictChange()"
+                                                class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                            <span class="font-medium">{{ 'search.byProvinceOrDistrict' | t }}</span>
+                                        </label>
+                                    </div>
+
+                                    <ng-container *ngIf="searchByProvinceOrDistrict">
+                                        <div class="mt-3">
+                                            <label class="font-medium">{{ 'form.province' | t }}</label>
+                                            <ng-select [items]="provinceList" bindLabel="name" bindValue="nameEn"
+                                                [placeholder]="'form.selectProvince' | t" [(ngModel)]="filters.StateOrProvince" name="province"
+                                                [loading]="provinceLoading" appendTo="body"
+                                                (change)="onProvinceChange()" class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                            </ng-select>
+                                        </div>
+
+                                        <div class="mt-3">
+                                            <label class="font-medium">{{ 'form.district' | t }}</label>
+                                            <ng-select [items]="districtList" bindLabel="name" bindValue="nameEn"
+                                                [placeholder]="'form.selectDistrict' | t" [(ngModel)]="filters.District" name="district"
+                                                [loading]="districtLoading" appendTo="body"
+                                                [disabled]="!filters.StateOrProvince"
+                                                class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+                                            </ng-select>
+                                        </div>
+                                    </ng-container>
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="font-medium">{{ 'form.city' | t }}</label>
-                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
-                                    [items]="cityList" bindLabel="name" bindValue="nameEn"
-                                    [(ngModel)]="city" [ngModelOptions]="{ standalone: true }"
-                                    [loading]="cityLoading" [clearable]="true"
-                                    [disabled]="!district"
-                                    [placeholder]="district ? ('form.city' | t) : 'Choose a district first'"
-                                    (change)="applyFilters()">
+                            <!-- Search around a place: a bounding box on the
+                                 address's coordinates, plus the addresses in the
+                                 place's own town that have none. -->
+                            <div class="around-place">
+                                <label class="font-medium">{{ 'search.aroundPlace' | t }}</label>
+
+                                <ng-select
+                                    [items]="placeSuggestions"
+                                    bindLabel="name"
+                                    [(ngModel)]="selectedPlace"
+                                    name="aroundPlace"
+                                    [placeholder]="'search.aroundPlacePlaceholder' | t"
+                                    [loading]="placeLoading"
+                                    [typeahead]="placeInput$"
+                                    [minTermLength]="2"
+                                    [clearable]="true"
+                                    appendTo="body"
+                                    (change)="onPlaceSelected($event)"
+                                    class="form-input block w-full mt-2 focus:ring-0 border !border-gray-200 dark:!border-gray-800">
+
+                                    <ng-template ng-option-tmp let-item="item">
+                                        <span class="place-option">
+                                            <i [class]="placeIcon(item.placeType)"></i>
+                                            <span class="place-option-text">
+                                                <strong>{{ item.name }}</strong>
+                                                <small>{{ placeLabel(item.placeType) }}<span *ngIf="item.cityName"> · {{ item.cityName | placeName }}</span></small>
+                                            </span>
+                                        </span>
+                                    </ng-template>
                                 </ng-select>
+
+                                <div class="radius-control" *ngIf="selectedPlace">
+                                    <div class="radius-head">
+                                        <span>{{ 'search.within' | t }}</span>
+                                        <strong>{{ 'search.km' | t: { n: nearRadiusKm } }}</strong>
+                                    </div>
+
+                                    <input type="range" min="1" max="25" step="1"
+                                           [(ngModel)]="nearRadiusKm" name="nearRadius"
+                                           (change)="applyFilters()" class="radius-slider" />
+
+                                    <div class="radius-scale">
+                                        <span>{{ 'search.km' | t: { n: 1 } }}</span>
+                                        <span>{{ 'search.km' | t: { n: 25 } }}</span>
+                                    </div>
+
+                                    <button type="button" class="radius-clear" (click)="clearPlace()">
+                                        <i class="mdi mdi-close"></i> {{ 'search.clearPlace' | t }}
+                                    </button>
+                                </div>
                             </div>
 
-                            <!-- The values the server actually stores. The list
-                                 here used to read "Residential / Land /
-                                 Commercial / Industrial / Investment", none of
-                                 which are PropertyType values, and none of which
-                                 were sent anywhere. -->
-                            <div>
-                                <label class="font-medium">{{ 'form.propertyType' | t }}</label>
-                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
-                                    [items]="propertyTypes" bindLabel="label" bindValue="value"
-                                    [(ngModel)]="propertyType" [ngModelOptions]="{ standalone: true }"
-                                    [clearable]="true" placeholder="Any type"
-                                    (change)="applyFilters()">
-                                </ng-select>
+                            <!-- Floor area, SquareFeet. Two handles on a stepped
+                                 scale; a handle at its end of the track is no
+                                 bound at all. -->
+                            <div class="price-range-filter" *ngIf="showFloorArea()">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="font-medium">{{ 'advert.floorArea' | t }}</label>
+                                    <span class="price-range-span-label">{{ 'search.sqftUnit' | t }}</span>
+                                </div>
+
+                                <div class="price-range-values mt-2">
+                                    <span class="price-edge-value">{{ areaLabel(areaMin, false) }}</span>
+                                    <span class="price-edge-value">{{ areaLabel(areaMax, true) }}</span>
+                                </div>
+
+                                <div class="price-range-slider-wrap mt-3">
+                                    <div class="price-range-selected"
+                                        [style.left.%]="trackLeft(areaSteps, areaMin)"
+                                        [style.right.%]="trackRight(areaSteps, areaMax)"></div>
+
+                                    <input type="range" class="price-slider price-slider--overlay" name="areaMinRange"
+                                        min="0" [max]="areaSteps.length - 1" step="1"
+                                        [attr.aria-label]="'search.minFloorArea' | t"
+                                        [value]="stepIndex(areaSteps, areaMin, 0)"
+                                        (input)="onAreaMinInput(+$any($event.target).value)">
+
+                                    <input type="range" class="price-slider price-slider--overlay" name="areaMaxRange"
+                                        min="0" [max]="areaSteps.length - 1" step="1"
+                                        [attr.aria-label]="'search.maxFloorArea' | t"
+                                        [value]="stepIndex(areaSteps, areaMax, areaSteps.length - 1)"
+                                        (input)="onAreaMaxInput(+$any($event.target).value)">
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="font-medium">{{ 'form.bedRooms' | t }}</label>
-                                <ng-select class="form-input block w-full mt-2 focus:ring-0"
-                                    [items]="bedroomOptions"
-                                    [(ngModel)]="bedrooms" [ngModelOptions]="{ standalone: true }"
-                                    [clearable]="true" placeholder="Any"
-                                    (change)="applyFilters()">
-                                    <ng-template ng-option-tmp let-item="item">{{ item }}+</ng-template>
-                                    <ng-template ng-label-tmp let-item="item">{{ item }}+ bedrooms</ng-template>
-                                </ng-select>
+                            <!-- Price, from the property's own value. -->
+                            <div class="price-range-filter">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="font-medium">{{ 'advert.priceRange' | t }}</label>
+                                    <span class="price-range-span-label">LKR</span>
+                                </div>
+
+                                <div class="price-range-values mt-2">
+                                    <span class="price-edge-value">{{ priceLabel(priceMin, false) }}</span>
+                                    <span class="price-edge-value">{{ priceLabel(priceMax, true) }}</span>
+                                </div>
+
+                                <div class="price-range-slider-wrap mt-3">
+                                    <div class="price-range-selected"
+                                        [style.left.%]="trackLeft(priceSteps, priceMin)"
+                                        [style.right.%]="trackRight(priceSteps, priceMax)"></div>
+
+                                    <input type="range" class="price-slider price-slider--overlay" name="priceMinRange"
+                                        min="0" [max]="priceSteps.length - 1" step="1"
+                                        [attr.aria-label]="'detail.minPrice' | t"
+                                        [value]="stepIndex(priceSteps, priceMin, 0)"
+                                        (input)="onPriceMinInput(+$any($event.target).value)">
+
+                                    <input type="range" class="price-slider price-slider--overlay" name="priceMaxRange"
+                                        min="0" [max]="priceSteps.length - 1" step="1"
+                                        [attr.aria-label]="'detail.maxPrice' | t"
+                                        [value]="stepIndex(priceSteps, priceMax, priceSteps.length - 1)"
+                                        (input)="onPriceMaxInput(+$any($event.target).value)">
+                                </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2">
+                            <!-- Bedrooms and bathrooms are floors: somebody
+                                 asking for three will take four. -->
+                            <div class="grid grid-cols-2 gap-2" *ngIf="showRooms()">
                                 <div>
-                                    <label class="font-medium">Min price</label>
-                                    <input type="number" min="0"
-                                        class="form-input border !border-gray-200 dark:!border-gray-800 mt-2"
-                                        [(ngModel)]="priceMin" [ngModelOptions]="{ standalone: true }"
-                                        placeholder="Any" />
+                                    <label class="font-medium">{{ 'search.bedrooms' | t }}</label>
+                                    <select name="bedRooms" [(ngModel)]="filters.BedRooms"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
+                                        <option [ngValue]="undefined">{{ 'search.any' | t }}</option>
+                                        <option *ngFor="let n of bedroomOptions" [ngValue]="n">{{ n }}+</option>
+                                    </select>
                                 </div>
                                 <div>
-                                    <label class="font-medium">Max price</label>
-                                    <input type="number" min="0"
-                                        class="form-input border !border-gray-200 dark:!border-gray-800 mt-2"
-                                        [(ngModel)]="priceMax" [ngModelOptions]="{ standalone: true }"
-                                        placeholder="Any" />
+                                    <label class="font-medium">{{ 'search.bathrooms' | t }}</label>
+                                    <select name="bathRooms" [(ngModel)]="filters.BathRooms"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1">
+                                        <option [ngValue]="undefined">{{ 'search.any' | t }}</option>
+                                        <option *ngFor="let n of bathroomOptions" [ngValue]="n">{{ n }}+</option>
+                                    </select>
                                 </div>
                             </div>
 
+                            <div class="grid grid-cols-2 gap-2" *ngIf="showRooms()">
+                                <div>
+                                    <label class="font-medium">{{ 'search.minRooms' | t }}</label>
+                                    <input name="noOfRoomsMin" type="number" min="0" [(ngModel)]="filters.NoOfRoomsMin"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        [placeholder]="'search.min' | t">
+                                </div>
+                                <div>
+                                    <label class="font-medium">{{ 'search.maxRooms' | t }}</label>
+                                    <input name="noOfRoomsMax" type="number" min="0" [(ngModel)]="filters.NoOfRoomsMax"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        [placeholder]="'search.max' | t">
+                                </div>
+                            </div>
+
+                            <div *ngIf="showStoreys()">
+                                <label class="font-medium">{{ 'search.stories' | t }}</label>
+                                <input name="noOfStories" type="number" min="0" [(ngModel)]="filters.NoOfStories"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    [placeholder]="'search.stories' | t">
+                                <div class="flex items-center gap-2 mt-1">
+                                    <input type="checkbox" name="storiesNoOrMore" [(ngModel)]="filters.StoriesNoOrMore"
+                                        id="storiesNoOrMore"
+                                        class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                    <label for="storiesNoOrMore" class="form-check-label text-slate-400">{{ 'search.orMore' | t }}</label>
+                                </div>
+                            </div>
+
+                            <div *ngIf="showFloorLevel()">
+                                <label class="font-medium">{{ 'search.floorLevel' | t }}</label>
+                                <input name="floorLevel" type="number" min="0" [(ngModel)]="filters.FloorLevel"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    [placeholder]="'search.floorLevel' | t">
+                            </div>
+
                             <div>
+                                <label class="font-medium">{{ 'search.carSpaces' | t }}</label>
+                                <input name="carSpaces" type="number" min="0" [(ngModel)]="filters.CarSpaces"
+                                    class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                    [placeholder]="'search.carSpacesHint' | t">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2" *ngIf="showLandArea()">
+                                <div>
+                                    <label class="font-medium">{{ 'search.minLandArea' | t }}</label>
+                                    <input name="landAreaMin" type="number" min="0" [(ngModel)]="filters.LandAreaMin"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        [placeholder]="'search.min' | t">
+                                </div>
+                                <div>
+                                    <label class="font-medium">{{ 'search.maxLandArea' | t }}</label>
+                                    <input name="landAreaMax" type="number" min="0" [(ngModel)]="filters.LandAreaMax"
+                                        class="form-input border !border-gray-200 dark:!border-gray-800 block w-full mt-1"
+                                        [placeholder]="'search.max' | t">
+                                </div>
+                            </div>
+
+                            <div class="collapsible-section">
+                                <button type="button" class="section-toggle" (click)="toggleSection('utilities')">
+                                    <span class="font-medium">{{ 'search.utilities' | t }}</span>
+                                    <i class="mdi" [ngClass]="isSectionCollapsed('utilities') ? 'mdi-chevron-down' : 'mdi-chevron-up'"></i>
+                                </button>
+
+                                <div class="section-content" *ngIf="!isSectionCollapsed('utilities')">
+                                    <div class="flex items-center gap-2" *ngFor="let amenity of visibleAmenities">
+                                        <input type="checkbox" [name]="'amenity-' + amenity.key" [id]="'amenity-' + amenity.key"
+                                            [(ngModel)]="filters[amenity.key]"
+                                            class="form-checkbox border-gray-200 dark:border-gray-800 rounded text-blue-600 focus:border-blue-300 focus:ring focus:ring-offset-0 focus:ring-blue-200 focus:ring-opacity-50 me-2">
+                                        <label [for]="'amenity-' + amenity.key" class="form-check-label text-slate-400">{{ amenity.label | t }}</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
                                 <input type="submit"
                                     class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 hover:border-blue-700 text-white rounded-md w-full"
-                                    value="Apply Filter">
-                            </div>
+                                    [value]="'search.applyFilter' | t">
 
-                            <button type="button" *ngIf="hasFilters" (click)="clearFilters()"
-                                class="text-sm text-blue-600 hover:underline">
-                                Clear all filters
-                            </button>
+                                <!-- Beside Apply, as on the advert panel, and only
+                                     when there is something to undo. -->
+                                <button *ngIf="hasActiveFilters()" type="button"
+                                    (click)="clearAllFilters()"
+                                    [title]="'search.clearAllFilters' | t"
+                                    class="btn bg-transparent hover:bg-red-600/10 border border-gray-200 dark:border-gray-800 text-red-600 rounded-md whitespace-nowrap">
+                                    {{ 'common.clear' | t }}
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
             </div>
 
-            <div class="lg:col-span-8 md:col-span-6">
+            <div class="lg:col-span-8 md:col-span-6 relative">
+                <div *ngIf="isLoading"
+                    class="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex items-start justify-center rounded-xl pt-24">
+                    <div class="text-center">
+                        <div class="inline-block animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mb-4"></div>
+                        <p class="text-lg font-medium text-gray-600 dark:text-gray-400">{{ 'search.loadingProperties' | t }}</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-500 mt-2">{{ 'search.loadingHint' | t }}</p>
+                    </div>
+                </div>
+
                 <div class="flex items-center justify-between mb-6" *ngIf="!isLoading">
-                    <p class="text-slate-400">
+                    <p class="text-slate-400" id="result-count">
                         <span class="font-medium text-slate-900 dark:text-white">{{ totalItems }}</span>
-                        {{ totalItems === 1 ? 'property' : 'properties' }}
-                        <span *ngIf="hasFilters">match your filters</span>
+                        {{ (totalItems === 1 ? 'search.propertyWordOne' : 'search.propertyWordMany') | t }}
+                        <span *ngIf="resultsFiltered">{{ 'search.matchFilters' | t }}</span>
                     </p>
                 </div>
 
-                <!-- Said out loud. A filtered search that matches nothing used
-                     to render as an empty column, which reads as the page
-                     having failed rather than as an answer. -->
+                <!-- Said out loud. A filtered search that matches nothing is an
+                     answer, not a page that failed to load. -->
                 <div class="text-center py-16 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl"
                      *ngIf="!isLoading && !properties.length">
                     <i class="mdi mdi-home-search-outline text-5xl text-slate-300"></i>
-                    <h4 class="text-lg font-medium mt-3">No properties found</h4>
-                    <p class="text-slate-400 mt-1" *ngIf="hasFilters">Try widening or clearing your filters.</p>
-                    <p class="text-slate-400 mt-1" *ngIf="!hasFilters">No properties have been listed yet.</p>
-                    <button type="button" *ngIf="hasFilters" (click)="clearFilters()"
+                    <h4 class="text-lg font-medium mt-3">{{ 'search.noPropertiesFound' | t }}</h4>
+                    <p class="text-slate-400 mt-1" *ngIf="resultsFiltered">{{ 'search.widenFilters' | t }}</p>
+                    <p class="text-slate-400 mt-1" *ngIf="!resultsFiltered">{{ 'search.noPropertiesYet' | t }}</p>
+                    <button type="button" *ngIf="resultsFiltered" (click)="clearAllFilters()"
                         class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 text-white rounded-md mt-5">
-                        Clear filters
+                        {{ 'search.clearFilters' | t }}
                     </button>
                 </div>
 
@@ -172,7 +440,7 @@
                         class="group rounded-xl bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl dark:hover:shadow-xl  shadow-gyay-200 dark:shadow-gray-700 dark:hover:shadow-gray-700 overflow-hidden ease-in-out duration-500 w-full mx-auto">
                         <div class="lg:flex">
                             <div class="relative md:shrink-0">
-                                <img class="h-full w-full object-cover lg:w-64" [src]="item.displayImage || '/assets/images/property/1.jpg'" alt="Property Image">
+                                <img class="h-full w-full object-cover lg:w-64" [src]="item.displayImage || '/assets/images/property/1.jpg'" [alt]="getPropertyName(item)">
                                 <div class="absolute top-4 end-4">
                                     <a
                                         class="btn btn-icon bg-white dark:bg-slate-900 shadow-sm shadow-gyay-200 dark:shadow-gray-700 !rounded-full text-slate-100 dark:text-slate-700 focus:text-red-600 dark:focus:text-red-600 hover:text-red-600 dark:hover:text-red-600"><i
@@ -190,25 +458,25 @@
 
                                 <ul
                                     class="md:py-4 py-6 border-y border-slate-100 dark:border-gray-800 flex items-center list-none">
-                                    <li class="flex items-center me-4">
+                                    <li class="flex items-center me-4" [title]="'advert.floorArea' | t">
                                         <i class="uil uil-compress-arrows text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.squareFeet || item.sqf || 'N/A'}}</span>
+                                        <span>{{ item.squareFeet ? ('search.sqft' | t: { n: item.squareFeet }) : ('search.notAvailable' | t) }}</span>
                                     </li>
 
-                                    <li class="flex items-center me-4">
+                                    <li class="flex items-center me-4" [title]="'search.bedrooms' | t">
                                         <i class="uil uil-bed-double text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.bedRooms || item.beds || 'N/A'}}</span>
+                                        <span>{{ item.bedRooms ?? ('search.notAvailable' | t) }}</span>
                                     </li>
 
-                                    <li class="flex items-center">
+                                    <li class="flex items-center" [title]="'search.bathrooms' | t">
                                         <i class="uil uil-bath text-2xl me-2 text-blue-600"></i>
-                                        <span>{{item.bathRooms || item.baths || 'N/A'}}</span>
+                                        <span>{{ item.bathRooms ?? ('search.notAvailable' | t) }}</span>
                                     </li>
                                 </ul>
 
                                 <ul class="md:pt-4 pt-6 flex justify-between items-center list-none">
                                     <li>
-                                        <span class="text-slate-400">Price</span>
+                                        <span class="text-slate-400">{{ 'advert.price' | t }}</span>
                                         <p class="text-lg font-medium">{{ getDisplayPrice(item) }}</p>
                                     </li>
 
@@ -235,6 +503,7 @@
                             <ul class="inline-flex items-center -space-x-px">
                                 <li>
                                     <button type="button" (click)="previousPage()" [disabled]="isPreviousDisabled()"
+                                        [attr.aria-label]="'common.previous' | t"
                                         [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + (isPreviousDisabled() ? 'text-slate-300 bg-gray-100 dark:bg-slate-800 cursor-not-allowed' : 'text-slate-400 bg-white dark:bg-slate-900 hover:text-white hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600')">
                                         <i class="uil uil-angle-left text-[20px]"></i>
                                     </button>
@@ -247,6 +516,7 @@
                                 </li>
                                 <li>
                                     <button type="button" (click)="nextPage()" [disabled]="isNextDisabled()"
+                                        [attr.aria-label]="'common.next' | t"
                                         [class]="'size-10 inline-flex justify-center items-center mx-1 !rounded-full shadow-xs shadow-gyay-200 dark:shadow-gray-700 transition-colors duration-200 ' + (isNextDisabled() ? 'text-slate-300 bg-gray-100 dark:bg-slate-800 cursor-not-allowed' : 'text-slate-400 bg-white dark:bg-slate-900 hover:text-white hover:border-blue-600 dark:hover:border-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600')">
                                         <i class="uil uil-angle-right text-[20px]"></i>
                                     </button>
@@ -255,8 +525,8 @@
                         </nav>
 
                         <div class="mt-4 text-sm text-slate-500">
-                            <span *ngIf="totalPages > 1">Page {{currentPage}} of {{totalPages}} ({{totalItems}} total items)</span>
-                            <span *ngIf="totalPages <= 1">Showing {{totalItems}} items</span>
+                            <span *ngIf="totalPages > 1">{{ 'search.pageOf' | t: { page: currentPage, pages: totalPages, total: totalItems } }}</span>
+                            <span *ngIf="totalPages <= 1">{{ 'search.showingItems' | t: { total: totalItems } }}</span>
                         </div>
                     </div>
                 </div>
