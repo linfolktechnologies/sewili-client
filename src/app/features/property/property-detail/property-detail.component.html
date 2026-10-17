@@ -69,11 +69,19 @@
                                     <span class="timeline-month">{{ item.monthLabel }}</span>
                                     <span class="timeline-date">{{ item.dateLabel }}</span>
                                 </div>
-                                <h4 class="timeline-title">{{ item.title }}</h4>
+                                <h4 class="timeline-title">{{ item.titleKey ? (item.titleKey | t) : item.title }}</h4>
                                 <p class="timeline-desc">{{ item.description }}</p>
                                 <p class="timeline-price" *ngIf="item.priceLabel">{{ item.priceLabel }}</p>
 
-                                <section class="timeline-agent-card" *ngIf="idx === 0 && hasTimelineAgentCard()">
+                                <!-- Who let or sold it, as recorded at the time. -->
+                                <p class="timeline-deal-agent" *ngIf="item.agentName || item.agencyName">
+                                    <i class="mdi mdi-account-tie-outline"></i>
+                                    <span>{{ 'property.handledBy' | t: { name: item.agentName || item.agencyName || '' } }}</span>
+                                    <span class="timeline-deal-agency" *ngIf="item.agentName && item.agencyName"> · {{ item.agencyName }}</span>
+                                </p>
+
+                                <!-- The agent of the listing that is live now - only while there is one. -->
+                                <section class="timeline-agent-card" *ngIf="idx === 0 && hasActiveAdvert() && hasTimelineAgentCard()">
                                     <div class="timeline-agent-left">
                                         <img
                                             *ngIf="getTimelineAgentAvatar(); else timelineAgentFallback"
@@ -157,7 +165,19 @@
 
                         <ng-template #outOfMarketCard>
                             <div class="mt-4 rounded-xl border border-amber-200 dark:border-amber-700/40 bg-amber-50 dark:bg-amber-900/20 p-4">
-                                <p class="text-sm text-amber-700 dark:text-amber-300">{{ 'property.noActiveAdvert' | t }}</p>
+                                <!-- Off the market because it was let or sold: say when, and for how much. -->
+                                <ng-container *ngIf="lastDeal as deal; else noDeal">
+                                    <p class="text-sm font-semibold text-amber-800 dark:text-amber-200">
+                                        {{ (deal.eventName === 'Sold' ? 'property.lastSold' : 'property.lastRented') | t: { date: deal.dateLabel } }}
+                                    </p>
+                                    <p class="text-lg font-bold text-slate-900 dark:text-white mt-1" *ngIf="deal.priceLabel">{{ deal.priceLabel }}</p>
+                                    <p class="text-xs text-amber-700 dark:text-amber-300 mt-1" *ngIf="deal.agentName || deal.agencyName">
+                                        {{ 'property.handledBy' | t: { name: deal.agentName || deal.agencyName || '' } }}<span *ngIf="deal.agentName && deal.agencyName"> · {{ deal.agencyName }}</span>
+                                    </p>
+                                </ng-container>
+                                <ng-template #noDeal>
+                                    <p class="text-sm text-amber-700 dark:text-amber-300">{{ 'property.noActiveAdvert' | t }}</p>
+                                </ng-template>
                             </div>
                         </ng-template>
 

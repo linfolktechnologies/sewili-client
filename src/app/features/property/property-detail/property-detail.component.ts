@@ -15,11 +15,18 @@ import { advertRoute } from '../../../shared/routing/advert-link';
 
 interface TimelineItem {
   id: number;
+  /** An i18n key under property.events, or '' when the row's own words are all there is. */
+  titleKey: string;
   title: string;
   description: string;
   dateLabel: string;
   monthLabel: string;
   priceLabel: string | null;
+
+  /** Rented, Sold or anything else - decides whether the row closed a deal. */
+  eventName: string;
+  agentName?: string | null;
+  agencyName?: string | null;
 }
 
 interface AdvertPostedUserSummary {
@@ -191,6 +198,8 @@ export class PropertyDetailComponent {
       return [
         {
           id: 0,
+          titleKey: 'property.events.enteredTheMarket',
+          eventName: 'EnteredTheMarket',
           title: 'Property Listed',
           description: 'This property listing is now visible to buyers and renters.',
           dateLabel: this.formatDateLabel(this.property?.createdOn),
@@ -205,13 +214,18 @@ export class PropertyDetailComponent {
         const eventDate = item?.eventDate || item?.createdOn;
         const price = this.toNumber(item?.price);
         const sortTimestamp = this.toSortTimestamp(eventDate);
+        const eventName = this.toEventName(item?.propertyEventType);
         return {
           id: this.toNumber(item?.id),
-          title: this.toEventTitle(item?.propertyEventType),
+          titleKey: eventName ? `property.events.${eventName.charAt(0).toLowerCase()}${eventName.slice(1)}` : '',
+          eventName,
+          title: this.pick(item?.description, 'Property update'),
           description: this.pick(item?.description, 'Timeline update for this property.'),
           dateLabel: this.formatDateLabel(eventDate),
           monthLabel: this.pick(item?.yearAndMonth, item?.YearAndMonth, this.formatYearMonth(eventDate)),
           priceLabel: price > 0 ? this.formatCurrency(price) : null,
+          agentName: this.pick(item?.agentName, item?.AgentName, null),
+          agencyName: this.pick(item?.agencyName, item?.AgencyName, null),
           sortTimestamp,
         };
       })
@@ -219,22 +233,27 @@ export class PropertyDetailComponent {
       .map(({ sortTimestamp, ...item }: any) => item as TimelineItem);
   }
 
-  private toEventTitle(eventType: unknown): string {
+  /**
+   * The event's name as PropertyEventType has it on the server. Arrives as
+   * the name or the number depending on the serializer; both map to the same
+   * word. The old map here numbered them differently from the server, so a
+   * letting read "Price Updated" and a sale "Status Updated".
+   */
+  private toEventName(eventType: unknown): string {
+    const names = ['', 'EnteredTheMarket', 'Rented', 'Sold', 'ListedForRent', 'ListedForSale'];
     const numeric = Number(eventType);
-    const map: Record<number, string> = {
-      1: 'Listed',
-      2: 'Price Updated',
-      3: 'Status Updated',
-      4: 'Inspection Event',
-      5: 'Offer Received',
-      6: 'Sold',
-    };
-    if (Number.isFinite(numeric) && map[numeric]) {
-      return map[numeric];
+
+    if (Number.isInteger(numeric) && numeric > 0 && numeric < names.length) {
+      return names[numeric];
     }
 
     const text = String(eventType ?? '').trim();
-    return text || 'Property Update';
+    return names.includes(text) ? text : '';
+  }
+
+  /** The newest letting or sale, when the property is off the market because of one. */
+  get lastDeal(): TimelineItem | null {
+    return this.timeline.find((item) => item.eventName === 'Rented' || item.eventName === 'Sold') ?? null;
   }
 
   private buildMapEmbedUrl(address: any): SafeResourceUrl | null {
@@ -268,9 +287,14 @@ export class PropertyDetailComponent {
     return base || 'Address not available';
   }
 
+  /**
+   * Every price on the platform is stored in rupees, and the search cards say
+   * LKR. This used to guess from the address's country - "$" whenever it was
+   * blank - and the timeline is built before the details it read, so a rent
+   * of 155,000 rupees showed as "$ 155,000".
+   */
   getCurrencySymbol(): string {
-    const country = String(this.details?.country || '').toLowerCase();
-    return country.includes('sri lanka') ? 'Rs.' : '$';
+    return 'LKR';
   }
 
   formatCurrency(value: number): string {

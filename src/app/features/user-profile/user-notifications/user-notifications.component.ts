@@ -55,6 +55,7 @@ export class UserNotificationsComponent implements OnInit {
     if (item.type?.includes('application-submitted')) return 'mdi-file-document-outline';
     if (item.type?.includes('advert-submitted')) return 'mdi-clipboard-check-outline';
     if (item.type?.includes('order-paid')) return 'mdi-camera-outline';
+    if (item.type?.includes('favourite-advert-closed')) return 'mdi-heart-off-outline';
     return 'mdi-bell-outline';
   }
 

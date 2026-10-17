@@ -914,7 +914,17 @@
     "actions": "ක්‍රියා",
     "getInTouchTeam": "නැරඹීම් හෝ දැන්වීම් යාවත්කාලීන සඳහා කණ්ඩායම හා සම්බන්ධ වන්න.",
     "bookNow": "දැන් වෙන්කරන්න",
-    "notifyMe": "මට දැනුම් දෙන්න"
+    "notifyMe": "මට දැනුම් දෙන්න",
+    "events": {
+      "enteredTheMarket": "වෙළඳපොළට ඇතුළු විය",
+      "rented": "කුලියට දෙන ලදී",
+      "sold": "විකුණන ලදී",
+      "listedForRent": "කුලියට ලැයිස්තුගත කළා",
+      "listedForSale": "විකිණීමට ලැයිස්තුගත කළා"
+    },
+    "handledBy": "නියෝජිත: {name}",
+    "lastRented": "{date} දින කුලියට දෙන ලදී",
+    "lastSold": "{date} දින විකුණන ලදී"
   },
   "agency": {
     "about": "ආයතනය ගැන",

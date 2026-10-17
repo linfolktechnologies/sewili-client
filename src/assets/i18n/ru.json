@@ -914,7 +914,17 @@
     "actions": "Действия",
     "getInTouchTeam": "Свяжитесь с командой по вопросам просмотра или обновления объявления.",
     "bookNow": "Забронировать",
-    "notifyMe": "Уведомить меня"
+    "notifyMe": "Уведомить меня",
+    "events": {
+      "enteredTheMarket": "Выставлено на рынок",
+      "rented": "Сдано в аренду",
+      "sold": "Продано",
+      "listedForRent": "Выставлено в аренду",
+      "listedForSale": "Выставлено на продажу"
+    },
+    "handledBy": "Агент: {name}",
+    "lastRented": "Сдано в аренду {date}",
+    "lastSold": "Продано {date}"
   },
   "agency": {
     "about": "Об агентстве",

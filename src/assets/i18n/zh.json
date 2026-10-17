@@ -896,7 +896,17 @@
     "actions": "操作",
     "getInTouchTeam": "如需安排看房或更新房源，请联系团队。",
     "bookNow": "立即预约",
-    "notifyMe": "通知我"
+    "notifyMe": "通知我",
+    "events": {
+      "enteredTheMarket": "进入市场",
+      "rented": "已出租",
+      "sold": "已售出",
+      "listedForRent": "挂牌出租",
+      "listedForSale": "挂牌出售"
+    },
+    "handledBy": "经纪人：{name}",
+    "lastRented": "于 {date} 出租",
+    "lastSold": "于 {date} 售出"
   },
   "agency": {
     "about": "关于机构",

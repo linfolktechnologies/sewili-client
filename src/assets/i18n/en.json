@@ -922,7 +922,17 @@
     "actions": "Actions",
     "getInTouchTeam": "Get in touch with the team for inspection or listing updates.",
     "bookNow": "Book Now",
-    "notifyMe": "Notify Me"
+    "notifyMe": "Notify Me",
+    "events": {
+      "enteredTheMarket": "Entered the market",
+      "rented": "Rented",
+      "sold": "Sold",
+      "listedForRent": "Listed for rent",
+      "listedForSale": "Listed for sale"
+    },
+    "handledBy": "Agent: {name}",
+    "lastRented": "Rented on {date}",
+    "lastSold": "Sold on {date}"
   },
   "agency": {
     "about": "About the agency",
