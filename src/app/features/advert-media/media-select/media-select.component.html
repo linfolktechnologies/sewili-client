@@ -25,8 +25,18 @@
         advert. Pick the one that suits your buyer, or order the other one afterwards.
       </p>
 
+      <!-- Each can be ordered once per advert. -->
+      <div class="taken-note" *ngIf="allTaken">
+        <i class="mdi mdi-check-decagram-outline"></i>
+        <p>Both a 360 tour and a marketing video are already ordered for this advert. Nothing more to order here.</p>
+      </div>
+
       <div class="choice-grid">
-        <article class="choice-card" *ngFor="let choice of choices" (click)="choose(choice)">
+        <article class="choice-card" *ngFor="let choice of choices" (click)="choose(choice)"
+                 [class.is-taken]="isTaken(choice)" [attr.aria-disabled]="isTaken(choice)">
+          <span class="taken-badge" *ngIf="isTaken(choice)">
+            <i class="mdi mdi-check-circle"></i> Already ordered
+          </span>
           <div class="choice-icon">
             <i class="mdi" [ngClass]="choice.icon"></i>
           </div>
@@ -46,10 +56,11 @@
               <span>From</span>
               <strong>{{ currencySymbol }} {{ getStartingPrice(choice.requestType) | number }}</strong>
             </div>
-            <span class="primary-btn">
+            <span class="primary-btn" *ngIf="!isTaken(choice)">
               {{ choice.cta }}
               <i class="mdi mdi-arrow-right"></i>
             </span>
+            <span class="taken-btn" *ngIf="isTaken(choice)">Already ordered for this advert</span>
           </div>
         </article>
       </div>

@@ -52,7 +52,8 @@
     "settings": "设置",
     "welcomeBack": "欢迎回来",
     "menu": "菜单",
-    "sold": "已售出"
+    "sold": "已售出",
+    "mediaWork": "媒体预订"
   },
   "settings": {
     "landArea": "土地面积",
@@ -550,7 +551,11 @@
     "messageMe": "给我留言",
     "noNumber": "未提供号码",
     "accessRoadWidth": "通道道路宽度",
-    "parkingCapacity": "停车容量"
+    "parkingCapacity": "停车容量",
+    "mediaBothOrdered": "此广告的 360 全景和视频均已下单。",
+    "mediaBothOrderedShort": "均已下单",
+    "requestVideoOnly": "已订 360。可加订视频",
+    "request360Only": "已订视频。可加订 360 全景"
   },
   "wizard": {
     "createAdvert": "创建房源",
@@ -592,7 +597,8 @@
     "promoteLive": "推广已生效。在匹配的搜索中，您的房源现在会排在普通房源之前。",
     "promotePending": "正在确认您的付款。付款完成后推广即会生效。",
     "promoteCancelled": "付款已取消，您的房源未被推广。",
-    "promoteCheckFailed": "暂时无法确认推广。付款完成后将自动生效。"
+    "promoteCheckFailed": "暂时无法确认推广。付款完成后将自动生效。",
+    "comingSoon": "即将推出"
   },
   "signup": {
     "agencyPaywallNote": "经营机构需要付费方案。您将先创建账户，然后选择按月或按年付费并填写机构信息。",
@@ -935,7 +941,7 @@
     "perMonth": "每月，含税",
     "perYear": "每年，含税",
     "planName": "机构方案",
-    "pricingIntro": "专属仪表板、您的团队、每则房源上的品牌标识。无论发布多少房源，价格不变。",
+    "pricingIntro": "专属控制台、您的员工、每条房源上的品牌。整个机构一个价格，分两种规模。",
     "pricingTitle": "在 Sewili 上经营您的机构",
     "rating": "评分",
     "ready": "已就绪",
@@ -954,7 +960,20 @@
     "upgradeToAgent": "升级为机构",
     "viewMoreProperties": "查看更多房源",
     "worksOutAt": "相当于每月 {amount} {currency}",
-    "yearly": "按年"
+    "yearly": "按年",
+    "upToEmployees": "最多 {count} 名员工",
+    "unlimitedEmployees": "员工人数不限",
+    "startPlan": "获取 {plan}",
+    "upgradeTo": "升级到 {plan}",
+    "switchTo": "切换到 {plan}",
+    "switchTitle": "切换到 {plan}？",
+    "switchYes": "切换套餐",
+    "switchUpgradeBody": "您的机构将立即切换到 {plan}。本计费周期剩余部分的差价将立即收取，之后按新价格计费。",
+    "switchBody": "您的机构将切换到 {plan}。差价将在下一张账单中结算。",
+    "switched": "您的机构现已使用 {plan}。",
+    "tiersNote": "机构套餐涵盖机构内所有人，不按人收费。Standard Agent 适合小团队；Agent Plus 不限员工人数。",
+    "matrixTwoSizes": "两种规模",
+    "matrixTwoSizesHint": "Standard Agent 最多 3 名员工，或不限人数的 Agent Plus。价格见下方。"
   },
   "agent": {
     "about": "关于机构",
@@ -1086,7 +1105,16 @@
     "watermarkImage": "水印",
     "watermarkImageHint": "取代员工上传图片上的 Sewili 标记。请使用背景透明的 PNG。",
     "workEmail": "工作邮箱地址",
-    "workEmailHint": "必须是贵机构自有域名下的邮箱。Gmail 或 Outlook 地址无法证明域名归属。"
+    "workEmailHint": "必须是贵机构自有域名下的邮箱。Gmail 或 Outlook 地址无法证明域名归属。",
+    "videographer": "摄像师",
+    "videographerMake": "设为摄像师",
+    "videographerRemove": "取消摄像师",
+    "videographerHint": "摄像师负责拍摄 360 全景和视频。下次登录时即可看到媒体预订。",
+    "teamUsed": "已用 {used}/{limit} 名员工",
+    "teamUnlimited": "员工人数不限",
+    "teamUpgrade": "需要更多人手？升级到 Agent Plus",
+    "teamFullUpgrade": "团队已满。升级到 Agent Plus",
+    "teamFullHint": "您的套餐已没有空位。请升级到 Agent Plus，或先移除一名成员。"
   },
   "status": {
     "approved": "已批准",
@@ -1585,5 +1613,68 @@
     "deleteOnTenant": "此次维修的照片和文件将于 {date} 从 Sewili 删除。",
     "deleted": "此次维修的文件已于 {date} 删除。",
     "failed": "无法下载文件，请重试。"
+  },
+  "mediaWork": {
+    "title": "媒体预订",
+    "subtitle": "您被预订的 360 全景和视频拍摄。打开一项即可查看房源并添加视频或全景链接。",
+    "toDo": "待办",
+    "done": "已完成",
+    "all": "全部",
+    "loading": "正在加载预订...",
+    "loadFailed": "无法加载您的预订，请重试。",
+    "emptyOpen": "目前没有待办事项。新的 360 和视频预订会显示在这里。",
+    "empty": "这里没有预订。",
+    "tour": "360 全景",
+    "video": "视频",
+    "linkAdded": "已添加链接",
+    "preferred": "期望日期",
+    "notScheduled": "未安排",
+    "open": "打开",
+    "advert": "广告",
+    "live": "已上线",
+    "notLive": "未上线",
+    "openOnSite": "查看广告",
+    "cannotOpen": "无法打开此广告，它可能不是您的预订。",
+    "linksTitle": "视频和 360 全景",
+    "linksHint": "这是您在此广告上唯一可以修改的字段",
+    "videoLink": "视频链接",
+    "videoHelp": "YouTube、Vimeo 或任何视频链接。多个链接请每行一个。留空即可删除。",
+    "videoInvalid": "每个视频链接都必须是以 https:// 开头的完整网址。",
+    "tourLink": "360 全景链接或嵌入代码",
+    "tourHelp": "来自 Kuula 或 Matterport。留空即可删除。",
+    "tourNoSrc": "该嵌入代码中没有地址。",
+    "tourNotHttps": "全景链接必须是完整的 https:// 地址。",
+    "tourHost": "只能添加托管在 Kuula 或 Matterport 上的全景。",
+    "save": "保存链接",
+    "saving": "正在保存...",
+    "discard": "放弃更改",
+    "saved": "已保存。广告现已显示。",
+    "jobTitle": "预订",
+    "when": "时间",
+    "contact": "联系人",
+    "accessNotes": "进入说明",
+    "detailsTitle": "广告详情",
+    "readOnly": "只读",
+    "status": {
+      "pending": "待处理",
+      "confirmed": "已确认",
+      "captured": "已拍摄",
+      "published": "已发布",
+      "cancelled": "已取消"
+    },
+    "field": {
+      "title": "标题",
+      "listing": "类型",
+      "propertyType": "房产类型",
+      "address": "地址",
+      "price": "价格",
+      "bedrooms": "卧室",
+      "bathrooms": "浴室",
+      "parking": "车位",
+      "floorArea": "建筑面积（平方英尺）",
+      "landSize": "土地面积",
+      "description": "描述",
+      "photos": "照片"
+    }
   }
 }

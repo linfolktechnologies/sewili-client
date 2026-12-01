@@ -528,11 +528,20 @@
                                     [routerLink]="[]"
                                     (click)="onRequestAdvertMedia($event)"
                                     class="quick-action-btn quick-action-btn--mapping"
-                                    title="Request a 360 tour or a marketing video for this property">
-                                    <i class="mdi mdi-rotate-3d-variant"></i>
+                                    [class.quick-action-btn--done]="isAdvertMediaComplete()"
+                                    [attr.aria-disabled]="isAdvertMediaComplete()"
+                                    [title]="isAdvertMediaComplete()
+                                        ? ('detail.mediaBothOrdered' | t)
+                                        : 'Request a 360 tour or a marketing video for this property'">
+                                    <i class="mdi" [ngClass]="isAdvertMediaComplete() ? 'mdi-check-decagram-outline' : 'mdi-rotate-3d-variant'"></i>
                                     <span>
                                         <strong>360 / Video</strong>
-                                        <small>{{ 'detail.requestMedia' | t }}</small>
+                                        <small *ngIf="!isAdvertMediaComplete()">
+                                            {{ (mediaTaken.has360 ? 'detail.requestVideoOnly'
+                                                : mediaTaken.hasVideo ? 'detail.request360Only'
+                                                : 'detail.requestMedia') | t }}
+                                        </small>
+                                        <small *ngIf="isAdvertMediaComplete()">{{ 'detail.mediaBothOrderedShort' | t }}</small>
                                     </span>
                                 </a>
                             </div>

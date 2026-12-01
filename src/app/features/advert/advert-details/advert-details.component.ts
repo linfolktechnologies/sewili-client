@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AdvertMediaService } from '../../advert-media/advert-media.service';
 import { SHARED_IMPORTS } from '../../../shared/imports/shared-standalone-imports';
 import { NavbarFullComponent } from '../../../components/navbar-full/navbar-full.component';
 import { AdvertService } from '../advert.service';
@@ -367,7 +368,7 @@ export class AdvertDetailsComponent {
   onRequestAdvertMedia(event: Event): void {
     event.preventDefault();
 
-    if (!this.shouldShowAdvertMediaButton()) {
+    if (!this.shouldShowAdvertMediaButton() || this.isAdvertMediaComplete()) {
       return;
     }
 
@@ -834,6 +835,7 @@ export class AdvertDetailsComponent {
     this.mapEmbedUrl = this.buildMapEmbedUrl(address);
     this.loadRelatedProperties();
     this.streamingMediaItems = this.buildStreamingMediaItems(this.details.featuredVideoUrl);
+    this.loadMediaTaken();
     this.virtualTourUrl = this.buildVirtualTourUrl(this.pick(ad.virtualTourUrl, ad.VirtualTourUrl, null));
     this.inspectionSlots = this.mapInspectionSlots(ad);
     this.ensureAgencyAdminKnown();
@@ -1726,6 +1728,29 @@ export class AdvertDetailsComponent {
     return this.authService.loggedIn() && this.isAdvertOwner();
   }
 
+  /** What this advert already has on order: a 360 tour, a video, or both. */
+  mediaTaken = { has360: false, hasVideo: false };
+  private mediaTakenFor = 0;
+  private readonly mediaOrders = inject(AdvertMediaService);
+
+  /** Both ordered: nothing left to order, so the button is switched off. */
+  isAdvertMediaComplete(): boolean {
+    return this.mediaTaken.has360 && this.mediaTaken.hasVideo;
+  }
+
+  /** Asked once per advert, and only of its owner, who is the one who can order. */
+  private loadMediaTaken(): void {
+    const advertId = this.toNumber(this.details?.listingId);
+
+    if (advertId <= 0 || advertId === this.mediaTakenFor || !this.shouldShowAdvertMediaButton()) {
+      return;
+    }
+
+    this.mediaTakenFor = advertId;
+    this.mediaTaken = { has360: false, hasVideo: false };
+    this.mediaOrders.getTaken(advertId).subscribe((taken) => this.mediaTaken = taken);
+  }
+
   hasScheduledInspections(): boolean {
     return this.inspectionSlots.length > 0;
   }
@@ -2099,6 +2124,13 @@ export class AdvertDetailsComponent {
   }
 
   private isAdvertOwner(): boolean {
+    // A visitor is nobody's owner, whatever a past sign-in left in storage: an
+    // expired session keeps authUser/userName around after isLoggedIn is gone,
+    // and that used to show "Edit ad" to a signed-out browser.
+    if (!this.authService.loggedIn()) {
+      return false;
+    }
+
     const currentTokens = this.getCurrentUserTokens();
     if (currentTokens.length === 0) {
       return false;

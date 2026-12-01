@@ -1,4 +1,6 @@
 import { Component, inject } from '@angular/core';
+import { PermissionsService } from '../../../shared/services/permissions.service';
+import { AuthLoginService } from '../../auth/auth.service';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { Inject, PLATFORM_ID } from '@angular/core';
@@ -25,6 +27,18 @@ export class UserProfileComponent {
   private readonly agencyPlan = inject(AgencyPlanService);
   private readonly profileImages = inject(ProfileImageService);
   private readonly drafts = inject(AdvertDraftService);
+  private readonly sitePermissions = inject(PermissionsService);
+  private readonly authLogin = inject(AuthLoginService);
+
+  /**
+   * Media bookings in the menu: the videographer role saved from the sign-in
+   * token, or the server's answer that this person may attach tours. The
+   * saved roles can be missing or stale; the permissions are read fresh.
+   */
+  get canDoMediaWork(): boolean {
+    return this.authLogin.getRoles().some((role) => String(role).toUpperCase() === 'VIDEOGRAPHER')
+      || this.sitePermissions.has('Admin.AttachVirtualTour');
+  }
 
   /** The badge beside "Unfinished ads". Follows the drafts as they are saved or discarded. */
   get unfinishedDraftCount(): number {
@@ -235,6 +249,7 @@ export class UserProfileComponent {
   constructor(@Inject(PLATFORM_ID) private platformId: Object) {}
 
   ngOnInit(): void {
+    this.sitePermissions.load().subscribe();
     this.agentAccess.refresh().subscribe();
     this.hydrateUserProfileFromStorage();
     this.applyAgencyBranding();

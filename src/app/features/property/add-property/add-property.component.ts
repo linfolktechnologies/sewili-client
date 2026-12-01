@@ -2956,7 +2956,16 @@ export class AddPropertyComponent implements OnDestroy {
     }
   }
 
+  /**
+   * Sale by auction is not open yet: its card is shown, marked "coming soon", and cannot be chosen. An advert that
+   * already is an auction (opened to edit) keeps its type - it must stay saveable as what it is.
+   */
+  isAdvertTypeComingSoon(value: number): boolean {
+    return value === 2 && Number(this.propertyForm.get('advertType')?.value) !== 2;
+  }
+
   selectAdvertType(value: number): void {
+    if (this.isAdvertTypeComingSoon(value)) return;
     this.propertyForm.get('advertType')?.setValue(value);
     this.propertyForm.get('advertType')?.markAsTouched();
   }

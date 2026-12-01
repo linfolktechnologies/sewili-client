@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ResponseModel } from '../../shared/models/response.mode';
 
@@ -243,6 +244,28 @@ export class AdvertMediaService {
   private advertUrl = environment.advertUrl + 'Adverts/';
 
   constructor(private http: HttpClient) { }
+
+  /**
+   * Which of the 360 tour and the marketing video this advert already has on
+   * order. Each can be ordered once per advert; the server refuses a second
+   * one either way, this is so the page can say so first. Nothing taken on an
+   * error, so a failed check never blocks an order the server would accept.
+   */
+  getTaken(advertId: number): Observable<{ has360: boolean; hasVideo: boolean }> {
+    return this.http
+      .get<any>(`${environment.paymentUrl}payments/mediaTaken`, { params: { advertId: String(advertId) } })
+      .pipe(
+        map((r) => {
+          const c = r?.responseBody?.content ?? r?.ResponseBody?.Content ?? {};
+          return { has360: c.has360 === true, hasVideo: c.hasVideo === true };
+        }),
+        catchError(() => of({ has360: false, hasVideo: false }))
+      );
+  }
+
+  isTaken(taken: { has360: boolean; hasVideo: boolean }, requestType: AdvertMediaRequestType): boolean {
+    return requestType === '360Video' ? taken.has360 : taken.hasVideo;
+  }
 
   getPackages(requestType: AdvertMediaRequestType): AdvertMediaPackage[] {
     return requestType === 'MarketingVideo' ? this.videoPackages : this.tourPackages;

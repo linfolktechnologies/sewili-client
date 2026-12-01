@@ -10,6 +10,7 @@ import {
 } from '../user-profile/agent-dashboard/tenant-agent.service';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 import { FEATURE, PermissionsService } from '../../shared/services/permissions.service';
+import { AuthLoginService } from '../auth/auth.service';
 
 /**
  * The agency console: a full-page workspace, opened in its own tab.
@@ -89,15 +90,31 @@ export class AgentConsoleComponent implements OnInit {
     { path: 'adverts', label: 'agent.navAdverts', icon: 'mdi-home-city-outline', adminOnly: false, feature: '' },
     { path: 'team', label: 'agent.navTeam', icon: 'mdi-account-group-outline', adminOnly: true, feature: FEATURE.employeeManagement },
     { path: 'analytics', label: 'agent.navAnalytics', icon: 'mdi-chart-line', adminOnly: true, feature: FEATURE.analyticsDashboard },
-    { path: 'settings', label: 'agent.navSettings', icon: 'mdi-cog-outline', adminOnly: true, feature: '' }
+    { path: 'settings', label: 'agent.navSettings', icon: 'mdi-cog-outline', adminOnly: true, feature: '' },
+    // The videographer's jobs. Not the agency's to grant or sell: it follows
+    // the person's own role, so it shows for any member who films for Sewili.
+    { path: 'media-work', label: 'profile.mediaWork', icon: 'mdi-video-outline', adminOnly: false, feature: '', videographerOnly: true }
   ];
 
   private readonly permissions = inject(PermissionsService);
 
+  private readonly auth = inject(AuthLoginService);
+
   get sections() {
     return this.allSections.filter((section) =>
       (!section.adminOnly || this.isTenantAdmin)
-      && (!section.feature || this.permissions.hasFeature(section.feature)));
+      && (!section.feature || this.permissions.hasFeature(section.feature))
+      && (!(section as { videographerOnly?: boolean }).videographerOnly || this.isVideographer));
+  }
+
+  /**
+   * The role saved from the sign-in token ("Videographer"), or the server's
+   * answer that this person may attach tours. The saved roles can be missing
+   * or out of date; the permissions are read fresh on every visit.
+   */
+  get isVideographer(): boolean {
+    return this.auth.getRoles().some((role) => String(role).toUpperCase() === 'VIDEOGRAPHER')
+      || this.permissions.has('Admin.AttachVirtualTour');
   }
 
   /** Administers the agency itself, as opposed to only its adverts. */

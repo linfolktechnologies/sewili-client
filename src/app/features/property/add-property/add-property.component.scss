@@ -1093,3 +1093,27 @@ input[type="file"] {
     background: #16233c;
   }
 }
+
+/* A card that is on the list so people know it is coming, but cannot be chosen yet (sale by auction). */
+.wizard-card--soon {
+  opacity: 0.6;
+  cursor: not-allowed;
+  border-style: dashed;
+
+  &:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: #d1d5db;
+  }
+}
+
+.wizard-soon {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+}

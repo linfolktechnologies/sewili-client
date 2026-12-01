@@ -1762,3 +1762,11 @@
 	background: rgba(245, 158, 11, 0.16);
 	border-color: rgba(245, 158, 11, 0.4);
 }
+
+/* 360 tour and video both ordered: nothing left to order from here. */
+:host ::ng-deep .quick-action-btn--done {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: auto;
+  filter: grayscale(0.5);
+}

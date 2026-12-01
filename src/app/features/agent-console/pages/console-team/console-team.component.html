@@ -52,9 +52,27 @@
       <h2>{{ 'agent.people' | t }}</h2>
       <p>{{ 'agent.peopleHint' | t }}</p>
     </div>
-    <button type="button" class="btn-primary small" (click)="openAdd()">
+    <button type="button" class="btn-primary small" (click)="openAdd()" [disabled]="teamFull"
+            [title]="teamFull ? ('agent.teamFullHint' | t) : ''">
       <i class="mdi mdi-account-plus-outline"></i> {{ 'agent.addPerson' | t }}
     </button>
+  </div>
+
+  <!-- How big the team may be on this agency plan. Standard Agent has a limit;
+       Agent Plus does not. Invitations still open hold a place too. -->
+  <div class="team-size" *ngIf="context?.planTierName">
+    <span class="pill" [class.warn]="teamFull" [class.ok]="teamLimit === null">
+      <i class="mdi mdi-account-group-outline"></i>
+      {{ context!.planTierName }}
+    </span>
+    <span *ngIf="teamLimit !== null">
+      {{ 'agent.teamUsed' | t: { used: teamUsed, limit: teamLimit } }}
+    </span>
+    <span *ngIf="teamLimit === null">{{ 'agent.teamUnlimited' | t }}</span>
+    <a *ngIf="teamLimit !== null" routerLink="/pricing" class="upgrade-link">
+      {{ (teamFull ? 'agent.teamFullUpgrade' : 'agent.teamUpgrade') | t }}
+      <i class="mdi mdi-arrow-right"></i>
+    </a>
   </div>
 
   <div class="reject-box" *ngIf="isAdding">
@@ -95,56 +113,26 @@
           <span class="pill" *ngIf="!employee.isActive">{{ 'agent.disabled' | t }}</span>
           <!-- Not the agency's to fix, so it is labelled rather than actioned. -->
           <span class="pill danger" *ngIf="employee.accountDisabled">{{ 'agent.accountDisabled' | t }}</span>
+          <span class="pill ok" *ngIf="employee.isVideographer">
+            <i class="mdi mdi-video-outline"></i>{{ 'agent.videographer' | t }}
+          </span>
         </div>
 
         <p class="person-email">{{ employee.email || employee.userName }}</p>
 
-        <!-- One tile per tier, in one of four states. A plan already held, or
-             already paid for and waiting on the payment provider, is never
-             offered again - that is how somebody gets charged twice. -->
-        <div class="plans" *ngIf="plans.length > 0">
-          <ng-container *ngFor="let plan of plans">
-            <ng-container [ngSwitch]="planStateFor(employee, plan.role)">
-
-              <span class="pill ok" *ngSwitchCase="'active'">
-                <i class="mdi mdi-check-circle-outline"></i>
-                {{ 'agent.planActive' | t: { plan: plan.role } }}
-              </span>
-
-              <span class="pill warn" *ngSwitchCase="'pending'">
-                <i class="mdi mdi-clock-outline"></i>
-                {{ 'agent.planPending' | t: { plan: plan.role } }}
-              </span>
-
-              <!-- Withheld rather than hidden: an administrator looking for
-                   Premium should see why it is not on offer. -->
-              <span class="pill" *ngSwitchCase="'blocked'" [title]="'agent.onePlanOnly' | t">
-                {{ plan.role }}
-              </span>
-
-              <!-- Disabled at the ceiling, with the reason on the button
-                   itself. The server refuses it too; this is so an
-                   administrator learns why before spending a click on a
-                   checkout that cannot complete. -->
-              <button type="button" class="plan" *ngSwitchDefault
-                      [disabled]="buyingForUserId === employee.userId || seatsExhausted"
-                      [title]="seatsExhausted
-                        ? 'This agency has used all ' + seatAllowance + ' of its seats.'
-                        : ''"
-                      (click)="buySeat(employee, plan.role)">
-                <span class="plan-role">{{ plan.role }}</span>
-                <span class="plan-price">{{ plan.totalPrice | number: '1.2-2' }} {{ plan.currency }}</span>
-                <span class="plan-note">
-                  {{ plan.unitPrice | number: '1.2-2' }} + {{ plan.taxRatePercent | number: '1.0-1' }}% VAT
-                  &middot; {{ 'agent.perMonth' | t }}
-                </span>
-              </button>
-            </ng-container>
-          </ng-container>
-        </div>
       </div>
 
       <div class="person-actions">
+        <!-- Sewili's own agency only: makes this person one of the crew who
+             film 360 tours and videos. -->
+        <button type="button" class="btn-outline small" *ngIf="isPlatformAgency"
+                [disabled]="busyId === employee.userId"
+                [title]="'agent.videographerHint' | t"
+                (click)="toggleVideographer(employee)">
+          <i class="mdi mdi-video-outline"></i>
+          {{ (employee.isVideographer ? 'agent.videographerRemove' : 'agent.videographerMake') | t }}
+        </button>
+
         <button type="button" class="btn-outline small"
                 [disabled]="busyId === employee.userId || employee.isPrimaryAdmin"
                 (click)="toggleApproval(employee)">
@@ -197,48 +185,6 @@
           {{ 'agent.revoke' | t }}
         </button>
       </div>
-    </li>
-  </ul>
-</section>
-
-<!-- What is being paid for. Separate from the roster because a seat outlives
-     the person it was bought for: releasing one is a billing decision. -->
-<section class="card mt-4" *ngIf="activeSeats.length > 0">
-  <div class="card-head">
-    <div>
-      <h2>{{ 'agent.seats' | t }}</h2>
-      <p>{{ 'agent.seatsHint' | t }}</p>
-
-      <!-- Only when there is a ceiling to be near. The Agent tier buys seats
-           one at a time, so "3 seats" with no second number is the honest
-           reading; a limit appears when one has been agreed for this agency. -->
-      <p class="text-slate-400 text-sm mt-1">
-        <ng-container *ngIf="seatsAreCapped">
-          {{ activeSeats.length }} of {{ seatAllowance }} seats in use.
-        </ng-container>
-        <ng-container *ngIf="!seatsAreCapped">
-          {{ activeSeats.length }} seats in use.
-        </ng-container>
-      </p>
-    </div>
-  </div>
-
-  <ul class="row-list">
-    <li *ngFor="let seat of activeSeats">
-      <div class="min-w-0">
-        <strong class="truncate">{{ seat.fullName || seat.userName }}</strong>
-        <span class="row-sub">
-          {{ seat.role }} &middot; {{ seat.amountPaid | number: '1.2-2' }} {{ seat.currency }}
-          &middot; {{ 'agent.since' | t: { date: (seat.activatedOn | date: 'mediumDate') ?? '' } }}
-          <ng-container *ngIf="seat.currentPeriodEnd">
-            &middot; {{ 'agent.renewsOn' | t: { date: (seat.currentPeriodEnd | date: 'mediumDate') ?? '' } }}
-          </ng-container>
-        </span>
-      </div>
-      <button type="button" class="btn-outline small danger"
-              [disabled]="busyId === -seat.seatId" (click)="releaseSeat(seat)">
-        {{ 'agent.releaseSeat' | t }}
-      </button>
     </li>
   </ul>
 </section>

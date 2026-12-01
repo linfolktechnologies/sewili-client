@@ -1098,3 +1098,22 @@
 
   .console-main { padding: 1rem; }
 }
+
+/* The plan's team size on the People card: tier, places used, upgrade. */
+:host ::ng-deep .team-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: #475569;
+
+  .upgrade-link {
+    font-weight: 600;
+    color: #1d4ed8;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}

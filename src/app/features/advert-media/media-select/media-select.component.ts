@@ -29,6 +29,9 @@ export class MediaSelectComponent implements OnInit {
   readonly currencySymbol = MEDIA_PRICE_CURRENCY;
   isLoading = true;
 
+  /** What this advert already has on order; that card is switched off. */
+  taken = { has360: false, hasVideo: false };
+
   readonly choices: MediaChoice[] = [
     {
       requestType: '360Video',
@@ -91,7 +94,19 @@ export class MediaSelectComponent implements OnInit {
     return this.mediaService.getStartingPrice(requestType);
   }
 
+  isTaken(choice: MediaChoice): boolean {
+    return this.mediaService.isTaken(this.taken, choice.requestType);
+  }
+
+  get allTaken(): boolean {
+    return this.taken.has360 && this.taken.hasVideo;
+  }
+
   choose(choice: MediaChoice): void {
+    if (this.isTaken(choice)) {
+      return;
+    }
+
     this.router.navigate(['/advert-media', choice.route, this.advertId]);
   }
 
@@ -107,6 +122,7 @@ export class MediaSelectComponent implements OnInit {
         }
 
         this.advertTitle = this.mediaService.getAdvertTitle(advert);
+        this.mediaService.getTaken(this.advertId).subscribe((taken) => this.taken = taken);
       },
       error: () => {
         this.isLoading = false;

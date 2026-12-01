@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AgentInvitation,
   TenantAgentService,
+  TenantContext,
   TenantEmployee,
   TenantSeat,
   TenantSeatPlan
@@ -24,7 +25,7 @@ import { FEATURE, PermissionsService, UNLIMITED } from '../../../../shared/servi
 @Component({
   selector: 'app-console-team',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
   templateUrl: './console-team.component.html'
 })
 export class ConsoleTeamComponent implements OnInit {
@@ -66,15 +67,47 @@ export class ConsoleTeamComponent implements OnInit {
   purchaseError = '';
   isConfirming = false;
 
+  /** Sewili's own agency: the Videographer button is offered only there. */
+  isPlatformAgency = false;
+
+  /** The agency plan's size and how much of it is used. */
+  context: TenantContext | null = null;
+
   ngOnInit(): void {
     this.load();
 
-    this.tenant.getPlans().subscribe({
-      next: (plans) => this.plans = plans,
-      error: () => this.plans = []
-    });
-
+    // Per-person plans are no longer sold (2026-10-19): the agency plan,
+    // Standard Agent or Agent Plus, covers everyone. Only a payment that was
+    // already under way when that changed still comes back here.
     this.settleReturnFromStripe();
+  }
+
+  /** Re-read with the roster, since adding and removing people moves the count. */
+  private loadContext(): void {
+    this.tenant.getContext().subscribe({
+      next: (context) => {
+        this.context = context;
+        this.isPlatformAgency = context?.isPlatformAgency === true;
+      },
+      error: () => {
+        this.context = null;
+        this.isPlatformAgency = false;
+      }
+    });
+  }
+
+  /** Null when the plan has no limit. */
+  get teamLimit(): number | null {
+    return this.context?.employeeLimit ?? null;
+  }
+
+  /** People already in, plus invitations still open: both hold a place. */
+  get teamUsed(): number {
+    return (this.context?.activeEmployeeCount ?? 0) + (this.context?.pendingInvitationCount ?? 0);
+  }
+
+  get teamFull(): boolean {
+    return this.teamLimit !== null && this.teamUsed >= this.teamLimit;
   }
 
   /**
@@ -149,10 +182,7 @@ export class ConsoleTeamComponent implements OnInit {
       error: () => this.invitations = []
     });
 
-    this.tenant.getSeats().subscribe({
-      next: (seats) => this.seats = seats,
-      error: () => this.seats = []
-    });
+    this.loadContext();
   }
 
   // ---------- adding ----------
@@ -227,6 +257,14 @@ export class ConsoleTeamComponent implements OnInit {
 
   toggleApproval(employee: TenantEmployee): void {
     this.act(employee, this.tenant.setApproval(employee.userId, !employee.canApproveAdverts));
+  }
+
+  /**
+   * Gives or takes the VIDEOGRAPHER role. They see Media bookings at their
+   * next sign in, because the website reads roles from the sign-in token.
+   */
+  toggleVideographer(employee: TenantEmployee): void {
+    this.act(employee, this.tenant.setVideographer(employee.userId, !employee.isVideographer));
   }
 
   remove(employee: TenantEmployee): void {

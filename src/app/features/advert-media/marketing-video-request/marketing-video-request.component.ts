@@ -130,6 +130,13 @@ export class MarketingVideoRequestComponent implements OnInit {
       return;
     }
 
+    // Ordered already for this advert: back to the choice, which says so.
+    this.mediaService.getTaken(this.advertId).subscribe((taken) => {
+      if (this.mediaService.isTaken(taken, 'MarketingVideo')) {
+        this.router.navigate(['/advert-media/select', this.advertId]);
+      }
+    });
+
     this.restoreDraft();
     this.applyContactDefaults();
     this.loadAdvert();

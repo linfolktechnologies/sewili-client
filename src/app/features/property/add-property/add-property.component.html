@@ -48,9 +48,12 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <button type="button" *ngFor="let type of advertTypes" class="wizard-card"
                 [class.selected]="propertyForm.get('advertType')?.value === type.value"
+                [class.wizard-card--soon]="isAdvertTypeComingSoon(type.value)"
+                [disabled]="isAdvertTypeComingSoon(type.value)"
                 (click)="selectAdvertType(type.value)">
                 <i class="mdi text-3xl" [ngClass]="getAdvertTypeIcon(type.value)"></i>
                 <span>{{ type.label }}</span>
+                <span class="wizard-soon" *ngIf="isAdvertTypeComingSoon(type.value)">{{ 'wizard.comingSoon' | t }}</span>
               </button>
             </div>
 

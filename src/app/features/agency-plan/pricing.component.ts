@@ -133,17 +133,22 @@ export class PricingComponent implements OnInit {
     });
   }
 
-  get shown(): AgentPlan | undefined {
-    return this.plans.find((p) => p.billingInterval === this.interval);
+  /** Both tiers, Standard Agent first, for the billing period chosen. */
+  get shownPlans(): AgentPlan[] {
+    return this.plans
+      .filter((p) => p.billingInterval === this.interval)
+      .sort((a, b) => (a.tier === 'plus' ? 1 : 0) - (b.tier === 'plus' ? 1 : 0));
   }
 
-  get monthly(): AgentPlan | undefined {
-    return this.plans.find((p) => p.billingInterval === 'Monthly');
+  /** The best yearly saving, for the toggle's badge. */
+  get yearlySaving(): number {
+    return this.plans
+      .filter((p) => p.billingInterval === 'Yearly')
+      .reduce((best, p) => Math.max(best, p.savingPercent || 0), 0);
   }
 
-  get yearly(): AgentPlan | undefined {
-    return this.plans.find((p) => p.billingInterval === 'Yearly');
-  }
+  /** Which plan a switch is in flight for, so only its button waits. */
+  switching = '';
 
   /** The agency subscription, as the tier cards and this section both draw it. */
   get agencySubscribed(): SubscribedPlan | undefined {
@@ -155,19 +160,67 @@ export class PricingComponent implements OnInit {
     return this.subscribed.find((plan) => plan.kind === 'personal')?.name ?? '';
   }
 
-  /** Whether the card on screen is the agency plan they pay for. */
-  get showingOwnAgencyPlan(): boolean {
-    return !!this.agency && !!this.shown && this.shown.productCode === this.agency.productCode;
+  /** Whether this card is the agency plan they pay for. */
+  isOwnPlan(plan: AgentPlan): boolean {
+    return !!this.agency && plan.productCode === this.agency.productCode;
+  }
+
+  /** Whether this card is a bigger plan than the one they hold. */
+  isUpgrade(plan: AgentPlan): boolean {
+    return !!this.agency && plan.tier === 'plus' && (this.agency.tier ?? 'standard') !== 'plus';
+  }
+
+  /**
+   * Moves their running plan to this card's tier or billing period, once they
+   * have said so. Stripe prorates; an upgrade is charged the difference now.
+   */
+  async switchTo(plan: AgentPlan): Promise<void> {
+    if (!this.agency || this.switching) {
+      return;
+    }
+
+    const confirmed = await this.dialog.confirm(
+      this.i18n.t(this.isUpgrade(plan) ? 'agency.switchUpgradeBody' : 'agency.switchBody', { plan: plan.tierName }),
+      {
+        title: this.i18n.t('agency.switchTitle', { plan: plan.tierName }),
+        confirmText: this.i18n.t('agency.switchYes'),
+        cancelText: this.i18n.t('subscription.confirmNo')
+      });
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.switching = plan.productCode;
+
+    this.plans_.change(plan.productCode).subscribe({
+      next: (updated) => {
+        this.switching = '';
+
+        if (updated) {
+          this.agency = updated.isActive ? updated : null;
+          this.hasPlan = !!this.agency;
+        }
+
+        this.refreshSubscribed();
+        this.toastr.success(this.i18n.t('agency.switched', { plan: plan.tierName }));
+      },
+      error: (error) => {
+        this.switching = '';
+        this.toastr.error(error?.message || this.i18n.t('subscription.failed'));
+      }
+    });
   }
 
   choose(interval: 'Monthly' | 'Yearly'): void {
     this.interval = interval;
   }
 
-  /** Sends them to Stripe. The plan is granted when the payment lands, not here. */
-  start(): void {
-    const plan = this.shown;
+  /** Which card's checkout is opening. */
+  startingCode = '';
 
+  /** Sends them to Stripe. The plan is granted when the payment lands, not here. */
+  start(plan: AgentPlan): void {
     if (!plan) {
       return;
     }
@@ -179,17 +232,19 @@ export class PricingComponent implements OnInit {
     // and brought straight back to the price they picked.
     if (!this.auth.loggedIn()) {
       this.router.navigate(['/auth/login'], {
-        queryParams: { returnUrl: `/pricing?interval=${this.interval}` }
+        queryParams: { returnUrl: `/pricing?interval=${this.interval}#agency-plans` }
       });
       return;
     }
 
     this.isStarting = true;
+    this.startingCode = plan.productCode;
     this.loadError = '';
 
     this.plans_.checkout(plan.productCode).subscribe({
       next: (checkout) => {
         this.isStarting = false;
+        this.startingCode = '';
 
         if (checkout?.checkoutUrl) {
           window.location.href = checkout.checkoutUrl;
@@ -200,6 +255,7 @@ export class PricingComponent implements OnInit {
       },
       error: (error) => {
         this.isStarting = false;
+        this.startingCode = '';
 
         // The API's own words: it knows whether the caller already has a plan,
         // already belongs to an agency, or has no address to bill.
@@ -298,7 +354,7 @@ export class PricingComponent implements OnInit {
       list.push({
         kind: 'agency',
         planCode: 'AGENT',
-        name: 'Agent',
+        name: this.agency.tierName || 'Agent',
         interval: this.agency.billingInterval,
         periodEnd: this.agency.currentPeriodEnd ?? null,
         cancelAtPeriodEnd: this.agency.cancelAtPeriodEnd === true

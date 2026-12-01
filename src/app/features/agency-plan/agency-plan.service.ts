@@ -4,9 +4,15 @@ import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
-/** One way to buy an agency: the same thing, monthly or yearly. */
+/** One way to buy an agency: a tier (Standard Agent or Agent Plus), monthly or yearly. */
 export interface AgentPlan {
   productCode: string;
+  /** "standard" or "plus". */
+  tier: string;
+  /** "Standard Agent" or "Agent Plus". */
+  tierName: string;
+  /** Employees besides the founder; null means no limit. */
+  employeeLimit?: number | null;
   name: string;
   tagline?: string | null;
   description?: string | null;
@@ -29,6 +35,9 @@ export interface AgentPlan {
 export interface AgentSubscription {
   subscriptionId: number;
   productCode: string;
+  tier?: string;
+  tierName?: string;
+  employeeLimit?: number | null;
   billingInterval: string;
   status: string;
   isActive: boolean;
@@ -110,6 +119,15 @@ export class AgencyPlanService {
   /** Takes a cancellation back, while the paid period is still running. */
   resume(): Observable<AgentSubscription | null> {
     return this.http.post<any>(`${this.url}resume`, {}).pipe(map(this.content));
+  }
+
+  /**
+   * Moves the running plan to another tier or billing period. Up to Agent
+   * Plus is charged the difference at once; down to Standard Agent is refused
+   * while the team is bigger than it allows.
+   */
+  change(productCode: string): Observable<AgentSubscription | null> {
+    return this.http.post<any>(`${this.url}change`, { ProductCode: productCode }).pipe(map(this.content));
   }
 
   private content = (response: any): any =>

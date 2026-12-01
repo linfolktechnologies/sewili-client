@@ -56,7 +56,8 @@
     "changePicture": "Change profile picture",
     "choosePicture": "Choose an image",
     "choosePictureAgain": "Choose a different image",
-    "pictureHint": "A square image works best. Up to 5MB."
+    "pictureHint": "A square image works best. Up to 5MB.",
+    "mediaWork": "Media bookings"
   },
   "settings": {
     "landArea": "Land area",
@@ -561,7 +562,11 @@
     "messageMe": "Message me",
     "noNumber": "No number listed",
     "accessRoadWidth": "Access road width",
-    "parkingCapacity": "Parking capacity"
+    "parkingCapacity": "Parking capacity",
+    "mediaBothOrdered": "A 360 tour and a video are both already ordered for this advert.",
+    "mediaBothOrderedShort": "Both ordered",
+    "requestVideoOnly": "360 ordered. Add a video",
+    "request360Only": "Video ordered. Add a 360 tour"
   },
   "wizard": {
     "createAdvert": "Create Property Advert",
@@ -615,7 +620,8 @@
     "promoteLive": "Your promotion is live. Your advert now appears ahead of ordinary listings in matching searches.",
     "promotePending": "Your payment is being confirmed. The promotion will appear as soon as it settles.",
     "promoteCancelled": "Payment cancelled. Your advert was not promoted.",
-    "promoteCheckFailed": "We could not confirm the promotion just now. It will be applied automatically once your payment settles."
+    "promoteCheckFailed": "We could not confirm the promotion just now. It will be applied automatically once your payment settles.",
+    "comingSoon": "Coming soon"
   },
   "signup": {
     "agencyPaywallNote": "Running an agency is a paid plan. You will create your account first, then choose monthly or yearly and describe your agency.",
@@ -961,7 +967,7 @@
     "perMonth": "per month, tax included",
     "perYear": "per year, tax included",
     "planName": "Agency plan",
-    "pricingIntro": "Your own dashboard, your staff, your branding on every listing. One price, however many properties you list.",
+    "pricingIntro": "Your own dashboard, your staff, your branding on every listing. One price for the whole agency, in two sizes.",
     "pricingTitle": "Run your agency on Sewili",
     "rating": "Rating",
     "ready": "Ready",
@@ -983,7 +989,20 @@
     "yearly": "Yearly",
     "planPill": "Paid plan",
     "activatePlan": "Activate your agency plan",
-    "activatePill": "Unpaid"
+    "activatePill": "Unpaid",
+    "upToEmployees": "Up to {count} employees",
+    "unlimitedEmployees": "Unlimited employees",
+    "startPlan": "Get {plan}",
+    "upgradeTo": "Upgrade to {plan}",
+    "switchTo": "Switch to {plan}",
+    "switchTitle": "Switch to {plan}?",
+    "switchYes": "Switch plan",
+    "switchUpgradeBody": "Your agency moves to {plan} now. You are charged the difference for the rest of this billing period, and the new price from then on.",
+    "switchBody": "Your agency moves to {plan}. The price difference is settled on your next invoice.",
+    "switched": "Your agency is now on {plan}.",
+    "tiersNote": "Everyone in your agency is covered by the agency plan. There are no per-person charges. Standard Agent suits small teams; Agent Plus has no limit on employees.",
+    "matrixTwoSizes": "Two sizes",
+    "matrixTwoSizesHint": "Standard Agent for up to 3 employees, or Agent Plus with no limit. Prices below."
   },
   "agent": {
     "about": "About the agency",
@@ -1131,7 +1150,16 @@
     "promotionsHint": "What you are paying to promote, and how it is doing.",
     "promotionViews": "{value} views while promoted",
     "noPromotions": "No promotions are running.",
-    "daysLeft": "{days} days left"
+    "daysLeft": "{days} days left",
+    "videographer": "Videographer",
+    "videographerMake": "Make videographer",
+    "videographerRemove": "Remove videographer",
+    "videographerHint": "Videographers film 360 tours and videos. They see Media bookings the next time they sign in.",
+    "teamUsed": "{used} of {limit} employees",
+    "teamUnlimited": "No limit on employees",
+    "teamUpgrade": "Need more people? Upgrade to Agent Plus",
+    "teamFullUpgrade": "Team is full. Upgrade to Agent Plus",
+    "teamFullHint": "Your plan has no room for more people. Upgrade to Agent Plus, or remove someone first."
   },
   "status": {
     "addressLabel": "Address:",
@@ -1646,5 +1674,68 @@
     "deleteOnTenant": "The photos and files for this repair are deleted from Sewili on {date}.",
     "deleted": "The files for this repair were deleted on {date}.",
     "failed": "The files could not be downloaded. Please try again."
+  },
+  "mediaWork": {
+    "title": "Media bookings",
+    "subtitle": "Your booked 360 tours and videos. Open one to see the property and add the video or tour link.",
+    "toDo": "To do",
+    "done": "Done",
+    "all": "All",
+    "loading": "Loading bookings...",
+    "loadFailed": "Your bookings could not be loaded. Please try again.",
+    "emptyOpen": "Nothing to do right now. New 360 and video bookings appear here.",
+    "empty": "No bookings here.",
+    "tour": "360 tour",
+    "video": "Video",
+    "linkAdded": "Link added",
+    "preferred": "Preferred",
+    "notScheduled": "Not scheduled",
+    "open": "Open",
+    "advert": "Advert",
+    "live": "Live",
+    "notLive": "Not live",
+    "openOnSite": "View the advert",
+    "cannotOpen": "This advert could not be opened. It may not be one of your bookings.",
+    "linksTitle": "Video and 360 tour",
+    "linksHint": "The only fields you can change on this advert",
+    "videoLink": "Video link",
+    "videoHelp": "YouTube, Vimeo or any video link. One per line for more than one. Leave empty to remove it.",
+    "videoInvalid": "Each video link must be a full web address, starting with https://.",
+    "tourLink": "360 tour link or embed code",
+    "tourHelp": "From Kuula or Matterport. Leave empty to remove it.",
+    "tourNoSrc": "That embed code has no address in it.",
+    "tourNotHttps": "The tour link must be a full https:// address.",
+    "tourHost": "Only tours hosted on Kuula or Matterport can be added.",
+    "save": "Save links",
+    "saving": "Saving...",
+    "discard": "Discard changes",
+    "saved": "Saved. The advert shows it now.",
+    "jobTitle": "Booking",
+    "when": "When",
+    "contact": "Contact",
+    "accessNotes": "Access notes",
+    "detailsTitle": "Advert details",
+    "readOnly": "Read only",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "captured": "Captured",
+      "published": "Published",
+      "cancelled": "Cancelled"
+    },
+    "field": {
+      "title": "Title",
+      "listing": "Listing",
+      "propertyType": "Property type",
+      "address": "Address",
+      "price": "Price",
+      "bedrooms": "Bedrooms",
+      "bathrooms": "Bathrooms",
+      "parking": "Parking",
+      "floorArea": "Floor area (sq ft)",
+      "landSize": "Land size",
+      "description": "Description",
+      "photos": "Photos"
+    }
   }
 }

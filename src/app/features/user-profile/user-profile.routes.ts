@@ -19,6 +19,8 @@ import { UserOrderHistoryComponent } from './user-order-history/user-order-histo
 import { TenancyListComponent } from '../tenancy/tenancy-list/tenancy-list.component';
 import { TenancyAgreementComponent } from '../tenancy/tenancy-agreement/tenancy-agreement.component';
 import { UserDraftsComponent } from './user-drafts/user-drafts.component';
+import { MediaWorkListComponent } from './media-work/media-work-list.component';
+import { MediaWorkAdvertComponent } from './media-work/media-work-advert.component';
 
 export const USER_PROFILE_ROUTES: Routes = [
   {
@@ -64,6 +66,10 @@ export const USER_PROFILE_ROUTES: Routes = [
       { path: 'favourites', component: UserFavouritesComponent },
       { path: 'saved-searches', component: UserSavedSearchesComponent },
       { path: 'orders', component: UserOrderHistoryComponent },
+      // A videographer's 360 and video jobs. The sidebar shows the link only to
+      // the VIDEOGRAPHER role; admin-api decides what each person may see and edit.
+      { path: 'media-work/:advertId', component: MediaWorkAdvertComponent },
+      { path: 'media-work', component: MediaWorkListComponent },
 
       // The agency console moved out of the profile into its own full-page tab.
       // Kept as a redirect rather than removed, so links and bookmarks that

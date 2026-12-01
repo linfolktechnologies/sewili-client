@@ -53,6 +53,18 @@ export const AGENT_CONSOLE_ROUTES: Routes = [
         loadComponent: () =>
           import('./pages/console-settings/console-settings.component').then((m) => m.ConsoleSettingsComponent)
       },
+      {
+        // The same pages as the personal account's Media bookings. admin-api
+        // decides what each person may see and edit.
+        path: 'media-work/:advertId',
+        loadComponent: () =>
+          import('../user-profile/media-work/media-work-advert.component').then((m) => m.MediaWorkAdvertComponent)
+      },
+      {
+        path: 'media-work',
+        loadComponent: () =>
+          import('../user-profile/media-work/media-work-list.component').then((m) => m.MediaWorkListComponent)
+      },
       { path: '**', redirectTo: 'overview' }
     ]
   }

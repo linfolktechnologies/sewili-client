@@ -337,3 +337,32 @@
   margin: 0.8rem 0 0.4rem;
 }
 
+/* Standard Agent and Agent Plus side by side; stacked on a phone. */
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  max-width: 880px;
+  margin: 0 auto;
+
+  .plan-card {
+    max-width: none;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+
+    .plan-smallprint { margin-top: auto; }
+  }
+
+  .plan-card.is-popular {
+    border-color: var(--brand);
+  }
+}
+
+.plan-team {
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 700;
+  color: var(--brand);
+
+  i { margin-right: 0.25rem; }
+}

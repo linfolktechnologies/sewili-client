@@ -1,0 +1,67 @@
+<div class="space-y-6">
+  <div class="p-6 bg-white dark:bg-slate-900 rounded-xl shadow dark:shadow-gray-800">
+    <h5 class="text-xl font-semibold">{{ 'mediaWork.title' | t }}</h5>
+    <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">{{ 'mediaWork.subtitle' | t }}</p>
+
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button type="button" *ngFor="let option of scopes" (click)="setScope(option.value)"
+              class="rounded-full border px-4 py-1.5 text-sm font-medium transition-colors"
+              [ngClass]="option.value === scope ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-slate-600 hover:border-blue-600 hover:text-blue-600'">
+        {{ option.key | t }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="flex items-center gap-3 text-slate-500">
+    <div class="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+    <span>{{ 'mediaWork.loading' | t }}</span>
+  </div>
+
+  <div *ngIf="!loading && failed" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    {{ 'mediaWork.loadFailed' | t }}
+  </div>
+
+  <div *ngIf="!loading && !failed && items.length === 0"
+       class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center dark:border-slate-700 dark:bg-slate-900">
+    <i class="mdi mdi-video-off-outline text-3xl text-slate-400"></i>
+    <p class="mt-2 text-sm text-slate-500">{{ (scope === 'open' ? 'mediaWork.emptyOpen' : 'mediaWork.empty') | t }}</p>
+  </div>
+
+  <div *ngIf="!loading && items.length > 0" class="space-y-4">
+    <article *ngFor="let item of items"
+             class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center dark:border-slate-700 dark:bg-slate-900">
+      <span class="h-20 w-full shrink-0 overflow-hidden rounded-lg bg-slate-200 sm:w-28 dark:bg-slate-800">
+        <img *ngIf="item.coverImage" [src]="item.coverImage" alt="" (error)="hideImage($event)" class="h-full w-full object-cover" />
+      </span>
+
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+            <i class="mdi" [ngClass]="isTour(item) ? 'mdi-rotate-360' : 'mdi-video-outline'"></i>
+            {{ (isTour(item) ? 'mediaWork.tour' : 'mediaWork.video') | t }}
+          </span>
+          <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [ngClass]="statusClass(item.status)">{{ statusKey(item.status) | t }}</span>
+          <span *ngIf="item.hasLink" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+            <i class="mdi mdi-check"></i> {{ 'mediaWork.linkAdded' | t }}
+          </span>
+        </div>
+        <p class="mt-1.5 font-semibold text-slate-800 dark:text-white">{{ item.advertTitle }}</p>
+        <p class="text-sm text-slate-500" *ngIf="item.address">{{ item.address }}</p>
+        <p class="mt-1 text-sm text-slate-500">
+          <i class="mdi mdi-calendar-clock"></i>
+          <ng-container *ngIf="item.bookingWhen; else preferred">{{ item.bookingWhen }}</ng-container>
+          <ng-template #preferred>
+            <ng-container *ngIf="item.preferredDate; else unscheduled">{{ 'mediaWork.preferred' | t }} {{ item.preferredDate | date: 'd MMM y' }}</ng-container>
+          </ng-template>
+          <ng-template #unscheduled>{{ 'mediaWork.notScheduled' | t }}</ng-template>
+          · {{ item.requestReference }}
+        </p>
+      </div>
+
+      <a [routerLink]="[base, item.advertId]"
+         class="btn bg-blue-600 hover:bg-blue-700 border-blue-600 text-white rounded-md shrink-0">
+        {{ 'mediaWork.open' | t }}
+      </a>
+    </article>
+  </div>
+</div>

@@ -8,6 +8,18 @@ export interface TenantContext {
   agentId: number;
   agentName: string;
   domainVerified: boolean;
+  /** Sewili's own agency, the only one that can make people videographers. */
+  isPlatformAgency?: boolean;
+  /** "standard" or "plus": the agency plan the team is sized by. */
+  planTier?: string;
+  /** "Standard Agent" or "Agent Plus". */
+  planTierName?: string;
+  /** Employees besides the founder the plan allows; null means no limit. */
+  employeeLimit?: number | null;
+  /** Active employees besides the founder. */
+  activeEmployeeCount?: number;
+  /** Invitations still open; they hold places too. */
+  pendingInvitationCount?: number;
   isPrimaryAdmin: boolean;
   canApproveAdverts: boolean;
   assignableRoles: string[];
@@ -26,6 +38,8 @@ export interface TenantEmployee {
   isActive: boolean;
   accountDisabled: boolean;
   isPrimaryAdmin: boolean;
+  /** Holds the VIDEOGRAPHER role. */
+  isVideographer?: boolean;
   canApproveAdverts: boolean;
   canBeRemoved: boolean;
   canBeDisabled: boolean;
@@ -300,6 +314,14 @@ export class TenantAgentService {
     return this.http.post<any>(`${this.tenantUrl}employees/approval`, {
       UserId: userId,
       CanApproveAdverts: canApproveAdverts
+    });
+  }
+
+  /** Sewili's own agency only; admin-api refuses any other. */
+  setVideographer(userId: number, isVideographer: boolean): Observable<unknown> {
+    return this.http.post<any>(`${this.tenantUrl}employees/videographer`, {
+      UserId: userId,
+      IsVideographer: isVideographer
     });
   }
 
